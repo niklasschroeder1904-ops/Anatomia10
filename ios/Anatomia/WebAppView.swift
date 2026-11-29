@@ -40,6 +40,13 @@ struct WebAppView: UIViewRepresentable {
             // lets Safari's Web Inspector attach while debugging
             webView.isInspectable = true
         }
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            // no soft blur over the top of the page (iOS 26's scroll edge effect): the page draws its own ground under
+            // the status bar, and the blur reached into the "Anatomia." title at the top of the home screen
+            webView.scrollView.topEdgeEffect.isHidden = true
+        }
+        #endif
         webView.load(URLRequest(url: Self.startURL))
         return webView
     }

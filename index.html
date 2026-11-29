@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v196";
+window.ANA_V = "anatomia-v197";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -21791,6 +21791,15 @@ function HomeScreen({
   return React.createElement(
     "div",
     null,
+    // a strip of the page's ground fixed at the top (over the status bar's strip and 12px below it): Safari on the
+    // iPhone (iOS 26 and later) then fills the top edge with this colour, as it does under the other screens' sticky
+    // top bar, instead of laying its soft blur over the top of the page - which blurred the wordmark. Over 10px high
+    // and the full width, so that Safari takes it; behind it there is only the header's empty top padding
+    React.createElement("div", {
+      "aria-hidden": "true",
+      "data-topedge": "1",
+      style: { position: "fixed", top: 0, left: 0, right: 0, height: "calc(12px + env(safe-area-inset-top))", background: C.paper, zIndex: 40, pointerEvents: "none" },
+    }),
     React.createElement(
       "div",
       { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 10px", padding: "14px 2px 10px" } },
