@@ -5232,6 +5232,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
 </script>
 <script>
+// the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
+// so a service worker of another version (during an update) gives them from the network, not its own older copies
+window.ANA_V = "anatomia-v195";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5258,10 +5261,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   var need = [];
   if (ui !== "de") need.push(ui);
   if (term !== "la" && term !== "de" && need.indexOf(term) < 0) need.push(term);
-  for (var j = 0; j < need.length; j++) document.write('<script src="./i18n-' + need[j] + '.js"><\/script><script src="./names-' + need[j] + '.js"><\/script>');
+  var q = ".js?v=" + window.ANA_V;
+  for (var j = 0; j < need.length; j++) document.write('<script src="./i18n-' + need[j] + q + '"><\/script><script src="./names-' + need[j] + q + '"><\/script>');
   // the second language of the terms needs only its names
   if (name !== "la" && name !== "de" && need.indexOf(name) < 0) {
-    document.write('<script src="./names-' + name + '.js"><\/script>');
+    document.write('<script src="./names-' + name + q + '"><\/script>');
     need.push(name);
   }
   // the names in the other languages come a little later: a typed answer counts only in the two languages of the
@@ -5269,7 +5273,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   ["en", "es", "sv", "nb"].forEach(function (l) {
     if (need.indexOf(l) >= 0) return;
     var e = document.createElement("script");
-    e.src = "./names-" + l + ".js";
+    e.src = "./names-" + l + q;
     e.async = true;
     document.head.appendChild(e);
   });
@@ -12613,7 +12617,7 @@ const cloudLoad = () =>
     (cloudLib = new Promise((ok, no) => {
       if (window.supabase && window.supabase.createClient) return ok(window.supabase);
       const e = document.createElement("script");
-      ((e.src = "./supabase.js"),
+      ((e.src = "./supabase.js?v=" + (window.ANA_V || "")),
         (e.onload = () => (window.supabase && window.supabase.createClient ? ok(window.supabase) : no(new Error("lib")))),
         (e.onerror = () => ((cloudLib = null), e.remove(), no(new Error("offline")))),
         document.head.appendChild(e));
@@ -37834,11 +37838,11 @@ Object.assign(FIGURES, {
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(AnatomiaApp));
 </script>
 <script>
-// the service worker only for the web app (http/https); the iPhone app serves its files itself (anatomia://)
+// the service worker only for the web app (http/https); the iPhone app serves its files itself (anatomia://). A new
+// version takes over quietly, without loading the page a second time (that showed the loading screen again a few
+// seconds after the start): the page itself always comes from the network, its script files are asked for with its
+// version (ANA_V), and pictures get new names when they change - so all of it fits together already
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {}));
 }
 </script>
