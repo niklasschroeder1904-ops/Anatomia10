@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v195";
+window.ANA_V = "anatomia-v196";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -12377,19 +12377,21 @@ const streakDaily = (d) => Math.min(50, 10 + 10 * Math.floor((d || 1) / 5)),
   };
 // ---------- daily challenges: three a day (easy, medium, hard), picked from the date and kept all day; each one done earns
 // Taler, the harder the more, and all three a bonus on top. The Taler wait until the learner taps the challenge to collect them. m = what is counted today (xp: the day's XP log, run: the longest row of right
-// answers, regions: the regions learned in), ok = only offered when the learner can do it
+// answers, regions: the regions learned in), ok = only offered when the learner can do it. The tier follows the work: a
+// lesson quiz has about 9 questions, so 50 right answers are some 6 lessons (hard, like 5 lessons or 500 XP), and one
+// lesson without a mistake is about as much as 10 right in a row (medium). Ids keep the letter of their first tier
 const DAILY_POOL = [
     { id: "e-lesson", tier: 0, m: "lessons", goal: 1, icon: "\u{1F4D7}", text: _T("1 Lektion abschlie\xDFen") },
     { id: "e-correct", tier: 0, m: "correct", goal: 20, icon: "\u2705", text: _T("20 Fragen richtig beantworten") },
     { id: "e-flash", tier: 0, m: "flash", goal: 15, icon: "\u{1F5C2}\uFE0F", text: _T("15 Karteikarten wiederholen") },
     { id: "e-xp", tier: 0, m: "xp", goal: 150, icon: "\u26A1\uFE0F", text: _T("150 XP sammeln") },
     { id: "m-lessons", tier: 1, m: "lessons", goal: 3, icon: "\u{1F4DA}", text: _T("3 Lektionen abschlie\xDFen") },
-    { id: "m-correct", tier: 1, m: "correct", goal: 50, icon: "\u2705", text: _T("50 Fragen richtig beantworten") },
     { id: "m-run", tier: 1, m: "run", goal: 10, icon: "\u2705", text: _T("10 Fragen hintereinander richtig") },
     { id: "m-regions", tier: 1, m: "regions", goal: 2, icon: "\u{1F9ED}", text: _T("Lektionen aus 2 verschiedenen Regionen") },
     { id: "m-cases", tier: 1, m: "cases", goal: 5, icon: "\u{1FA7A}", text: _T("5 klinische F\xE4lle richtig l\xF6sen") },
     { id: "m-conf", tier: 1, m: "conf", goal: 10, icon: "\u{1F500}", text: _T("10 Verwechslungen \xFCben"), ok: (s) => confPairs(s).length >= 3 },
-    { id: "h-perfect", tier: 2, m: "perfect", goal: 1, icon: "\u2B50", text: _T("Eine Lektion ganz ohne Fehler") },
+    { id: "h-perfect", tier: 1, m: "perfect", goal: 1, icon: "\u2B50", text: _T("Eine Lektion ganz ohne Fehler") },
+    { id: "m-correct", tier: 2, m: "correct", goal: 50, icon: "\u2705", text: _T("50 Fragen richtig beantworten") },
     { id: "h-lessons", tier: 2, m: "lessons", goal: 5, icon: "\u{1F3C3}", text: _T("5 Lektionen abschlie\xDFen") },
     { id: "h-run", tier: 2, m: "run", goal: 20, icon: "\u2705", text: _T("20 Fragen hintereinander richtig") },
     { id: "h-test", tier: 2, m: "test", goal: 1, icon: "\u{1F3C6}", text: _T("Einen Themen-Test bestehen") },
@@ -19376,7 +19378,7 @@ function StreakGiftBanner({ note: s }) {
 // the challenges a round completed, shown once on its result screen; their Taler wait for a tap on the button (everything
 // waiting is collected), else they wait on the menu
 function DailyBanner({ fresh: s, onClaim: oc }) {
-  const r = s.ids.map((o) => DAILY_BY[o]).filter(Boolean),
+  const r = s.ids.map((o) => DAILY_BY[o]).filter(Boolean).sort((a, b) => a.tier - b.tier),
     [got, setGot] = useState(!1),
     tap = (ev) => {
       if (got || !oc || !s.taler) return;
@@ -19460,7 +19462,8 @@ function DailyBanner({ fresh: s, onClaim: oc }) {
 // not collected wait on top
 function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
   const e = dailyOf(s),
-    t = e.ids.map((l) => DAILY_BY[l]).filter(Boolean),
+    // easy, medium, hard (also a day picked before a challenge changed its tier)
+    t = e.ids.map((l) => DAILY_BY[l]).filter(Boolean).sort((a, b) => a.tier - b.tier),
     a = t.length > 0 && t.every((l) => e.done.includes(l.id)),
     n = new Date(),
     i = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 36e5)),
