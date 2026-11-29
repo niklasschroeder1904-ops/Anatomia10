@@ -35,6 +35,13 @@ bekannten Teile, jeder ein kurzer Name aus Kleinbuchstaben, Ziffern und Bindestr
 Ranglisten (`leaderboard`, `global_board`, `group_board`) geben ihn als `look` mit. Was die App
 nicht kennt, zeichnet sie in der Grundform.
 
+Spitznamen: Beleidigungen, Schimpfwörter, obszöne Wörter und Nazi-Begriffe sind als Name nicht erlaubt,
+auf Deutsch, Englisch, Spanisch, Schwedisch und Norwegisch – auch mit Ziffern statt Buchstaben (`4rschl0ch`),
+mit Punkten, Leerzeichen oder doppelten Buchstaben dazwischen oder in einem längeren Namen versteckt.
+`name_bad(n)` prüft das; der Trigger `profile_name_ok` speichert so einen Namen nicht (Fehler
+`name_not_allowed`), bei der Anmeldung wird daraus „Anatomie-Fan“. Die App prüft dieselbe Liste schon
+vor dem Senden (`nameBad`). Die Wortliste steht an beiden Stellen und muss gleich bleiben.
+
 ## Abgleich
 
 Jedes Gerät merkt sich den zuletzt mit dem Konto abgestimmten Stand. Beim Abgleich wird

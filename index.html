@@ -12608,11 +12608,37 @@ const cloudLoad = () =>
       d && cloudSet({ profile: d });
     } catch {}
   },
+  // names that may not be used: insults, slurs, obscene and Nazi words in the app's languages, also written with
+  // digits for letters (4 for a, 0 for o …), with spaces, dots or doubled letters, or glued into a longer name; some short
+  // words only as a word of their own, so that names like Hancock, Dicke or Anatomie-Ass stay possible. The server
+  // checks the same (public.name_bad in supabase/schema.sql)
+  NAME_FOLD = {"à":"a","á":"a","â":"a","ã":"a","ä":"a","å":"a","ā":"a","ă":"a","ą":"a","ç":"c","ć":"c","č":"c","ď":"d","è":"e","é":"e","ê":"e","ë":"e","ē":"e","ė":"e","ę":"e","ě":"e","ì":"i","í":"i","î":"i","ï":"i","ī":"i","į":"i","ł":"l","ñ":"n","ń":"n","ň":"n","ò":"o","ó":"o","ô":"o","õ":"o","ö":"o","ø":"o","ō":"o","ő":"o","ř":"r","ś":"s","š":"s","ş":"s","ť":"t","ţ":"t","ù":"u","ú":"u","û":"u","ü":"u","ū":"u","ů":"u","ű":"u","ý":"y","ÿ":"y","ž":"z","ź":"z","ż":"z","ß":"ss","æ":"ae","œ":"oe","þ":"th","ð":"d"},
+  NAME_SUB = new RegExp("a+r+s+c+h+l+o+c+h+|a+r+s+c+h+g+e+i+g+e+|a+r+s+c+h+k+r+i+e+c+h+e+r+|a+r+s+c+h+f+i+c+k+e+r+|a+r+s+c+h+g+e+s+i+c+h+t+|w+i+c+h+s+e+r+|w+i+x+e+r+|w+i+c+h+s+e+n+|h+u+r+e+n+s+o+h+n+|h+u+r+e+n+k+i+n+d+|h+u+r+e+n+b+o+c+k+|f+o+t+z+e+|v+o+t+z+e+|s+c+h+l+a+m+p+e+|m+i+s+s+g+e+b+u+r+t+|m+i+s+t+g+e+b+u+r+t+|b+e+h+i+n+d+e+r+t+|s+c+h+w+u+c+h+t+e+l+|k+a+n+a+k+e+|k+a+n+a+c+k+e+|n+e+g+e+r+|n+i+g+g+e+r+|n+i+g+g+a+|n+i+g+g+a+h+|n+i+g+g+u+h+|d+r+e+c+k+s+a+u+|d+r+e+c+k+s+a+c+k+|d+r+e+c+k+s+t+u+c+k+|s+c+h+e+i+s+s+e+|s+c+h+e+i+s+s+|k+a+c+k+b+r+a+t+z+e+|k+a+c+k+e+|p+i+s+s+e+r+|v+o+l+l+i+d+i+o+t+|i+d+i+o+t+|t+r+o+t+t+e+l+|b+a+s+t+a+r+d+|n+u+t+t+e+|f+l+i+t+t+c+h+e+n+|p+i+m+m+e+l+|s+c+h+w+a+n+z+l+u+t+s+c+h+|s+c+h+w+a+n+z+g+e+s+i+c+h+t+|t+i+t+t+e+n+|f+i+c+k+e+n+|f+i+c+k+e+r+|f+i+c+k+t+|f+i+c+k+d+i+c+h+|f+i+c+k+f+r+e+s+s+e+|g+e+f+i+c+k+t+|h+a+c+k+f+r+e+s+s+e+|h+a+l+t+d+i+e+f+r+e+s+s+e+|d+u+m+m+k+o+p+f+|b+l+o+d+m+a+n+n+|v+o+l+l+p+f+o+s+t+e+n+|s+p+a+c+k+o+|s+p+a+c+k+e+n+|m+o+n+g+o+l+o+i+d+|k+r+u+p+p+e+l+|z+i+g+e+u+n+e+r+|j+u+d+e+n+s+a+u+|p+a+d+o+p+h+i+l+|k+i+n+d+e+r+s+c+h+a+n+d+e+r+|v+e+r+g+e+w+a+l+t+i+g+|f+e+t+t+s+a+c+k+|n+e+o+n+a+z+i+|h+i+t+l+e+r+|s+i+e+g+h+e+i+l+|g+o+e+b+b+e+l+s+|h+i+m+m+l+e+r+|n+s+d+a+p+|h+a+k+e+n+k+r+e+u+z+|w+h+i+t+e+p+o+w+e+r+|f+u+c+k+|f+v+c+k+|p+h+u+c+k+|s+h+i+t+|b+i+t+c+h+|b+i+a+t+c+h+|c+u+n+t+|a+s+s+h+o+l+e+|a+r+s+e+h+o+l+e+|d+i+c+k+h+e+a+d+|c+o+c+k+s+u+c+k+e+r+|p+u+s+s+y+|w+h+o+r+e+|s+l+u+t+|r+e+t+a+r+d+|f+a+g+g+o+t+|w+e+t+b+a+c+k+|w+a+n+k+e+r+|t+w+a+t+|c+u+m+s+h+o+t+|p+o+r+n+|p+e+d+o+p+h+i+l+|p+a+e+d+o+p+h+i+l+|d+u+m+b+a+s+s+|j+a+c+k+a+s+s+|d+o+u+c+h+e+b+a+g+|k+i+l+l+y+o+u+r+s+e+l+f+|b+l+o+w+j+o+b+|h+a+n+d+j+o+b+|d+i+l+d+o+|j+e+r+k+o+f+f+|t+i+t+t+i+e+s+|s+k+a+n+k+|h+i+j+o+d+e+p+u+t+a+|h+i+j+u+e+p+u+t+a+|h+i+j+a+p+u+t+a+|m+a+l+p+a+r+i+d+o+|m+a+l+p+a+r+i+d+a+|c+a+b+r+o+n+|p+e+n+d+e+j+o+|p+e+n+d+e+j+a+|g+i+l+i+p+o+l+l+a+|j+o+d+e+t+e+|m+i+e+r+d+a+|c+u+l+e+r+o+|m+a+r+i+c+o+n+|m+a+m+a+d+a+|i+m+b+e+c+i+l+|e+s+t+u+p+i+d+o+|e+s+t+u+p+i+d+a+|s+u+b+n+o+r+m+a+l+|r+e+t+r+a+s+a+d+o+|f+o+l+l+a+r+|c+h+i+n+g+a+d+a+|c+h+i+n+g+a+r+|m+o+n+g+o+l+o+|m+o+g+o+l+i+c+o+|b+o+l+u+d+o+|p+e+l+o+t+u+d+o+|c+o+n+c+h+e+t+u+m+a+r+e+|c+o+n+c+h+a+t+u+m+a+d+r+e+|p+u+t+a+m+a+d+r+e+|f+i+t+t+a+|f+i+t+t+k+a+r+r+i+n+g+|k+u+k+h+u+v+u+d+|k+u+k+s+u+g+|h+o+r+u+n+g+e+|j+a+v+l+a+|e+f+t+e+r+b+l+i+v+e+n+|s+v+a+r+t+s+k+a+l+l+e+|k+n+u+l+l+a+|r+u+n+k+a+|d+u+m+s+k+a+l+l+e+|s+k+i+t+s+t+o+v+e+l+|s+k+i+t+u+n+g+e+|p+i+k+k+h+o+d+e+|h+e+s+t+k+u+k+|d+r+i+t+t+s+e+k+k+|r+a+s+s+h+o+l+|k+n+u+l+l+e+"),
+  NAME_TOK = new RegExp("^(?:s+p+a+s+t+|s+p+a+s+t+i+|m+o+n+g+o+|h+o+n+k+|d+e+p+p+|p+e+n+n+e+r+|o+p+f+e+r+|h+u+r+e+|m+u+s+c+h+i+|s+c+h+w+a+n+z+|f+i+c+k+|f+r+e+s+s+e+|s+a+u+|n+a+z+i+|n+a+z+i+s+|p+a+d+o+|p+i+s+s+|a+r+s+c+h+|a+r+s+e+|d+i+c+k+|c+o+c+k+|f+a+g+|f+a+g+s+|d+y+k+e+|t+r+a+n+n+y+|c+h+i+n+k+|g+o+o+k+|k+i+k+e+|s+p+i+c+|p+a+k+i+|p+r+i+c+k+|r+a+p+e+|r+a+p+i+s+t+|s+e+x+|p+e+d+o+|p+a+e+d+o+|k+k+k+|d+o+u+c+h+e+|m+o+r+o+n+|k+y+s+|f+u+k+|f+c+k+|p+h+u+k+|t+i+t+s+|b+o+o+b+s+|b+o+o+b+i+e+s+|h+o+r+n+y+|m+i+l+f+|a+n+a+l+|p+e+n+i+s+|v+a+g+i+n+a+|p+u+t+a+|p+u+t+o+|p+u+t+a+s+|p+u+t+o+s+|p+u+t+i+t+a+|h+d+p+|j+o+d+e+r+|p+o+l+l+a+|v+e+r+g+a+|p+i+n+c+h+e+|c+u+l+o+|z+o+r+r+a+|m+a+r+i+c+a+|m+a+m+o+n+|t+o+n+t+o+|t+o+n+t+a+|c+h+i+n+g+a+|s+u+d+a+c+a+|p+a+n+o+c+h+a+|t+a+r+a+d+o+|w+e+o+n+|h+u+e+v+o+n+|c+a+r+a+j+o+|c+o+j+o+n+e+s+|k+u+k+|j+a+v+e+l+|b+l+a+t+t+e+|k+n+u+l+l+|s+l+y+n+a+|s+u+b+b+a+|k+a+r+r+i+n+g+|s+k+i+t+|f+i+t+t+e+|p+i+k+k+|h+o+r+e+|f+a+e+n+|d+r+i+t+t+|h+o+m+s+e+|s+o+p+e+r+|k+o+d+d+|s+v+a+r+t+i+n+g+|p+a+k+k+i+s+)$"),
+  nameBad = (n) => {
+    n = String(n || "");
+    const lo = n.toLowerCase(),
+      s = n
+        .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
+        .toLowerCase()
+        .replace(/[^\0-~]/g, (ch) => NAME_FOLD[ch] || ch)
+        .replace(/[013457@\$!]/g, (ch) => "oieastasi"["013457@$!".indexOf(ch)]),
+      c = s.replace(/[^a-z]/g, "");
+    return (
+      /1488/.test(lo.replace(/\D/g, "")) ||
+      lo.split(/[^\p{L}]+/u).some((t) => ["coño", "bög"].includes(t)) ||
+      NAME_SUB.test(c) ||
+      NAME_TOK.test(c) ||
+      s.split(/[^a-z]+/).some((t) => t && NAME_TOK.test(t))
+    );
+  },
   // what an error of the account means, in words
   cloudErr = (e) => {
     const k = String((e && (e.code || e.error_code)) || ""),
       m = String((e && e.message) || e || "");
-    return /invalid_credentials|invalid login/i.test(k + m)
+    return /name_not_allowed/i.test(k + m)
+      ? _T("Dieser Name ist nicht erlaubt. Bitte w\xE4hle einen anderen.")
+      : /invalid_credentials|invalid login/i.test(k + m)
       ? _T("E-Mail oder Passwort stimmt nicht.")
       : /user_already_exists|already registered/i.test(k + m)
         ? _T("Zu dieser E-Mail gibt es schon ein Konto. Melde dich an.")
@@ -12666,6 +12692,7 @@ const cloudLoad = () =>
     cloudSet({ recovery: !1, recShown: !1 });
   },
   cloudRename = async (name) => {
+    if (nameBad(name)) throw { code: "name_not_allowed" };
     const c = await cloudClient(),
       { data: d, error: e } = await c.from("profiles").update({ name }).eq("id", CLOUD.user.id).select("name,friend_code,public,grp").single();
     if (e) throw e;
@@ -20253,6 +20280,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv }) {
       if (!/^\S+@\S+\.\S+$/.test(em)) return setBad(_T("Bitte eine g\xFCltige E-Mail-Adresse eingeben."));
       if (mode === "forgot") return run(() => cloudForgot(em), _T("Wenn es zu dieser E-Mail ein Konto gibt, kommt gleich eine Mail mit einem Link zum Zur\xFCcksetzen."));
       if (mode === "up" && nick.trim().length < 2) return setBad(_T("Der Spitzname braucht mindestens 2 Zeichen."));
+      if (mode === "up" && nameBad(nick)) return setBad(_T("Dieser Name ist nicht erlaubt. Bitte w\xE4hle einen anderen."));
       if (mode === "up" && !grp) return setBad(_T("Bitte w\xE4hle, zu welcher Gruppe du geh\xF6rst."));
       if (pw.length < 8) return setBad(_T("Das Passwort braucht mindestens 8 Zeichen."));
       return mode === "up"
