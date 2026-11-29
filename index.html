@@ -13940,8 +13940,8 @@ Object.keys(BM_REGIONS).forEach((k) => (BM_REGIONS[k] = (k === "arm" ? bmWA : bm
 );
 const BM_BACK_TORSO_W = bmW(BM_BACK_TORSO);
 // ---------- the figure on the menu: pictures of a child, one per body system, from the front and the back ----------
-// fig-<f|b>-<system>.jpg holds the colours, fig-...-a.png the outline (white with the figure's transparency, used as an
-// SVG mask), so the figure stands on any background. "Alle" shows the organ figure. FIG_MAP per side: where the
+// fig2-<f|b>-<system>.jpg holds the colours, fig2-...-a.png the outline (white with the figure's transparency, used as
+// an SVG mask), so the figure stands on any background; fig4-... are the same twice as large, for a zoomed-in map. "Alle" shows the organ figure. FIG_MAP per side: where the
 // picture lies in the map (x, y, width, height), the tap areas (shapes), which shape each spot takes in each system
 // (the bones' pelvis is the pelvic bone, the organs' the bladder and the lower belly), the regions and the count badges
 // [region, badge x, y, line end x, y]
@@ -13952,17 +13952,48 @@ const FIG_MAP = {"f":{"img":[53.78,4.24,132.43,410.92],"shapes":{"auge":"M129.2,
       k = (D.sys[sy] || D.sys.alle)[id];
     return k && D.shapes[k] ? [D.shapes[k]] : [];
   },
-  figSrc = (t, sy) => "./fig-" + t + "-" + FIG_SYS(sy);
-function BodyFig({ sys: sy, back: bk }) {
+  figSrc = (t, sy, hi) => "./fig" + (hi ? "4" : "2") + "-" + t + "-" + FIG_SYS(sy),
+  // the large pictures are loaded once the map is zoomed in: their state (a promise while loading, true when there)
+  FIG_HI = {},
+  figHiLoad = (src) =>
+    FIG_HI[src] ||
+    (FIG_HI[src] = Promise.all(
+      [src + ".jpg", src + "-a.png"].map(
+        (u) =>
+          new Promise((ok, no) => {
+            const im = new Image();
+            im.onload = ok;
+            im.onerror = no;
+            im.src = u;
+          }),
+      ),
+    ).then(
+      () => (FIG_HI[src] = !0),
+      () => (delete FIG_HI[src], !1),
+    ));
+function BodyFig({ sys: sy, back: bk, zoom: zm = 1 }) {
   const e = React.createElement,
     t = bk ? "b" : "f",
     [x, y, w, h] = FIG_MAP[t].img,
-    src = figSrc(t, sy),
-    id = "bmfig-" + t + "-" + FIG_SYS(sy),
+    big = figSrc(t, sy, !0),
+    [, tick] = useState(0),
+    // zoomed in: the large picture, as soon as it is loaded (the smaller one meanwhile)
+    want = zm > 1.35;
+  useEffect(() => {
+    if (!want || FIG_HI[big] === !0) return;
+    let on = !0;
+    figHiLoad(big).then((ok) => on && ok && tick((v) => v + 1));
+    return () => {
+      on = !1;
+    };
+  }, [want, big]);
+  const hi = want && FIG_HI[big] === !0,
+    src = figSrc(t, sy, hi),
+    id = "bmfig-" + t + "-" + FIG_SYS(sy) + (hi ? "-4" : "-2"),
     at = { x, y, width: w, height: h, preserveAspectRatio: "none" };
   return e(
     "g",
-    { pointerEvents: "none", "data-figart": t + "-" + FIG_SYS(sy), ...(BM_SYS_ART.includes(sy) ? { "data-sysart": sy } : {}) },
+    { pointerEvents: "none", "data-figart": t + "-" + FIG_SYS(sy), "data-fighi": hi ? "1" : "0", ...(BM_SYS_ART.includes(sy) ? { "data-sysart": sy } : {}) },
     e("mask", { id, maskUnits: "userSpaceOnUse", x, y, width: w, height: h, style: { maskType: "alpha" } }, e("image", { href: src + "-a.png", xlinkHref: src + "-a.png", ...at })),
     e("image", { href: src + ".jpg", xlinkHref: src + ".jpg", ...at, mask: `url(#${id})` }),
   );
@@ -18404,7 +18435,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
           },
         },
         e(BodyDefs, null),
-        e(BodyFig, { sys: sy, back: BK }),
+        e(BodyFig, { sys: sy, back: BK, zoom: B }),
         r &&
           RG[r] &&
           e("path", {
