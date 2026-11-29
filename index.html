@@ -12530,7 +12530,8 @@ async function loadProgress() {
       return (saveProgress(st, !0), st);
     }
   } catch {}
-  return { ...DEFAULT_STATE, curV: (CURRICULUM && CURRICULUM.version) || 0 };
+  // nothing kept yet: the app is new on this device, so it starts with signing in (needAccount)
+  return { ...DEFAULT_STATE, curV: (CURRICULUM && CURRICULUM.version) || 0, needAccount: 1 };
 }
 // quiet: a progress that came from the account (nothing new to send back)
 async function saveProgress(s, quiet) {
@@ -12774,7 +12775,7 @@ const cloudLoad = () =>
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "autoSay", "streakNote", "levelNote", "titleRefund"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20237,7 +20238,7 @@ function AccountCard({ onOpen: op }) {
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: C.inkSoft } }, "›"),
   );
 }
-function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv }) {
+function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, gate: gt = !1 }) {
   const cl = useCloud(),
     u = cl.user,
     [mode, setMode] = useState("up"),
@@ -20316,11 +20317,25 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv }) {
     return React.createElement(
       "div",
       { style: { minHeight: PAGE_H, paddingBottom: 30 } },
-      React.createElement(TopBar, { onBack: r }, title),
+      gt
+        ? React.createElement(
+            "div",
+            { "data-gate": "1", style: { textAlign: "center", padding: "30px 0 4px" } },
+            React.createElement(
+              "div",
+              { className: "ana-display", style: { fontSize: 32, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
+              _T("Anatomia"),
+              React.createElement("span", { style: { color: C.artery } }, "."),
+            ),
+            React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink, marginTop: 10 } }, _T("Willkommen!")),
+          )
+        : React.createElement(TopBar, { onBack: r }, title),
       React.createElement(
         "div",
-        { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.5, margin: "4px 2px 14px" } },
-        _T("Mit einem Konto ist dein Fortschritt auf all deinen Ger\xE4ten gleich, und du kannst dich mit Freunden vergleichen. Lernen geht auch ohne Konto."),
+        { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.5, margin: "4px 2px 14px", textAlign: gt ? "center" : "left" } },
+        gt
+          ? _T("Erstelle ein Konto oder melde dich an \u2013 dann geht's los. Dein Fortschritt ist so auf all deinen Ger\xE4ten sicher.")
+          : _T("Mit einem Konto ist dein Fortschritt auf all deinen Ger\xE4ten gleich, und du kannst dich mit Freunden vergleichen. Lernen geht auch ohne Konto."),
       ),
       mode !== "forgot" &&
         React.createElement("div", { style: { display: "flex", gap: 4, background: C.mute, borderRadius: 13, padding: 3, marginBottom: 14 } }, tab("up", _T("Registrieren")), tab("in", _T("Anmelden"))),
@@ -24569,7 +24584,7 @@ function SpeakBtn({ text: s, color: r = C.inkSoft, size: o = 30, lang: e = termV
 // small screen a little less; then the page scrolls, as before), not more than a good half of the screen. R: the page,
 // T: the text block under the picture
 const PIC_MIN = 270;
-function usePicHeight(R, T, key, on) {
+function usePicHeight(R, T, key, on, low = 0.42) {
   const [ph, setPh] = useState(PIC_MIN);
   useLayoutEffect(() => {
     if (!on) return;
@@ -24587,7 +24602,7 @@ function usePicHeight(R, T, key, on) {
         spare = Math.max(0, t.getBoundingClientRect().height - txt),
         // the picture as shown: lower than allowed when its width sets its size
         hI = Math.min(ph, f.clientHeight - 8),
-        lo = Math.min(PIC_MIN, Math.round(page * 0.42)),
+        lo = Math.min(PIC_MIN, Math.round(page * low)),
         nx = Math.max(lo, Math.min(Math.round(page * 0.56), Math.round(hI + spare - over - 8)));
       Math.abs(nx - ph) > 2 && setPh(nx);
     };
@@ -24736,7 +24751,7 @@ const quizChip = (r, e) =>
     },
     _T("Zum Quiz \u203A"),
   );
-function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 }) {
+function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, coach: ch = null }) {
   const [a, n] = useState(0),
     i = s.items[a],
     l = !!s.model,
@@ -24747,10 +24762,12 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 }
     c && m.push({ id: "real3d", label: _T("3D echt"), icon: React.createElement(Box, { size: 15 }) }),
     hasSchema(s) && m.push({ id: "schema", label: _T("Schema"), icon: React.createElement(ImageIcon, { size: 15 }) }),
     l && !c && m.push({ id: "3d", label: _T("3D-Schema"), icon: React.createElement(Box, { size: 15 }) }));
+  // with a hint of the tour: only the first view, and the picture lower, so that the card fits on the screen
+  ch && m.splice(1);
   const [h, y] = useState(m.length ? m[0].id : "none"),
     pR = useRef(null),
     pT = useRef(null),
-    ph = usePicHeight(pR, pT, a + "|" + h, h === "atlas" && d.length > 0);
+    ph = usePicHeight(pR, pT, a + "|" + h, h === "atlas" && d.length > 0, ch ? 0.28 : 0.42);
   useScrollTop(a);
   useAutoSay(s.id + "|" + a, i && i.la);
   return m.length
@@ -24781,6 +24798,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 }
             s.items.length,
           ),
         ),
+        ch,
         React.createElement(
           "div",
           {
@@ -25517,6 +25535,7 @@ function QuizScreen({
   onConfuse: oc,
   onPair: op,
   retryWrong: rw = !1,
+  coach: cch = null,
 }) {
   const [m, h] = useState(0),
     [y, b] = useState(l),
@@ -25616,6 +25635,7 @@ function QuizScreen({
     React.createElement(
       "div",
       { key: m, className: "ana-pop", style: { flex: 1, paddingBottom: I && !F ? 300 : 210 } },
+      cch && cch(M, m),
       M.retry &&
         React.createElement(
           "div",
@@ -27694,6 +27714,136 @@ function ResetScreen({ progress: s, onExit: r, onReset: o }) {
         ),
   );
 }
+// ---- the first steps of a new account: one learn card (Ulna - Elle), one question to tap and one to type, a few
+// words on how the app works at each, then what else there is. Plain and short ----
+const TUT_LESSON = "arm-knochen",
+  TUT_ITEM = "ulna",
+  // the app's tests start on the menu, without the first sign-in and the tour, unless a test asks for them
+  TEST_NO_FIRST = () => typeof window < "u" && !!window.__anaTest && !window.__anaFirst;
+// where the tour is: four dots
+function TutDots({ step }) {
+  return React.createElement(
+    "div",
+    { role: "img", "aria-label": _T("Schritt {0} von {1}", step, 4), style: { display: "flex", gap: 4, flex: "0 0 auto" } },
+    [1, 2, 3, 4].map((k) => React.createElement("span", { key: k, style: { width: 7, height: 7, borderRadius: "50%", background: k <= step ? C.good : C.line } })),
+  );
+}
+// the hint of a step: a sign, a sentence or two, the dots
+function TutCoach({ step, icon, text }) {
+  return React.createElement(
+    "div",
+    {
+      "data-tut-coach": String(step),
+      className: "ana-pop",
+      style: { display: "flex", gap: 10, alignItems: "center", background: C.blueBg, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "10px 12px", marginBottom: 12 },
+    },
+    React.createElement("span", { "aria-hidden": "true", style: { fontSize: 22, lineHeight: 1 } }, icon),
+    React.createElement("div", { className: "ana-body", style: { flex: 1, fontSize: 14.5, lineHeight: 1.4, color: C.ink } }, text),
+    React.createElement(TutDots, { step }),
+  );
+}
+function TutWelcome({ name, onGo, onSkip }) {
+  return React.createElement(
+    "div",
+    { "data-tut": "welcome", style: { minHeight: PAGE_H, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", padding: "24px 6px" } },
+    React.createElement("div", { "aria-hidden": "true", style: { fontSize: 56, lineHeight: 1 } }, "\u{1F44B}"),
+    React.createElement(
+      "div",
+      { className: "ana-display", style: { fontSize: 26, fontWeight: 700, color: C.ink, margin: "16px 0 8px" } },
+      name ? _T("Hallo {0}!", name) : _T("Hallo!"),
+    ),
+    React.createElement(
+      "div",
+      { className: "ana-body", style: { fontSize: 16, color: C.inkSoft, lineHeight: 1.5, maxWidth: 320, margin: "0 auto 28px" } },
+      _T("Eine kurze Tour: eine Lernkarte, zwei Fragen – in einer Minute wei\xDFt du, wie Anatomia funktioniert."),
+    ),
+    React.createElement(Btn, { onClick: onGo, "data-tut-go": "1" }, _T("Los geht's")),
+    React.createElement(
+      "button",
+      { onClick: onSkip, "data-tut-skip": "1", className: "ana-body", style: { marginTop: 14, background: "none", border: "none", color: C.inkSoft, fontSize: 14.5, cursor: "pointer", padding: 8 } },
+      _T("\xDCberspringen"),
+    ),
+  );
+}
+function TutDone({ onDone }) {
+  const rows = [
+    ["\u{1F5C2}️", _T("Karteikarten"), _T("Wiederhole, was f\xE4llig ist – jeden Tag ein paar Minuten.")],
+    ["\u{1F5BC}️", _T("Bildatlas"), _T("Strukturen in echten Bildern entdecken.")],
+    ["\u{1F6CD}️", _T("Shop"), _T("Taler gegen Avatar-Kleidung, Designs und Hilfen tauschen.")],
+    ["\u{1F3C6}", _T("Freunde"), _T("Vergleiche dich in der Rangliste.")],
+  ];
+  return React.createElement(
+    "div",
+    { "data-tut": "done", style: { minHeight: PAGE_H, display: "flex", flexDirection: "column", paddingTop: 26 } },
+    React.createElement(FxBurst),
+    React.createElement(
+      "div",
+      { style: { textAlign: "center" } },
+      React.createElement("div", { "aria-hidden": "true", style: { fontSize: 50, lineHeight: 1 } }, "\u{1F389}"),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 25, fontWeight: 700, color: C.ink, margin: "12px 0 6px" } }, _T("Geschafft!")),
+      React.createElement(
+        "div",
+        { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 330, margin: "0 auto" } },
+        _T("So l\xE4uft jede Lektion: erst Karten lernen, dann Fragen. Daf\xFCr gibt's XP und Taler."),
+      ),
+    ),
+    React.createElement("div", { style: { height: 22 } }),
+    React.createElement(SectionLabel, null, _T("AUSSERDEM")),
+    React.createElement(
+      "div",
+      { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, overflow: "hidden" } },
+      rows.map(([ic, t, d], k) =>
+        React.createElement(
+          "div",
+          { key: k, "data-tut-row": String(k), style: { display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderTop: k ? `1px solid ${C.line}` : "none" } },
+          React.createElement("span", { "aria-hidden": "true", style: { fontSize: 24, width: 30, textAlign: "center", flex: "0 0 30px" } }, ic),
+          React.createElement(
+            "div",
+            { style: { minWidth: 0 } },
+            React.createElement("div", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, color: C.ink } }, t),
+            React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.35 } }, d),
+          ),
+        ),
+      ),
+    ),
+    React.createElement("div", { style: { flex: 1, minHeight: 16 } }),
+    React.createElement("div", { style: lessonNav() }, React.createElement(Btn, { onClick: onDone, "data-tut-done": "1" }, _T("Los geht's!"))),
+  );
+}
+function TutorialScreen({ step: st, name, onStep, onDone }) {
+  const L = findLesson(TUT_LESSON),
+    U = UNITS.find((u) => u.id === L.unitId),
+    it = L.items.find((i) => i.id === TUT_ITEM),
+    one = useMemo(() => ({ ...L, items: [it] }), [L, it]),
+    // the two questions: tap the ulna in a picture, then type its name (a picture question or one on the name where a
+    // picture does not work out)
+    qs = useMemo(() => {
+      const t = quizMarksFor(L.id) || {},
+        a = platesFor(L.id);
+      return [makePointQuestion(it, L, t[it.id], a) || makeQuestion(it, L, "fig"), makeTypeQuestion(it, L, t[it.id], a) || makeQuestion(it, L, "term-la")];
+    }, [L, it]),
+    coach = (k) =>
+      k === 1
+        ? React.createElement(TutCoach, { step: 1, icon: "\u{1F4D6}", text: _T("Jede Lektion beginnt mit Lernkarten: Bild, Name und ein kurzer Fakt.") })
+        : k === 2
+          ? React.createElement(TutCoach, { step: 2, icon: "\u{1F446}", text: _T("Antippen: Tippe im Bild auf die richtige Stelle.") })
+          : React.createElement(TutCoach, { step: 3, icon: "⌨️", text: _T("Eintippen: Schreib den Namen. Kleine Tippfehler sind okay.") });
+  if (st === 0) return React.createElement(TutWelcome, { name, onGo: () => onStep(1), onSkip: onDone });
+  if (st === 1)
+    return React.createElement(LearnScreen, { key: "tut-learn", lesson: one, unit: U, onExit: () => onStep(0), onQuiz: () => onStep(2), coach: coach(1) });
+  if (st === 2 || st === 3)
+    return React.createElement(QuizScreen, {
+      key: "tut-q" + st,
+      questions: [qs[st - 2]],
+      unit: U,
+      heartsEnabled: !1,
+      title: L.title,
+      onExit: () => onStep(st - 1),
+      onFinish: () => onStep(st + 1),
+      coach: () => coach(st),
+    });
+  return React.createElement(TutDone, { onDone });
+}
 function AnatomiaApp() {
   const [s, r] = useState(null),
     [o, go] = useState(() => {
@@ -27706,7 +27856,8 @@ function AnatomiaApp() {
     pg = useRef({ from: "", y: {} }),
     e = (u) => {
       ((pg.current.y[o.name] = window.scrollY || 0), (pg.current.from = o.name), go(u));
-    };
+    },
+    cl = useCloud();
   useLayoutEffect(() => {
     const y = o.name === "figatlas" && pg.current.from === "figure" ? pg.current.y.figatlas || 0 : 0;
     if ((scrollTop(y), !y)) return;
@@ -27881,6 +28032,12 @@ function AnatomiaApp() {
         (p && p.setAttribute("content", s.dark ? "#11161E" : "#1E2836"), (document.documentElement.style.colorScheme = s.dark ? "dark" : "light"));
       } catch {}
     }, [s && s.theme, s && s.pathSkin, s && s.dark]));
+  // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account
+  useEffect(() => {
+    if (!s || !cl.user || cl.status !== "ok" || s.tut || o.name === "tut" || TEST_NO_FIRST()) return;
+    if (syN(s.xp) > 0 || Object.keys(s.best || {}).length) return;
+    go({ name: "tut", step: 0 });
+  }, [!!s, s && s.tut, s && s.xp, cl.user && cl.user.id, cl.status, o.name]);
   // the device's voices, fetched from the system once now rather than when the first name is spoken
   useEffect(() => {
     try {
@@ -28186,7 +28343,36 @@ function AnatomiaApp() {
       e({ name: "result", kind: "test", pct: g, xpGain: M, boosted: bx > 1, passed: w, unitId: u, color: k.color, dark: k.dark, wrong: wr || [], bonus: bo * bx });
     };
   let A = null;
-  if (o.name === "home")
+  // new on this device and not signed in: the app starts with signing in (the privacy page can be read from there);
+  // just signed in, while the account's progress comes: a moment's wait before the tour or the menu
+  const gate = s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
+    // (only in place of the menu: a page opened by a link, like the account's with its note, stays)
+    first = s.needAccount && cl.user && !s.tut && cl.status === "sync" && !(syN(s.xp) > 0) && o.name === "home" && !TEST_NO_FIRST();
+  if (gate)
+    A =
+      o.name === "privacy"
+        ? React.createElement(PrivacyScreen, { onExit: () => e({ name: "home" }) })
+        : React.createElement(AccountScreen, { gate: !0, onExit: () => {}, onPrivacy: () => e({ name: "privacy" }) });
+  else if (first)
+    A = React.createElement(
+      "div",
+      { className: "ana-body", style: { minHeight: PAGE_H, display: "flex", alignItems: "center", justifyContent: "center", color: C.inkSoft } },
+      _T("Lade deinen Fortschritt \u2026"),
+    );
+  else if (o.name === "tut")
+    A = React.createElement(TutorialScreen, {
+      step: o.step || 0,
+      name: (cl.profile && cl.profile.name) || "",
+      onStep: (k) => e({ name: "tut", step: k }),
+      onDone: () => {
+        r((p) => {
+          const f = { ...p, tut: 1 };
+          return (saveProgress(f), f);
+        });
+        e({ name: "home" });
+      },
+    });
+  else if (o.name === "home")
     A = React.createElement(HomeScreen, {
       progress: s,
       onOpenLesson: i,
