@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v198";
+window.ANA_V = "anatomia-v199";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -15048,6 +15048,12 @@ const av2Done = new Map(),
     let p = av2Done.get(k);
     if (p) av2Done.delete(k);
     else {
+      // the files load at once (in parallel); the figures are put together one after the other
+      [{ key: "base" }, ...av2Layers(L, AV2.sets[set])].forEach((x) => {
+        const f = AV2.sets[set].l[x.key];
+        av2Load(AV2.dir + f[0] + ".webp").catch(() => {});
+        f[5] && av2Load(AV2.dir + f[0] + ".png").catch(() => {});
+      });
       p = av2Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av2Compose(L, set));
       av2Line = p.catch(() => {});
       p.catch(() => av2Done.delete(k));
