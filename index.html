@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v197";
+window.ANA_V = "anatomia-v198";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -11917,6 +11917,7 @@ const STORAGE_KEY = "anatomia-v1",
     avNeck: null,
     avHand: null,
     avBody: null,
+    avPose: null,
     fx: null,
     level: "alle",
     claimed: [],
@@ -14821,351 +14822,8 @@ function bmArmPlain(i, st) {
     !st && s("path", { d: m("M 52.3,236.6 L 52.2,240 M 55.4,236.8 L 55.4,240.6 M 58.5,236.4 L 58.5,239.6"), ...ln("#C98F72", 0.5) }),
   );
 }
-// a colour made darker (a < 0) or lighter (a > 0)
-const avShade = (h, a) => {
-    const n = parseInt(h.slice(1), 16),
-      f = (v) => Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a),
-      r = f(n >> 16),
-      g = f((n >> 8) & 255),
-      b = f(n & 255);
-    return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase();
-  },
-  // ---- tops: the body from the neckline to the hips, the sleeves (short or long), prints ----
-  AV_NECK_ROUND = "M 60,71 L 107.5,71 C 110,80.5 130,80.5 132.5,71 L 180,71 L 180,203 L 60,203 Z",
-  AV_NECK_V = "M 60,71 L 107,71 L 120,91 L 133,71 L 180,71 L 180,203 L 60,203 Z",
-  avTop = (c, o = {}) => ({
-    back: o.hood
-      ? (x) => [x.P("M 97.5,82 C 95.5,64 104,52.5 120,52.5 C 136,52.5 144.5,64 142.5,82 Z", { fill: avShade(c, -0.12), stroke: avShade(c, -0.35), strokeWidth: 0.8 })]
-      : null,
-    draw: (x) => {
-      const d = avShade(c, -0.3),
-        sl = o.long ? 207 : 110,
-        neck = o.v ? AV_NECK_V : AV_NECK_ROUND;
-      return [
-        x.e("g", { key: x.key(), clipPath: x.ref("B") }, x.P(neck, { fill: c }), ...(o.stripes ? o.stripes.map((y) => x.band(y, y + 6, { fill: o.stripeColor }, "B")) : []), x.P(neck, { fill: x.ref("sh") })),
-        x.band(70, sl, { fill: c }, "A"),
-        ...(o.stripes && !o.long ? [x.band(92, 98, { fill: o.stripeColor }, "A")] : []),
-        x.band(70, sl, { fill: x.ref("sh") }, "A"),
-        x.band(sl - 3.5, sl, { fill: d, opacity: 0.55 }, "A"),
-        x.P(o.v ? "M 107,71.6 L 120,91.6 L 133,71.6" : "M 107.5,71.6 C 110,81.2 130,81.2 132.5,71.6", x.ln(d, 1.7)),
-        x.band(198.5, 203, { fill: d, opacity: 0.5 }),
-        ...(o.pocket ? [x.P("M 128.5,100 L 139.5,100 L 139.5,112.5 C 136,114 132,114 128.5,112.5 Z", { fill: "none", stroke: d, strokeWidth: 0.8 })] : []),
-        ...(o.hood
-          ? [
-              x.P("M 114.5,78 L 113.5,104", x.ln("#F2F4F8", 1)),
-              x.P("M 125.5,78 L 126.5,104", x.ln("#F2F4F8", 1)),
-              x.E(113.5, 105, 0.9, 1.3, { fill: "#F2F4F8" }),
-              x.E(126.5, 105, 0.9, 1.3, { fill: "#F2F4F8" }),
-              x.P("M 101,162 L 139,162 L 144,191 L 96,191 Z", { fill: avShade(c, -0.08), stroke: d, strokeWidth: 0.8, strokeLinejoin: "round" }),
-            ]
-          : []),
-        ...(o.print ? o.print(x) : []),
-      ];
-    },
-  }),
-  // a heart on the chest, ribs of a skeleton
-  avHeartPrint = (col) => (x) => [
-    x.P("M 120,131 C 112,125 108,120 108,115 C 108,111 111,108.6 114.4,108.6 C 116.8,108.6 118.8,110 120,112 C 121.2,110 123.2,108.6 125.6,108.6 C 129,108.6 132,111 132,115 C 132,120 128,125 120,131 Z", { fill: col }),
-  ],
-  avRibsPrint = (x) => [
-    x.P("M 118.2,84 L 121.8,84 L 121.4,132 L 120,137 L 118.6,132 Z", { fill: "#F4F1EA" }),
-    ...[92, 100, 108, 116, 124, 132].flatMap((y, i) => x.PP(`M 117.6,${y} C 110,${y - 3} 101,${y - 1} 94.5,${y + 7 + i * 0.6}`, x.ln("#F4F1EA", 2.1))),
-    ...x.PP("M 116.8,82.6 C 108,81 98,82.4 89,83.4", x.ln("#F4F1EA", 2.6)),
-  ],
-  // the white coat over a light blue shirt: open in a V at the top, long sleeves, pockets, a pen
-  AV_COAT = "M 120,150 L 108.6,96 C 107.6,88 107.4,80 108,72.4 C 100,74.4 92,76.4 85.6,79.6 C 79.6,84 77.8,94 79.4,106 C 81.4,128 82.4,160 82.4,195 C 81.4,235 79,272 77,307 C 92,310 106,310.5 120,310.5 Z",
-  AV_TOPS = {
-    "shirt-blue": avTop("#86B9E8"),
-    "shirt-red": avTop("#D9534F"),
-    "shirt-green": avTop("#3FA66B"),
-    "shirt-yellow": avTop("#F2C230"),
-    "shirt-black": avTop("#2F3540"),
-    "shirt-stripes": avTop("#F4F1EA", { stripes: [96, 108, 120, 132, 144, 156, 168, 180, 192], stripeColor: "#2D5A9E" }),
-    hoodie: avTop("#8D96A3", { long: !0, hood: !0 }),
-    "sweater-heart": avTop("#B23A48", { long: !0, print: avHeartPrint("#FFF2F2") }),
-    "shirt-skeleton": avTop("#262B36", { print: avRibsPrint }),
-    "scrubs-green": avTop("#4FAE8E", { v: !0, pocket: !0 }),
-    "scrubs-blue": avTop("#4C86C6", { v: !0, pocket: !0 }),
-    "scrubs-pink": avTop("#E58BB0", { v: !0, pocket: !0 }),
-    coat: {
-      draw: (x) => [
-        ...avTop("#CFE3F7").draw(x),
-        ...x.PP(AV_COAT, { fill: "#FFFFFF", stroke: "#AEB8C6", strokeWidth: 0.9, strokeLinejoin: "round" }),
-        ...x.PP(AV_COAT, { fill: x.ref("sh") }),
-        x.band(70, 207, { fill: "#FFFFFF" }, "A"),
-        x.band(70, 207, { fill: x.ref("sh") }, "A"),
-        x.band(201, 207, { fill: "#D5DCE6" }, "A"),
-        ...x.PP("M 108.3,73.2 L 113.2,86 L 110.6,92.4 L 118.6,146", x.ln("#B9C3D0", 0.8)),
-        ...[162, 188, 214, 240].map((y) => x.E(117.6, y, 1.25, 1.25, { fill: "#E3E8EF", stroke: "#97A3B3", strokeWidth: 0.45 })),
-        ...x.PP("M 86.6,213 L 104,213 L 104.4,233 L 87,233", { fill: "none", stroke: "#AEB8C6", strokeWidth: 0.8, strokeLinejoin: "round" }),
-        x.P("M 130.5,106 L 142,106 L 142,118 L 130.5,118", { fill: "none", stroke: "#AEB8C6", strokeWidth: 0.8, strokeLinejoin: "round" }),
-        x.P("M 134,99.5 L 134,109", x.ln("#3B6FD8", 1.5)),
-        x.P("M 137.6,100.5 L 137.6,109", x.ln("#D9534F", 1.5)),
-      ],
-    },
-  },
-  // ---- trousers and skirts ----
-  avPants = (c, o = {}) => ({
-    draw: (x) => {
-      const d = avShade(c, -0.3),
-        y1 = o.short ? 268 : 386;
-      return [
-        x.band(195, y1, { fill: c }),
-        x.band(195, y1, { fill: x.ref("sh") }),
-        x.band(195, 201, { fill: d, opacity: 0.55 }),
-        x.band(y1 - 3.5, y1, { fill: d, opacity: 0.45 }),
-        x.P("M 120,201 L 120,213", x.ln(d, 0.8)),
-        ...x.PP(o.short ? "M 101.5,217 C 102.5,240 103,255 103.2,265" : "M 101.5,217 C 103,260 104,300 105,383", x.ln(d, 0.6, 0.55)),
-        ...x.PP("M 87.4,203 C 91,206.5 94,210 95.6,215", x.ln(d, 0.8, 0.8)),
-        ...(o.drawstring ? [x.P("M 116,201 L 114.6,210 M 124,201 L 125.4,210", x.ln("#F2F4F8", 0.8))] : []),
-      ];
-    },
-  }),
-  AV_BOTTOMS = {
-    jeans: avPants("#3E6FA8"),
-    "pants-black": avPants("#2F3540"),
-    "pants-beige": avPants("#C9B48E"),
-    joggers: avPants("#8D96A3", { drawstring: !0 }),
-    shorts: avPants("#5B7FA6", { short: !0 }),
-    "scrubs-green": avPants("#4FAE8E", { drawstring: !0 }),
-    "scrubs-blue": avPants("#4C86C6", { drawstring: !0 }),
-    "scrubs-pink": avPants("#E58BB0", { drawstring: !0 }),
-    skirt: {
-      draw: (x) => [
-        x.P("M 84.6,195 L 155.4,195 C 158,224 161.6,254 164.6,283 C 145,289 95,289 75.4,283 C 78.4,254 82,224 84.6,195 Z", { fill: "#7C5CC4", stroke: "#5A3F9A", strokeWidth: 0.9, strokeLinejoin: "round" }),
-        x.P("M 84.6,195 L 155.4,195 C 158,224 161.6,254 164.6,283 C 145,289 95,289 75.4,283 C 78.4,254 82,224 84.6,195 Z", { fill: x.ref("sh") }),
-        x.band(195, 201, { fill: "#5A3F9A", opacity: 0.6 }),
-        x.P("M 104,203 C 102,230 100,258 99,286 M 136,203 C 138,230 140,258 141,286", x.ln("#5A3F9A", 0.6, 0.55)),
-      ],
-    },
-  },
-  // ---- shoes: the foot drawn bigger in the shoe's colour, a sole, laces ----
-  avShoe = (c, sole, lace, o = {}) => ({
-    draw: (x) => [
-      ...(o.boot ? [x.band(338, 392, { fill: c }), x.band(338, 343, { fill: avShade(c, -0.3), opacity: 0.7 })] : []),
-      ...x.PP(x.FOOT, { fill: "none", stroke: avShade(c, -0.42), strokeWidth: 3.4, strokeLinejoin: "round" }),
-      ...x.PP(x.FOOT, { fill: c, stroke: c, strokeWidth: 1.7, strokeLinejoin: "round" }),
-      ...x.PP("M 93.2,405.4 C 95.2,410.6 110.6,411.4 114,407.2", x.ln(sole, 2.4)),
-      ...(lace ? x.PP("M 99,391.4 L 110.4,391.4 M 98.6,395.6 L 110.8,395.6", x.ln(lace, 0.9)) : []),
-      ...(o.holes ? [0, 1, 2].flatMap((i) => x.EE(100 + i * 4, 396, 0.8, 0.8, { fill: avShade(c, -0.35) })) : []),
-    ],
-  }),
-  AV_SHOES = {
-    sneaker: avShoe("#F4F5F7", "#B9C1CC", "#9AA4B2"),
-    "sneaker-red": avShoe("#D9534F", "#F4F5F7", "#FFFFFF"),
-    "sneaker-black": avShoe("#2F3540", "#F4F5F7", "#C9CED6"),
-    clogs: avShoe("#4FAE8E", "#2F7F63", null, { holes: !0 }),
-    boots: avShoe("#7A4E2E", "#3E2716", null, { boot: !0 }),
-  },
-  // ---- on the head ----
-  AV_HEADS = {
-    "op-cap": {
-      draw: (x) => [
-        x.P("M 101.2,37.4 C 100.2,21 109,11 120,11 C 131,11 139.8,21 138.8,37.4 C 132,34.4 126,34 120,34 C 114,34 108,34.4 101.2,37.4 Z", { fill: "#7FB3E6", stroke: "#4C86C6", strokeWidth: 0.8 }),
-        x.P("M 101.2,37.4 C 108,33.8 132,33.8 138.8,37.4 L 138.7,34 C 132,30.4 108,30.4 101.3,34 Z", { fill: "#4C86C6" }),
-        ...[[110, 18], [120, 15], [130, 18], [106, 25], [115, 23.4], [125, 23.4], [134, 25]].map(([a, b]) => x.E(a, b, 0.9, 0.9, { fill: "#FFFFFF", opacity: 0.7 })),
-      ],
-    },
-    "doctor-hat": {
-      draw: (x) => [
-        x.P("M 104.6,27 C 104.6,19.6 111,15.6 120,15.6 C 129,15.6 135.4,19.6 135.4,27 Z", { fill: "#2B2F3A" }),
-        x.P("M 95,15.2 L 120,7.4 L 145,15.2 L 120,23 Z", { fill: "#1E2229", stroke: "#3A404D", strokeWidth: 0.6, strokeLinejoin: "round" }),
-        x.E(120, 15.2, 1.6, 1.2, { fill: "#F2B705" }),
-        x.P("M 120,15.2 L 139.6,17.6 L 140.6,30", x.ln("#F2B705", 0.9)),
-        x.P("M 139.4,29 L 141.8,29 L 142.4,35 L 138.8,35 Z", { fill: "#F2B705" }),
-      ],
-    },
-    crown: {
-      flat: !0,
-      draw: (x) => [
-        x.P("M 105.6,22 L 104.6,6.6 L 112,13.6 L 120,3 L 128,13.6 L 135.4,6.6 L 134.4,22 C 125,20 115,20 105.6,22 Z", { fill: "#F2B705", stroke: "#B98A04", strokeWidth: 0.8, strokeLinejoin: "round" }),
-        x.P("M 105.6,22 C 115,20 125,20 134.4,22 L 134.2,18.4 C 125,16.6 115,16.6 105.8,18.4 Z", { fill: "#D99E04" }),
-        x.E(120, 13.6, 1.8, 1.8, { fill: "#D9534F", stroke: "#8E2F2B", strokeWidth: 0.4 }),
-        x.E(111.4, 19.2, 1.2, 1.2, { fill: "#4C86C6" }),
-        x.E(128.6, 19.2, 1.2, 1.2, { fill: "#3FA66B" }),
-        x.E(120, 3.4, 1.2, 1.2, { fill: "#FFF3C4" }),
-      ],
-    },
-    "head-mirror": {
-      draw: (x) => [
-        x.P("M 101.6,28.6 C 108,24.6 132,24.6 138.4,28.6", x.ln("#2B2F3A", 2.2)),
-        x.E(120, 21.6, 6.6, 6.2, { fill: "#D8DEE7", stroke: "#7D8794", strokeWidth: 0.8 }),
-        x.E(118, 19.8, 3, 2.4, { fill: "#FFFFFF", opacity: 0.8 }),
-        x.E(120, 21.6, 1.3, 1.3, { fill: "#4A5260" }),
-      ],
-    },
-    beanie: {
-      draw: (x) => [
-        x.P("M 100.7,34 C 100,18.4 108.6,9 120,9 C 131.4,9 140,18.4 139.3,34 Z", { fill: "#D9534F", stroke: "#A83A37", strokeWidth: 0.8 }),
-        x.P("M 100.5,34.6 L 139.5,34.6 L 139.3,28.6 C 128,26.6 112,26.6 100.7,28.6 Z", { fill: "#B8403C" }),
-        x.P("M 106,28 L 106,34 M 111,27.4 L 111,34 M 116,27 L 116,34 M 121,27 L 121,34 M 126,27.2 L 126,34 M 131,27.6 L 131,34 M 136,28.2 L 136,34", x.ln("#A0332F", 0.6, 0.7)),
-        x.E(120, 7.6, 4.4, 3.6, { fill: "#F4F1EA", stroke: "#D6D1C6", strokeWidth: 0.5 }),
-      ],
-    },
-    cap: {
-      draw: (x) => [
-        x.P("M 101.3,31.4 C 100.8,18 109,10.4 120,10.4 C 131,10.4 139.2,18 138.7,31.4 Z", { fill: "#3FA66B", stroke: "#2D7D50", strokeWidth: 0.8 }),
-        x.P("M 98.6,30.8 C 107,34.8 133,34.8 141.4,30.8 C 136,37.2 104,37.2 98.6,30.8 Z", { fill: "#2D7D50" }),
-        x.E(120, 10.8, 1.4, 1, { fill: "#2D7D50" }),
-        x.P("M 120,11.4 L 120,31.2", x.ln("#2D7D50", 0.6, 0.6)),
-      ],
-    },
-  },
-  // ---- on the face ----
-  AV_GLASS = "M 107,44 C 108.2,43 115.8,43 117,44 C 117.9,45.3 117.9,49.7 116.7,50.7 C 115,51.7 109,51.7 107.3,50.7 C 106.1,49.7 106.1,45.3 107,44 Z",
-  avGlasses = (frame, fill, op) => ({
-    draw: (x) => [
-      ...x.PP(AV_GLASS, { fill, opacity: op, stroke: frame, strokeWidth: 1 }),
-      ...(op > 0.5 ? x.PP("M 108.4,45 L 111,45", x.ln("#FFFFFF", 0.9, 0.6)) : []),
-      x.P("M 117,46.2 C 118.6,45.2 121.4,45.2 123,46.2", x.ln(frame, 0.9)),
-      ...x.PP("M 106.6,46.4 L 102.2,45.6", x.ln(frame, 0.9)),
-    ],
-  }),
-  AV_FACES = {
-    glasses: avGlasses("#2B2F3A", "#FFFFFF", 0.15),
-    "glasses-red": avGlasses("#C8323C", "#FFFFFF", 0.15),
-    sunglasses: avGlasses("#1E2229", "#1E2836", 0.92),
-    mask: {
-      draw: (x) => [
-        x.P("M 107.6,49.6 C 112,48.2 128,48.2 132.4,49.6 L 131.6,58.4 C 128.4,63 111.6,63 108.4,58.4 Z", { fill: "#BFDDF5", stroke: "#7FAFD8", strokeWidth: 0.7, strokeLinejoin: "round" }),
-        x.P("M 110,52.6 C 115,51.6 125,51.6 130,52.6 M 110.4,55.6 C 115,54.8 125,54.8 129.6,55.6 M 111,58.4 C 116,57.8 124,57.8 129,58.4", x.ln("#8FBCE0", 0.6)),
-        ...x.PP("M 107.8,50.4 L 101.8,46.6 M 108.4,57.8 L 102.2,49.4", x.ln("#E8EEF5", 0.7)),
-      ],
-    },
-  },
-  // ---- around the neck (drawn over the top) ----
-  AV_NECKS = {
-    stethoscope: {
-      draw: (x) => [
-        x.P("M 109.6,73.6 C 104.6,84 104,100 107.6,114 C 108.6,118 108.8,121 108.6,124", x.ln("#2E3440", 2.3)),
-        x.P("M 130.4,73.6 C 135.4,84 136,98 133.6,108", x.ln("#2E3440", 2.3)),
-        x.P("M 133.6,108 C 132.4,113 130,116 127.4,117 M 133.6,108 C 134.8,113 137.2,116 139.6,117", x.ln("#AEB6C2", 1.2)),
-        x.E(127.2, 117.4, 1, 1, { fill: "#2E3440" }),
-        x.E(139.8, 117.4, 1, 1, { fill: "#2E3440" }),
-        x.E(108.6, 128.6, 4.4, 4.4, { fill: "#C9CED6", stroke: "#7D8794", strokeWidth: 0.8 }),
-        x.E(108.6, 128.6, 2.4, 2.4, { fill: "#E9EDF2", stroke: "#9AA4B2", strokeWidth: 0.5 }),
-      ],
-    },
-    bowtie: {
-      draw: (x) => [
-        x.P("M 112.6,73.4 L 120,77 L 112.6,80.6 Z M 127.4,73.4 L 120,77 L 127.4,80.6 Z", { fill: "#C8323C", stroke: "#8E2028", strokeWidth: 0.6, strokeLinejoin: "round" }),
-        x.E(120, 77, 1.6, 1.8, { fill: "#A82A32" }),
-      ],
-    },
-    scarf: {
-      draw: (x) => [
-        x.P("M 107.6,66 C 112,73 128,73 132.4,66 L 135,74 C 129,81 111,81 105,74 Z", { fill: "#E08A2E", stroke: "#B8691C", strokeWidth: 0.7, strokeLinejoin: "round" }),
-        x.P("M 124.6,76.4 L 131.6,112 L 125,113.6 L 119.6,78.2 Z", { fill: "#E08A2E", stroke: "#B8691C", strokeWidth: 0.7, strokeLinejoin: "round" }),
-        x.P("M 121.2,86 L 127.2,85 M 122.6,95 L 128.8,94 M 124,104 L 130.2,103", x.ln("#F7D9A8", 1.4)),
-      ],
-    },
-    medal: {
-      draw: (x) => [
-        x.P("M 110.4,73.4 L 118,108", x.ln("#3B6FD8", 3)),
-        x.P("M 129.6,73.4 L 122,108", x.ln("#D9534F", 3)),
-        x.E(120, 113.4, 6.4, 6.4, { fill: "#F2B705", stroke: "#B98A04", strokeWidth: 0.9 }),
-        x.P("M 120,108.6 L 121.5,111.9 L 125,112.2 L 122.4,114.6 L 123.1,118 L 120,116.3 L 116.9,118 L 117.6,114.6 L 115,112.2 L 118.5,111.9 Z", { fill: "#FFF3C4" }),
-      ],
-    },
-  },
-  // ---- in the hand (the hand on the viewer's left) ----
-  avHandAt = () => bmPtA(55.4, 236),
-  AV_HANDS = {
-    book: {
-      draw: (x) => {
-        const [a, b] = avHandAt();
-        return [
-          x.e("g", { key: x.key(), transform: `translate(${a - 13},${b - 22}) rotate(-6 12 18)` },
-            x.e("rect", { x: 0, y: 0, width: 22, height: 30, rx: 2, fill: "#C8323C", stroke: "#8E2028", strokeWidth: 0.8 }),
-            x.e("rect", { x: 3, y: 0, width: 2, height: 30, fill: "#8E2028", opacity: 0.6 }),
-            x.e("rect", { x: 7, y: 6, width: 12, height: 6, rx: 1, fill: "#F4F1EA" }),
-            x.e("path", { d: "M 9,24 C 11,20 14,20 16,24", fill: "none", stroke: "#F4F1EA", strokeWidth: 1.2, strokeLinecap: "round" })),
-        ];
-      },
-    },
-    hammer: {
-      draw: (x) => {
-        const [a, b] = avHandAt();
-        return [
-          x.e("g", { key: x.key(), transform: `translate(${a},${b}) rotate(-28)` },
-            x.e("rect", { x: -1.3, y: -30, width: 2.6, height: 40, rx: 1.2, fill: "#AEB6C2", stroke: "#7D8794", strokeWidth: 0.5 }),
-            x.e("path", { d: "M -9,-34 L 9,-34 L 0,-26 Z", fill: "#D9534F", stroke: "#8E2028", strokeWidth: 0.7, strokeLinejoin: "round" })),
-        ];
-      },
-    },
-    skull: {
-      draw: (x) => {
-        const [a, b] = avHandAt();
-        return [
-          x.e("g", { key: x.key(), transform: `translate(${a - 2},${b - 16})` },
-            x.e("path", { d: "M -9,0 C -9,-8 -4,-12 1,-12 C 6,-12 11,-8 11,0 C 11,4 9,6 7,7 L 7,11 L -5,11 L -5,7 C -7,6 -9,4 -9,0 Z", fill: "#F4EEDC", stroke: "#B59D6C", strokeWidth: 0.8, strokeLinejoin: "round" }),
-            x.e("ellipse", { cx: -3.4, cy: 0.6, rx: 2.6, ry: 3, fill: "#3A3226" }),
-            x.e("ellipse", { cx: 5.4, cy: 0.6, rx: 2.6, ry: 3, fill: "#3A3226" }),
-            x.e("path", { d: "M 1,4 L -0.4,6.6 L 2.4,6.6 Z", fill: "#3A3226" }),
-            x.e("path", { d: "M -3,9 L -3,11 M 0,9 L 0,11 M 3,9 L 3,11 M 6,9 L 6,11", stroke: "#B59D6C", strokeWidth: 0.6 })),
-        ];
-      },
-    },
-    scalpel: {
-      draw: (x) => {
-        const [a, b] = avHandAt();
-        return [
-          x.e("g", { key: x.key(), transform: `translate(${a},${b}) rotate(-20)` },
-            x.e("rect", { x: -1.6, y: -6, width: 3.2, height: 20, rx: 1.2, fill: "#AEB6C2", stroke: "#7D8794", strokeWidth: 0.5 }),
-            x.e("path", { d: "M -1.6,-6 L 1.6,-6 C 1.6,-11 0.6,-16 -1.6,-19 Z", fill: "#E9EDF2", stroke: "#7D8794", strokeWidth: 0.5 })),
-        ];
-      },
-    },
-  },
-  // ---- hair: in front (over the head) and, for long hair, behind ----
-  AV_HAIR_SHORT = "M 102.1,37.4 C 100.8,28 102.9,20.4 107.4,16.6 C 110.8,13.6 115.2,12.6 120,12.6 C 124.8,12.6 129.2,13.6 132.6,16.6 C 137.1,20.4 139.2,28 137.9,37.4 C 136.9,33.4 135.2,31 132.4,30 C 130.4,32.4 126.8,33.3 123.6,31.9 C 121.6,33.8 118.4,34 116.2,32.3 C 113.4,33.8 110,33 108.2,30.6 C 105.4,32 103.2,34.2 102.1,37.4 Z",
-  avHairShort = (x) => [
-    x.P(AV_HAIR_SHORT, { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.8, strokeLinejoin: "round" }),
-    x.P("M 108.6,17.6 C 111.6,15.4 115.4,14.6 119,14.6", x.ln("#FFFFFF", 1.2, 0.25)),
-  ],
-  AV_HAIRS = {
-    short: { draw: avHairShort },
-    long: {
-      back: (x) => [x.P("M 101.4,28 C 98.6,46 97.4,68 96.4,92 C 103,97 111,97 117,92.6 L 123,92.6 C 129,97 137,97 143.6,92 C 142.6,68 141.4,46 138.6,28 Z", { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.8, strokeLinejoin: "round" })],
-      draw: (x) => [
-        ...avHairShort(x),
-        ...x.PP("M 102.4,32 C 100.8,40 100.6,50 101.6,58 C 102.4,52 103.2,44 104.4,36 Z", { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.6 }),
-      ],
-    },
-    bun: {
-      draw: (x) => [
-        x.E(120, 10, 7.6, 6.4, { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.8 }),
-        x.P("M 102.1,37.2 C 100.8,27 103.6,18.6 109,15.4 C 112.4,13.4 116,12.8 120,12.8 C 124,12.8 127.6,13.4 131,15.4 C 136.4,18.6 139.2,27 137.9,37.2 C 135.4,32.8 129.4,30.2 120,30 C 110.6,30.2 104.6,32.8 102.1,37.2 Z", { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.8, strokeLinejoin: "round" }),
-        x.P("M 109,17.6 C 112,15.6 115.6,14.8 119,14.8", x.ln("#FFFFFF", 1.2, 0.25)),
-      ],
-    },
-    curly: {
-      draw: (x) => [
-        x.P("M 102.4,34 C 101.4,26 104,18 110,14.6 C 113,13 116.4,12.4 120,12.4 C 123.6,12.4 127,13 130,14.6 C 136,18 138.6,26 137.6,34 Z", { fill: x.ref("hr") }),
-        ...[[103.6, 31, 3.6], [104.2, 24.6, 4], [108, 18.6, 4.4], [113.6, 14.8, 4.6], [120, 13.4, 4.8], [126.4, 14.8, 4.6], [132, 18.6, 4.4], [135.8, 24.6, 4], [136.4, 31, 3.6], [112, 22.6, 3.6], [120, 21.4, 3.8], [128, 22.6, 3.6]].map(([a, b, r]) =>
-          x.E(a, b, r, r * 0.9, { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.6 }),
-        ),
-      ],
-    },
-    bald: { draw: (x) => [x.E(113, 20, 5, 2.6, { fill: "#FFFFFF", opacity: 0.25 })] },
-  },
-  // ---- beards: stubble and a full beard under the mouth, a moustache over it ----
-  AV_BEARD = "M 102.6,45 C 103,53 106,58.6 110,61.6 C 113,63.8 116.6,64.8 120,64.8 C 123.4,64.8 127,63.8 130,61.6 C 134,58.6 137,53 137.4,45 C 135,50.4 132,53.4 128,54.8 C 125,55.8 122,54.4 120,55 C 118,54.4 115,55.8 112,54.8 C 108,53.4 105,50.4 102.6,45 Z",
-  AV_MOUSTACHE = "M 113.8,55 C 115.8,53.2 118.8,53.6 120,54.8 C 121.2,53.6 124.2,53.2 126.2,55 C 124.6,56.6 121.6,56.4 120,55.6 C 118.4,56.4 115.4,56.6 113.8,55 Z",
-  // the female figure has no beard
-  AV_BEARDS_UNDER = (x) =>
-    x.L.body === "f"
-      ? []
-      : x.L.beard === "stubble"
-      ? [x.P(AV_BEARD, { fill: x.hc[1], opacity: 0.22 })]
-      : x.L.beard === "full"
-        ? [x.P(AV_BEARD, { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.6 })]
-        : [],
-  AV_BEARDS_OVER = (x) => (x.L.body !== "f" && (x.L.beard === "full" || x.L.beard === "moustache") ? [x.P(AV_MOUSTACHE, { fill: x.ref("hr"), stroke: x.hc[1], strokeWidth: 0.5 })] : []);
-
-// ---- the avatar: the figure of the home screen (same face and shape) with free looks (skin, eyes, hair, beard) and
-// clothes and things from the shop. Shapes are written in the figure's old coordinates and go through its cartoon map
-// (bmW for the body, bmWA for the arms), so the clothes follow the figure. Each piece of clothing has a slot.
+// ---- the avatar: a painted figure (male or female, in one of four poses) with free looks (skin, eyes, hair, hair
+// colour, beard, pose) and clothes and things from the shop; each piece has a slot. The picture: see AV2 and AvatarArt.
 const AV_SKINS = {
     t1: { g: ["#FCE4D3", "#F7D0B6", "#EAB596"], line: "#9C6B52", ear: "#F6CDB1", earIn: "#D49C80", fold: "#C98F72", fold2: "#D9A386" },
     t2: { g: ["#F6D3B8", "#EDBB98", "#DCA07A"], line: "#8E5E45", ear: "#EBBF9F", earIn: "#C48A6B", fold: "#B98163", fold2: "#C9946F" },
@@ -15181,20 +14839,10 @@ const AV_SKINS = {
     pink: ["#F08BB8", "#C25C8B"], blue: ["#5A8FE0", "#2F5DA8"], green: ["#58B98A", "#2F7F57"], purple: ["#9B72E0", "#6A47AE"],
   },
   // what each slot can hold: the free looks and the clothes; an unknown value counts as the default
-  AV_DEFAULT = { skin: "t1", eyes: "blue", hair: "short", hairColor: "brown", beard: "none", top: "shirt-blue", bottom: "jeans", shoes: "sneaker", head: "none", face: "none", neck: "none", hand: "none", body: "m" },
-  AV_KEYS = { skin: "avSkin", eyes: "avEyes", hair: "avHair", hairColor: "avHairColor", beard: "avBeard", top: "avTop", bottom: "avBottom", shoes: "avShoes", head: "avHead", face: "avFace", neck: "avNeck", hand: "avHand", body: "avBody" };
-let AV_N = 0;
-const avWc = new Map(),
-  avWAc = new Map(),
-  // a smaller forehead than the home screen figure: above the brows (y 41 in the old coordinates) the head and
-  // what is on it come 15% closer to them; the face below the brows and the body stay the same
-  avHy = (y) => (y < 41 ? 41 - (41 - y) * 0.85 : y),
-  avPt = (x, y) => bmPt(x, avHy(y)),
-  avW = (d) => avWc.get(d) || (avWc.set(d, bmWarp(d, avPt, (y) => bmLerp(BM_SX, avHy(y)), 1)), avWc.get(d)),
-  avWA = (d) => avWAc.get(d) || (avWAc.set(d, bmWA(d)), avWAc.get(d)),
-  avGY = (y) => +bmLerp(BM_GY, avHy(y)).toFixed(2),
-  // the look of a progress (or of a leaderboard row from the server: {skin, eyes, ...})
-  avLook = (s, server) => {
+  AV_DEFAULT = { skin: "t1", eyes: "blue", hair: "short", hairColor: "brown", beard: "none", top: "shirt-blue", bottom: "jeans", shoes: "sneaker", head: "none", face: "none", neck: "none", hand: "none", body: "m", pose: "stand" },
+  AV_KEYS = { skin: "avSkin", eyes: "avEyes", hair: "avHair", hairColor: "avHairColor", beard: "avBeard", top: "avTop", bottom: "avBottom", shoes: "avShoes", head: "avHead", face: "avFace", neck: "avNeck", hand: "avHand", body: "avBody", pose: "avPose" };
+// the look of a progress (or of a leaderboard row from the server: {skin, eyes, ...})
+const avLook = (s, server) => {
     const o = {};
     Object.keys(AV_DEFAULT).forEach((k) => {
       const v = s ? (server ? s[k] : s[AV_KEYS[k]]) : null;
@@ -15203,129 +14851,8 @@ const avWc = new Map(),
     return o;
   };
 
-// the picture: view "full" (whole figure) or "bust" (head and shoulders, for lists); size = height in px
-function AvatarArt2D({ look: lk, view = "full", size = 120, title }) {
-  const u = useRef(null);
-  u.current || (u.current = "av" + ++AV_N);
-  const id = u.current,
-    L = lk || AV_DEFAULT,
-    e = React.createElement,
-    sk = AV_SKINS[L.skin] || AV_SKINS.t1,
-    eye = AV_EYES[L.eyes] || AV_EYES.blue,
-    hc = AV_HAIR_COLORS[L.hairColor] || AV_HAIR_COLORS.brown,
-    ref = (n) => `url(#${id}${n})`,
-    n = { k: 0 },
-    key = () => "k" + n.k++,
-    P = (d, t) => e("path", { key: key(), d: avW(d), ...t }),
-    PP = (d, t) => [P(d, t), P(bmMirror(d), t)],
-    PA = (d, t) => e("path", { key: key(), d: avWA(d), ...t }),
-    PPA = (d, t) => [PA(d, t), PA(bmMirror(d), t)],
-    E = (cx, cy, rx, ry, t) => {
-      const [x, y] = avPt(cx, cy),
-        sy = bmLerp(BM_GY, avHy(cy + 0.5)) - bmLerp(BM_GY, avHy(cy - 0.5));
-      return e("ellipse", { key: key(), cx: x, cy: y, rx: +(rx * bmLerp(BM_SX, cy)).toFixed(2), ry: +(ry * sy).toFixed(2), ...t });
-    },
-    EE = (cx, cy, rx, ry, t) => [E(cx, cy, rx, ry, t), E(240 - cx, cy, rx, ry, t)],
-    // a band of the body (y in old coordinates) or of the arms, in one colour, clipped to the outline
-    band = (y0, y1, t, clip = "B") => e("g", { key: key(), clipPath: ref(clip) }, e("rect", { x: 0, y: avGY(y0), width: 240, height: avGY(y1) - avGY(y0), ...t })),
-    skin = { fill: ref("sk"), stroke: sk.line, strokeWidth: 1, strokeLinejoin: "round" },
-    limb = { fill: ref("lm"), stroke: sk.line, strokeWidth: 1, strokeLinejoin: "round" },
-    ln = (c, w, o) => ({ fill: "none", stroke: c, strokeWidth: w, strokeLinecap: "round", strokeLinejoin: "round", opacity: o == null ? 1 : o }),
-    st = (a) => a.map(([o, c, op], i) => e("stop", { key: i, offset: o, stopColor: c, stopOpacity: op == null ? 1 : op })),
-    lin = (nm, a, x2 = "1", y2 = "0") => e("linearGradient", { key: nm, id: id + nm, x1: "0", y1: "0", x2, y2 }, st(a)),
-    rad = (nm, a, cx = "0.42", cy = "0.36", r = "0.7") => e("radialGradient", { key: nm, id: id + nm, cx, cy, r }, st(a)),
-    FOOT = "M 97.5,384 C 98,390 95,394 94,399 C 92.5,404 95,409.5 100,410 C 105,410.5 111,410.5 113,408 C 115,402 113,396 112,390 L 112,384 Z",
-    top = AV_TOPS[L.top] ? L.top : AV_DEFAULT.top,
-    T = AV_TOPS[top],
-    B = AV_BOTTOMS[L.bottom] || AV_BOTTOMS[AV_DEFAULT.bottom],
-    S = AV_SHOES[L.shoes] || AV_SHOES[AV_DEFAULT.shoes],
-    H = AV_HEADS[L.head],
-    F = AV_FACES[L.face],
-    N = AV_NECKS[L.neck],
-    HD = AV_HANDS[L.hand],
-    hair = AV_HAIRS[L.hair] ? L.hair : AV_DEFAULT.hair,
-    ctx = { e, P, PP, PA, PPA, E, EE, band, ln, ref, key, sk, hc, id, FOOT, L };
-  const defs = e(
-    "defs",
-    { key: "defs" },
-    lin("sk", [["0%", sk.g[0]], ["55%", sk.g[1]], ["100%", sk.g[2]]]),
-    lin("lm", [["0%", sk.g[0]], ["55%", sk.g[1]], ["100%", sk.g[2]]]),
-    rad("ir", [["0%", eye[0]], ["100%", eye[1]]]),
-    lin("hr", [["0%", hc[0]], ["100%", hc[1]]], "0.4", "1"),
-    // light from the upper left on the clothes
-    lin("sh", [["0%", "#FFFFFF", 0.22], ["50%", "#FFFFFF", 0], ["100%", "#1E2836", 0.16]]),
-    e("radialGradient", { key: "sd", id: id + "sd", cx: "0.5", cy: "0.5", r: "0.5" }, st([["0%", "#1E2836", 0.24], ["100%", "#1E2836", 0]])),
-    e("clipPath", { key: "cB", id: id + "B" }, e("path", { d: avW(BM_BODY) })),
-    e("clipPath", { key: "cA", id: id + "A" }, e("path", { d: avWA(BMF.ARM) }), e("path", { d: avWA(bmMirror(BMF.ARM)) })),
-  );
-  const parts = [
-    E(120, 411, 40, 4.6, { fill: ref("sd") }),
-    // behind the figure: long hair, a hood
-    ...(AV_HAIRS[hair].back ? AV_HAIRS[hair].back(ctx) : []),
-    ...(T.back ? T.back(ctx) : []),
-    // the body, arms, ears
-    P(BM_BODY, skin),
-    ...PPA(BMF.ARM, limb),
-    ...PP("M 101.8,37.2 C 97.6,36.2 95.4,40.4 95.8,45.2 C 96.2,49.8 98.6,52.6 101.9,51.8", { fill: sk.ear, stroke: sk.line, strokeWidth: 0.9 }),
-    ...PP("M 99.8,40.2 C 98.4,42.4 98.6,46.6 100.3,48.8", ln(sk.earIn, 0.7)),
-    // legs and feet: trousers, shoes
-    ...B.draw(ctx),
-    ...PP(FOOT, limb),
-    ...S.draw(ctx),
-    // the top over the trousers, its sleeves over the arms
-    ...T.draw(ctx),
-    // hands
-    ...PPA(BMF.THUMB, limb),
-    ...PPA(BMF.HAND, limb),
-    ...PPA("M 50.4,229.4 C 53.2,230.8 57.4,230.8 61.2,229.2", ln(sk.fold2, 0.55)),
-    ...PPA("M 52.3,236.6 L 52.2,240 M 55.4,236.8 L 55.4,240.6 M 58.5,236.4 L 58.5,239.6", ln(sk.fold, 0.5)),
-    ...(N && N.under ? N.draw(ctx) : []),
-    ...(T.over ? T.over(ctx) : []),
-    ...(N && !N.under ? N.draw(ctx) : []),
-    ...(HD ? HD.draw(ctx) : []),
-    // the face (as on the home screen)
-    ...AV_BEARDS_UNDER(ctx),
-    ...PP("M 107.6,42.6 C 109.8,41 113.6,40.8 116.2,42.2", ln(hc[1], 1.1)),
-    ...EE(112, 46.8, 3.7, 3.1, { fill: "#FFFFFF", stroke: "#8A6A55", strokeWidth: 0.5 }),
-    ...EE(112.2, 47.1, 2.3, 2.4, { fill: ref("ir") }),
-    ...EE(112.2, 47.2, 1.1, 1.15, { fill: "#1E2836" }),
-    ...EE(113.1, 46.1, 0.65, 0.65, { fill: "#FFFFFF" }),
-    ...PP("M 108.3,46.2 C 109.7,43.7 114.3,43.7 115.7,46.2", ln("#6E4C3C", 0.75)),
-    ...EE(107.4, 52.4, 3, 1.6, { fill: "#F39A98", opacity: 0.38 }),
-    P("M 120.8,46.8 C 120.6,49.4 119.2,51.6 117.8,52.6 C 118.8,53.8 121.4,53.8 122.4,52.8", ln(sk.fold, 0.85)),
-    P("M 114.6,56.4 C 117,57.4 123,57.4 125.4,56.4 C 124,59.8 116,59.8 114.6,56.4 Z", { fill: "#B9443F", stroke: "#8E2F2B", strokeWidth: 0.55 }),
-    P("M 115.8,56.9 C 118,57.6 122,57.6 124.2,56.9 L 123.8,57.9 C 121.6,58.5 118.4,58.5 116.2,57.9 Z", { fill: "#FFFFFF" }),
-    P("M 117.6,59.1 C 119,58.3 121,58.3 122.4,59.1 C 121.2,59.7 118.8,59.7 117.6,59.1 Z", { fill: "#EC7C80" }),
-    ...AV_BEARDS_OVER(ctx),
-    // hair, then what is worn on the head and the face
-    ...AV_HAIRS[hair].draw(ctx, !!(H && H.flat)),
-    ...(F ? F.draw(ctx) : []),
-    ...(H ? H.draw(ctx) : []),
-  ];
-  // the whole figure, or head and shoulders
-  const vb = AV_VIEWS[view] || AV_VIEWS.full,
-    w = view === "full" ? Math.round((size * 168) / 418) : size;
-  return e(
-    "svg",
-    {
-      viewBox: vb,
-      width: w,
-      height: size,
-      role: title ? "img" : undefined,
-      "aria-label": title || undefined,
-      "aria-hidden": title ? undefined : "true",
-      // what differs from the default look (for tests)
-      "data-av": Object.keys(AV_DEFAULT).filter((k) => L[k] && L[k] !== AV_DEFAULT[k]).map((k) => k + "=" + L[k]).join(" "),
-      style: { display: "block", overflow: "hidden" },
-    },
-    defs,
-    e("g", null, parts),
-  );
-}
-// small crops of the figure for the shop's rows (what a piece looks like on you)
-const AV_VIEWS = { full: "36 0 168 418", bust: "74 6 92 92", chest: "74 40 92 92", top: "50 74 140 140", legs: "70 206 100 206", feet: "78 350 84 84", hand: "14 198 84 84" },
-  // the slot keys of an item's apply ({ avTop: "coat" } -> { top: "coat" })
-  avApplyLook = (a) => {
+// the slot keys of an item's apply ({ avTop: "coat" } -> { top: "coat" })
+const avApplyLook = (a) => {
     const o = {};
     Object.entries(a || {}).forEach(([k, v]) => {
       const slot = Object.keys(AV_KEYS).find((x) => AV_KEYS[x] === k);
@@ -15333,1978 +14860,255 @@ const AV_VIEWS = { full: "36 0 168 418", bust: "74 6 92 92", chest: "74 40 92 92
     });
     return o;
   };
-// ---- the avatar in 3D (three.js of the app): the figure of the home screen as a 3D figure, built from shapes for each
-// look. Units: the figure stands on y = 0, its head ends near y = 11.8; it faces +z, its left side is +x. Null when
-// three.js is missing (then the 2D drawing is used).
-const AV3D = (() => {
-  const T = typeof THREE < "u" ? THREE : null;
-  if (!T || !T.ParametricGeometry || !T.LatheGeometry) return null;
-  const PI = Math.PI,
-    V3 = (x, y, z) => new T.Vector3(x, y, z),
-    clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
-    smooth = (a, b, x) => {
-      const t = clamp((x - a) / (b - a), 0, 1);
-      return t * t * (3 - 2 * t);
-    },
-    lerpTab = (tab, x) => {
-      if (x <= tab[0][0]) return tab[0][1];
-      for (let i = 1; i < tab.length; i++)
-        if (x <= tab[i][0]) {
-          const [a, b] = tab[i - 1],
-            [c, d] = tab[i];
-          return b + ((d - b) * (x - a)) / (c - a);
-        }
-      return tab[tab.length - 1][1];
-    },
-    col = (h) => new T.Color(h).convertSRGBToLinear(),
-    shade = (h, k) => {
-      const c = new T.Color(h),
-        s = {};
-      c.getHSL(s);
-      c.setHSL(s.h, s.s, clamp(s.l + k, 0, 1));
-      return "#" + c.getHexString();
-    };
-  // materials of one build (disposed with it)
-  const mk = (list) => (h, o) => {
-    o = o || {};
-    const m = new T.MeshStandardMaterial({ color: o.map ? 0xffffff : col(h), roughness: o.r != null ? o.r : 0.62, metalness: o.m || 0 });
-    m.envMapIntensity = o.env != null ? o.env : o.m || (o.r != null && o.r < 0.4) ? 0.9 : 0.35;
-    if (!o.m && (o.r == null || o.r >= 0.4)) m.roughness = Math.max(m.roughness, 0.78);
-    if (o.map) m.map = o.map;
-    if (o.op != null) {
-      m.transparent = true;
-      m.opacity = o.op;
-      m.depthWrite = !!o.dw;
-    }
-    if (o.side) m.side = o.side;
-    if (o.emi) m.emissive = col(o.emi);
-    list.push(m);
-    return m;
-  };
-  // shapes and textures that are the same for many figures are made once and kept (never disposed)
-  const GEO = new Map(),
-    gk = (k, f) => {
-      let g = GEO.get(k);
-      if (!g) {
-        g = f();
-        g.__keep = !0;
-        GEO.set(k, g);
-      }
-      return g;
-    },
-    TEX = new Map(),
-    tex = (cv) => {
-      let t = TEX.get(cv);
-      if (!t) {
-        t = new T.CanvasTexture(cv);
-        t.encoding = T.sRGBEncoding;
-        t.anisotropy = 4;
-        t.__keep = !0;
-        TEX.set(cv, t);
-      }
-      return t;
-    },
-    canvasKeep = new Map(),
-    kept = (k, f) => {
-      if (!canvasKeep.has(k)) {
-        if (canvasKeep.size > 60) {
-          TEX.forEach((t) => t.dispose());
-          TEX.clear();
-          canvasKeep.clear();
-        }
-        canvasKeep.set(k, f());
-      }
-      return canvasKeep.get(k);
-    };
-
-  // ---- the head: an egg, wide above, narrow towards the chin; angles th (0 at the top) and ph (0 in front) ----
-  const HC = 10.37,
-    HA = 0.95,
-    HZ = 0.9,
-    HBT = 1.08,
-    HBB = 1.0,
-    headW = (th) => 1 - 0.13 * smooth(1.95, 3.0, th);
-  function headPt(th, ph, s, v) {
-    const h = Math.sin(th) * headW(th),
-      dy = Math.cos(th) * (th < PI / 2 ? HBT : HBB);
-    return (v || new T.Vector3()).set(HA * h * Math.sin(ph) * s, HC + dy * s, HZ * h * Math.cos(ph) * s);
-  }
-  // the angles of the point of the face at (x, y), seen from the front
-  function headAng(x, y) {
-    const th = Math.acos(clamp((y - HC) / (y >= HC ? HBT : HBB), -1, 1)),
-      h = Math.sin(th) * headW(th);
-    return [th, Math.asin(clamp(x / (HA * Math.max(h, 1e-3)), -1, 1))];
-  }
-  // a surface over the head: ph from p0 to p1 (u), th from the top to edge(ph) (v), scaled by sc(v, ph)
-  function shellGeo(edge, sc, o) {
-    o = o || {};
-    const p0 = o.p0 != null ? o.p0 : -PI,
-      p1 = o.p1 != null ? o.p1 : PI,
-      t0 = o.t0 || 0.004;
-    return new T.ParametricGeometry(
-      (u, v, t) => {
-        const ph = p1 - (p1 - p0) * u,
-          e = edge(ph),
-          th = t0 + (e - t0) * Math.min(v, 1) + (v > 1 ? (v - 1) * (o.lip || 0) : 0);
-        return headPt(th, ph, sc(v, ph), t);
-      },
-      o.su || 72,
-      o.sv || 40,
-    );
-  }
-  // where the face's points are on the head texture (u, v in 0..1): u from ph, v from th
-  const faceUV = (x, y) => {
-    const [th, ph] = headAng(x, y);
-    return [(PI - ph) / (2 * PI), th / PI];
-  };
-
-  // ---- the body: a lathe (round, flattened front to back) ----
-  const BODY = [
-      [0.001, 5.02], [0.45, 5.05], [0.78, 5.16], [0.93, 5.38], [0.99, 5.68], [0.98, 5.95], [0.9, 6.35], [0.86, 6.7], [0.9, 7.2],
-      [0.99, 7.7], [1.07, 8.15], [1.13, 8.5], [1.12, 8.72], [1.05, 8.9], [0.9, 9.04], [0.68, 9.14], [0.46, 9.21], [0.3, 9.26], [0.001, 9.3],
-    ],
-    BODY_F = [
-      [0.001, 5.02], [0.46, 5.05], [0.8, 5.16], [0.96, 5.38], [1.01, 5.68], [0.97, 5.95], [0.86, 6.35], [0.81, 6.7], [0.85, 7.2],
-      [0.94, 7.7], [0.99, 8.15], [1.04, 8.5], [1.03, 8.72], [0.97, 8.9], [0.84, 9.04], [0.64, 9.14], [0.44, 9.21], [0.29, 9.26], [0.001, 9.3],
-    ],
-    BODY_Z = 0.58,
-    bodyPtsOf = (b) => new T.SplineCurve(b.map(([r, y]) => new T.Vector2(r, y))).getPoints(160),
-    BODY_PTS = { m: bodyPtsOf(BODY), f: bodyPtsOf(BODY_F) };
-  let PROF = "m",
-    bodyPts = BODY_PTS.m;
-  const useBody = (b) => {
-      PROF = b === "f" ? "f" : "m";
-      bodyPts = BODY_PTS[PROF];
-    },
-    bodyR = (y) => {
-      for (let i = 1; i < bodyPts.length; i++)
-        if (bodyPts[i].y >= y) {
-          const a = bodyPts[i - 1],
-            b = bodyPts[i];
-          return a.x + ((b.x - a.x) * (y - a.y)) / Math.max(1e-6, b.y - a.y);
-        }
-      return 0;
-    };
-  // the body between y0 and y1, d further out (clothes); open ends get a rim turned in
-  function bodyGeo(y0, y1, d, o) {
-    return gk(`b|${PROF}|${y0}|${y1}|${typeof d === "function" ? d.toString() : d}|${JSON.stringify(o || {})}`, () => bodyGeoNew(y0, y1, d, o));
-  }
-  function bodyGeoNew(y0, y1, d, o) {
-    o = o || {};
-    const pts = [],
-      n = Math.max(8, Math.round((y1 - y0) * 14));
-    for (let i = 0; i <= n; i++) {
-      const y = y0 + ((y1 - y0) * i) / n,
-        dd = typeof d === "function" ? d(y) : d;
-      pts.push(new T.Vector2(Math.max(0.001, bodyR(y) + dd), y));
-    }
-    return new T.LatheGeometry(pts, o.segs || 64, o.p0 != null ? o.p0 : -PI, o.pl || 2 * PI);
-  }
-  // body texture: u from the angle around (front = 0.5), v from the height
-  const bodyUV = (x, y, y0, y1, d) => {
-    const r = Math.max(0.05, bodyR(y) + (d || 0)),
-      ph = Math.asin(clamp(x / r, -1, 1));
-    return [0.5 + ph / (2 * PI), (y - y0) / (y1 - y0)];
-  };
-
-  // ---- limbs: rounded, tapering, along +y from 0 to len; placed from P to Q ----
-  function limbGeo(len, rs, segs) {
-    const r = (t) => lerpTab(rs, t),
-      pts = [],
-      r0 = r(0),
-      r1 = r(1);
-    for (let i = 0; i <= 6; i++) {
-      const a = -PI / 2 + (i / 6) * (PI / 2);
-      pts.push(new T.Vector2(Math.max(1e-3, r0 * Math.cos(a)), r0 * Math.sin(a) * 0.85));
-    }
-    for (let i = 1; i < 18; i++) pts.push(new T.Vector2(r(i / 18), (i / 18) * len));
-    for (let i = 0; i <= 6; i++) {
-      const a = (i / 6) * (PI / 2);
-      pts.push(new T.Vector2(Math.max(1e-3, r1 * Math.cos(a)), len + r1 * Math.sin(a) * 0.85));
-    }
-    return new T.LatheGeometry(pts, segs || 32);
-  }
-  const UP = V3(0, 1, 0);
-  function along(mesh, P, Q) {
-    const d = new T.Vector3().subVectors(Q, P);
-    mesh.position.copy(P);
-    mesh.quaternion.setFromUnitVectors(UP, d.normalize());
-    return mesh;
-  }
-  const limb = (P, Q, rs, m, segs) => {
-    const len = P.distanceTo(Q);
-    return along(new T.Mesh(gk(`l|${len.toFixed(3)}|${rs.join(";")}|${segs || 32}`, () => limbGeo(len, rs, segs)), m), P, Q);
-  };
-  // a tube (sleeve, trouser leg) from P to Q, open at both ends: radius rs(t)
-  function tubeGeo(len, rs, segs) {
-    const pts = [];
-    for (let i = 0; i <= 18; i++) pts.push(new T.Vector2(lerpTab(rs, i / 18), (i / 18) * len));
-    return new T.LatheGeometry(pts, segs || 32);
-  }
-  const tube = (P, Q, rs, m) => {
-    const len = P.distanceTo(Q);
-    return along(new T.Mesh(gk(`u|${len.toFixed(3)}|${rs.join(";")}`, () => tubeGeo(len, rs)), m), P, Q);
-  };
-  const ring = (P, Q, r, w, m) => {
-    // a soft ring (hem, cuff) around the axis P->Q at P
-    const g = gk(`t|${r}|${w}`, () => new T.TorusGeometry(r, w, 10, 36)),
-      mesh = new T.Mesh(g, m),
-      d = new T.Vector3().subVectors(Q, P).normalize();
-    mesh.position.copy(P);
-    mesh.quaternion.setFromUnitVectors(V3(0, 0, 1), d);
-    return mesh;
-  };
-  const sphere = (r, m, ws, hs) => {
-    const me = new T.Mesh(gk(`s|${ws || 24}|${hs || 16}`, () => new T.SphereGeometry(1, ws || 24, hs || 16)), m);
-    me.scale.setScalar(r);
-    return me;
-  };
-
-  // ---- the joints of the figure (left side, x > 0; the right side mirrored) ----
-  const JM = {
-      S: V3(1.22, 8.5, 0),
-      E: V3(1.5, 6.86, -0.12),
-      W: V3(1.62, 5.36, 0.2),
-      H: V3(0.5, 5.4, 0),
-      K: V3(0.47, 3.0, 0.05),
-      A: V3(0.45, 0.62, -0.02),
-    },
-    JF = { ...JM, S: V3(1.13, 8.5, 0), E: V3(1.41, 6.86, -0.12), W: V3(1.53, 5.36, 0.2) };
-  let J = JM;
-  const mir = (v, s) => V3(v.x * s, v.y, v.z);
-  const lerpV = (a, b, t) => new T.Vector3().lerpVectors(a, b, t);
-  const R_UP = [[0, 0.31], [0.3, 0.305], [1, 0.26]],
-    R_FORE = [[0, 0.26], [0.22, 0.27], [1, 0.19]],
-    R_THIGH = [[0, 0.47], [0.4, 0.41], [1, 0.28]],
-    R_SHIN = [[0, 0.28], [0.25, 0.315], [0.7, 0.235], [1, 0.18]];
-
-  // ---- a hand, hanging along -y from the wrist: palm, four fingers side by side and a little bent, the thumb in front ----
-  function hand(s, m) {
-    const g = new T.Group(),
-      seg = (P, Q, r0, r1) => g.add(limb(P, Q, [[0, r0], [1, r1]], m, 16));
-    const wr = sphere(0.168, m, 20, 14);
-    wr.position.set(0, -0.02, 0);
-    g.add(wr);
-    const palm = sphere(1, m, 28, 20);
-    palm.scale.set(0.115, 0.25, 0.205);
-    palm.position.set(0, -0.25, 0.005);
-    g.add(palm);
-    // index, middle, ring, little finger: two bent parts each, close together
-    [
-      [0.142, -0.43, 0.19, 0.13, 0.057],
-      [0.048, -0.44, 0.21, 0.145, 0.06],
-      [-0.046, -0.43, 0.2, 0.135, 0.057],
-      [-0.134, -0.41, 0.16, 0.115, 0.05],
-    ].forEach(([z, y0, l1, l2, r]) => {
-      const P0 = V3(0.005 * s, y0, z),
-        P1 = V3(-0.035 * s, y0 - l1, z * 1.02),
-        P2 = V3(-0.11 * s, y0 - l1 - l2 * 0.82, z * 1.03);
-      seg(P0, P1, r, r * 0.95);
-      seg(P1, P2, r * 0.95, r * 0.86);
-    });
-    // the thumb along the front of the palm
-    const T0 = V3(-0.035 * s, -0.12, 0.13),
-      T1 = V3(-0.07 * s, -0.31, 0.235),
-      T2 = V3(-0.1 * s, -0.45, 0.245);
-    seg(T0, T1, 0.078, 0.066);
-    seg(T1, T2, 0.066, 0.058);
-    return g;
-  }
-
-  // ---- a shoe on the floor under the ankle: sole, a rounded upper, the collar round the ankle, laces ----
-  const x2sphere = (r, m) => sphere(r, m, 12, 8);
-  function shoe(A, s, o, M, sock) {
-    const g = new T.Group(),
-      c = o.c,
-      cm = M(c, { r: 0.55 }),
-      loaf = (len, rs, sx, sy, y, z0, m) => {
-        const me = new T.Mesh(limbGeo(len, rs, 28), m);
-        me.rotation.x = PI / 2;
-        me.scale.set(sx, 1, sy);
-        me.position.set(0, y, z0);
-        g.add(me);
-        return me;
-      };
-    loaf(0.88, [[0, 0.24], [0.55, 0.255], [1, 0.235]], 1.02, 0.4, 0.09, -0.31, M(o.sole, { r: 0.6 }));
-    loaf(0.8, [[0, 0.21], [0.45, 0.228], [1, 0.198]], 0.96, 0.74, 0.25, -0.27, cm);
-    // the collar round the ankle (low), a heel tab and a stripe on each side
-    if (!o.clog && !o.boot) {
-      g.add(tube(V3(0, 0.24, -0.08), V3(0, 0.44, -0.07), [[0, 0.225], [1, 0.215]], cm));
-      g.add(ring(V3(0, 0.44, -0.07), V3(0, 1, -0.07), 0.212, 0.04, M(shade(c, o.dark ? 0.12 : -0.1), { r: 0.6 })));
-      const tab = new T.Mesh(gk("tab", () => new T.BoxGeometry(0.11, 0.16, 0.05)), M(o.stripe || shade(c, -0.15), { r: 0.6 }));
-      tab.position.set(0, 0.45, -0.3);
-      g.add(tab);
-      if (o.stripe)
-        [-1, 1].forEach((k) => {
-          const pts = [V3(0.215 * k, 0.17, -0.14), V3(0.225 * k, 0.28, 0.02), V3(0.205 * k, 0.33, 0.2)];
-          g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 12, 0.028, 6), M(o.stripe, { r: 0.5 })));
-        });
-    }
-    if (o.straps)
-      [0.1, 0.3].forEach((z, i) => {
-        const st = new T.Mesh(gk("strap", () => new T.BoxGeometry(0.44, 0.055, 0.13)), M(o.straps, { r: 0.7 }));
-        st.position.set(0.01, 0.47 - i * 0.075, z);
-        st.rotation.x = -0.32 - i * 0.12;
-        g.add(st);
-        const tip = x2sphere(0.04, M(o.straps, { r: 0.7 }));
-        tip.position.set(0.23, 0.465 - i * 0.075, z);
-        tip.scale.set(0.04, 0.024, 0.064);
-        g.add(tip);
-      });
-    if (o.lace)
-      [0.14, 0.24, 0.34].forEach((z, i) => {
-        const b = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.2, 8), M(o.lace, { r: 0.5 }));
-        b.rotation.z = PI / 2;
-        b.position.set(0, 0.47 - i * 0.055, z);
-        g.add(b);
-      });
-    if (o.holes)
-      [-0.09, 0, 0.09].forEach((x) =>
-        [0.22, 0.34].forEach((z) => {
-          const h = sphere(0.026, M(shade(c, -0.32)), 8, 6);
-          h.position.set(x + (z > 0.3 ? 0.045 : 0), 0.43 - (z - 0.22) * 0.5, z);
-          g.add(h);
-        }),
-      );
-    if (o.boot) {
-      g.add(tube(V3(0, 0.3, -0.04), V3(0, 1.62, -0.04), [[0, 0.255], [1, 0.275]], cm));
-      g.add(ring(V3(0, 1.62, -0.04), V3(0, 2, -0.04), 0.275, 0.04, M(shade(c, -0.15))));
-    } else if (sock) g.add(tube(V3(0, o.clog ? 0.25 : 0.4, -0.05), V3(0, 1.0, -0.02), [[0, 0.2], [1, 0.19]], M("#F4F5F7", { r: 0.9 })));
-    g.position.set(A.x, 0, A.z);
-    g.rotation.y = 0.07 * s;
-    g.scale.setScalar(1.38);
-    return g;
-  }
-
-  // ---- beards: where the beard begins on the face (th for each ph), from the sideburn in front of the ear over the
-  // lower cheek round the mouth to under the lower lip ----
-  const BEARD_PH0 = 1.38,
-    BEARD_PH1 = 1.68,
-    beardTop = (ph) =>
-      headAng(0, HC + lerpTab([[0, -0.79], [0.18, -0.77], [0.3, -0.62], [0.45, -0.52], [0.7, -0.43], [1.0, -0.3], [1.2, -0.17], [1.38, -0.1], [2, -0.1]], Math.abs(ph)))[0];
-  // a full beard: one surface over jaw and chin, thin at its edges so it goes over into the skin, full at the chin,
-  // with combed strands
-  const beardPt = (u, v, t) => {
-    const a = Math.abs(1 - 2 * u),
-      ph = (BEARD_PH0 + (BEARD_PH1 - BEARD_PH0) * smooth(0.2, 0.7, v)) * (1 - 2 * u),
-      t0 = beardTop(ph * Math.min(1, BEARD_PH0 / Math.max(1e-6, Math.abs(ph))) || 0),
-      th = t0 + (PI - 0.03 - t0) * Math.pow(v, 0.9),
-      fade = smooth(1, 0.8, a) * smooth(0, 0.3, v),
-      thick = 0.095 * fade * (1 - 0.45 * smooth(0.5, 0.95, a)) + 0.014 * Math.sin(ph * 15) * fade * smooth(0.1, 0.35, v),
-      drop = 0.16 * smooth(0.3, 0.95, v) * smooth(0.75, 0, a);
-    headPt(th, ph, 1.012 + thick, t);
-    t.y -= drop;
-    t.z += 0.45 * drop;
-    return t;
-  };
-  // the moustache: a curved roll over the upper lip, full in two halves, the ends thin and turned down
-  const MOUSTACHE = new T.SplineCurve([[-0.32, -0.655], [-0.25, -0.588], [-0.16, -0.525], [-0.075, -0.49], [0, -0.503], [0.075, -0.49], [0.16, -0.525], [0.25, -0.588], [0.32, -0.655]].map(([x, y]) => new T.Vector2(x, y)));
-  const moustachePt = (() => {
-    const C = new T.Vector3(),
-      C2 = new T.Vector3(),
-      N = new T.Vector3(),
-      D = new T.Vector3(),
-      B = new T.Vector3(),
-      at = (t, out) => {
-        const p = MOUSTACHE.getPoint(clamp(t, 0, 1)),
-          [th, ph] = headAng(p.x, HC + p.y);
-        return headPt(th, ph, 1.0, out);
-      };
-    return (u, v, t) => {
-      const r = 0.05 * Math.pow(Math.sin(PI * u), 0.65) * (1 - 0.2 * Math.exp(-Math.pow((u - 0.5) / 0.07, 2)));
-      at(u, C);
-      at(u + 0.01, C2);
-      D.subVectors(C2, at(u - 0.01, B)).normalize();
-      N.set(C.x / (HA * HA), (C.y - HC) / (HBB * HBB), C.z / (HZ * HZ)).normalize();
-      D.addScaledVector(N, -D.dot(N)).normalize();
-      B.crossVectors(N, D);
-      // turning this way round, the faces look outwards
-      const a = -2 * PI * v;
-      return t.copy(C).addScaledVector(N, r * 0.45 + 0.7 * r * Math.sin(a)).addScaledVector(B, r * Math.cos(a));
-    };
-  })();
-  function beardTexture(hc) {
-    return kept("beard|" + hc[0], () => {
-      const cv = document.createElement("canvas");
-      cv.width = 128;
-      cv.height = 128;
-      const c = cv.getContext("2d");
-      c.fillStyle = hc[0];
-      c.fillRect(0, 0, 128, 128);
-      let rs = 11;
-      const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-      c.lineCap = "round";
-      for (let i = 0; i < 260; i++) {
-        const x = rnd() * 128,
-          y = rnd() * 128,
-          l = 8 + 14 * rnd();
-        c.strokeStyle = shade(hc[0], i % 2 ? 0.09 : -0.11);
-        c.globalAlpha = 0.35;
-        c.lineWidth = 1.6;
-        c.beginPath();
-        c.moveTo(x, y);
-        c.quadraticCurveTo(x + 2 * (rnd() - 0.5), y + l / 2, x + 3 * (rnd() - 0.5), y + l);
-        c.stroke();
-      }
-      return cv;
-    });
-  }
-  function beardMeshes(L, hc, M) {
-    const out = [];
-    if (L.beard === "full") {
-      const bt = tex(beardTexture(hc));
-      bt.wrapS = bt.wrapT = T.RepeatWrapping;
-      bt.repeat.set(5, 2);
-      out.push(new T.Mesh(gk("beard|full2", () => new T.ParametricGeometry(beardPt, 64, 30)), M("#ffffff", { map: bt, r: 0.7, env: 0.3, side: T.DoubleSide })));
-    }
-    if ((L.beard === "full" || L.beard === "moustache") && L.face !== "mask")
-      out.push(new T.Mesh(gk("beard|moustache2", () => new T.ParametricGeometry(moustachePt, 40, 12)), M(hc[0], { r: 0.66, env: 0.3 })));
-    return out;
-  }
-
-  // ---- the face on the head's texture: blush, mouth, brows, stubble; the eyes are their own balls ----
-  function faceCanvas(sk, L, hc) {
-    return kept(`face|${sk.g[1]}|${L.beard}|${hc[1]}`, () => faceCanvasNew(sk, L, hc));
-  }
-  function faceCanvasNew(sk, L, hc) {
-    const W = 1024,
-      H = 1024,
-      cv = document.createElement("canvas");
-    cv.width = W;
-    cv.height = H;
-    const c = cv.getContext("2d");
-    c.fillStyle = sk.g[1];
-    c.fillRect(0, 0, W, H);
-    // face points (x, y relative to the head's centre) on the texture
-    const at = (x, y) => {
-      const [u, v] = faceUV(x, HC + y);
-      return [u * W, v * H];
-    };
-    const path = (pts, close) => {
-      c.beginPath();
-      pts.forEach(([x, y], i) => {
-        const [a, b] = at(x, y);
-        i ? c.lineTo(a, b) : c.moveTo(a, b);
-      });
-      close && c.closePath();
-    };
-    const curve = (p0, p1, p2, n) => {
-      const out = [];
-      n = n || 16;
-      for (let i = 0; i <= n; i++) {
-        const t = i / n,
-          k = 1 - t;
-        out.push([k * k * p0[0] + 2 * k * t * p1[0] + t * t * p2[0], k * k * p0[1] + 2 * k * t * p1[1] + t * t * p2[1]]);
-      }
-      return out;
-    };
-    const glow = (x, y, rx, ry, col, a) => {
-      const [u, v] = at(x, y),
-        g = c.createRadialGradient(u, v, 0, u, v, rx);
-      g.addColorStop(0, col.replace("A", a));
-      g.addColorStop(1, col.replace("A", 0));
-      c.fillStyle = g;
-      c.beginPath();
-      c.ellipse(u, v, rx, ry, 0, 0, 2 * PI);
-      c.fill();
-    };
-    // soft colour: warm cheeks and nose tip
-    [-1, 1].forEach((s) => glow(0.5 * s, -0.42, 52, 34, "rgba(240,140,140,A)", 0.32));
-    glow(0, -0.36, 26, 20, "rgba(230,130,120,A)", 0.18);
-    // stubble: fine dots over the jaw, the chin and the upper lip, fading out at the edges (also under a full beard,
-    // so its edge goes over into the skin)
-    if (L.beard === "stubble" || L.beard === "full") {
-      const k = 8,
-        mk2 = document.createElement("canvas");
-      mk2.width = W / k;
-      mk2.height = H / k;
-      const m = mk2.getContext("2d"),
-        atA = (th, ph) => [(((PI - ph) / (2 * PI)) * W) / k, ((th / PI) * H) / k],
-        shape = (pts) => {
-          m.beginPath();
-          pts.forEach(([a, b], i) => (i ? m.lineTo(a, b) : m.moveTo(a, b)));
-          m.closePath();
-          m.fill();
-        };
-      m.fillStyle = "#fff";
-      const jaw = [];
-      for (let i = 0; i <= 40; i++) {
-        const ph = -BEARD_PH0 + (2 * BEARD_PH0 * i) / 40;
-        jaw.push(atA(beardTop(ph), ph));
-      }
-      jaw.push(atA(2.2, BEARD_PH1), atA(PI - 0.04, BEARD_PH1), atA(PI - 0.04, -BEARD_PH1), atA(2.2, -BEARD_PH1));
-      shape(jaw);
-      shape(
-        [[-0.3, -0.63], [-0.24, -0.53], [-0.12, -0.465], [0, -0.45], [0.12, -0.465], [0.24, -0.53], [0.3, -0.63], [0.2, -0.59], [0, -0.59], [-0.2, -0.59]].map(([x, y]) => {
-          const [u, v] = faceUV(x, HC + y);
-          return [(u * W) / k, (v * H) / k];
-        }),
-      );
-      // the soft shadow: the small mask drawn large is soft at its edges
-      const sh = document.createElement("canvas");
-      sh.width = W;
-      sh.height = H;
-      const g = sh.getContext("2d");
-      g.imageSmoothingEnabled = !0;
-      g.imageSmoothingQuality = "high";
-      g.drawImage(mk2, 0, 0, W, H);
-      g.globalCompositeOperation = "source-in";
-      g.fillStyle = hc[1];
-      g.fillRect(0, 0, W, H);
-      c.save();
-      c.globalAlpha = L.beard === "full" ? 0.3 : 0.17;
-      c.drawImage(sh, 0, 0);
-      c.restore();
-      // the dots, thinner towards the edges
-      const md = m.getImageData(0, 0, W / k, H / k).data;
-      let rs = 7;
-      const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-      c.fillStyle = hc[1];
-      for (let i = 0; i < 9000; i++) {
-        const x = rnd() * W,
-          y = H * (0.5 + 0.5 * rnd()),
-          a = md[(Math.floor(y / k) * (W / k) + Math.floor(x / k)) * 4 + 3] / 255;
-        if (a < 0.05 || rnd() > a) continue;
-        c.globalAlpha = 0.22 + 0.3 * rnd();
-        c.beginPath();
-        c.arc(x, y, 0.9 + 0.8 * rnd(), 0, 2 * PI);
-        c.fill();
-      }
-      c.globalAlpha = 1;
-    }
-    // the mouth: a soft smile, a little open, upper teeth, the tongue below
-    const mouth = [...curve([-0.21, -0.56], [0, -0.59], [0.21, -0.56], 18), ...curve([0.21, -0.56], [0.17, -0.73], [0, -0.735], 14), ...curve([0, -0.735], [-0.17, -0.73], [-0.21, -0.56], 14)];
-    path(mouth, true);
-    c.fillStyle = "#8C3434";
-    c.fill();
-    c.save();
-    c.clip();
-    path([...curve([-0.2, -0.555], [0, -0.585], [0.2, -0.555], 18), ...curve([0.2, -0.61], [0, -0.635], [-0.2, -0.61], 18)], true);
-    c.fillStyle = "#FBFBF8";
-    c.fill();
-    const [tx, ty] = at(0, -0.7);
-    c.fillStyle = "#D9686E";
-    c.beginPath();
-    c.ellipse(tx, ty, 30, 13, 0, 0, 2 * PI);
-    c.fill();
-    c.restore();
-    path(mouth, true);
-    c.strokeStyle = "#7A2B2B";
-    c.lineWidth = 2.2;
-    c.stroke();
-    // the lower lip: a soft light line under the mouth; the corners
-    path(curve([-0.1, -0.705], [0, -0.725], [0.1, -0.705], 12));
-    c.strokeStyle = "rgba(205,120,110,0.45)";
-    c.lineWidth = 5;
-    c.lineCap = "round";
-    c.stroke();
-    [-1, 1].forEach((s) => {
-      path(curve([0.2 * s, -0.55], [0.225 * s, -0.535], [0.235 * s, -0.515], 6));
-      c.strokeStyle = shade(sk.line, 0.1);
-      c.lineWidth = 2;
-      c.stroke();
-    });
-    // the brows: thicker inside, a fine tail outside
-    [-1, 1].forEach((s) => {
-      const top = curve([0.13 * s, 0.13], [0.3 * s, 0.215], [0.46 * s, 0.13], 18),
-        bot = curve([0.45 * s, 0.105], [0.3 * s, 0.155], [0.14 * s, 0.07], 18);
-      path([...top, ...bot], true);
-      c.fillStyle = shade(hc[1], 0.04);
-      c.fill();
-    });
-    // the nose: two small shadows
-    [-1, 1].forEach((s) => glow(0.045 * s, -0.405, 7, 5, "rgba(120,60,50,A)", 0.35));
-    return cv;
-  }
-
-  // ---- hair: a cap over the head with an edge (fringe in front), and its extras ----
-  const edgeTab = (tab, fr) => (ph) => {
-    const a = Math.abs(ph);
-    let e = lerpTab(tab, a);
-    if (fr && a < 1) e += fr * Math.pow(Math.abs(Math.sin(ph * 7.5)), 0.55) * smooth(1, 0.55, a);
-    return e;
-  };
-  const HAIR_EDGE = {
-    short: edgeTab([[0, 1.15], [0.55, 1.18], [0.95, 1.42], [1.2, 1.78], [1.4, 1.58], [1.75, 1.62], [2.3, 1.98], [PI, 2.1]]),
-    long: edgeTab([[0, 1.15], [0.55, 1.18], [0.95, 1.42], [1.2, 1.85], [1.4, 1.8], [PI, 1.95]]),
-    bun: edgeTab([[0, 1.12], [0.6, 1.16], [1.1, 1.45], [1.4, 1.58], [2.3, 1.95], [PI, 2.05]]),
-    curly: edgeTab([[0, 1.2], [0.6, 1.22], [1.05, 1.45], [1.4, 1.6], [2.3, 1.98], [PI, 2.1]]),
-  };
-  function hairTexture(hc) {
-    return kept("hair|" + hc[0], () => hairTextureNew(hc));
-  }
-  function hairTextureNew(hc) {
-    const cv = document.createElement("canvas");
-    cv.width = 64;
-    cv.height = 256;
-    const c = cv.getContext("2d"),
-      g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, shade(hc[0], 0.06));
-    g.addColorStop(0.5, hc[0]);
-    g.addColorStop(1, shade(hc[0], -0.05));
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 256);
-    return cv;
-  }
-  // a lock: a strip on the head from (th0, ph0) to (th1, ph1), raised in the middle, narrowing to its tip
-  const lockGeo = (th0, ph0, th1, ph1, w, h, s0) =>
-    gk(`lock|${[th0, ph0, th1, ph1, w, h, s0].map((n) => n.toFixed(3)).join(",")}`, () =>
-      new T.ParametricGeometry(
-        (u, v, t) => {
-          const th = th0 + (th1 - th0) * v,
-            ph = ph0 + (ph1 - ph0) * v + (u - 0.5) * w * (1 - 0.82 * v * v),
-            bump = h * Math.sin(PI * u) * (1 - 0.55 * v);
-          return headPt(th, ph, s0 + bump, t);
-        },
-        8,
-        14,
-      ),
-    );
-  const LOCKS = {
-    // the short cut: a fringe swept to the side, a little height on top
-    short: [
-      ...[-0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72].map((p, i) => [0.55, p * 0.7, 1.28 + (i % 2) * 0.06, p + 0.26, 0.5, 0.1, 1.07]),
-      ...[-0.5, -0.17, 0.17, 0.5].map((p) => [0.25, p * 2.2, 0.8, p * 0.9 + 0.12, 0.55, 0.07, 1.1]),
-    ],
-    bun: [-0.55, -0.2, 0.2, 0.55].map((p) => [1.15, p, 0.3, p * 0.5 + PI, 0.45, 0.04, 1.04]),
-  };
-  // long hair in one piece: from the crown over the whole head, parted on the right with a swoop over the forehead to
-  // the left, above the ears; behind the ears it falls to the shoulders, the ends a little turned in; a round rim along
-  // its edge makes it thick
-  const LONG_PART = -0.42,
-    longFront = (ph) =>
-      lerpTab(
-        [[-PI, 1.5], [-1.6, 1.5], [-1.15, 1.42], [-0.8, 1.22], [-0.45, 1.04], [-0.15, 1.16], [0.2, 1.3], [0.55, 1.4], [0.95, 1.48], [1.6, 1.5], [PI, 1.5]],
-        ph,
-      ),
-    longHang = (ph) => smooth(1.45, 1.85, Math.abs(ph)),
-    longPt = (u, v, t) => {
-      const ph = -PI + 2 * PI * u,
-        hg = longHang(ph),
-        th1 = longFront(ph) * (1 - hg) + 1.62 * hg,
-        vh = 1 - 0.45 * hg,
-        groove = 0.028 * Math.exp(-Math.pow((ph - LONG_PART) / 0.07, 2)),
-        ridge = 0.01 * Math.sin(ph * 11);
-      if (v <= vh) {
-        const th = 0.004 + (th1 - 0.004) * (v / vh),
-          sc = 1.075 + 0.045 * (1 - th / 1.62) - groove * (1 - th / 1.2) + ridge;
-        // over the forehead the edge comes down onto the skin, so it is a hairline and not a band
-        return headPt(th, ph, sc - (1 - hg) * (sc - 1.028) * smooth(0.78, 1, v / vh), t);
-      }
-      const k = (v - vh) / (1 - vh),
-        P = headPt(th1, ph, 1.075 + ridge),
-        y1 = lerpTab([[1.45, 9.3], [2.2, 9.05], [PI, 8.98]], Math.abs(ph)),
-        out = 1 + 0.16 * Math.sin(k * PI * 0.62) - 0.07 * smooth(0.8, 1, k);
-      return t.set(P.x * out, P.y + (y1 - P.y) * k, P.z * out - 0.06 * k);
-    };
-  // the rim: a round edge along the hair's edge, thin at the hairline over the face, thick at the ends
-  const longRimGeo = () => {
-    const pts = [];
-    for (let i = 0; i < 120; i++) pts.push(longPt(i / 120, 1, new T.Vector3()));
-    const cu = new T.CatmullRomCurve3(pts, !0, "centripetal"),
-      C = V3(0, HC, 0),
-      P = new T.Vector3(),
-      D = new T.Vector3(),
-      N = new T.Vector3(),
-      B = new T.Vector3();
-    return new T.ParametricGeometry(
-      (u, v, t) => {
-        cu.getPoint(u % 1, P);
-        cu.getTangent(u % 1, D);
-        N.copy(P).sub(C);
-        N.addScaledVector(D, -N.dot(D)).normalize();
-        B.crossVectors(D, N);
-        const r = 0.024 + 0.032 * smooth(10.3, 9.7, P.y),
-          a = 2 * PI * v;
-        return t.copy(P).addScaledVector(N, r * Math.cos(a)).addScaledVector(B, r * Math.sin(a));
-      },
-      240,
-      10,
-    );
-  };
-  function longHair(hm) {
-    const surf = new T.Mesh(gk("hair|long2", () => new T.ParametricGeometry(longPt, 120, 40)), hm);
-    const rim = new T.Mesh(gk("hair|longrim2", longRimGeo), hm);
-    return [surf, rim];
-  }
-  function hairMeshes(L, hc, M, hatOn) {
-    const out = [],
-      kind = L.hair;
-    if (kind === "bald") return out;
-    const hm = M("#ffffff", { map: tex(hairTexture(hc)), r: 0.62, env: 0.5 });
-    if (kind === "long") return longHair(M("#ffffff", { map: hm.map, r: 0.62, env: 0.5, side: T.DoubleSide }));
-    const edge = HAIR_EDGE[kind] || HAIR_EDGE.short,
-      vol = kind === "curly" ? 0.05 : kind === "bun" ? 0.03 : 0.1;
-    const cap = new T.Mesh(
-      gk("hair|" + kind, () => shellGeo(edge, (v) => (v <= 1 ? 1.025 + vol * (1 - v * v) : 1.025 - (v - 1) * 0.5), { lip: 0.05, su: 96, sv: 44 })),
-      hm,
-    );
-    out.push(cap);
-    const lm = M("#ffffff", { map: hm.map, r: 0.62, side: T.DoubleSide, env: 0.5 });
-    (LOCKS[kind] || []).forEach(([t0, p0, t1, p1, w, h, s0]) => {
-      if (hatOn && Math.min(t0, t1) < 1.0 && kind !== "long") return;
-      out.push(new T.Mesh(lockGeo(t0, p0, t1, p1, w, h, s0), lm));
-    });
-    if (kind === "bun" && !hatOn) {
-      const b = sphere(0.36, hm, 28, 20);
-      b.position.copy(headPt(0.42, PI, 1.12));
-      b.scale.multiply(V3(1, 0.92, 0.95));
-      out.push(b);
-      const band = new T.Mesh(new T.TorusGeometry(0.26, 0.05, 10, 28), M(shade(hc[1], -0.05)));
-      band.position.copy(headPt(0.52, PI, 1.06));
-      band.lookAt(headPt(0.52, PI, 2));
-      out.push(band);
-    }
-    if (kind === "curly") {
-      // little curls all over the cap (only below a hat's edge when one is worn)
-      const n = 150;
-      for (let i = 0; i < n; i++) {
-        const y = 1 - (i + 0.5) / n,
-          ph = (i * 2.39996) % (2 * PI) - PI,
-          th = Math.acos(clamp(y, -1, 1)) * 1.05;
-        if (th > edge(ph) + 0.02 || (hatOn && th < 1.15)) continue;
-        const ball = sphere(0.13 + (i % 4) * 0.012, hm, 12, 10);
-        ball.position.copy(headPt(th, ph, 1.08 + (i % 3) * 0.01));
-        out.push(ball);
-      }
-    }
-    return out;
-  }
-
-  // ---- the figure's proportions (like the pictures it follows): everything is built at the proportions above and then
-  // shaped: the head (with hair, hats, glasses) bigger round the neck, the body from the hips to the neck shorter, the
-  // arms moved down with the shoulders (their length kept), the legs as built. Parts across two zones are shaped point
-  // by point (neck, collar, coat, long trousers, things round the neck).
-  const Y_C = 4.95,
-    Y_P = 9.35,
-    Y_N0 = 9.0,
-    Y_N1 = 9.45,
-    CT = 0.72,
-    KH = 1.52,
-    TYP = Y_C + (Y_P - Y_C) * CT,
-    DY_ARM = Y_C + (8.52 - Y_C) * CT - 8.52,
-    TYf = (y) => (y <= Y_C ? y : y <= Y_P ? Y_C + (y - Y_C) * CT : TYP + (y - Y_P) * KH),
-    HF = (y) => 1 + (KH - 1) * smooth(Y_N0, Y_N1, y);
-  const SH_HEAD = new T.Matrix4().makeTranslation(0, TYP, 0).multiply(new T.Matrix4().makeScale(KH, KH, KH)).multiply(new T.Matrix4().makeTranslation(0, -Y_P, 0)),
-    SH_BODY = new T.Matrix4().makeTranslation(0, Y_C, 0).multiply(new T.Matrix4().makeScale(1, CT, 1)).multiply(new T.Matrix4().makeTranslation(0, -Y_C, 0)),
-    SH_ARM = new T.Matrix4().makeTranslation(0, DY_ARM, 0),
-    SH_NONE = new T.Matrix4();
-  function shape(fig) {
-    fig.updateMatrixWorld(!0);
-    const meshes = [],
-      box = new T.Box3();
-    fig.traverse((m) => m.isMesh && meshes.push(m));
-    meshes.forEach((m) => {
-      let part = null;
-      for (let o = m; o && o !== fig; o = o.parent) if (o.userData.part) part = part || o.userData.part;
-      const W = m.matrixWorld.clone();
-      let A = part === "arm" ? SH_ARM : part === "head" ? SH_HEAD : null;
-      if (!A) {
-        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-        box.copy(m.geometry.boundingBox).applyMatrix4(W);
-        if (box.max.y <= Y_C + 1e-3) A = SH_NONE;
-        else if (box.min.y >= Y_C - 1e-3 && box.max.y <= Y_N0) A = SH_BODY;
-      }
-      m.parent && m.parent.remove(m);
-      m.matrixAutoUpdate = !1;
-      if (A) m.matrix.copy(A).multiply(W);
-      else {
-        // point by point
-        const g = m.geometry.clone();
-        g.applyMatrix4(W);
-        const pa = g.attributes.position,
-          na = g.attributes.normal;
-        for (let i = 0; i < pa.count; i++) {
-          const x = pa.getX(i),
-            y = pa.getY(i),
-            z = pa.getZ(i),
-            h = HF(y),
-            sy = y <= Y_C ? 1 : y <= Y_P ? CT : KH;
-          pa.setXYZ(i, x * h, TYf(y), z * h);
-          if (na) {
-            const nx = na.getX(i) / h,
-              ny = na.getY(i) / sy,
-              nz = na.getZ(i) / h,
-              l = Math.hypot(nx, ny, nz) || 1;
-            na.setXYZ(i, nx / l, ny / l, nz / l);
-          }
-        }
-        g.computeBoundingSphere();
-        m.geometry = g;
-        m.matrix.identity();
-      }
-      fig.add(m);
-    });
-    // empty groups (hands) left behind
-    fig.children.filter((o) => !o.isMesh).forEach((o) => fig.remove(o));
-  }
-
-  // ---- build the figure for a look ----
-  function build(look, opt) {
-    opt = opt || {};
-    useBody(look.body);
-    J = look.body === "f" ? JF : JM;
-    // the female figure has no beard
-    const L = look.body === "f" && look.beard && look.beard !== "none" ? { ...look, beard: "none" } : look,
-      mats = [],
-      M = mk(mats),
-      sk = AV_SKINS[L.skin] || AV_SKINS.t1,
-      eye = AV_EYES[L.eyes] || AV_EYES.blue,
-      hc = AV_HAIR_COLORS[L.hairColor] || AV_HAIR_COLORS.brown,
-      fig = new T.Group();
-    const skin = M(sk.g[1], { r: 0.58 }),
-      limbM = skin;
-    // head with the face painted on it
-    const headTex = tex(faceCanvas(sk, L, hc));
-    headTex.flipY = false;
-    const head = new T.Mesh(
-      gk("head", () => new T.ParametricGeometry((u, v, t) => headPt(0.004 + v * (PI - 0.008), PI - 2 * PI * u, 1, t), 96, 64)),
-      M("#ffffff", { map: headTex, r: 0.55 }),
-    );
-    fig.add(head);
-    // eyes: glossy balls with the iris, the pupil, two lights, a lash line over them
-    [-1, 1].forEach((s) => {
-      const [th, ph] = headAng(0.315 * s, HC - 0.17),
-        P = headPt(th, ph, 0.982),
-        n = headPt(th, ph, 1.5).sub(P).normalize(),
-        g = new T.Group();
-      g.position.copy(P);
-      g.lookAt(P.clone().add(n.clone().add(V3(0, 0, 0.7)).normalize()));
-      const w = sphere(1, M("#FFFFFF", { r: 0.12 }), 28, 20);
-      w.scale.set(0.168, 0.182, 0.09);
-      g.add(w);
-      const ir = sphere(1, M(eye[1], { r: 0.18 }), 24, 16);
-      ir.scale.set(0.138, 0.143, 0.02);
-      ir.position.z = 0.075;
-      g.add(ir);
-      const ir2 = sphere(1, M(eye[0], { r: 0.18 }), 24, 16);
-      ir2.scale.set(0.104, 0.108, 0.02);
-      ir2.position.set(0, -0.012, 0.082);
-      g.add(ir2);
-      const pu = sphere(1, M("#141A24", { r: 0.15 }), 20, 14);
-      pu.scale.set(0.06, 0.064, 0.02);
-      pu.position.z = 0.089;
-      g.add(pu);
-      [
-        [0.034, -0.042, 0.05],
-        [0.016, 0.036, -0.036],
-      ].forEach(([r, x, y]) => {
-        const hl = sphere(1, new T.MeshBasicMaterial({ color: 0xffffff }), 12, 8);
-        mats.push(hl.material);
-        hl.scale.set(r, r, 0.01);
-        hl.position.set(x, y, 0.1);
-        g.add(hl);
-      });
-      // the upper lid (skin) over the top of the eye, the lash line along its edge, a little wing outside
-      const lash = new T.Mesh(gk("lash", () => new T.TorusGeometry(1, 0.1, 8, 32, PI * 0.86)), M("#2A1E1A", { r: 0.5 }));
-      lash.scale.set(0.172, 0.186, 0.2);
-      lash.rotation.set(-0.05, 0, PI * 0.07);
-      lash.position.set(0, 0.0, 0.035);
-      g.add(lash);
-      const wing = sphere(1, lash.material, 10, 8);
-      wing.scale.set(0.05, 0.018, 0.02);
-      wing.position.set(0.175 * s, 0.055, 0.03);
-      wing.rotation.z = 0.5 * s;
-      g.add(wing);
-      if (L.body === "f")
-        [0, 1].forEach((i) => {
-          const la = sphere(1, lash.material, 8, 6);
-          la.scale.set(0.045, 0.012, 0.012);
-          la.position.set(0.178 * s * -1 * -1, 0.09 + i * 0.045, 0.03);
-          la.rotation.z = (0.55 + i * 0.35) * s;
-          g.add(la);
-        });
-      const low = new T.Mesh(new T.TorusGeometry(0.19, 0.007, 6, 24, PI * 0.6), M(shade(sk.line, 0.15), { r: 0.6 }));
-      low.rotation.z = PI + PI * 0.2;
-      low.position.z = 0.02;
-      g.add(low);
-      fig.add(g);
-    });
-    // nose: a small soft bump
-    {
-      const [th, ph] = headAng(0, HC - 0.38),
-        nose = sphere(1, skin, 20, 14);
-      nose.scale.set(0.078, 0.07, 0.075);
-      nose.position.copy(headPt(th, ph, 0.995));
-      fig.add(nose);
-    }
-    // ears: small, close to the head
-    [-1, 1].forEach((s) => {
-      const [th] = headAng(0, HC - 0.22),
-        P = headPt(th, (PI / 2) * s, 1.0),
-        e = sphere(1, M(sk.ear, { r: 0.6 }), 20, 14);
-      e.scale.set(0.065, 0.19, 0.135);
-      e.position.set(P.x + 0.012 * s, P.y, P.z - 0.06);
-      e.rotation.y = -0.35 * s;
-      fig.add(e);
-    });
-    const tag = (from, part) => fig.children.slice(from).forEach((o) => (o.userData.part = part));
-    tag(0, "head");
-    // neck
-    const neck = new T.Mesh(gk("neck", () => new T.CylinderGeometry(0.245, 0.275, 1.0, 28, 1, true)), skin);
-    neck.position.set(0, 9.55, -0.02);
-    fig.add(neck);
-
-    // ---- clothes: the top (body from the waist up, sleeves), the bottom (hips, legs), shoes ----
-    const TOP = AV3_TOPS[L.top] || AV3_TOPS["shirt-blue"],
-      BOT = AV3_BOTTOMS[L.bottom] || AV3_BOTTOMS.jeans,
-      SHO = AV3_SHOES[L.shoes] || AV3_SHOES.sneaker;
-    const ctx = { T, M, L, sk, hc, skin, fig, J, mir, lerpV, bodyGeo, bodyUV, bodyR, BODY_Z, limb, tube, ring, sphere, shade, tex, kept, V3, PI, headPt, headAng, shellGeo, R_UP, R_FORE, R_THIGH, R_SHIN, cov: { arm: 0, leg: 0 }, outer: 0 };
-    ctx.frontZ = (xx, y, d) => Math.sqrt(Math.max(0, Math.pow(bodyR(y) + (d || 0), 2) - xx * xx)) * BODY_Z;
-    // the bottom (hips, legs) and the top (body, sleeves); they say how much of the arms and legs they cover
-    BOT(ctx);
-    TOP(ctx);
-    const cov = ctx.cov;
-    // arms: skin where no sleeve is, the hands
-    const nArm = fig.children.length;
-    [-1, 1].forEach((s) => {
-      const S = mir(J.S, s),
-        E = mir(J.E, s),
-        Wr = mir(J.W, s);
-      if (cov.arm < 1) {
-        fig.add(limb(lerpV(S, E, cov.arm * 0.85), E, R_UP, limbM));
-        fig.add(sphere(0.255, limbM, 20, 14).translateX(E.x).translateY(E.y).translateZ(E.z));
-        fig.add(limb(E, Wr, R_FORE, limbM));
-      } else fig.add(limb(lerpV(E, Wr, 0.82), Wr, [[0, 0.19], [1, 0.175]], limbM));
-      const h = hand(s, limbM),
-        d = new T.Vector3().subVectors(Wr, E).normalize();
-      h.position.copy(Wr);
-      h.quaternion.setFromUnitVectors(UP, d.clone().negate());
-      h.rotateY(-0.75 * s);
-      h.scale.setScalar(1.08);
-      fig.add(h);
-      (ctx.hands = ctx.hands || {})[s] = h;
-    });
-    tag(nArm, "arm");
-    // legs: skin below shorts or a skirt, socks and shoes
-    [-1, 1].forEach((s) => {
-      const H = mir(J.H, s),
-        K = mir(J.K, s),
-        A = mir(J.A, s);
-      if (cov.leg < 2) {
-        if (cov.leg < 1) fig.add(limb(lerpV(H, K, Math.max(0, cov.leg - 0.12)), K, R_THIGH, limbM));
-        fig.add(sphere(0.275, limbM, 20, 14).translateX(K.x).translateY(K.y).translateZ(K.z));
-        fig.add(limb(K, A, R_SHIN, limbM));
-      }
-      fig.add(shoe(A, s, SHO, M, cov.leg < 2));
-    });
-    // hair
-    const nHead = fig.children.length;
-    const hatOn = !!(L.head && L.head !== "none" && L.head !== "crown" && L.head !== "head-mirror");
-    hairMeshes(L, hc, M, hatOn).forEach((m) => fig.add(m));
-    // a full beard round the jaw and the chin, a moustache over the mouth
-    beardMeshes(L, hc, M).forEach((m) => fig.add(m));
-    // what is worn round the neck, on the face, on the head, held in the right hand
-    const NK = AV3_NECKS[L.neck],
-      FC = AV3_FACES[L.face],
-      HD = AV3_HEADS[L.head],
-      HN = AV3_HANDS[L.hand];
-    const nFace = fig.children.length;
-    FC && FC(ctx);
-    HD && HD(ctx);
-    tag(nHead, "head");
-    // round the neck: shaped with the body and the head
-    fig.children.slice(nHead, nFace).forEach((o) => (o.userData.part = "head"));
-    NK && NK(ctx);
-    HN && HN(ctx, ctx.hands[-1]);
-    fig.userData.mats = mats;
-    // where the right hand is (the camera for things held in it), after the shaping below
-    fig.updateMatrixWorld(!0);
-    fig.userData.handPos = ctx.hands[-1].getWorldPosition(new T.Vector3()).add(V3(0, DY_ARM, 0));
-    shape(fig);
-    fig.traverse((m) => {
-      if (m.isMesh) {
-        m.castShadow = !m.material.transparent;
-        m.receiveShadow = !0;
-      }
-    });
-    return fig;
-  }
-
-  // ---- prints on a top (canvas in body coordinates: at(x, y) -> pixel) ----
-  const strokePts = (g, at, pts, w, col) => {
-    g.beginPath();
-    pts.forEach(([x, y], i) => {
-      const [a, b] = at(x, y);
-      i ? g.lineTo(a, b) : g.moveTo(a, b);
-    });
-    g.strokeStyle = col;
-    g.lineWidth = w;
-    g.lineCap = "round";
-    g.lineJoin = "round";
-    g.stroke();
-  };
-  const fillPts = (g, at, pts, col) => {
-    g.beginPath();
-    pts.forEach(([x, y], i) => {
-      const [a, b] = at(x, y);
-      i ? g.lineTo(a, b) : g.moveTo(a, b);
-    });
-    g.closePath();
-    g.fillStyle = col;
-    g.fill();
-  };
-  const qc = (p0, p1, p2, n) => {
-    const o = [];
-    n = n || 14;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n,
-        k = 1 - t;
-      o.push([k * k * p0[0] + 2 * k * t * p1[0] + t * t * p2[0], k * k * p0[1] + 2 * k * t * p1[1] + t * t * p2[1]]);
-    }
-    return o;
-  };
-  const vNeck = (trim) => (g, at, x) => {
-    fillPts(g, at, [[-0.33, 9.32], [0.33, 9.32], [0.3, 9.2], [0, 8.6], [-0.3, 9.2]], x.sk.g[1]);
-    strokePts(g, at, [[-0.31, 9.21], [0, 8.6], [0.31, 9.21]], 9, trim);
-    // the chest pocket
-    fillPts(g, at, [[0.34, 8.22], [0.7, 8.22], [0.7, 7.86], [0.34, 7.86]], shade(trim, 0.08));
-    strokePts(g, at, [[0.34, 8.22], [0.34, 7.86], [0.7, 7.86], [0.7, 8.22]], 4, trim);
-  };
-  const stripes = (col) => (g, at) => {
-    for (let y = 6.08; y < 9.25; y += 0.32) fillPts(g, at, [[-3, y], [3, y], [3, y + 0.13], [-3, y + 0.13]], col);
-  };
-  const heart = (col) => (g, at) => {
-    const H = (t) => [0.016 * 16 * Math.pow(Math.sin(t), 3), 8.02 + 0.016 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))],
-      pts = [];
-    for (let i = 0; i <= 60; i++) pts.push(H((i / 60) * 2 * PI));
-    fillPts(g, at, pts, col);
-  };
-  const ribs = (col) => (g, at) => {
-    fillPts(g, at, [[-0.07, 8.95], [0.07, 8.95], [0.06, 7.35], [0, 7.28], [-0.06, 7.35]], col);
-    [-1, 1].forEach((s) => {
-      strokePts(g, at, qc([0.08 * s, 9.08], [0.5 * s, 9.12], [0.9 * s, 9.0]), 10, col);
-      for (let i = 0; i < 5; i++) {
-        const y = 8.78 - i * 0.29;
-        strokePts(g, at, qc([0.08 * s, y], [0.55 * s, y + 0.06], [(0.86 - i * 0.03) * s, y - 0.3]), 9, col);
-      }
-    });
-  };
-  const pouch = (col, line) => (g, at) => {
-    fillPts(g, at, [[-0.5, 7.1], [0.5, 7.1], [0.62, 6.38], [-0.62, 6.38]], col);
-    strokePts(g, at, [[-0.5, 7.1], [0.5, 7.1], [0.62, 6.38], [-0.62, 6.38], [-0.5, 7.1]], 4, line);
-  };
-  // a top: the body from the waist up in its colour (printed on a canvas), sleeves short or long
-  const avTop3 = (c, o) => (x) => {
-    o = o || {};
-    const { T, M, fig, J, mir, bodyGeo, BODY_Z } = x,
-      y0 = 5.95,
-      y1 = 9.33,
-      d = (y) => 0.035 - 0.015 * Math.max(0, (y - 8.9) / 0.43);
-    let m;
-    if (o.paint) {
-      const cv = x.kept(`top|${c}|${x.L.top}|${x.sk.g[1]}`, () => {
-        const cv = document.createElement("canvas");
-        cv.width = 1024;
-        cv.height = 1024;
-        const g = cv.getContext("2d");
-        g.fillStyle = c;
-        g.fillRect(0, 0, 1024, 1024);
-        o.paint(
-          g,
-          (px, py) => {
-            const [u, v] = x.bodyUV(px, py, y0, y1, 0.03);
-            return [u * 1024, (1 - v) * 1024];
-          },
-          x,
-        );
-        return cv;
-      });
-      m = M("#ffffff", { map: x.tex(cv), r: 0.72 });
-    } else m = M(c, { r: 0.72 });
-    const body = new T.Mesh(bodyGeo(y0, y1, d), m);
-    body.scale.z = BODY_Z;
-    fig.add(body);
-    const hem = new T.Mesh(new T.TorusGeometry(x.bodyR(y0) + 0.035, 0.035, 8, 64), M(x.shade(c, -0.08), { r: 0.72 }));
-    hem.rotation.x = PI / 2;
-    hem.position.y = y0 + 0.02;
-    hem.scale.y = BODY_Z;
-    fig.add(hem);
-    if (!o.v) {
-      const cl = new T.Mesh(new T.TorusGeometry(0.31, 0.04, 10, 36), M(x.shade(c, -0.1), { r: 0.72 }));
-      cl.rotation.x = PI / 2;
-      cl.position.set(0, 9.22, -0.01);
-      cl.scale.set(1, 0.85, 1);
-      fig.add(cl);
-    }
-    const sl = M(o.sleeve || c, { r: 0.72 }),
-      cuffM = M(x.shade(o.sleeve || c, -0.08), { r: 0.72 });
-    x.cov.arm = o.long ? 1 : 0.48;
-    const nSl = fig.children.length;
-    [-1, 1].forEach((s) => {
-      const S = mir(J.S, s),
-        E = mir(J.E, s),
-        Wr = mir(J.W, s);
-      const sh = x.sphere(0.31, sl, 24, 16);
-      sh.position.set(S.x - 0.01 * s, S.y - 0.06, S.z);
-      fig.add(sh);
-      if (o.long) {
-        fig.add(x.tube(S, E, [[0, 0.25], [0.15, 0.33], [1, 0.29]], sl));
-        fig.add(x.sphere(0.29, sl, 20, 14).translateX(E.x).translateY(E.y).translateZ(E.z));
-        const cuff = x.lerpV(E, Wr, 0.88);
-        fig.add(x.tube(E, cuff, [[0, 0.29], [0.3, 0.295], [1, 0.225]], sl));
-        fig.add(x.ring(cuff, Wr, 0.218, 0.044, cuffM));
-      } else {
-        const end = x.lerpV(S, E, 0.48);
-        fig.add(x.tube(S, end, [[0, 0.25], [0.3, 0.335], [1, 0.34]], sl));
-        fig.add(x.ring(end, E, 0.337, 0.034, cuffM));
-      }
-    });
-    fig.children.slice(nSl).forEach((o) => (o.userData.part = "arm"));
-    o.extra && o.extra(x, m);
-  };
-  // the hood of the hoodie lies round the back of the neck; two cords in front
-  const hood = (c) => (x) => {
-    const { T, M, fig } = x,
-      m = M(c, { r: 0.75 });
-    const h = new T.Mesh(new T.TorusGeometry(0.46, 0.17, 12, 32, PI * 1.25), m);
-    h.rotation.set(PI / 2 + 0.25, 0, PI * 0.875 - PI);
-    h.position.set(0, 9.2, -0.08);
-    h.scale.set(1, 0.85, 1);
-    fig.add(h);
-    const back = x.sphere(1, m, 24, 16);
-    back.scale.set(0.62, 0.48, 0.24);
-    back.position.set(0, 8.82, -0.6);
-    fig.add(back);
-    [-1, 1].forEach((s) => fig.add(x.limb(x.V3(0.13 * s, 9.1, x.frontZ(0.13 * s, 9.1, 0.06)), x.V3(0.15 * s, 8.5, x.frontZ(0.15 * s, 8.5, 0.06)), [[0, 0.022], [1, 0.022]], M("#F4F5F7"), 8)));
-  };
-  // the doctor's coat: open in front over a light blue shirt, long white sleeves, buttons, pockets, pens
-  const coat = (x) => {
-    avTop3("#CFE3F7", { long: !0, sleeve: "#FFFFFF" })(x);
-    const { T, M, fig, bodyR, BODY_Z } = x,
-      wm = M("#FFFFFF", { r: 0.68, side: T.DoubleSide }),
-      gap = (y) => lerpTab([[3.9, 0.07], [7.3, 0.07], [8.2, 0.2], [9.15, 0.58]], y),
-      rad = (y) => Math.max(bodyR(y) + 0.075 + 0.04 * smooth(8.9, 9.15, y) * 0, y < 5.8 ? 1.04 + 0.08 * smooth(5.7, 3.9, y) : 0) + 0.0;
-    const g = new T.ParametricGeometry(
-      (u, v, t) => {
-        const y = 9.15 - v * (9.15 - 3.9),
-          a = gap(y),
-          ph = a + (2 * PI - 2 * a) * (1 - u),
-          r = rad(y);
-        return t.set(r * Math.sin(ph), y, r * Math.cos(ph) * BODY_Z);
-      },
-      72,
-      40,
-    );
-    fig.add(new T.Mesh(g, wm));
-    // the collar at the back of the neck
-    const cl = new T.Mesh(new T.TorusGeometry(0.42, 0.07, 10, 28, PI * 1.3), M("#FFFFFF", { r: 0.68 }));
-    cl.rotation.set(PI / 2 + 0.15, 0, PI * 0.85 - PI);
-    cl.position.set(0, 9.16, -0.04);
-    cl.scale.set(1, 0.8, 1);
-    fig.add(cl);
-    // buttons on the right edge, pockets, pens in the breast pocket
-    const fz = (xx, y) => Math.sqrt(Math.max(0, rad(y) * rad(y) - xx * xx)) * BODY_Z;
-    [7.3, 6.7, 6.1].forEach((y) => {
-      const b = x.sphere(0.045, M("#E3E8EF", { r: 0.4 }), 10, 8),
-        xx = -rad(y) * Math.sin(gap(y)) - 0.08;
-      b.position.set(xx, y, fz(xx, y) + 0.015);
-      fig.add(b);
-    });
-    [-1, 1].forEach((s) => {
-      const pk = new T.Mesh(new T.BoxGeometry(0.42, 0.36, 0.02), M("#F1F4F8", { r: 0.7 })),
-        xx = 0.62 * s;
-      pk.position.set(xx, 5.55, fz(xx, 5.55) + 0.01);
-      pk.rotation.y = 0.5 * s;
-      fig.add(pk);
-    });
-    [["#3B6FD8", 0.46], ["#C8323C", 0.56]].forEach(([c, xx]) => {
-      const pen = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.3, 8), M(c, { r: 0.4 }));
-      pen.position.set(xx, 8.38, fz(xx, 8.38) + 0.02);
-      fig.add(pen);
-    });
-    x.outer = 0.13;
-  };
-  const AV3_TOPS = {
-    "shirt-blue": avTop3("#86B9E8"),
-    "shirt-red": avTop3("#D9534F"),
-    "shirt-green": avTop3("#3FA66B"),
-    "shirt-yellow": avTop3("#F2C230"),
-    "shirt-black": avTop3("#2F3540"),
-    "shirt-stripes": avTop3("#F4F1EA", { paint: stripes("#2D5A9E") }),
-    hoodie: avTop3("#8D96A3", { long: !0, paint: pouch("#848D9A", "#6E7784"), extra: hood("#8D96A3") }),
-    "sweater-heart": avTop3("#B23A48", { long: !0, paint: heart("#FFF2F2") }),
-    "shirt-skeleton": avTop3("#262B36", { paint: ribs("#F4EEDC") }),
-    "scrubs-green": avTop3("#4FAE8E", { v: !0, paint: vNeck("#3E8F73") }),
-    "scrubs-blue": avTop3("#4C86C6", { v: !0, paint: vNeck("#3A6DA8") }),
-    "scrubs-pink": avTop3("#E58BB0", { v: !0, paint: vNeck("#C86E95") }),
-    coat,
-  };
-  // the bottom: hips and legs in its colour
-  const avPants3 = (c, o) => (x) => {
-    o = o || {};
-    const { T, M, fig, J, mir, bodyGeo, BODY_Z } = x,
-      m = M(c, { r: 0.78 });
-    x.cov.leg = o.short ? 0.55 : 2;
-    const hips = new T.Mesh(bodyGeo(5.02, 6.4, 0.014), m);
-    hips.scale.z = BODY_Z;
-    fig.add(hips);
-    [-1, 1].forEach((s) => {
-      const H = mir(J.H, s),
-        K = mir(J.K, s),
-        A = mir(J.A, s),
-        H2 = x.V3(H.x * 0.88, H.y + 0.45, H.z),
-        end = o.short ? x.lerpV(H, K, 0.55) : x.V3(A.x, o.cuff ? 0.74 : o.roll ? 0.66 : 0.66, A.z + 0.02);
-      if (o.short) {
-        fig.add(x.tube(H2, end, [[0, 0.48], [0.25, 0.52], [1, 0.48]], m));
-        fig.add(x.ring(end, K, 0.475, 0.035, M(x.shade(c, -0.08), { r: 0.8 })));
-      } else {
-        fig.add(x.tube(H2, K, [[0, 0.5], [0.2, 0.54], [0.5, 0.5], [1, 0.43]], m));
-        fig.add(x.sphere(0.43, m, 20, 14).translateX(K.x).translateY(K.y).translateZ(K.z));
-        fig.add(x.tube(K, end, o.cuff ? [[0, 0.43], [0.3, 0.41], [0.9, 0.3], [1, 0.25]] : [[0, 0.43], [0.3, 0.42], [1, 0.405]], m));
-        if (o.roll) {
-          // the rolled cuff: wider, the lighter inside of the cloth
-          const rm = M(o.roll, { r: 0.85 });
-          fig.add(x.tube(x.V3(end.x, end.y - 0.02, end.z), x.V3(end.x, end.y + 0.24, end.z), [[0, 0.435], [1, 0.44]], rm));
-          fig.add(x.ring(x.V3(end.x, end.y + 0.24, end.z), K, 0.437, 0.03, rm));
-          fig.add(x.ring(x.V3(end.x, end.y - 0.02, end.z), K, 0.432, 0.03, rm));
-        } else fig.add(x.ring(end, K, o.cuff ? 0.25 : 0.402, o.cuff ? 0.065 : 0.03, M(x.shade(c, -0.08), { r: 0.8 })));
-      }
-    });
-    if (o.cord)
-      [-1, 1].forEach((s) => fig.add(x.limb(x.V3(0.06 * s, 6.22, x.frontZ(0.06 * s, 6.22, 0.03)), x.V3(0.1 * s, 5.8, x.frontZ(0.1 * s, 5.8, 0.05)), [[0, 0.022], [1, 0.022]], M("#F4F5F7"), 8)));
-  };
-  // the skirt: a cone from the waist to above the knees, pleats; bare legs under it
-  const skirt = (x) => {
-    const { T, M, fig, bodyR, BODY_Z } = x;
-    x.cov.leg = 0;
-    const cv = kept("skirt", () => {
-      const cv = document.createElement("canvas");
-      cv.width = 512;
-      cv.height = 64;
-      const g = cv.getContext("2d");
-      g.fillStyle = "#7C5CC4";
-      g.fillRect(0, 0, 512, 64);
-      for (let i = 0; i < 24; i++) {
-        g.fillStyle = i % 2 ? "rgba(90,63,154,0.35)" : "rgba(255,255,255,0.08)";
-        g.fillRect((i * 512) / 24, 0, 512 / 48, 64);
-      }
-      return cv;
-    });
-    const pts = [];
-    for (let i = 0; i <= 20; i++) {
-      const t = i / 20,
-        y = 6.32 - t * (6.32 - 3.72);
-      pts.push(new T.Vector2(Math.max(bodyR(Math.max(y, 5.9)) + 0.04, 1.02 + 0.3 * t * t + 0.12 * t) + (y > 5.9 ? 0 : 0), y));
-    }
-    pts.reverse();
-    const sk2 = new T.Mesh(new T.LatheGeometry(pts, 64, -PI, 2 * PI), M("#ffffff", { map: x.tex(cv), r: 0.75, side: T.DoubleSide }));
-    sk2.scale.z = 0.72;
-    fig.add(sk2);
-    const band = new T.Mesh(new T.TorusGeometry(bodyR(6.28) + 0.05, 0.05, 8, 64), M("#5A3F9A", { r: 0.7 }));
-    band.rotation.x = PI / 2;
-    band.position.y = 6.28;
-    band.scale.y = 0.72;
-    fig.add(band);
-  };
-  const AV3_BOTTOMS = {
-    jeans: avPants3("#3E6FA8", { roll: "#7FA6D3" }),
-    "pants-black": avPants3("#2F3540"),
-    "pants-beige": avPants3("#C9B48E", { roll: "#DDCDAE" }),
-    joggers: avPants3("#8D96A3", { cuff: !0, cord: !0 }),
-    shorts: avPants3("#5B7FA6", { short: !0 }),
-    "scrubs-green": avPants3("#4FAE8E", { cord: !0 }),
-    "scrubs-blue": avPants3("#4C86C6", { cord: !0 }),
-    "scrubs-pink": avPants3("#E58BB0", { cord: !0 }),
-    skirt,
-  };
-  const AV3_SHOES = {
-    sneaker: { c: "#F7F8FA", sole: "#FFFFFF", straps: "#EDF0F4", dark: 0 },
-    "sneaker-red": { c: "#D9534F", sole: "#FFFFFF", lace: "#FFFFFF", stripe: "#FFFFFF" },
-    "sneaker-black": { c: "#2F3540", sole: "#FFFFFF", lace: "#C9CED6", stripe: "#FFFFFF", dark: 1 },
-    clogs: { c: "#4FAE8E", sole: "#2F7F63", holes: !0, clog: !0 },
-    boots: { c: "#7A4E2E", sole: "#3E2716", boot: !0 },
-  };
-
-  // ---- on the head: hats over the hair (s > hair), a band round the head ----
-  const hatEdge = (tab) => (ph) => lerpTab(tab, Math.abs(ph));
-  // a band along a hat's edge: th from edge - w to edge
-  const bandGeo = (edge, w, sc) =>
-    new T.ParametricGeometry(
-      (u, v, t) => {
-        const ph = PI - 2 * PI * u,
-          e = edge(ph);
-        return headPt(e - w + w * v, ph, sc, t);
-      },
-      72,
-      6,
-    );
-  const dotsTex = (bg, dot) => kept(`dots|${bg}|${dot}`, () => {
-    const cv = document.createElement("canvas");
-    cv.width = 512;
-    cv.height = 256;
-    const g = cv.getContext("2d");
-    g.fillStyle = bg;
-    g.fillRect(0, 0, 512, 256);
-    g.fillStyle = dot;
-    for (let i = 0; i < 70; i++) {
-      g.beginPath();
-      g.arc((i * 97.7) % 512, 20 + ((i * 53.3) % 200), 5, 0, 2 * PI);
-      g.fill();
-    }
-    return cv;
-  });
-  const ribsTex = (bg, line) => kept(`ribs|${bg}|${line}`, () => {
-    const cv = document.createElement("canvas");
-    cv.width = 512;
-    cv.height = 64;
-    const g = cv.getContext("2d");
-    g.fillStyle = bg;
-    g.fillRect(0, 0, 512, 64);
-    g.fillStyle = line;
-    for (let i = 0; i < 48; i++) g.fillRect(i * (512 / 48), 0, 3, 64);
-    return cv;
-  });
-  const hat = (edge, sTop, sEdge, m) => new T.Mesh(shellGeo(edge, (v) => sTop + (sEdge - sTop) * v * v, { su: 72, sv: 24 }), m);
-  const AV3_HEADS = {
-    "op-cap": (x) => {
-      const e = hatEdge([[0, 1.42], [1.2, 1.55], [1.6, 1.6], [2.4, 1.78], [PI, 1.85]]);
-      const t = x.tex(dotsTex("#7FB3E6", "#EAF3FC"));
-      t.wrapS = T.RepeatWrapping;
-      x.fig.add(hat(e, 1.17, 1.115, x.M("#ffffff", { map: t, r: 0.8 })));
-      x.fig.add(new T.Mesh(bandGeo(e, 0.17, 1.125), x.M("#4C86C6", { r: 0.75 })));
-    },
-    beanie: (x) => {
-      const e = hatEdge([[0, 1.5], [1.2, 1.6], [2.4, 1.8], [PI, 1.88]]);
-      x.fig.add(hat(e, 1.19, 1.12, x.M("#ffffff", { map: x.tex(ribsTex("#D9534F", "#BF4440")), r: 0.9 })));
-      x.fig.add(new T.Mesh(bandGeo(e, 0.32, 1.15), x.M("#ffffff", { map: x.tex(ribsTex("#B8403C", "#A0332F")), r: 0.9 })));
-      const pom = x.sphere(0.26, x.M("#F4F1EA", { r: 0.95 }), 20, 14);
-      pom.position.copy(headPt(0.004, 0, 1.19)).add(x.V3(0, 0.2, 0));
-      x.fig.add(pom);
-    },
-    cap: (x) => {
-      const e = hatEdge([[0, 1.4], [1.2, 1.52], [2.4, 1.68], [PI, 1.72]]),
-        cm = x.M("#3FA66B", { r: 0.7 });
-      x.fig.add(hat(e, 1.15, 1.11, cm));
-      const top = x.sphere(0.07, x.M("#2D7D50"), 10, 8);
-      top.position.copy(headPt(0.004, 0, 1.16));
-      x.fig.add(top);
-      // the brim in front, a little bent down
-      const brim = new T.Mesh(
-        new T.ParametricGeometry(
-          (u, v, t) => {
-            const ph = -1.0 + 2.0 * u,
-              P = headPt(e(ph) - 0.02, ph, 1.1),
-              k = Math.sqrt(Math.max(0, 1 - (ph / 1.0) * (ph / 1.0))),
-              out = 0.62 * v * k;
-            return t.set(P.x * (1 + out * 0.6), P.y - 0.12 * v * v * k, P.z + out);
-          },
-          36,
-          8,
-        ),
-        x.M("#2D7D50", { r: 0.7, side: T.DoubleSide }),
-      );
-      x.fig.add(brim);
-    },
-    "head-mirror": (x) => {
-      const pts = [];
-      for (let i = 0; i < 48; i++) {
-        const ph = -PI + (2 * PI * i) / 48;
-        pts.push(headPt(lerpTab([[0, 1.18], [PI / 2, 1.0], [PI, 0.95]], Math.abs(ph)), ph, 1.1));
-      }
-      x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, !0), 96, 0.05, 8, !0), x.M("#2B2F3A", { r: 0.5 })));
-      const P = headPt(1.08, 0, 1.12),
-        g = new T.Group();
-      g.position.copy(P);
-      g.rotation.x = -0.25;
-      const disc = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.06, 36), x.M("#D8DEE7", { r: 0.18, m: 0.7 }));
-      disc.rotation.x = PI / 2;
-      disc.position.z = 0.1;
-      g.add(disc);
-      const hole = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.065, 16), x.M("#4A5260", { r: 0.5 }));
-      hole.rotation.x = PI / 2;
-      hole.position.z = 0.105;
-      g.add(hole);
-      const rim = new T.Mesh(new T.TorusGeometry(0.33, 0.025, 8, 36), x.M("#7D8794", { r: 0.3, m: 0.6 }));
-      rim.position.z = 0.1;
-      g.add(rim);
-      x.fig.add(g);
-    },
-    "doctor-hat": (x) => {
-      const e = hatEdge([[0, 1.28], [1.5, 1.35], [PI, 1.45]]),
-        bm = x.M("#2B2F3A", { r: 0.6 });
-      x.fig.add(hat(e, 1.13, 1.11, bm));
-      const top = headPt(0.004, 0, 1.13).y,
-        board = new T.Mesh(new T.BoxGeometry(2.05, 0.07, 2.05), x.M("#1E2229", { r: 0.55 }));
-      board.position.set(0, top + 0.02, 0);
-      board.rotation.y = PI / 4;
-      x.fig.add(board);
-      const gold = x.M("#F2B705", { r: 0.4, m: 0.3 }),
-        btn = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.05, 12), gold);
-      btn.position.set(0, top + 0.08, 0);
-      x.fig.add(btn);
-      const corner = x.V3(1.45, top + 0.04, 0);
-      x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([x.V3(0, top + 0.08, 0), x.V3(0.8, top + 0.07, 0.02), corner, x.V3(1.47, top - 0.4, 0.02)]), 24, 0.018, 6), gold));
-      const tas = new T.Mesh(new T.CylinderGeometry(0.05, 0.08, 0.3, 10), gold);
-      tas.position.set(1.47, top - 0.55, 0.02);
-      x.fig.add(tas);
-    },
-    crown: (x) => {
-      const gm = x.M("#F2B705", { r: 0.32, m: 0.45 }),
-        band = [],
-        y0 = headPt(1.0, 0, 1).y - 0.04,
-        R = 0.8;
-      for (let i = 0; i <= 10; i++) band.push(new T.Vector2(R + 0.03 * Math.sin((i / 10) * PI) + 0.04 * (i / 10), y0 + i * 0.045));
-      const ring2 = new T.Mesh(new T.LatheGeometry(band, 48), x.M("#F2B705", { r: 0.32, m: 0.45, side: T.DoubleSide }));
-      ring2.scale.z = 0.98;
-      x.fig.add(ring2);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * 2 * PI,
-          sp = new T.Mesh(new T.ConeGeometry(0.13, 0.42, 4), gm);
-        sp.position.set((R + 0.04) * Math.sin(a), y0 + 0.45 + 0.21, (R + 0.04) * Math.cos(a));
-        sp.rotation.y = a;
-        x.fig.add(sp);
-        const ball = x.sphere(0.055, gm, 10, 8);
-        ball.position.set((R + 0.04) * Math.sin(a), y0 + 0.92, (R + 0.04) * Math.cos(a));
-        x.fig.add(ball);
-      }
-      [["#D9534F", 0], ["#4C86C6", -0.6], ["#3FA66B", 0.6]].forEach(([c, a]) => {
-        const j = x.sphere(0.075, x.M(c, { r: 0.2, m: 0.2 }), 12, 10);
-        j.position.set((R + 0.055) * Math.sin(a), y0 + 0.22, (R + 0.055) * Math.cos(a));
-        x.fig.add(j);
-      });
-    },
-  };
-
-  // ---- on the face: glasses, sunglasses, the OP mask ----
-  const glasses3 = (frame, lens, op) => (x) => {
-    const fm = x.M(frame, { r: 0.35, m: 0.15 }),
-      lm = x.M(lens, { r: 0.1, op, dw: op > 0.8 });
-    const inner = [],
-      eyeP = (s) => {
-        const [th, ph] = headAng(0.315 * s, HC - 0.17);
-        return headPt(th, ph, 1.0);
-      };
-    [-1, 1].forEach((s) => {
-      const c0 = eyeP(s).add(x.V3(0, 0, 0.13)),
-        pts = [];
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * 2 * PI,
-          cx = Math.cos(a),
-          cy = Math.sin(a),
-          k = 0.7;
-        pts.push(x.V3(c0.x + 0.215 * Math.sign(cx) * Math.pow(Math.abs(cx), k), c0.y + 0.175 * Math.sign(cy) * Math.pow(Math.abs(cy), k), c0.z - 0.03 * Math.abs(cx) * s * Math.sign(cx * s)));
-      }
-      x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, !0), 64, 0.028, 8, !0), fm));
-      const sh = new T.Shape();
-      pts.forEach((p, i) => (i ? sh.lineTo(p.x - c0.x, p.y - c0.y) : sh.moveTo(p.x - c0.x, p.y - c0.y)));
-      const ln = new T.Mesh(new T.ShapeGeometry(sh, 4), lm);
-      ln.position.copy(c0).add(x.V3(0, 0, -0.01));
-      x.fig.add(ln);
-      inner.push(x.V3(c0.x - 0.2 * s, c0.y + 0.04, c0.z));
-      // the arm back to the ear
-      const out = x.V3(c0.x + 0.22 * s, c0.y + 0.03, c0.z - 0.04),
-        ear = headPt(PI / 2 + 0.05, (PI / 2) * s - 0.05 * s, 1.03);
-      x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([out, x.V3(out.x + 0.08 * s, out.y, out.z - 0.25), x.V3(ear.x + 0.02 * s, ear.y + 0.05, ear.z + 0.1)]), 16, 0.024, 6), fm));
-    });
-    x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([inner[0], x.V3(0, inner[0].y + 0.03, inner[0].z + 0.02), inner[1]]), 12, 0.024, 6), fm));
-  };
-  const AV3_FACES = {
-    glasses: glasses3("#2B2F3A", "#DDEBF7", 0.18),
-    "glasses-red": glasses3("#C8323C", "#DDEBF7", 0.18),
-    sunglasses: glasses3("#1E2229", "#1E2836", 0.92),
-    mask: (x) => {
-      const cv = kept("mask", () => {
-        const cv = document.createElement("canvas");
-        cv.width = 256;
-        cv.height = 128;
-        const g = cv.getContext("2d");
-        g.fillStyle = "#BFDDF5";
-        g.fillRect(0, 0, 256, 128);
-        g.fillStyle = "rgba(127,175,216,0.55)";
-        [36, 64, 92].forEach((y) => g.fillRect(0, y, 256, 5));
-        return cv;
-      });
-      const [t0] = headAng(0, HC - 0.3),
-        [t1] = headAng(0, HC - 0.93);
-      const m = new T.Mesh(
-        new T.ParametricGeometry(
-          (u, v, t) => {
-            const ph = 1.2 - 2.4 * u,
-              th = t0 + (t1 - t0) * v;
-            return headPt(th, ph, 1.045 + 0.04 * Math.cos(ph * 1.2) * Math.sin(v * PI), t);
-          },
-          32,
-          16,
-        ),
-        x.M("#ffffff", { map: x.tex(cv), r: 0.85, side: T.DoubleSide }),
-      );
-      x.fig.add(m);
-      [-1, 1].forEach((s) => {
-        const a = headPt(t0 + 0.08, 1.2 * s, 1.05),
-          b = headPt(t1 - 0.12, 1.2 * s, 1.05),
-          ear = headPt(PI / 2 + 0.1, (PI / 2) * s, 1.05);
-        x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, ear, b]), 16, 0.018, 6), x.M("#F4F5F7")));
-      });
-    },
-  };
-
-  // ---- round the neck: stethoscope, bow tie, scarf, medal ----
-  const AV3_NECKS = {
-    stethoscope: (x) => {
-      const o = x.outer || 0.05,
-        P = (xx, y, dz) => x.V3(xx, y, x.frontZ(xx, y, o) + (dz || 0)),
-        tm = x.M("#2E3440", { r: 0.45 }),
-        sm = x.M("#C9CED6", { r: 0.2, m: 0.75 });
-      const path = [P(0.36, 7.9, 0.04), P(0.48, 8.6, 0.03), x.V3(0.5, 9.12, 0.18), x.V3(0.36, 9.27, -0.22), x.V3(0, 9.3, -0.4), x.V3(-0.36, 9.27, -0.22), x.V3(-0.5, 9.12, 0.18), P(-0.46, 8.6, 0.03), P(-0.32, 8.0, 0.04)];
-      x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path), 64, 0.04, 8), tm));
-      const cp = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.07, 24), sm);
-      cp.position.copy(P(-0.32, 7.86, 0.08));
-      cp.rotation.x = PI / 2;
-      x.fig.add(cp);
-      const bell = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.02, 24), x.M("#E9EDF2", { r: 0.25, m: 0.3 }));
-      bell.position.copy(cp.position).add(x.V3(0, 0, 0.045));
-      bell.rotation.x = PI / 2;
-      x.fig.add(bell);
-      [-1, 1].forEach((s) => x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([P(0.36, 7.92, 0.05), P(0.36 + 0.09 * s, 7.7, 0.07), P(0.36 + 0.12 * s, 7.55, 0.09)]), 10, 0.022, 6), sm)));
-    },
-    bowtie: (x) => {
-      const o = x.outer || 0.05,
-        z = x.frontZ(0, 9.08, o) + 0.06,
-        m = x.M("#C8323C", { r: 0.55 });
-      [-1, 1].forEach((s) => {
-        const w = new T.Mesh(new T.ConeGeometry(0.15, 0.3, 4), m);
-        w.rotation.z = (PI / 2) * s;
-        w.rotation.x = PI / 4;
-        w.scale.set(1, 1, 0.6);
-        w.position.set(0.15 * s, 9.08, z);
-        x.fig.add(w);
-      });
-      const k = x.sphere(0.065, x.M("#A82A32", { r: 0.55 }), 12, 10);
-      k.position.set(0, 9.08, z + 0.03);
-      x.fig.add(k);
-    },
-    scarf: (x) => {
-      const cv = kept("scarf", () => {
-        const cv = document.createElement("canvas");
-        cv.width = 256;
-        cv.height = 32;
-        const g = cv.getContext("2d");
-        g.fillStyle = "#E08A2E";
-        g.fillRect(0, 0, 256, 32);
-        g.fillStyle = "#B8691C";
-        for (let i = 0; i < 8; i++) g.fillRect(i * 32, 0, 12, 32);
-        return cv;
-      });
-      const sm = x.M("#ffffff", { map: x.tex(cv), r: 0.9 });
-      const r = new T.Mesh(new T.TorusGeometry(0.42, 0.15, 14, 36), sm);
-      r.rotation.x = PI / 2 - 0.12;
-      r.position.set(0, 9.24, 0.02);
-      r.scale.set(1, 0.85, 1);
-      x.fig.add(r);
-      const o = x.outer || 0.05,
-        tail = new T.Mesh(new T.BoxGeometry(0.3, 1.0, 0.09), x.M("#E08A2E", { r: 0.9 }));
-      tail.position.set(0.28, 8.62, x.frontZ(0.28, 8.62, o) + 0.08);
-      tail.rotation.z = 0.08;
-      x.fig.add(tail);
-      for (let i = 0; i < 5; i++) {
-        const f = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.12, 5), x.M("#F7D9A8"));
-        f.position.set(0.18 + i * 0.05 + 0.04, 8.06, tail.position.z);
-        x.fig.add(f);
-      }
-    },
-    medal: (x) => {
-      const o = x.outer || 0.05,
-        z = (xx, y) => x.frontZ(xx, y, o) + 0.03;
-      [[-1, "#3B6FD8"], [1, "#D9534F"]].forEach(([s, c]) => {
-        const a = x.V3(0.3 * s, 9.18, 0.15),
-          b = x.V3(0.04 * s, 8.02, z(0, 8.02));
-        x.fig.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, x.V3(0.24 * s, 8.75, z(0.24 * s, 8.75)), b]), 16, 0.045, 4), x.M(c, { r: 0.7 })));
-      });
-      const md = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.06, 32), x.M("#F2B705", { r: 0.3, m: 0.5 }));
-      md.rotation.x = PI / 2;
-      md.position.set(0, 7.8, z(0, 7.8) + 0.04);
-      x.fig.add(md);
-      const st = new T.Shape();
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * 2 * PI + PI / 2,
-          r = i % 2 ? 0.055 : 0.13;
-        i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      const star = new T.Mesh(new T.ShapeGeometry(st), x.M("#FFF3C4", { r: 0.4 }));
-      star.position.set(0, 7.8, md.position.z + 0.035);
-      x.fig.add(star);
-    },
-  };
-
-  // ---- in the right hand: book, reflex hammer, skull, scalpel (in the hand's own space: down -y, thumb +z) ----
-  const AV3_HANDS = {
-    book: (x, h) => {
-      const g = new T.Group();
-      const cover = new T.Mesh(new T.BoxGeometry(0.16, 0.8, 0.6), x.M("#C8323C", { r: 0.6 }));
-      g.add(cover);
-      const pages = new T.Mesh(new T.BoxGeometry(0.12, 0.74, 0.58), x.M("#F4F1EA", { r: 0.9 }));
-      pages.position.set(0, 0, 0.025);
-      g.add(pages);
-      const spine = new T.Mesh(new T.BoxGeometry(0.17, 0.8, 0.04), x.M("#8E2028", { r: 0.6 }));
-      spine.position.z = -0.3;
-      g.add(spine);
-      g.position.set(0.17, -0.52, 0.12);
-      h.add(g);
-    },
-    hammer: (x, h) => {
-      const sm = x.M("#AEB6C2", { r: 0.25, m: 0.6 }),
-        a = x.V3(0, -0.3, 0.1),
-        b = x.V3(0, -0.95, 0.62);
-      h.add(x.limb(a, b, [[0, 0.03], [1, 0.03]], sm, 10));
-      const head = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.24, 3), x.M("#D9534F", { r: 0.6 }));
-      head.position.copy(b);
-      head.rotation.z = PI / 2;
-      h.add(head);
-    },
-    skull: (x, h) => {
-      const bone = x.M("#F4EEDC", { r: 0.7 }),
-        dark = x.M("#3A3226", { r: 0.8 }),
-        g = new T.Group();
-      const cr = x.sphere(0.25, bone, 24, 18);
-      cr.scale.multiply(x.V3(0.95, 0.92, 1.05));
-      g.add(cr);
-      const jaw = x.sphere(0.16, bone, 16, 12);
-      jaw.scale.multiply(x.V3(1, 0.7, 0.9));
-      jaw.position.set(0, -0.2, 0.07);
-      g.add(jaw);
-      [-1, 1].forEach((s) => {
-        const e = x.sphere(0.065, dark, 12, 10);
-        e.position.set(0.09 * s, -0.02, 0.21);
-        g.add(e);
-      });
-      const n = x.sphere(0.03, dark, 8, 6);
-      n.position.set(0, -0.11, 0.24);
-      g.add(n);
-      g.position.set(0, -0.62, 0.36);
-      g.rotation.y = 0.3;
-      h.add(g);
-    },
-    scalpel: (x, h) => {
-      const sm = x.M("#AEB6C2", { r: 0.25, m: 0.65 }),
-        a = x.V3(0, -0.32, 0.18),
-        b = x.V3(0, -0.82, 0.52);
-      h.add(x.limb(a, b, [[0, 0.03], [1, 0.03]], sm, 8));
-      const bl = new T.Shape();
-      bl.moveTo(0, 0);
-      bl.lineTo(0.05, 0.02);
-      bl.quadraticCurveTo(0.06, 0.17, 0, 0.24);
-      bl.lineTo(-0.02, 0.02);
-      bl.lineTo(0, 0);
-      const blade = new T.Mesh(new T.ShapeGeometry(bl), x.M("#E9EDF2", { r: 0.15, m: 0.8, side: T.DoubleSide }));
-      blade.position.copy(b);
-      blade.rotation.set(-0.6, PI / 2, PI);
-      h.add(blade);
-    },
-  };
-
-  // ---- the scene: lights, a soft shadow under the feet ----
-  function shadowTex() {
-    return tex(kept("shadow", shadowCanvas));
-  }
-  function shadowCanvas() {
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = 128;
-    const c = cv.getContext("2d"),
-      g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(30,40,54,0.38)");
-    g.addColorStop(1, "rgba(30,40,54,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-    return cv;
-  }
-  // a soft photo studio as the light around the figure (reflections in hair, eyes, metal): made once per renderer
-  const ENVS = [];
-  function envFor(r) {
-    const have = ENVS.find((e) => e[0] === r);
-    if (have) return have[1];
-    let tx = null;
-    try {
-      const pm = new T.PMREMGenerator(r),
-        st = new T.Scene(),
-        cv = document.createElement("canvas");
-      cv.width = 16;
-      cv.height = 256;
-      const g = cv.getContext("2d"),
-        gr = g.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, "#ffffff");
-      gr.addColorStop(0.45, "#eef1f5");
-      gr.addColorStop(0.6, "#c9cfd8");
-      gr.addColorStop(1, "#7d8590");
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 16, 256);
-      const sky = new T.CanvasTexture(cv);
-      sky.encoding = T.sRGBEncoding;
-      st.add(new T.Mesh(new T.SphereGeometry(30, 32, 16), new T.MeshBasicMaterial({ map: sky, side: T.BackSide })));
-      [
-        [-12, 12, 16, 14, 14, 1.0],
-        [16, 6, 10, 8, 12, 0.55],
-        [2, 14, -16, 16, 8, 0.8],
-      ].forEach(([x, y, z, w, h, k]) => {
-        const pl = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(k, k, k), side: T.DoubleSide }));
-        pl.position.set(x, y, z);
-        pl.lookAt(0, 6, 0);
-        st.add(pl);
-      });
-      tx = pm.fromScene(st, 0.035).texture;
-      pm.dispose();
-      sky.dispose();
-    } catch (e) {}
-    ENVS.push([r, tx]);
-    ENVS.length > 4 && ENVS.shift();
-    return tx;
-  }
-  // how a renderer draws the figure: filmic colours
-  function setup(r) {
-    r.outputEncoding = T.sRGBEncoding;
-    r.toneMapping = T.NoToneMapping;
-    r.setClearColor(0, 0);
-    r.shadowMap.enabled = !0;
-    r.shadowMap.type = T.PCFSoftShadowMap;
-  }
-  function scene(look, r) {
-    const sc = new T.Scene(),
-      fig = build(look);
-    const env = r ? envFor(r) : null;
-    env && (sc.environment = env);
-    sc.add(new T.HemisphereLight(0xffffff, 0xc7cfdc, env ? 0.4 : 0.62));
-    const key = new T.DirectionalLight(0xfff6ec, 0.52);
-    key.position.set(-3, 9, 9);
-    key.castShadow = !0;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.camera.left = -4;
-    key.shadow.camera.right = 4;
-    key.shadow.camera.top = 12.5;
-    key.shadow.camera.bottom = -0.5;
-    key.shadow.camera.near = 1;
-    key.shadow.camera.far = 30;
-    key.shadow.bias = -0.0008;
-    key.shadow.radius = 3;
-    key.target.position.set(0, 6, 0);
-    sc.add(key);
-    sc.add(key.target);
-    const fill = new T.DirectionalLight(0xeef4ff, 0.24);
-    fill.position.set(6, 4, 7);
-    sc.add(fill);
-    const rim = new T.DirectionalLight(0xffffff, 0.3);
-    rim.position.set(1, 6, -8);
-    sc.add(rim);
-    const sh = new T.Mesh(gk("shadow", () => new T.PlaneGeometry(3.6, 1.6)), new T.MeshBasicMaterial({ map: shadowTex(), transparent: !0, depthWrite: !1 }));
-    sh.rotation.x = -PI / 2;
-    sh.position.y = 0.005;
-    sc.add(sh);
-    sc.add(fig);
-    return { scene: sc, fig };
-  }
-  // the camera on a part of the figure: [centre x, centre y, half height]
-  const VIEWS = { full: [0, 5.95, 6.15], bust: [0, 9.35, 2.3], top: [0, 6.75, 1.85], chest: [0, 8.15, 1.9], legs: [0, 2.9, 2.9], feet: [0, 0.45, 1.02], hand: [-1.9, 4.2, 1.1] };
-  function frame(cam, view, aspect, fig) {
-    let [cx, cy, hh] = VIEWS[view] || VIEWS.full;
-    // the right hand: where it is after the figure's turn
-    if (view === "hand" && fig && fig.userData.handPos) {
-      fig.updateMatrixWorld(!0);
-      const p = fig.userData.handPos.clone().applyMatrix4(fig.matrixWorld);
-      cx = p.x;
-      cy = p.y - 0.62;
-      hh = 1.0;
-    }
-    const d = hh / Math.tan((cam.fov * PI) / 360);
-    cam.aspect = aspect;
-    cam.position.set(cx, cy + d * 0.04, d);
-    cam.lookAt(cx, cy, 0);
-    cam.updateProjectionMatrix();
-  }
-  function dispose(o) {
-    o.traverse((m) => {
-      m.geometry && !m.geometry.__keep && m.geometry.dispose();
-      if (m.material) {
-        m.material.map && !m.material.map.__keep && m.material.map.dispose();
-        m.material.dispose();
-      }
-    });
-  }
-  return { build, scene, frame, dispose, setup, VIEWS };
-})();
-
-// ---- 3D pictures of the avatar: one renderer off screen draws them one after the other, kept by look and size;
-// the small ones of the last looks are kept on the device for the next start ----
-const av3 = { ok: null, r: null, pics: new Map(), queue: [], busy: !1 },
-  AV3_STORE = "ana:av3pics:4",
-  av3Usable = () => {
-    if (av3.ok != null) return av3.ok;
-    try {
-      const cv = document.createElement("canvas");
-      av3.ok = !!(AV3D && (cv.getContext("webgl") || cv.getContext("experimental-webgl")));
-    } catch {
-      av3.ok = !1;
-    }
-    if (av3.ok)
-      try {
-        ["ana:av3pics", "ana:av3pics:2", "ana:av3pics:3"].forEach((k) => localStorage.removeItem(k));
-        const o = JSON.parse(localStorage.getItem(AV3_STORE) || "{}");
-        Object.keys(o).forEach((k) => typeof o[k] === "string" && o[k].startsWith("data:image/png") && av3.pics.set(k, o[k]));
-      } catch {}
-    return av3.ok;
-  },
-  av3Key = (L) => Object.keys(AV_DEFAULT).map((k) => (k === "beard" && L.body === "f" ? "" : L[k] || "")).join(","),
-  AV3_ROT = { full: 0.22, bust: 0.18, hand: 0.5 },
-  av3Draw = (L, view, w, h) => {
-    if (av3.r && av3.r.getContext().isContextLost()) av3.r = null;
-    if (!av3.r) {
-      av3.r = new THREE.WebGLRenderer({ antialias: !0, alpha: !0, preserveDrawingBuffer: !0 });
-      AV3D.setup(av3.r);
-    }
-    const r = av3.r,
-      { scene, fig } = AV3D.scene(L, r),
-      cam = new THREE.PerspectiveCamera(16, w / h, 0.1, 200);
-    fig.rotation.y = AV3_ROT[view] != null ? AV3_ROT[view] : 0.3;
-    r.setSize(w, h, !1);
-    AV3D.frame(cam, view, w / h, fig);
-    r.render(scene, cam);
-    const url = r.domElement.toDataURL("image/png");
-    AV3D.dispose(scene);
-    return url;
-  },
-  av3Save = (k, url) => {
-    if (url.length > 60000) return;
-    try {
-      const o = JSON.parse(localStorage.getItem(AV3_STORE) || "{}"),
-        ks = Object.keys(o).filter((x) => x !== k).slice(-5);
-      const n = {};
-      ks.forEach((x) => (n[x] = o[x]));
-      n[k] = url;
-      localStorage.setItem(AV3_STORE, JSON.stringify(n));
-    } catch {}
-  },
-  av3Pump = () => {
-    if (av3.busy) return;
-    av3.busy = !0;
-    setTimeout(() => {
-      av3.busy = !1;
-      let j;
-      while ((j = av3.queue.shift()) && !j.done.length);
-      if (!j) return;
-      let url = null;
-      try {
-        url = av3Draw(j.L, j.view, j.w, j.h);
-      } catch (e) {
-        console.warn("avatar 3D", e);
-      }
-      if (url) {
-        av3.pics.set(j.k, url);
-        j.w * j.h <= 200 * 200 && j.mine && av3Save(j.k, url);
-      }
-      j.done.forEach((f) => f(url));
-      av3.queue.length && av3Pump();
-    }, 0);
-  },
-  // the picture of a look (view, size in device pixels) as soon as it is drawn
-  useAv3Pic = (L, view, w, h, mine) => {
-    const k = `${view}|${w}x${h}|${av3Key(L)}`,
-      [, tick] = useState(0);
-    useEffect(() => {
-      if (!av3Usable() || av3.pics.has(k)) return;
-      let live = !0;
-      const f = () => live && tick((n) => n + 1),
-        same = av3.queue.find((j) => j.k === k);
-      same ? (same.done.push(f), mine && (same.mine = !0)) : av3.queue.push({ k, L, view, w, h, mine, done: [f] });
-      av3Pump();
-      return () => {
-        live = !1;
-        const j = av3.queue.find((x) => x.k === k);
-        j && (j.done = j.done.filter((g) => g !== f));
-      };
-    }, [k]);
-    return av3.pics.get(k) || null;
-  },
-  avDataAv = (L) =>
+const avDataAv = (L) =>
     Object.keys(AV_DEFAULT)
       .filter((k) => L[k] && L[k] !== AV_DEFAULT[k])
       .map((k) => k + "=" + L[k])
       .join(" ");
-// the avatar as a picture: 3D, or the 2D drawing where WebGL is missing. view "full" (whole figure), "bust" (head and
-// shoulders), or a crop for the shop's rows; size = height in px
-function AvatarArt(p) {
-  const { look: lk, view = "full", size = 120, title, mine } = p,
-    L = lk || AV_DEFAULT,
-    w = view === "full" ? Math.round(size * 0.46) : size,
-    dpr = Math.min(3, Math.max(1, (typeof window < "u" && window.devicePixelRatio) || 1)),
-    url = useAv3Pic(L, view, Math.round(w * dpr), Math.round(size * dpr), mine);
-  if (!av3Usable()) return React.createElement(AvatarArt2D, p);
-  const t = { "data-av": avDataAv(L), style: { display: "block", width: w, height: size } };
-  return url
-    ? React.createElement("img", { ...t, src: url, width: w, height: size, alt: title || "", "aria-hidden": title ? undefined : "true", draggable: !1 })
-    : React.createElement("span", { ...t, role: title ? "img" : undefined, "aria-label": title || undefined, "aria-hidden": title ? undefined : "true" });
+// ---- the avatar as a picture: painted layers (the figure without hair, each hairstyle, piece of clothing and thing)
+// laid on top of each other in a canvas and recoloured for the free looks. AV2: the layers of each set (b/g = male or
+// female figure, s/w/t/h = standing, waving, thumbs up, hands on the hips), each [file, x, y, w, h, meta] in a frame of
+// AV2.fw x AV2.fh px; meta: a grey PNG with an erase mask (high 5 bits: what the layer takes away from the figure under
+// it, a shorter trouser leg or hair under a hat) and the colour class of each pixel (low 3 bits: 1 skin, 2 hair,
+// 3 eyes, 4 shirt, 5 jeans, 6 the piece's own colour). AV2.src: the painted colour of each class (mean RGB, 5th and
+// 95th percentile of the brightness); AV2.sets[s].sh: the floor shadow; .v: the crops for the shop's small pictures.
+const AV2 = {"fw":491,"fh":886,"dir":"./av/","src":{"skin":[244.3,201.3,170.3,188.6,222.3],"hair":[72.0,57.2,51.5,35.7,95.5],"iris":[91.4,150.9,211.7,122.4,160.6],"shirt":[100.0,159.1,217.2,127.8,158.0],"pants":[56.3,108.4,169.1,84.9,153.6],"scrubs":[144.4,220.7,195.0,172.1,205.2],"frame":[42.2,39.9,41.8,23.5,59.4]},"sets":{"bs":{"l":{"base":["bs-base.a04be8",119,37,250,820,1],"beard_full":["bs-beard-full.02fb83",152,197,175,85,1],"beard_moust":["bs-beard-moust.57693c",218,220,78,26,1],"bottom_joggers":["bs-bottom-joggers.d08f03",166,481,159,350,1],"bottom_scrubs":["bs-bottom-scrubs.f91a64",119,480,250,353,1],"bottom_shorts":["bs-bottom-shorts.52c30d",169,500,154,307,1],"bottom_skirt":["bs-bottom-skirt.344975",133,479,225,329,1],"face_glasses":["bs-face-glasses.622acc",154,154,188,62,1],"face_mask":["bs-face-mask.718723",154,193,194,69,1],"face_sun":["bs-face-sun.290a32",155,162,194,54,1],"hair_bun":["bs-hair-bun.702524",128,24,230,171,1],"hair_curly":["bs-hair-curly.768ee7",109,27,271,172,1],"hair_long":["bs-hair-long.3425df",120,43,248,307,1],"hair_short":["bs-hair-short.c89f62",127,36,233,158,1],"hand_book":["bs-hand-book.b11be0",87,433,149,148,1],"hand_hammer":["bs-hand-hammer.a0d862",77,534,94,254,1],"hand_scalpel":["bs-hand-scalpel.d4ddc0",100,509,130,86,1],"hand_skull":["bs-hand-skull.316b11",88,494,94,125,1],"head_beanie":["bs-head-beanie.836ee6",16,0,454,195,1],"head_cap":["bs-head-cap.08fbb5",16,0,454,181,1],"head_crown":["bs-head-crown.da4c58",126,6,245,112,1],"head_hat":["bs-head-hat.6d28a1",16,0,454,143,1],"head_mirror":["bs-head-mirror.be6c2e",122,47,242,137,1],"head_opcap":["bs-head-opcap.533022",16,0,454,186,1],"neck_bowtie":["bs-neck-bowtie.508728",213,289,77,41,1],"neck_medal":["bs-neck-medal.242959",193,283,100,179,1],"neck_scarf":["bs-neck-scarf.b36b80",169,277,149,158,1],"neck_steth":["bs-neck-steth.c62fdf",176,277,137,129,1],"shoes_black":["bs-shoes-black.7154bd",165,782,170,61,1],"shoes_boots":["bs-shoes-boots.01c96c",165,770,171,86,1],"shoes_clogs":["bs-shoes-clogs.4534ac",160,782,180,75,1],"shoes_red":["bs-shoes-red.e517ee",165,782,170,62,1],"top_coat":["bs-top-coat.83271f",113,280,263,383,1],"top_hoodie":["bs-top-hoodie.c2fa10",115,277,259,248,1],"top_scrubs":["bs-top-scrubs.27034c",130,283,228,200,1],"top_skeleton":["bs-top-skeleton.3e9364",119,286,234,263,1],"top_stripes":["bs-top-stripes.2d7fdd",132,284,222,213,1],"top_sweater":["bs-top-sweater.0b7a7b",112,281,264,268,1]},"sh":[249,848,105],"v":{"bust":[67,-16,338,338],"chest":[117,212,238,238],"top":[34,223,403,403],"legs":[85,475,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]}},"bw":{"l":{"base":["bw-base.93f42b",104,39,375,817,1],"beard_full":["bw-beard-full.771c9c",128,193,196,121,1],"beard_moust":["bw-beard-moust.3a8fbc",188,216,107,27,1],"bottom_joggers":["bw-bottom-joggers.b66efd",160,481,186,315,1],"bottom_scrubs":["bw-bottom-scrubs.8f7119",115,477,238,325,1],"bottom_shorts":["bw-bottom-shorts.7b0c8e",163,491,185,305,1],"bottom_skirt":["bw-bottom-skirt.be811d",126,479,239,310,1],"face_glasses":["bw-face-glasses.388346",131,149,194,73,1],"face_mask":["bw-face-mask.2361f9",133,202,184,70,1],"face_sun":["bw-face-sun.1ba4ce",131,149,197,68,1],"hair_bun":["bw-hair-bun.1213ab",112,19,215,193,1],"hair_curly":["bw-hair-curly.744411",91,25,257,229,1],"hair_long":["bw-hair-long.f14987",94,36,253,278,1],"hair_short":["bw-hair-short.fb3e7c",103,38,229,167,1],"hand_book":["bw-hand-book.289ceb",109,435,122,137,1],"hand_hammer":["bw-hand-hammer.67c3af",66,448,138,153,1],"hand_scalpel":["bw-hand-scalpel.8c4f62",143,541,61,58,1],"hand_skull":["bw-hand-skull.06213c",393,144,63,84,1],"head_beanie":["bw-head-beanie.8a8ccc",0,0,416,204,1],"head_cap":["bw-head-cap.c56bc1",0,0,416,197,1],"head_crown":["bw-head-crown.1b3f87",103,0,215,153,1],"head_hat":["bw-head-hat.274e19",0,0,416,152,1],"head_mirror":["bw-head-mirror.b65686",100,35,229,153,1],"head_opcap":["bw-head-opcap.70480f",0,0,416,196,1],"neck_bowtie":["bw-neck-bowtie.3fff86",203,285,74,42,1],"neck_medal":["bw-neck-medal.f36392",184,285,96,140,1],"neck_scarf":["bw-neck-scarf.3c546e",168,284,137,145,1],"neck_steth":["bw-neck-steth.5d579e",183,284,129,138,1],"shoes_black":["bw-shoes-black.7c9c27",164,777,216,65,1],"shoes_boots":["bw-shoes-boots.0e3453",164,768,239,92,1],"shoes_clogs":["bw-shoes-clogs.9b6455",154,779,247,78,1],"shoes_red":["bw-shoes-red.eb44cc",141,768,240,98,1],"top_coat":["bw-top-coat.bf5cd0",107,284,318,340,1],"top_hoodie":["bw-top-hoodie.d5023d",110,284,319,238,1],"top_scrubs":["bw-top-scrubs.493906",125,284,230,199,1],"top_skeleton":["bw-top-skeleton.848a2f",125,284,229,209,1],"top_stripes":["bw-top-stripes.526024",124,284,230,206,1],"top_sweater":["bw-top-sweater.c2b931",109,284,317,235,1]},"sh":[272,847,129],"v":{"bust":[67,-7,338,338],"chest":[117,220,238,238],"top":[34,230,403,403],"legs":[85,472,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]}},"bt":{"l":{"base":["bt-base.937950",146,40,233,813,1],"beard_full":["bt-beard-full.58c391",155,182,203,106,1],"beard_moust":["bt-beard-moust.4ff4ec",194,214,107,34,1],"bottom_joggers":["bt-bottom-joggers.1c2bee",161,479,170,373,1],"bottom_scrubs":["bt-bottom-scrubs.4fe471",174,477,158,310,1],"bottom_shorts":["bt-bottom-shorts.e9866b",181,492,152,295,1],"bottom_skirt":["bt-bottom-skirt.1cf5a4",148,477,222,367,1],"face_glasses":["bt-face-glasses.881f7a",158,154,197,59,1],"face_mask":["bt-face-mask.73cdc4",159,191,188,86,1],"face_sun":["bt-face-sun.62dfba",151,138,202,76,1],"hair_bun":["bt-hair-bun.14148f",153,23,214,180,1],"hair_curly":["bt-hair-curly.8e0403",128,26,263,253,1],"hair_long":["bt-hair-long.4934ec",138,43,246,264,1],"hair_short":["bt-hair-short.82b26e",149,39,223,154,1],"hand_book":["bt-hand-book.37d075",129,439,67,128,1],"hand_hammer":["bt-hand-hammer.cae4d0",61,448,136,171,1],"hand_scalpel":["bt-hand-scalpel.263334",151,510,39,54,1],"hand_skull":["bt-hand-skull.f08a65",135,518,56,69,1],"head_beanie":["bt-head-beanie.9f1c7c",16,0,454,193,1],"head_cap":["bt-head-cap.8ebcf6",16,0,454,178,1],"head_crown":["bt-head-crown.b4d728",149,0,224,142,1],"head_hat":["bt-head-hat.c48f69",16,0,454,142,1],"head_mirror":["bt-head-mirror.3325cd",148,41,225,139,1],"head_opcap":["bt-head-opcap.cebdc9",16,0,454,192,1],"neck_bowtie":["bt-neck-bowtie.a940ec",208,277,69,39,1],"neck_medal":["bt-neck-medal.152b83",202,277,94,181,1],"neck_scarf":["bt-neck-scarf.aff4a7",176,277,144,162,1],"neck_steth":["bt-neck-steth.850aa3",177,278,121,116,1],"shoes_black":["bt-shoes-black.b6ae26",155,772,179,70,1],"shoes_boots":["bt-shoes-boots.eb358b",149,761,184,91,1],"shoes_clogs":["bt-shoes-clogs.c6385a",160,772,174,80,1],"shoes_red":["bt-shoes-red.8a99a6",160,761,188,91,1],"top_coat":["bt-top-coat.6af360",147,277,238,352,1],"top_hoodie":["bt-top-hoodie.7169f3",145,277,239,239,1],"top_scrubs":["bt-top-scrubs.c3e773",165,284,201,195,1],"top_skeleton":["bt-top-skeleton.07f3c3",167,283,199,207,1],"top_stripes":["bt-top-stripes.cf714f",165,285,203,254,1],"top_sweater":["bt-top-sweater.4bc69a",149,278,235,238,1]},"sh":[246,843,107],"v":{"bust":[74,-18,338,338],"chest":[124,212,238,238],"top":[41,223,403,403],"legs":[92,472,302,373],"feet":[92,720,302,151],"hand":[54,459,216,216]}},"bh":{"l":{"base":["bh-base.cf6cfa",72,40,345,817,1],"beard_full":["bh-beard-full.147f54",125,182,216,151,1],"beard_moust":["bh-beard-moust.17bae2",196,211,79,26,1],"bottom_joggers":["bh-bottom-joggers.29bd40",135,466,225,330,1],"bottom_scrubs":["bh-bottom-scrubs.2b91dc",135,477,225,332,1],"bottom_shorts":["bh-bottom-shorts.965fed",135,539,225,261,1],"bottom_skirt":["bh-bottom-skirt.1c214a",106,466,278,333,1],"face_glasses":["bh-face-glasses.459429",131,138,210,76,1],"face_mask":["bh-face-mask.3a0f31",136,191,196,69,1],"face_sun":["bh-face-sun.a10e1c",136,155,199,59,1],"hair_bun":["bh-hair-bun.f23a63",131,21,219,178,1],"hair_curly":["bh-hair-curly.2c7960",108,28,255,224,1],"hair_long":["bh-hair-long.dd4eed",118,39,246,282,1],"hair_short":["bh-hair-short.4a1fcd",123,40,230,159,1],"head_beanie":["bh-head-beanie.fe38d0",0,0,470,193,1],"head_cap":["bh-head-cap.88833d",0,0,470,188,1],"head_crown":["bh-head-crown.613b70",136,0,192,85,1],"head_hat":["bh-head-hat.7dc650",0,0,470,142,1],"head_mirror":["bh-head-mirror.7248f5",123,39,227,97,1],"head_opcap":["bh-head-opcap.5f08b9",0,0,470,190,1],"neck_bowtie":["bh-neck-bowtie.54c45a",201,281,80,41,1],"neck_medal":["bh-neck-medal.91d7ca",197,280,87,156,1],"neck_scarf":["bh-neck-scarf.283fab",169,277,149,148,1],"neck_steth":["bh-neck-steth.e574e8",168,278,148,139,1],"shoes_black":["bh-shoes-black.804199",105,776,279,80,1],"shoes_boots":["bh-shoes-boots.9d2c0c",110,770,275,86,1],"shoes_clogs":["bh-shoes-clogs.33a332",99,780,293,78,1],"shoes_red":["bh-shoes-red.5eb919",117,780,255,75,1],"top_coat":["bh-top-coat.52595f",72,277,346,334,1],"top_hoodie":["bh-top-hoodie.981cda",71,277,348,269,1],"top_scrubs":["bh-top-scrubs.0dae28",80,285,301,203,1],"top_skeleton":["bh-top-skeleton.3366a9",112,283,305,207,1],"top_stripes":["bh-top-stripes.e016f9",105,285,312,238,1],"top_sweater":["bh-top-sweater.130843",72,282,345,227,1]},"sh":[244,848,146],"v":{"bust":[72,-18,338,338],"chest":[122,212,238,238],"top":[40,223,403,403],"legs":[90,472,302,373],"feet":[90,720,302,151],"hand":[133,450,216,216]}},"gs":{"l":{"base":["gs-base.f68671",100,33,278,820,1],"bottom_joggers":["gs-bottom-joggers.451cb6",118,459,257,394,1],"bottom_scrubs":["gs-bottom-scrubs.259748",170,459,150,327,1],"bottom_shorts":["gs-bottom-shorts.9a7502",158,460,175,331,1],"bottom_skirt":["gs-bottom-skirt.8be9ec",80,459,332,394,1],"face_glasses":["gs-face-glasses.f8c505",151,148,190,59,1],"face_mask":["gs-face-mask.5a0bab",155,184,190,88,1],"face_sun":["gs-face-sun.472fca",149,159,192,48,1],"hair_bun":["gs-hair-bun.5f1bf8",132,19,224,273,1],"hair_curly":["gs-hair-curly.33765e",66,25,349,290,1],"hair_long":["gs-hair-long.da32e9",100,32,279,305,1],"hair_short":["gs-hair-short.dae50d",130,34,226,279,1],"hand_book":["gs-hand-book.ff7062",108,442,122,122,1],"hand_hammer":["gs-hand-hammer.b42257",114,509,122,167,1],"hand_scalpel":["gs-hand-scalpel.b6af95",311,488,70,97,1],"hand_skull":["gs-hand-skull.5f8a8d",118,543,70,79,1],"head_beanie":["gs-head-beanie.897590",0,0,488,184,1],"head_cap":["gs-head-cap.fa2e2a",0,0,488,184,1],"head_crown":["gs-head-crown.4a399b",140,0,210,89,1],"head_hat":["gs-head-hat.7cd3f1",0,0,488,136,1],"head_mirror":["gs-head-mirror.ab046e",122,37,240,106,1],"head_opcap":["gs-head-opcap.16bc2f",0,0,488,184,1],"neck_bowtie":["gs-neck-bowtie.27f222",211,276,76,46,1],"neck_medal":["gs-neck-medal.db5317",195,279,98,161,1],"neck_scarf":["gs-neck-scarf.c7778c",157,268,171,147,1],"neck_steth":["gs-neck-steth.f2ce4b",183,269,144,131,1],"shoes_black":["gs-shoes-black.602653",160,777,176,63,1],"shoes_boots":["gs-shoes-boots.9cf754",160,765,177,100,1],"shoes_clogs":["gs-shoes-clogs.7e7b2d",159,776,182,77,1],"shoes_red":["gs-shoes-red.24269d",161,776,175,64,1],"top_coat":["gs-top-coat.bfe29a",115,270,260,392,1],"top_hoodie":["gs-top-hoodie.9946b1",113,268,264,256,1],"top_scrubs":["gs-top-scrubs.bf7830",133,277,223,206,1],"top_skeleton":["gs-top-skeleton.61201c",139,278,206,196,1],"top_stripes":["gs-top-stripes.7b9d88",138,279,207,197,1],"top_sweater":["gs-top-sweater.00c08c",113,274,262,242,1]},"sh":[248,845,108],"v":{"bust":[63,-23,338,338],"chest":[113,203,238,238],"top":[31,214,403,403],"legs":[81,450,302,373],"feet":[81,720,302,151],"hand":[27,459,216,216]}},"gw":{"l":{"base":["gw-base.bb612b",75,32,343,830,1],"bottom_joggers":["gw-bottom-joggers.1681fd",122,459,221,403,1],"bottom_scrubs":["gw-bottom-scrubs.65ba3f",175,462,164,372,1],"bottom_shorts":["gw-bottom-shorts.e458e5",123,459,221,403,1],"bottom_skirt":["gw-bottom-skirt.6a4326",141,459,235,378,1],"face_glasses":["gw-face-glasses.f4fd55",138,137,176,70,1],"face_mask":["gw-face-mask.7beadc",128,184,186,85,1],"face_sun":["gw-face-sun.012571",138,131,172,76,1],"hair_bun":["gw-hair-bun.8e67c3",102,21,226,323,1],"hair_curly":["gw-hair-curly.87de1b",48,20,318,275,1],"hair_long":["gw-hair-long.bef0be",74,32,285,304,1],"hair_short":["gw-hair-short.475840",94,36,229,243,1],"hand_book":["gw-hand-book.25c4c3",95,420,141,156,1],"hand_hammer":["gw-hand-hammer.57e98e",51,498,130,258,1],"hand_scalpel":["gw-hand-scalpel.54d609",116,512,102,77,1],"hand_skull":["gw-hand-skull.ad5412",88,430,115,147,1],"head_beanie":["gw-head-beanie.7a1f85",0,0,416,180,1],"head_cap":["gw-head-cap.fa5373",0,0,416,177,1],"head_crown":["gw-head-crown.1af9c6",61,0,263,129,1],"head_hat":["gw-head-hat.0da23c",0,0,416,129,1],"head_mirror":["gw-head-mirror.8cf415",83,17,241,136,1],"head_opcap":["gw-head-opcap.a3ed09",0,0,416,177,1],"neck_bowtie":["gw-neck-bowtie.d53aa2",187,273,93,75,1],"neck_medal":["gw-neck-medal.a0d796",181,273,95,161,1],"neck_scarf":["gw-neck-scarf.ef8096",162,270,161,156,1],"neck_steth":["gw-neck-steth.2de3d6",182,270,133,140,1],"shoes_black":["gw-shoes-black.7e03c1",165,784,188,79,1],"shoes_boots":["gw-shoes-boots.72553d",162,773,188,113,1],"shoes_clogs":["gw-shoes-clogs.1269ac",142,780,222,84,1],"shoes_red":["gw-shoes-red.b98c02",165,773,181,89,1],"top_coat":["gw-top-coat.f8d3d7",120,270,294,350,1],"top_hoodie":["gw-top-hoodie.7df83f",116,270,297,261,1],"top_scrubs":["gw-top-scrubs.7bc09a",133,270,222,195,1],"top_skeleton":["gw-top-skeleton.a02fb0",135,270,214,207,1],"top_stripes":["gw-top-stripes.350fca",133,270,217,207,1],"top_sweater":["gw-top-sweater.9471bf",118,270,296,257,1]},"sh":[254,854,110],"v":{"bust":[65,-31,338,338],"chest":[115,205,238,238],"top":[32,216,403,403],"legs":[83,457,302,373],"feet":[83,720,302,151],"hand":[18,450,216,216]}},"gt":{"l":{"base":["gt-base.39d902",106,34,276,820,1],"bottom_joggers":["gt-bottom-joggers.4e93ba",154,459,211,395,1],"bottom_scrubs":["gt-bottom-scrubs.a827d6",159,459,173,371,1],"bottom_shorts":["gt-bottom-shorts.fd0716",159,505,161,325,1],"bottom_skirt":["gt-bottom-skirt.ba954c",132,459,217,389,1],"face_glasses":["gt-face-glasses.d4e04a",130,149,208,56,1],"face_mask":["gt-face-mask.610a57",143,182,195,86,1],"face_sun":["gt-face-sun.cfcd5a",127,131,207,74,1],"hair_bun":["gt-hair-bun.8ba59c",108,15,251,437,1],"hair_curly":["gt-hair-curly.95b9c8",85,28,312,249,1],"hair_long":["gt-hair-long.6c3c5f",105,33,278,283,1],"hair_short":["gt-hair-short.b5f8c2",128,37,227,227,1],"hand_book":["gt-hand-book.e11d8e",260,461,122,108,1],"hand_hammer":["gt-hand-hammer.8161da",277,484,70,191,1],"hand_scalpel":["gt-hand-scalpel.6d1b05",314,527,23,133,1],"hand_skull":["gt-hand-skull.09fdd5",294,514,50,58,1],"head_beanie":["gt-head-beanie.b960cc",0,0,488,182,1],"head_cap":["gt-head-cap.3c9b15",0,0,488,159,1],"head_crown":["gt-head-crown.782233",148,0,210,135,1],"head_hat":["gt-head-hat.0f76f9",0,0,488,135,1],"head_mirror":["gt-head-mirror.edfb49",128,35,229,98,1],"head_opcap":["gt-head-opcap.8d67d9",0,0,488,164,1],"neck_bowtie":["gt-neck-bowtie.fbe2d1",150,276,172,52,1],"neck_medal":["gt-neck-medal.475035",203,274,83,184,1],"neck_scarf":["gt-neck-scarf.3d9bda",147,265,165,154,1],"neck_steth":["gt-neck-steth.e67c15",183,265,131,132,1],"shoes_black":["gt-shoes-black.3a0338",156,777,178,71,1],"shoes_boots":["gt-shoes-boots.be8d56",146,765,189,115,1],"shoes_clogs":["gt-shoes-clogs.731892",154,777,180,76,1],"shoes_red":["gt-shoes-red.d964bf",133,765,223,88,1],"top_coat":["gt-top-coat.829036",108,271,259,325,1],"top_hoodie":["gt-top-hoodie.c69b5c",108,264,259,256,1],"top_scrubs":["gt-top-scrubs.0c0c91",122,277,227,202,1],"top_skeleton":["gt-top-skeleton.37f542",128,277,214,197,1],"top_stripes":["gt-top-stripes.133017",128,277,214,195,1],"top_sweater":["gt-top-sweater.5dbb60",104,276,269,240,1]},"sh":[245,845,109],"v":{"bust":[62,-25,338,338],"chest":[112,200,238,238],"top":[30,211,403,403],"legs":[80,446,302,373],"feet":[80,720,302,151],"hand":[252,450,216,216]}},"gh":{"l":{"base":["gh-base.d06959",83,30,316,813,1],"bottom_joggers":["gh-bottom-joggers.c22f5d",105,448,286,394,1],"bottom_scrubs":["gh-bottom-scrubs.d6e0e1",121,452,248,331,1],"bottom_shorts":["gh-bottom-shorts.1c69a8",105,462,286,380,1],"bottom_skirt":["gh-bottom-skirt.24fe34",104,448,276,337,1],"face_glasses":["gh-face-glasses.c2ef78",153,142,184,63,1],"face_mask":["gh-face-mask.c6edd3",151,182,183,71,1],"face_sun":["gh-face-sun.df8c0e",153,149,181,56,1],"hair_bun":["gh-hair-bun.44ffde",133,17,220,264,1],"hair_curly":["gh-hair-curly.d0e138",71,25,343,270,1],"hair_long":["gh-hair-long.55e90f",101,29,279,274,1],"hair_short":["gh-hair-short.061b58",128,30,227,190,1],"head_beanie":["gh-head-beanie.de7d24",0,0,488,182,1],"head_cap":["gh-head-cap.2ad262",0,0,488,156,1],"head_crown":["gh-head-crown.878b12",151,0,206,134,1],"head_hat":["gh-head-hat.a5351d",0,0,488,134,1],"head_mirror":["gh-head-mirror.39097e",126,26,231,107,1],"head_opcap":["gh-head-opcap.0f022f",0,0,488,159,1],"neck_bowtie":["gh-neck-bowtie.704824",206,283,76,61,1],"neck_medal":["gh-neck-medal.e929aa",203,267,82,163,1],"neck_scarf":["gh-neck-scarf.7161f4",175,265,136,136,1],"neck_steth":["gh-neck-steth.1658e6",180,275,139,132,1],"shoes_black":["gh-shoes-black.d982f4",102,764,289,75,1],"shoes_boots":["gh-shoes-boots.8d3d97",103,757,287,101,1],"shoes_clogs":["gh-shoes-clogs.7225bf",91,768,309,77,1],"shoes_red":["gh-shoes-red.5aea85",101,767,290,75,1],"top_coat":["gh-top-coat.0078f7",81,264,323,349,1],"top_hoodie":["gh-top-hoodie.c47391",83,264,316,253,1],"top_scrubs":["gh-top-scrubs.700153",111,273,265,181,1],"top_skeleton":["gh-top-skeleton.f6f522",119,273,249,218,1],"top_stripes":["gh-top-stripes.4fcda4",118,273,260,218,1],"top_sweater":["gh-top-sweater.4946a3",82,273,319,219,1]},"sh":[248,834,163],"v":{"bust":[63,-25,338,338],"chest":[113,200,238,238],"top":[31,211,403,403],"legs":[81,446,302,373],"feet":[81,720,302,151],"hand":[124,450,216,216]}}}};
+const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "head", "hand"],
+  AV2_CLS = { 1: "skin", 2: "hair", 3: "iris", 4: "shirt", 5: "pants" },
+  AV2_POSE = { stand: "s", wave: "w", thumb: "t", hips: "h" },
+  // the set of a look: figure and pose (the shop's small pictures always stand, so the thing in the hand shows)
+  av2SetOf = (L, still) => {
+    const f = L.body === "f" ? "g" : "b",
+      s = f + ((!still && AV2_POSE[L.pose]) || "s");
+    return AV2.sets[s] ? s : f + "s";
+  },
+  // the look's values -> the layers to put on the figure, in drawing order
+  av2Layers = (L, set) => {
+    const top = { "shirt-stripes": "top_stripes", hoodie: "top_hoodie", "sweater-heart": "top_sweater", "shirt-skeleton": "top_skeleton", coat: "top_coat", "scrubs-green": "top_scrubs", "scrubs-blue": "top_scrubs", "scrubs-pink": "top_scrubs" }[L.top],
+      bottom = { joggers: "bottom_joggers", shorts: "bottom_shorts", skirt: "bottom_skirt", "scrubs-green": "bottom_scrubs", "scrubs-blue": "bottom_scrubs", "scrubs-pink": "bottom_scrubs" }[L.bottom],
+      shoes = { "sneaker-red": "shoes_red", "sneaker-black": "shoes_black", clogs: "shoes_clogs", boots: "shoes_boots" }[L.shoes],
+      head = { "op-cap": "head_opcap", "doctor-hat": "head_hat", crown: "head_crown", "head-mirror": "head_mirror", beanie: "head_beanie", cap: "head_cap" }[L.head],
+      face = { glasses: "face_glasses", "glasses-red": "face_glasses", sunglasses: "face_sun", mask: "face_mask" }[L.face],
+      neck = { stethoscope: "neck_steth", bowtie: "neck_bowtie", scarf: "neck_scarf", medal: "neck_medal" }[L.neck],
+      hand = { book: "hand_book", scalpel: "hand_scalpel", hammer: "hand_hammer", skull: "hand_skull" }[L.hand],
+      hair = L.hair === "bald" ? null : "hair_" + (["short", "long", "bun", "curly"].includes(L.hair) ? L.hair : "short"),
+      beard = L.body === "f" ? null : { full: "beard_full", stubble: "beard_full", moustache: "beard_moust" }[L.beard],
+      o = { bottom, shoes, top, neck, hair, beard, face, head, hand };
+    return AV2_ORDER.map((s) => o[s] && set.l[o[s]] && { key: o[s], op: s === "beard" && L.beard === "stubble" ? 0.32 : 1 }).filter(Boolean);
+  },
+  av2Hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+  // the colour each class is painted in for a look (missing: as painted)
+  av2Targets = (L) => {
+    const t = {},
+      SK = { t2: "#EDBB98", t3: "#D9A074", t4: "#BE8457", t5: "#925E3A", t6: "#664029" },
+      HC = { black: "#2A2422", darkbrown: "#3E2C24", lightbrown: "#94653F", blond: "#D9B56C", red: "#B0502C", grey: "#AEB0B4", white: "#EEEDE8", pink: "#EE88B6", blue: "#5A8FE0", green: "#4FB487", purple: "#9B72E0" },
+      EY = { green: "#5FA866", brown: "#8A5A32", grey: "#8E98A6" },
+      SH = { "shirt-red": "#D9534F", "shirt-green": "#3FA66B", "shirt-yellow": "#F2C230", "shirt-black": "#3A404C" },
+      PA = { "pants-black": "#30353F", "pants-beige": "#C9B48E" };
+    SK[L.skin] && (t.skin = SK[L.skin]);
+    HC[L.hairColor] && (t.hair = HC[L.hairColor]);
+    EY[L.eyes] && (t.iris = EY[L.eyes]);
+    SH[L.top] && (t.shirt = SH[L.top]);
+    PA[L.bottom] && (t.pants = PA[L.bottom]);
+    return t;
+  },
+  // a piece in another colour than painted (scrubs, the red glasses): its class 6
+  av2Fabric = (L, key) =>
+    key === "top_scrubs" || key === "bottom_scrubs"
+      ? { "scrubs-blue": "#4C86C6", "scrubs-pink": "#E58BB0" }[key === "top_scrubs" ? L.top : L.bottom]
+      : key === "face_glasses" && L.face === "glasses-red"
+        ? "#C8323C"
+        : null,
+  // the recolouring of a class: the brightness scaled around the painted mean, the colour moved to the target's
+  av2Map = (src, hex) => {
+    const T = av2Hex(hex),
+      lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
+      Sy = lum(src),
+      Ty = lum(T),
+      k = Math.max(0.25, Math.min(Math.pow(Ty / Sy, 0.75), (250 - Ty) / Math.max(8, src[4] - Sy), 2.6)),
+      kc = Math.min(1, Math.sqrt(k));
+    return { Sy, Ty, k, kc, a: [0, 1, 2].map((i) => T[i] - Ty - (src[i] - Sy) * kc) };
+  },
+  av2Img = new Map(),
+  av2Load = (url) => {
+    let p = av2Img.get(url);
+    if (!p) {
+      p = new Promise((ok, no) => {
+        const i = new Image();
+        i.onload = () => ok(i);
+        i.onerror = () => (av2Img.delete(url), no(new Error("avatar layer " + url)));
+        i.src = url;
+      });
+      av2Img.set(url, p);
+    }
+    return p;
+  },
+  av2Canvas = (w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+// the whole figure of a look in a set as a canvas of AV2.fw x AV2.fh px
+async function av2Compose(L, setKey) {
+  const set = AV2.sets[setKey],
+    T = av2Targets(L),
+    maps = {};
+  Object.keys(T).forEach((k) => (maps[k] = av2Map(AV2.src[k], T[k])));
+  const list = [{ key: "base", op: 1 }, ...av2Layers(L, set)],
+    files = list.map((x) => set.l[x.key]),
+    // a piece that cannot be loaded (offline, not in the cache yet) is left out; the figure itself must be there
+    imgs = await Promise.all(
+      files.map((f, n) =>
+        Promise.all([av2Load(AV2.dir + f[0] + ".webp"), f[5] ? av2Load(AV2.dir + f[0] + ".png") : null]).catch((e) => {
+          if (!n) throw e;
+          return null;
+        }),
+      ),
+    ),
+    out = av2Canvas(AV2.fw, AV2.fh),
+    ctx = out.getContext("2d"),
+    [sx, sy, sr] = set.sh,
+    g = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  // the floor shadow, a flat ellipse under the feet
+  g.addColorStop(0, "rgba(40,55,80,0.24)");
+  g.addColorStop(1, "rgba(40,55,80,0)");
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(1, 0.16);
+  ctx.translate(-sx, -sy);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(sx, sy, sr, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.restore();
+  const fig = av2Canvas(AV2.fw, AV2.fh),
+    fx = fig.getContext("2d");
+  list.forEach((it, n) => {
+    if (!imgs[n]) return;
+    const [, x, y, w, h, hasMeta] = files[n],
+      [im, meta] = imgs[n],
+      fab = av2Fabric(L, it.key),
+      fmap = fab ? av2Map(AV2.src[it.key === "face_glasses" ? "frame" : "scrubs"], fab) : null;
+    let md = null;
+    if (hasMeta && meta) {
+      const mc = av2Canvas(w, h),
+        mx = mc.getContext("2d", { willReadFrequently: !0 });
+      mx.drawImage(meta, 0, 0);
+      md = mx.getImageData(0, 0, w, h).data;
+      let any = !1;
+      const ed = mx.createImageData(w, h);
+      for (let i = 0; i < md.length; i += 4) {
+        const e = md[i] >> 3;
+        e && ((ed.data[i + 3] = Math.round((e * 255) / 31)), (any = !0));
+      }
+      if (any) {
+        mx.putImageData(ed, 0, 0);
+        fx.globalCompositeOperation = "destination-out";
+        fx.drawImage(mc, x, y);
+        fx.globalCompositeOperation = "source-over";
+      }
+    }
+    fx.globalAlpha = it.op;
+    if (!md || (!Object.keys(maps).length && !fmap)) fx.drawImage(im, x, y);
+    else {
+      const lc = av2Canvas(w, h),
+        lx = lc.getContext("2d", { willReadFrequently: !0 });
+      lx.drawImage(im, 0, 0);
+      const id = lx.getImageData(0, 0, w, h),
+        d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        const c = md[i] & 7,
+          m = c === 6 ? fmap : c && maps[AV2_CLS[c]];
+        if (!m) continue;
+        const r = d[i],
+          gg = d[i + 1],
+          b = d[i + 2],
+          Yn = m.Ty + (0.299 * r + 0.587 * gg + 0.114 * b - m.Sy) * m.k - (0.299 * r + 0.587 * gg + 0.114 * b) * m.kc;
+        d[i] = Yn + r * m.kc + m.a[0];
+        d[i + 1] = Yn + gg * m.kc + m.a[1];
+        d[i + 2] = Yn + b * m.kc + m.a[2];
+      }
+      lx.putImageData(id, 0, 0);
+      fx.drawImage(lc, x, y);
+    }
+    fx.globalAlpha = 1;
+  });
+  ctx.drawImage(fig, 0, 0);
+  return out;
 }
-// the avatar large in 3D, turned by swiping (the shop's avatar tab, a friend's card)
-function Avatar3DView({ look: lk, size = 240, title }) {
+// the figures of the last looks (a list of friends shows many; the same look is put together once)
+let av2Line = Promise.resolve();
+const av2Done = new Map(),
+  av2Key = (L, set) => set + "|" + Object.keys(AV_DEFAULT).map((k) => (k === "beard" && L.body === "f" ? "" : L[k] || "")).join(","),
+  // one figure after the other, with a pause between them, so a long list stays smooth
+  av2Get = (L, set) => {
+    const k = av2Key(L, set);
+    let p = av2Done.get(k);
+    if (p) av2Done.delete(k);
+    else {
+      p = av2Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av2Compose(L, set));
+      av2Line = p.catch(() => {});
+      p.catch(() => av2Done.delete(k));
+    }
+    av2Done.set(k, p);
+    for (const old of av2Done.keys()) {
+      if (av2Done.size <= 24) break;
+      av2Done.delete(old);
+    }
+    return p;
+  };
+// the pictures of the old 3D avatar, kept on the device
+try {
+  localStorage.removeItem("ana:av3pics:4");
+} catch {}
+// the avatar as a picture. view "full" (whole figure), "bust" (head and shoulders) or a crop for the shop's rows
+// (chest, top, legs, feet, hand); size = height in px; still: standing, whatever the pose (the shop's small pictures)
+function AvatarArt({ look: lk, view = "full", size = 120, title, still }) {
   const L = lk || AV_DEFAULT,
-    k = av3Key(L),
-    w = Math.round(size * 0.5),
+    set = av2SetOf(L, still),
+    box = view === "full" ? [0, 0, AV2.fw, AV2.fh] : AV2.sets[set].v[view] || AV2.sets[set].v.bust,
+    w = view === "full" ? Math.round((size * AV2.fw) / AV2.fh) : size,
     cv = useRef(null),
-    st = useRef({ rot: 0.22, r: null, scene: null, fig: null, cam: null, drag: null }),
-    draw = () => {
-      const s = st.current;
-      if (!s.r || !s.fig) return;
-      s.fig.rotation.y = s.rot;
-      AV3D.frame(s.cam, "full", w / size, s.fig);
-      s.r.render(s.scene, s.cam);
-    };
+    k = av2Key(L, set) + "|" + box.join(",") + "|" + w + "x" + size;
   useEffect(() => {
-    if (!av3Usable() || !cv.current) return;
-    const s = st.current;
-    try {
-      s.r = new THREE.WebGLRenderer({ canvas: cv.current, antialias: !0, alpha: !0 });
-    } catch {
-      return;
-    }
-    AV3D.setup(s.r);
-    s.r.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1));
-    s.r.setSize(w, size, !1);
-    s.cam = new THREE.PerspectiveCamera(16, w / size, 0.1, 200);
+    let live = !0;
+    av2Get(L, set).then(
+      (c) => {
+        const el = cv.current;
+        if (!live || !el) return;
+        const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)),
+          W = Math.round(w * dpr),
+          H = Math.round(size * dpr),
+          [bx, by, bw, bh] = box,
+          s = Math.min(W / bw, H / bh),
+          x = el.getContext("2d");
+        el.width = W;
+        el.height = H;
+        x.imageSmoothingQuality = "high";
+        x.drawImage(c, bx, by, bw, bh, (W - bw * s) / 2, (H - bh * s) / 2, bw * s, bh * s);
+        el.setAttribute("data-av-ready", "1");
+      },
+      () => {},
+    );
     return () => {
-      s.scene && AV3D.dispose(s.scene);
-      s.scene = s.fig = null;
-      s.r.dispose();
-      s.r.forceContextLoss && s.r.forceContextLoss();
-      s.r = null;
+      live = !1;
     };
-  }, []);
-  useEffect(() => {
-    const s = st.current;
-    if (!s.r) return;
-    s.scene && AV3D.dispose(s.scene);
-    try {
-      const o = AV3D.scene(L, s.r);
-      s.scene = o.scene;
-      s.fig = o.fig;
-      draw();
-    } catch (e) {
-      console.warn("avatar 3D", e);
-    }
   }, [k]);
-  if (!av3Usable()) return React.createElement(AvatarArt2D, { look: L, size, title });
-  const up = () => (st.current.drag = null);
   return React.createElement("canvas", {
     ref: cv,
-    width: w,
-    height: size,
-    role: "img",
+    width: 1,
+    height: 1,
+    role: title ? "img" : undefined,
     "aria-label": title || undefined,
+    "aria-hidden": title ? undefined : "true",
     "data-av": avDataAv(L),
-    "data-avatar-3d": "1",
-    onPointerDown: (e) => {
-      st.current.drag = { x: e.clientX, rot: st.current.rot };
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {}
-    },
-    onPointerMove: (e) => {
-      const d = st.current.drag;
-      d && ((st.current.rot = d.rot + (e.clientX - d.x) * 0.012), draw());
-    },
-    onPointerUp: up,
-    onPointerCancel: up,
-    style: { display: "block", width: w, height: size, touchAction: "pan-y", cursor: "grab" },
+    style: { display: "block", width: w, height: size },
   });
 }
 // the avatar's head and shoulders in a circle (home screen, leaderboards); a button when it can be tapped
-function AvatarBadge({ look, size = 36, onClick, label, mine }) {
+function AvatarBadge({ look, size = 36, onClick, label }) {
   const st = {
       display: "inline-flex",
       width: size,
@@ -17319,7 +15123,7 @@ function AvatarBadge({ look, size = 36, onClick, label, mine }) {
       cursor: onClick ? "pointer" : "default",
       verticalAlign: "middle",
     },
-    inner = React.createElement(AvatarArt, { look, view: "bust", size, mine });
+    inner = React.createElement(AvatarArt, { look, view: "bust", size });
   return onClick
     ? React.createElement("button", { type: "button", onClick, "aria-label": label, "data-avatar-badge": "1", style: st }, inner)
     : React.createElement("span", { "aria-hidden": "true", "data-avatar-badge": "1", style: st }, inner);
@@ -17337,7 +15141,7 @@ function AvatarCard({ who, onClose, extra }) {
     e(
       "div",
       { onClick: (v) => v.stopPropagation(), className: "ana-body", style: { background: C.card, color: C.ink, borderRadius: 20, padding: "14px 16px 14px", width: "100%", maxWidth: 320, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.3)" } },
-      e("div", { style: { display: "flex", justifyContent: "center", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 16, padding: "12px 0 6px" } }, e(Avatar3DView, { look: who.look, size: 300, title: _T("Avatar von {0}", who.name) })),
+      e("div", { style: { display: "flex", justifyContent: "center", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 16, padding: "12px 0 6px" } }, e(AvatarArt, { look: who.look, size: 300, title: _T("Avatar von {0}", who.name) })),
       e("div", { className: "ana-display", style: { fontSize: 20, fontWeight: 700, marginTop: 8 } }, who.name, who.me ? e("span", { style: { fontSize: 14, color: C.inkSoft, fontWeight: 600 } }, " \xB7 ", _T("du")) : null),
       e(
         "div",
@@ -17389,6 +15193,7 @@ function AvatarLooks({ progress: s, onLook }) {
         e("div", { style: { display: "flex", flexWrap: "wrap", gap: 7 } }, kids),
       ),
     BODY = { m: _T("M\xE4nnlich"), f: _T("Weiblich") },
+    POSE = { stand: _T("Stehen"), wave: _T("Winken"), thumb: _T("Daumen hoch"), hips: _T("H\xE4nde in die H\xFCften") },
     HAIR = { short: _T("Kurz"), long: _T("Lang"), bun: _T("Dutt"), curly: _T("Locken"), bald: _T("Glatze") },
     BEARD = { none: _T("Ohne"), stubble: _T("Stoppeln"), moustache: _T("Schnurrbart"), full: _T("Vollbart") },
     EYES = { blue: _T("Blau"), green: _T("Gr\xFCn"), brown: _T("Braun"), grey: _T("Grau") },
@@ -17400,7 +15205,7 @@ function AvatarLooks({ progress: s, onLook }) {
     e(
       "div",
       { style: { display: "flex", gap: 12, alignItems: "flex-end" } },
-      e("div", { style: { flex: "0 0 auto", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 14, padding: "8px 6px 2px" } }, e(Avatar3DView, { look: L, size: 236, title: _T("Dein Avatar") }), av3Usable() && e("div", { className: "ana-body", style: { fontSize: 11, color: C.inkSoft, textAlign: "center", margin: "2px 0 2px" } }, _T("Zum Drehen wischen"))),
+      e("div", { style: { flex: "0 0 auto", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 14, padding: "8px 6px 2px" } }, e(AvatarArt, { look: L, size: 236, title: _T("Dein Avatar") })),
       e(
         "div",
         { style: { flex: 1, minWidth: 0, paddingBottom: 6 } },
@@ -17426,6 +15231,8 @@ function AvatarLooks({ progress: s, onLook }) {
         ),
       ),
     ),
+    row(_T("Pose"), Object.keys(POSE).map((v) => chip("pose", v, POSE[v], L.pose === v))),
+    L.pose === "hips" && L.hand !== "none" && e("div", { className: "ana-body", "data-pose-note": "1", style: { fontSize: 12, color: C.inkSoft, marginTop: 6, lineHeight: 1.4 } }, _T("Mit den H\xE4nden in den H\xFCften h\xE4lt dein Avatar nichts in der Hand.")),
     row(_T("Hautfarbe"), Object.keys(AV_SKINS).map((v, i) => sw("skin", v, AV_SKINS[v].g[1], _T("Hautfarbe {0}", i + 1), L.skin === v))),
     row(_T("Augen"), Object.keys(AV_EYES).map((v) => sw("eyes", v, AV_EYES[v][1], EYES[v], L.eyes === v))),
     row(_T("Frisur"), Object.keys(HAIR).map((v) => chip("hair", v, HAIR[v], L.hair === v))),
@@ -20962,7 +18769,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
           style: { display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "8px 4px", background: f.me ? C.blueBg : "none", border: "none", borderRadius: 10, cursor: "pointer", color: C.ink },
         },
         React.createElement("span", { className: "ana-display", style: { minWidth: 30, textAlign: "center", fontSize: place <= 3 && v > 0 ? 20 : 15, fontWeight: 700, color: C.inkSoft } }, place <= 3 && v > 0 ? CLOUD_MEDAL[place - 1] : place),
-        React.createElement(AvatarBadge, { look: f.me ? myLook || AV_DEFAULT : avLook(f.look, !0), size: 38, mine: !!f.me }),
+        React.createElement(AvatarBadge, { look: f.me ? myLook || AV_DEFAULT : avLook(f.look, !0), size: 38 }),
         React.createElement(
           "span",
           { style: { flex: 1, minWidth: 0 } },
@@ -21809,7 +19616,7 @@ function HomeScreen({
         React.createElement(
           "div",
           { className: "ana-display", style: { fontSize: 24, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
-          goAvatar && React.createElement("span", { style: { marginRight: 9, display: "inline-block", verticalAlign: "-10px" } }, React.createElement(AvatarBadge, { look: avLook(s), size: 40, onClick: goAvatar, label: _T("Dein Avatar"), mine: !0 })),
+          goAvatar && React.createElement("span", { style: { marginRight: 9, display: "inline-block", verticalAlign: "-10px" } }, React.createElement(AvatarBadge, { look: avLook(s), size: 40, onClick: goAvatar, label: _T("Dein Avatar") })),
           s.avatar ? React.createElement("span", { style: { marginRight: 6 } }, s.avatar) : null,
           _T("Anatomia"),
           React.createElement("span", { style: { color: C.artery } }, "."),
@@ -22954,7 +20761,7 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
                   "div",
                   { "data-av-preview": b.id, style: { width: 48, height: 48, flex: "0 0 48px", borderRadius: 12, overflow: "hidden", background: C.blueBg, border: `1.5px solid ${C.line}`, boxSizing: "border-box" } },
                   // trousers and shoes: without the coat, which would hide them
-                  React.createElement(AvatarArt, { look: { ...myLook, ...((b.av === "legs" || b.av === "feet") && myLook.top === "coat" ? { top: "shirt-blue" } : {}), ...avApplyLook(b.apply) }, view: b.av, size: 45 }),
+                  React.createElement(AvatarArt, { look: { ...myLook, ...((b.av === "legs" || b.av === "feet") && myLook.top === "coat" ? { top: "shirt-blue" } : {}), ...avApplyLook(b.apply) }, view: b.av, size: 45, still: !0 }),
                 )
               : b.apply && b.apply.pathSkin
               ? React.createElement(PathPreview, { skin: b.apply.pathSkin })

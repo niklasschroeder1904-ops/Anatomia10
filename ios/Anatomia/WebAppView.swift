@@ -317,6 +317,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         case "webmanifest": return "application/manifest+json"
         case "jpg", "jpeg": return "image/jpeg"
         case "png": return "image/png"
+        case "webp": return "image/webp"
         case "svg": return "image/svg+xml"
         case "glb": return "model/gltf-binary"
         case "txt": return "text/plain; charset=utf-8"
