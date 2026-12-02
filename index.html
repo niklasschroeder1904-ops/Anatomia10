@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v200";
+window.ANA_V = "anatomia-v201";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -14872,7 +14872,7 @@ const avDataAv = (L) =>
 // it, a shorter trouser leg or hair under a hat) and the colour class of each pixel (low 3 bits: 1 skin, 2 hair,
 // 3 eyes, 4 shirt, 5 jeans, 6 the piece's own colour). AV2.src: the painted colour of each class (mean RGB, 5th and
 // 95th percentile of the brightness); AV2.sets[s].sh: the floor shadow; .v: the crops for the shop's small pictures.
-const AV2 = {"fw":491,"fh":886,"dir":"./av/","src":{"skin":[244.3,201.3,170.3,188.6,222.3],"hair":[71.9,57.1,51.4,34.9,95.4],"iris":[91.4,150.9,211.7,122.4,160.6],"shirt":[100.0,159.1,217.2,127.2,158.0],"pants":[56.3,108.4,169.0,84.9,153.6],"scrubs":[144.5,220.7,195.1,172.4,205.2],"frame":[42.2,40.0,41.8,23.5,59.5]},"sets":{"bs":{"l":{"base":["bs-base.38fb1d",119,37,250,820,1],"beard_full":["bs-beard-full.fbded2",151,197,176,85,1],"beard_moust":["bs-beard-moust.7f6890",218,220,78,26,1],"bottom_joggers":["bs-bottom-joggers.84eece",165,475,178,376,1],"bottom_scrubs":["bs-bottom-scrubs.2ab11e",127,481,242,376,1],"bottom_shorts":["bs-bottom-shorts.55e633",165,499,167,358,1],"bottom_skirt":["bs-bottom-skirt.698253",134,478,224,379,1],"face_glasses":["bs-face-glasses.1ff665",154,154,188,62,1],"face_mask":["bs-face-mask.723d17",154,193,194,69,1],"face_sun":["bs-face-sun.03c118",155,162,194,54,1],"hair_bun":["bs-hair-bun.9ddc0c",127,24,231,273,1],"hair_curly":["bs-hair-curly.8728f7",109,27,271,234,1],"hair_long":["bs-hair-long.58b559",119,43,250,281,1],"hair_short":["bs-hair-short.167cb5",127,36,233,370,1],"hand_book":["bs-hand-book.235a6f",87,434,149,147,1],"hand_hammer":["bs-hand-hammer.46e57d",77,534,94,254,1],"hand_scalpel":["bs-hand-scalpel.327812",100,509,130,86,1],"hand_skull":["bs-hand-skull.c89b2a",88,494,94,125,1],"head_beanie":["bs-head-beanie.ed3388",16,0,454,195,1],"head_cap":["bs-head-cap.c508cb",16,0,454,185,1],"head_crown":["bs-head-crown.ae160c",127,6,244,123,1],"head_hat":["bs-head-hat.099dcb",16,0,454,143,1],"head_mirror":["bs-head-mirror.9ebe65",122,35,242,149,1],"head_opcap":["bs-head-opcap.b584cf",16,0,454,191,1],"hug_base":["bs-hug-base.0feaeb",119,37,456,820,1],"hug_bottom_joggers":["bs-hug-bottom-joggers.426d11",165,475,176,376,1],"hug_bottom_scrubs":["bs-hug-bottom-scrubs.4cd504",127,481,242,376,1],"hug_bottom_shorts":["bs-hug-bottom-shorts.55e633",165,499,167,358,1],"hug_bottom_skirt":["bs-hug-bottom-skirt.b6ffad",134,478,224,379,1],"hug_top_coat":["bs-hug-top-coat.7b7de6",115,278,398,462,1],"hug_top_hoodie":["bs-hug-top-hoodie.3847e5",114,277,401,272,1],"hug_top_scrubs":["bs-hug-top-scrubs.110505",131,278,258,231,1],"hug_top_skeleton":["bs-hug-top-skeleton.cdc172",128,278,264,251,1],"hug_top_stripes":["bs-hug-top-stripes.55f909",130,279,387,236,1],"hug_top_sweater":["bs-hug-top-sweater.ee1d22",114,278,404,271,1],"neck_bowtie":["bs-neck-bowtie.8717cc",213,289,77,41,1],"neck_medal":["bs-neck-medal.649ad7",193,283,100,179,1],"neck_scarf":["bs-neck-scarf.d52d2d",169,277,149,158,1],"neck_steth":["bs-neck-steth.faeb88",176,278,137,129,1],"shoes_black":["bs-shoes-black.61f177",165,781,170,62,1],"shoes_boots":["bs-shoes-boots.bb2a71",165,770,171,87,1],"shoes_clogs":["bs-shoes-clogs.891fcd",160,782,180,75,1],"shoes_red":["bs-shoes-red.f28d37",165,782,170,62,1],"top_coat":["bs-top-coat.f3cc38",113,279,263,379,1],"top_hoodie":["bs-top-hoodie.22911c",115,277,259,272,1],"top_scrubs":["bs-top-scrubs.f24d6b",130,280,228,211,1],"top_skeleton":["bs-top-skeleton.12240a",125,280,228,219,1],"top_stripes":["bs-top-stripes.e857dc",119,281,235,259,1],"top_sweater":["bs-top-sweater.5b8acf",112,279,263,262,1]},"sh":[249,848,105],"v":{"bust":[67,-16,338,338],"chest":[117,212,238,238],"top":[34,223,403,403],"legs":[85,475,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[142,320],"hug":{"w":738,"hand":[516,344],"off":[]}},"bw":{"l":{"base":["bw-base.f1f086",104,39,375,817,1],"beard_full":["bw-beard-full.a47a80",128,193,196,121,1],"beard_moust":["bw-beard-moust.e7c7fe",185,216,108,27,1],"bottom_joggers":["bw-bottom-joggers.33fbb2",159,479,220,374,1],"bottom_scrubs":["bw-bottom-scrubs.d5836d",164,477,181,375,1],"bottom_shorts":["bw-bottom-shorts.369c59",163,488,218,363,1],"bottom_skirt":["bw-bottom-skirt.18acbb",115,471,250,318,1],"face_glasses":["bw-face-glasses.536723",131,149,192,73,1],"face_mask":["bw-face-mask.bc4924",133,202,184,70,1],"face_sun":["bw-face-sun.ec1de5",131,149,197,68,1],"hair_bun":["bw-hair-bun.26335f",112,19,215,193,1],"hair_curly":["bw-hair-curly.aa133e",91,25,257,229,1],"hair_long":["bw-hair-long.65241d",94,36,253,282,1],"hair_short":["bw-hair-short.f387d6",103,38,229,168,1],"hand_book":["bw-hand-book.4b6fc1",109,435,122,136,1],"hand_hammer":["bw-hand-hammer.05287e",55,448,138,152,1],"hand_scalpel":["bw-hand-scalpel.b26aba",143,539,60,59,1],"hand_skull":["bw-hand-skull.0f4834",393,144,64,84,1],"head_beanie":["bw-head-beanie.70d25e",0,0,416,204,1],"head_cap":["bw-head-cap.8d91f8",0,0,416,199,1],"head_crown":["bw-head-crown.828eb1",102,0,222,153,1],"head_hat":["bw-head-hat.dfba7e",0,0,416,152,1],"head_mirror":["bw-head-mirror.00d68e",100,35,229,156,1],"head_opcap":["bw-head-opcap.4deb6c",0,0,416,196,1],"neck_bowtie":["bw-neck-bowtie.2f12e8",203,286,75,41,1],"neck_medal":["bw-neck-medal.ce4974",187,285,96,140,1],"neck_scarf":["bw-neck-scarf.eca81f",168,284,137,145,1],"neck_steth":["bw-neck-steth.44e4cf",183,284,130,138,1],"shoes_black":["bw-shoes-black.af1fb1",164,778,217,64,1],"shoes_boots":["bw-shoes-boots.3c9a95",164,768,239,95,1],"shoes_clogs":["bw-shoes-clogs.f8449e",155,778,246,79,1],"shoes_red":["bw-shoes-red.ea67a1",141,768,240,98,1],"top_coat":["bw-top-coat.85a955",107,155,351,464,1],"top_hoodie":["bw-top-hoodie.a84b4f",110,207,342,339,1],"top_scrubs":["bw-top-scrubs.8f37bd",115,152,348,352,1],"top_skeleton":["bw-top-skeleton.d6ac96",124,154,335,348,1],"top_stripes":["bw-top-stripes.25af8a",124,279,230,214,1],"top_sweater":["bw-top-sweater.c844d5",110,153,361,362,1]},"sh":[272,847,129],"v":{"bust":[67,-7,338,338],"chest":[117,220,238,238],"top":[34,230,403,403],"legs":[85,472,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[134,328]},"bt":{"l":{"base":["bt-base.ce68bf",146,63,233,790,1],"beard_full":["bt-beard-full.c46443",155,182,203,106,1],"beard_moust":["bt-beard-moust.92a576",194,214,107,33,1],"bottom_joggers":["bt-bottom-joggers.791278",160,479,171,366,1],"bottom_scrubs":["bt-bottom-scrubs.3edfd6",160,477,174,372,1],"bottom_shorts":["bt-bottom-shorts.28d0f0",160,482,173,371,1],"bottom_skirt":["bt-bottom-skirt.ba2aab",148,478,222,367,1],"face_glasses":["bt-face-glasses.7e0939",158,154,197,59,1],"face_mask":["bt-face-mask.c961af",159,191,187,71,1],"face_sun":["bt-face-sun.e29084",151,138,202,76,1],"hair_bun":["bt-hair-bun.1d01b3",152,23,216,180,1],"hair_curly":["bt-hair-curly.de716c",128,26,263,256,1],"hair_long":["bt-hair-long.613cf4",138,43,246,264,1],"hair_short":["bt-hair-short.391d05",149,39,223,154,1],"hand_book":["bt-hand-book.90ab7a",129,439,66,128,1],"hand_hammer":["bt-hand-hammer.54a3c9",64,448,134,165,1],"hand_scalpel":["bt-hand-scalpel.cca792",151,512,40,52,1],"hand_skull":["bt-hand-skull.e2b503",135,518,56,69,1],"head_beanie":["bt-head-beanie.8b246a",16,0,454,193,1],"head_cap":["bt-head-cap.8bce55",16,0,454,177,1],"head_crown":["bt-head-crown.05f974",149,0,226,142,1],"head_hat":["bt-head-hat.6fa5e2",16,0,454,142,1],"head_mirror":["bt-head-mirror.e9be7c",148,41,225,139,1],"head_opcap":["bt-head-opcap.be24d6",16,0,454,192,1],"neck_bowtie":["bt-neck-bowtie.cc06af",208,277,69,38,1],"neck_medal":["bt-neck-medal.bba958",201,278,95,184,1],"neck_scarf":["bt-neck-scarf.4622c3",176,277,144,163,1],"neck_steth":["bt-neck-steth.91644e",177,278,121,111,1],"shoes_black":["bt-shoes-black.25d1b0",154,771,180,72,1],"shoes_boots":["bt-shoes-boots.3c346a",149,761,185,92,1],"shoes_clogs":["bt-shoes-clogs.63e094",160,772,175,81,1],"shoes_red":["bt-shoes-red.4bcc05",160,761,186,92,1],"top_coat":["bt-top-coat.d2353b",148,276,237,373,1],"top_hoodie":["bt-top-hoodie.a2a506",145,276,239,245,1],"top_scrubs":["bt-top-scrubs.88e0ef",164,282,203,207,1],"top_skeleton":["bt-top-skeleton.fcf950",167,280,200,211,1],"top_stripes":["bt-top-stripes.050cac",165,277,204,261,1],"top_sweater":["bt-top-sweater.4a12a5",149,278,235,241,1]},"sh":[246,843,107],"v":{"bust":[74,-18,338,338],"chest":[124,212,238,238],"top":[41,223,403,403],"legs":[92,472,302,373],"feet":[92,720,302,151],"hand":[54,459,216,216]},"ls":[174,320]},"bh":{"l":{"base":["bh-base.8aef8c",72,40,345,817,1],"beard_full":["bh-beard-full.51b8b4",125,182,216,151,1],"beard_moust":["bh-beard-moust.fd7a23",196,212,79,25,1],"bottom_joggers":["bh-bottom-joggers.5723f1",134,466,227,331,1],"bottom_scrubs":["bh-bottom-scrubs.3fb37d",118,477,243,380,1],"bottom_shorts":["bh-bottom-shorts.238fe2",118,538,251,319,1],"bottom_skirt":["bh-bottom-skirt.b171e7",106,466,278,391,1],"face_glasses":["bh-face-glasses.6b1291",131,138,209,76,1],"face_mask":["bh-face-mask.5b92c1",136,191,196,69,1],"face_sun":["bh-face-sun.0042ff",136,155,199,59,1],"hair_bun":["bh-hair-bun.a511ba",131,21,219,177,1],"hair_curly":["bh-hair-curly.fc724d",108,28,255,244,1],"hair_long":["bh-hair-long.018040",118,39,251,287,1],"hair_short":["bh-hair-short.94bc5d",123,40,230,159,1],"head_beanie":["bh-head-beanie.8ad4a1",0,0,470,193,1],"head_cap":["bh-head-cap.359807",0,0,470,189,1],"head_crown":["bh-head-crown.952485",123,0,205,141,1],"head_hat":["bh-head-hat.67acd7",0,0,470,142,1],"head_mirror":["bh-head-mirror.b99a6c",123,38,227,150,1],"head_opcap":["bh-head-opcap.264da2",0,0,470,189,1],"neck_bowtie":["bh-neck-bowtie.803095",202,281,79,41,1],"neck_medal":["bh-neck-medal.262a07",198,280,86,155,1],"neck_scarf":["bh-neck-scarf.c921bf",169,277,149,148,1],"neck_steth":["bh-neck-steth.dc9686",167,278,149,138,1],"shoes_black":["bh-shoes-black.a9be3f",105,776,278,81,1],"shoes_boots":["bh-shoes-boots.146f29",110,770,275,87,1],"shoes_clogs":["bh-shoes-clogs.225c3a",99,781,292,77,1],"shoes_red":["bh-shoes-red.b527f7",117,780,256,77,1],"top_coat":["bh-top-coat.cfeffb",71,277,347,367,1],"top_hoodie":["bh-top-hoodie.45c458",71,277,348,269,1],"top_scrubs":["bh-top-scrubs.52ed6b",85,285,296,206,1],"top_skeleton":["bh-top-skeleton.0b3caf",110,284,267,211,1],"top_stripes":["bh-top-stripes.20821b",103,285,274,261,1],"top_sweater":["bh-top-sweater.8adab9",71,282,346,259,1]},"sh":[244,848,146],"v":{"bust":[72,-18,338,338],"chest":[122,212,238,238],"top":[40,223,403,403],"legs":[90,472,302,373],"feet":[90,720,302,151],"hand":[133,450,216,216]},"ls":[91,320]},"gs":{"l":{"base":["gs-base.fa7f8b",100,33,278,820,1],"bottom_joggers":["gs-bottom-joggers.b639d2",118,459,258,396,1],"bottom_scrubs":["gs-bottom-scrubs.93c05d",127,459,193,396,1],"bottom_shorts":["gs-bottom-shorts.30ec73",118,459,228,389,1],"bottom_skirt":["gs-bottom-skirt.706499",80,459,332,395,1],"face_glasses":["gs-face-glasses.2f0087",151,148,190,59,1],"face_mask":["gs-face-mask.d90b2d",154,184,191,88,1],"face_sun":["gs-face-sun.1abc55",149,159,192,48,1],"hair_bun":["gs-hair-bun.584341",132,19,224,307,1],"hair_curly":["gs-hair-curly.5a9b54",66,25,349,358,1],"hair_long":["gs-hair-long.dcca32",100,32,279,321,1],"hair_short":["gs-hair-short.b4241d",130,34,226,191,1],"hand_book":["gs-hand-book.7e32e8",108,442,122,122,1],"hand_hammer":["gs-hand-hammer.7e9411",113,510,123,166,1],"hand_scalpel":["gs-hand-scalpel.a8126a",307,487,70,96,1],"hand_skull":["gs-hand-skull.9cf33b",118,543,69,79,1],"head_beanie":["gs-head-beanie.8e2c1a",0,0,488,184,1],"head_cap":["gs-head-cap.1e30cf",0,0,488,184,1],"head_crown":["gs-head-crown.ecbcc4",140,1,220,135,1],"head_hat":["gs-head-hat.f947c7",0,0,488,136,1],"head_mirror":["gs-head-mirror.988bfe",121,36,241,119,1],"head_opcap":["gs-head-opcap.2d8f29",0,0,488,184,1],"hug_base":["gs-hug-base.1a2298",100,33,457,820,1],"hug_bottom_joggers":["gs-hug-bottom-joggers.5a141f",118,459,248,396,1],"hug_bottom_scrubs":["gs-hug-bottom-scrubs.93c05d",127,459,193,396,1],"hug_bottom_shorts":["gs-hug-bottom-shorts.36d699",118,459,226,389,1],"hug_bottom_skirt":["gs-hug-bottom-skirt.591d5b",80,459,332,395,1],"hug_top_coat":["gs-hug-top-coat.91b69a",0,270,510,434,1],"hug_top_hoodie":["gs-hug-top-hoodie.c55aa1",0,268,579,318,1],"hug_top_scrubs":["gs-hug-top-scrubs.949eeb",0,270,574,316,1],"hug_top_skeleton":["gs-hug-top-skeleton.5bd1c2",0,270,371,316,1],"hug_top_stripes":["gs-hug-top-stripes.5d8dc9",0,270,367,316,1],"hug_top_sweater":["gs-hug-top-sweater.475d2c",0,270,522,316,1],"neck_bowtie":["gs-neck-bowtie.4e6bc2",212,276,75,46,1],"neck_medal":["gs-neck-medal.1942ea",195,279,99,161,1],"neck_scarf":["gs-neck-scarf.90783e",157,268,171,148,1],"neck_steth":["gs-neck-steth.0260f9",184,268,143,132,1],"shoes_black":["gs-shoes-black.41b11d",159,776,178,78,1],"shoes_boots":["gs-shoes-boots.aba5bd",159,765,178,99,1],"shoes_clogs":["gs-shoes-clogs.29bb56",159,776,182,78,1],"shoes_red":["gs-shoes-red.03082d",160,776,177,64,1],"top_coat":["gs-top-coat.51a7c4",115,269,260,398,1],"top_hoodie":["gs-top-hoodie.53a980",107,268,270,256,1],"top_scrubs":["gs-top-scrubs.b1bd52",109,271,254,217,1],"top_skeleton":["gs-top-skeleton.85d442",138,269,234,214,1],"top_stripes":["gs-top-stripes.0de760",138,279,223,203,1],"top_sweater":["gs-top-sweater.d79ecd",107,269,268,255,1]},"sh":[248,845,108],"v":{"bust":[63,-23,338,338],"chest":[113,203,238,238],"top":[31,214,403,403],"legs":[81,450,302,373],"feet":[81,720,302,151],"hand":[27,459,216,216]},"ls":[123,311],"hug":{"w":738,"hand":[496,310],"off":["hand_scalpel"]}},"gw":{"l":{"base":["gw-base.340f87",75,32,343,830,1],"bottom_joggers":["gw-bottom-joggers.d12aaf",121,459,227,404,1],"bottom_scrubs":["gw-bottom-scrubs.28eabc",164,463,177,384,1],"bottom_shorts":["gw-bottom-shorts.6e1a7e",123,459,221,404,1],"bottom_skirt":["gw-bottom-skirt.f80330",141,459,235,401,1],"face_glasses":["gw-face-glasses.cbb3ea",138,137,173,70,1],"face_mask":["gw-face-mask.727c6e",128,184,186,85,1],"face_sun":["gw-face-sun.3f4902",138,132,172,75,1],"hair_bun":["gw-hair-bun.4f906f",97,8,319,444,1],"hair_curly":["gw-hair-curly.c0bf9e",48,20,318,275,1],"hair_long":["gw-hair-long.292408",74,32,287,304,1],"hair_short":["gw-hair-short.2255ad",94,36,230,245,1],"hand_book":["gw-hand-book.a34487",95,420,141,157,1],"hand_hammer":["gw-hand-hammer.d9c2e4",53,498,129,258,1],"hand_scalpel":["gw-hand-scalpel.7911bc",115,512,104,80,1],"hand_skull":["gw-hand-skull.6f8af7",88,430,115,146,1],"head_beanie":["gw-head-beanie.6cec87",0,0,416,180,1],"head_cap":["gw-head-cap.586aee",0,0,416,177,1],"head_crown":["gw-head-crown.bc65e5",60,0,265,129,1],"head_hat":["gw-head-hat.9cc262",0,0,416,129,1],"head_mirror":["gw-head-mirror.58e945",83,17,242,136,1],"head_opcap":["gw-head-opcap.efb306",0,0,416,177,1],"neck_bowtie":["gw-neck-bowtie.8764bb",187,272,93,75,1],"neck_medal":["gw-neck-medal.adfaca",179,271,97,162,1],"neck_scarf":["gw-neck-scarf.657580",162,270,161,157,1],"neck_steth":["gw-neck-steth.2761ca",182,270,133,140,1],"shoes_black":["gw-shoes-black.703b38",164,784,189,79,1],"shoes_boots":["gw-shoes-boots.4aa3a1",163,773,187,113,1],"shoes_clogs":["gw-shoes-clogs.ef47f6",142,780,222,84,1],"shoes_red":["gw-shoes-red.e7966d",164,773,182,90,1],"top_coat":["gw-top-coat.371b25",120,195,300,424,1],"top_hoodie":["gw-top-hoodie.85c667",117,181,306,341,1],"top_scrubs":["gw-top-scrubs.5e9ef5",133,262,228,215,1],"top_skeleton":["gw-top-skeleton.c0c7e0",135,262,216,216,1],"top_stripes":["gw-top-stripes.32aebc",133,262,218,216,1],"top_sweater":["gw-top-sweater.5c55a9",118,174,303,353,1]},"sh":[254,854,110],"v":{"bust":[65,-31,338,338],"chest":[115,205,238,238],"top":[32,216,403,403],"legs":[83,457,302,373],"feet":[83,720,302,151],"hand":[18,450,216,216]},"ls":[85,313]},"gt":{"l":{"base":["gt-base.6c9b11",106,34,275,820,1],"bottom_joggers":["gt-bottom-joggers.52c1f1",156,459,211,398,1],"bottom_scrubs":["gt-bottom-scrubs.f3a959",156,459,179,395,1],"bottom_shorts":["gt-bottom-shorts.fe7e52",156,502,164,352,1],"bottom_skirt":["gt-bottom-skirt.3ca468",132,459,217,395,1],"face_glasses":["gt-face-glasses.f23a7c",130,149,207,56,1],"face_mask":["gt-face-mask.44fdf7",143,182,195,86,1],"face_sun":["gt-face-sun.ebd0d2",133,145,197,60,1],"hair_bun":["gt-hair-bun.a10cf3",129,16,224,300,1],"hair_curly":["gt-hair-curly.9aa855",85,28,312,248,1],"hair_long":["gt-hair-long.bbb279",105,33,278,285,1],"hair_short":["gt-hair-short.2b4686",128,37,227,228,1],"hand_book":["gt-hand-book.631ddc",261,461,121,107,1],"hand_hammer":["gt-hand-hammer.d9fe6f",277,484,70,191,1],"hand_scalpel":["gt-hand-scalpel.a4920d",314,527,23,133,1],"hand_skull":["gt-hand-skull.4d4917",294,514,49,57,1],"head_beanie":["gt-head-beanie.dfd9d1",0,0,488,182,1],"head_cap":["gt-head-cap.3edb26",0,0,488,160,1],"head_crown":["gt-head-crown.efa315",148,0,211,135,1],"head_hat":["gt-head-hat.7eac5f",0,0,488,135,1],"head_mirror":["gt-head-mirror.4ae833",129,35,228,98,1],"head_opcap":["gt-head-opcap.f0ce65",0,0,488,181,1],"neck_bowtie":["gt-neck-bowtie.c239ec",148,277,163,51,1],"neck_medal":["gt-neck-medal.da5a7c",202,275,85,183,1],"neck_scarf":["gt-neck-scarf.bc6424",148,265,164,154,1],"neck_steth":["gt-neck-steth.7d7878",183,265,131,132,1],"shoes_black":["gt-shoes-black.a4e6b2",156,777,178,73,1],"shoes_boots":["gt-shoes-boots.1e6319",156,765,188,114,1],"shoes_clogs":["gt-shoes-clogs.217ba1",154,777,181,77,1],"shoes_red":["gt-shoes-red.1bfab4",138,765,218,89,1],"top_coat":["gt-top-coat.525a67",108,272,259,324,1],"top_hoodie":["gt-top-hoodie.e4c12f",107,265,260,255,1],"top_scrubs":["gt-top-scrubs.88ae2c",122,277,227,207,1],"top_skeleton":["gt-top-skeleton.1653ab",127,278,217,194,1],"top_stripes":["gt-top-stripes.7abc1c",126,278,217,194,1],"top_sweater":["gt-top-sweater.4d47fc",104,277,269,242,1]},"sh":[245,845,109],"v":{"bust":[62,-25,338,338],"chest":[112,200,238,238],"top":[30,211,403,403],"legs":[80,446,302,373],"feet":[80,720,302,151],"hand":[252,450,216,216]},"ls":[125,308]},"gh":{"l":{"base":["gh-base.5442c2",83,30,316,813,1],"bottom_joggers":["gh-bottom-joggers.6c2fa6",107,448,282,390,1],"bottom_scrubs":["gh-bottom-scrubs.6dface",121,452,270,391,1],"bottom_shorts":["gh-bottom-shorts.b24389",105,450,286,393,1],"bottom_skirt":["gh-bottom-skirt.db1353",104,448,276,391,1],"face_glasses":["gh-face-glasses.c6f633",153,143,182,62,1],"face_mask":["gh-face-mask.1dc542",151,182,183,71,1],"face_sun":["gh-face-sun.c60fa4",153,149,181,56,1],"hair_bun":["gh-hair-bun.f6b01a",134,17,219,265,1],"hair_curly":["gh-hair-curly.8ea2f8",71,25,343,258,1],"hair_long":["gh-hair-long.686a4e",101,29,279,285,1],"hair_short":["gh-hair-short.81c7d3",128,30,227,219,1],"head_beanie":["gh-head-beanie.37a1b2",0,0,488,182,1],"head_cap":["gh-head-cap.a8bd07",0,0,488,156,1],"head_crown":["gh-head-crown.7fd9f4",150,0,208,134,1],"head_hat":["gh-head-hat.d8f788",0,0,488,135,1],"head_mirror":["gh-head-mirror.9b1d23",126,26,231,107,1],"head_opcap":["gh-head-opcap.1baa9d",0,0,488,159,1],"neck_bowtie":["gh-neck-bowtie.24503e",206,283,76,61,1],"neck_medal":["gh-neck-medal.8d6553",203,267,82,163,1],"neck_scarf":["gh-neck-scarf.3d84b1",174,265,137,136,1],"neck_steth":["gh-neck-steth.b18ba2",180,275,139,132,1],"shoes_black":["gh-shoes-black.1a8689",104,765,286,65,1],"shoes_boots":["gh-shoes-boots.85c345",104,757,287,100,1],"shoes_clogs":["gh-shoes-clogs.d7c997",91,768,310,77,1],"shoes_red":["gh-shoes-red.d233e3",101,768,290,75,1],"top_coat":["gh-top-coat.491a42",81,265,323,352,1],"top_hoodie":["gh-top-hoodie.d14782",83,265,316,255,1],"top_scrubs":["gh-top-scrubs.cf5857",109,273,268,196,1],"top_skeleton":["gh-top-skeleton.cbe77b",115,273,253,246,1],"top_stripes":["gh-top-stripes.d0f5fe",83,265,316,213,1],"top_sweater":["gh-top-sweater.70162f",83,273,318,218,1]},"sh":[248,834,163],"v":{"bust":[63,-25,338,338],"chest":[113,200,238,238],"top":[31,211,403,403],"legs":[81,446,302,373],"feet":[81,720,302,151],"hand":[124,450,216,216]},"ls":[95,308]}}};
+const AV2 = {"fw":491,"fh":886,"dir":"./av/","src":{"skin":[244.3,201.3,170.3,188.6,222.3],"hair":[71.9,57.1,51.4,34.9,95.4],"iris":[91.4,150.9,211.7,122.4,160.6],"shirt":[100.0,159.1,217.2,127.2,158.0],"pants":[56.3,108.4,169.0,84.9,153.6],"scrubs":[144.5,220.7,195.1,172.4,205.2],"frame":[42.2,40.0,41.8,23.5,59.5]},"sets":{"bs":{"l":{"base":["bs-base.e241a0",119,37,250,820,1],"beard_full":["bs-beard-full.8faea1",151,197,176,85,1],"beard_moust":["bs-beard-moust.22a0ea",218,220,78,26,1],"bottom_joggers":["bs-bottom-joggers.84eece",165,475,178,376,1],"bottom_scrubs":["bs-bottom-scrubs.2ab11e",127,481,242,376,1],"bottom_shorts":["bs-bottom-shorts.55e633",165,499,167,358,1],"bottom_skirt":["bs-bottom-skirt.698253",134,478,224,379,1],"duo_arm_base":["bs-duo-arm-base.2d6921",119,37,428,820,1],"duo_arm_front":["bs-duo-arm-front.4d9661",485,326,63,63,0],"duo_arm_top_coat":["bs-duo-arm-top-coat.32ca2f",115,278,375,462,1],"duo_arm_top_hoodie":["bs-duo-arm-top-hoodie.09a977",114,277,377,272,1],"duo_arm_top_scrubs":["bs-duo-arm-top-scrubs.110505",131,278,258,231,1],"duo_arm_top_skeleton":["bs-duo-arm-top-skeleton.cdc172",128,278,264,251,1],"duo_arm_top_stripes":["bs-duo-arm-top-stripes.8a1cd7",130,279,360,236,1],"duo_arm_top_sweater":["bs-duo-arm-top-sweater.6fcd7f",114,278,377,271,1],"duo_fist_base":["bs-duo-fist-base.ee8d2c",119,37,410,820,1],"duo_fist_top_coat":["bs-duo-fist-top-coat.1f6cb5",112,277,380,452,1],"duo_fist_top_hoodie":["bs-duo-fist-top-hoodie.305875",108,277,383,272,1],"duo_fist_top_scrubs":["bs-duo-fist-top-scrubs.6250fb",114,279,409,229,1],"duo_fist_top_skeleton":["bs-duo-fist-top-skeleton.4bcaf0",117,279,252,270,1],"duo_fist_top_stripes":["bs-duo-fist-top-stripes.2c2918",117,278,396,271,1],"duo_fist_top_sweater":["bs-duo-fist-top-sweater.f565b3",110,277,381,272,1],"duo_five_base":["bs-duo-five-base.cae10a",119,37,354,820,1],"duo_five_top_coat":["bs-duo-five-top-coat.bfc0be",116,75,343,665,1],"duo_five_top_hoodie":["bs-duo-five-top-hoodie.3eaaff",117,86,345,463,1],"duo_five_top_scrubs":["bs-duo-five-top-scrubs.21c0f3",131,87,256,421,1],"duo_five_top_skeleton":["bs-duo-five-top-skeleton.a5cd87",130,47,330,503,1],"duo_five_top_stripes":["bs-duo-five-top-stripes.9e1b8e",131,75,259,474,1],"duo_five_top_sweater":["bs-duo-five-top-sweater.1faf53",118,78,342,472,1],"face_glasses":["bs-face-glasses.b2cbf2",154,154,188,62,1],"face_mask":["bs-face-mask.723d17",154,193,194,69,1],"face_sun":["bs-face-sun.4f8497",155,162,194,54,1],"hair_bun":["bs-hair-bun.8f399c",127,24,231,273,1],"hair_curly":["bs-hair-curly.44173b",109,27,271,234,1],"hair_long":["bs-hair-long.6585ca",119,43,250,281,1],"hair_short":["bs-hair-short.8cc6a7",127,36,233,370,1],"hand_book":["bs-hand-book.235a6f",87,434,149,147,1],"hand_hammer":["bs-hand-hammer.46e57d",77,534,94,254,1],"hand_scalpel":["bs-hand-scalpel.327812",100,509,130,86,1],"hand_skull":["bs-hand-skull.c89b2a",88,494,94,125,1],"head_beanie":["bs-head-beanie.ed3388",16,0,454,195,1],"head_cap":["bs-head-cap.c508cb",16,0,454,185,1],"head_crown":["bs-head-crown.ae160c",127,6,244,123,1],"head_hat":["bs-head-hat.099dcb",16,0,454,143,1],"head_mirror":["bs-head-mirror.9ebe65",122,35,242,149,1],"head_opcap":["bs-head-opcap.b584cf",16,0,454,191,1],"hug_bottom_joggers":["bs-hug-bottom-joggers.426d11",165,475,176,376,1],"hug_bottom_scrubs":["bs-hug-bottom-scrubs.4cd504",127,481,242,376,1],"hug_bottom_shorts":["bs-hug-bottom-shorts.55e633",165,499,167,358,1],"hug_bottom_skirt":["bs-hug-bottom-skirt.b6ffad",134,478,224,379,1],"neck_bowtie":["bs-neck-bowtie.8717cc",213,289,77,41,1],"neck_medal":["bs-neck-medal.649ad7",193,283,100,179,1],"neck_scarf":["bs-neck-scarf.d52d2d",169,277,149,158,1],"neck_steth":["bs-neck-steth.faeb88",176,278,137,129,1],"shoes_black":["bs-shoes-black.61f177",165,781,170,62,1],"shoes_boots":["bs-shoes-boots.bb2a71",165,770,171,87,1],"shoes_clogs":["bs-shoes-clogs.891fcd",160,782,180,75,1],"shoes_red":["bs-shoes-red.f28d37",165,782,170,62,1],"top_coat":["bs-top-coat.f3cc38",113,279,263,379,1],"top_hoodie":["bs-top-hoodie.22911c",115,277,259,272,1],"top_scrubs":["bs-top-scrubs.f24d6b",130,280,228,211,1],"top_skeleton":["bs-top-skeleton.12240a",125,280,228,219,1],"top_stripes":["bs-top-stripes.e857dc",119,281,235,259,1],"top_sweater":["bs-top-sweater.5b8acf",112,279,263,262,1]},"sh":[249,848,105],"v":{"bust":[67,-16,338,338],"chest":[117,212,238,238],"top":[34,223,403,403],"legs":[85,475,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[142,320],"nk":272,"rsh":[[275,288],[290,293],[304,298],[319,307],[333,326],[347,360]],"duo":{"w":738,"pt":{"arm":[514,327,485],"five":[434,182,472],"fist":[501,306,527]},"off":[]}},"bw":{"l":{"base":["bw-base.3867aa",104,39,375,817,1],"beard_full":["bw-beard-full.e9f0f7",128,193,196,121,1],"beard_moust":["bw-beard-moust.f4e760",185,216,108,27,1],"bottom_joggers":["bw-bottom-joggers.33fbb2",159,479,220,374,1],"bottom_scrubs":["bw-bottom-scrubs.d5836d",164,477,181,375,1],"bottom_shorts":["bw-bottom-shorts.369c59",163,488,218,363,1],"bottom_skirt":["bw-bottom-skirt.18acbb",115,471,250,318,1],"face_glasses":["bw-face-glasses.83cad8",131,149,192,73,1],"face_mask":["bw-face-mask.bc4924",133,202,184,70,1],"face_sun":["bw-face-sun.9ff388",131,149,197,68,1],"hair_bun":["bw-hair-bun.0a0892",112,19,215,193,1],"hair_curly":["bw-hair-curly.2267c2",91,25,257,229,1],"hair_long":["bw-hair-long.9f2d47",94,36,253,282,1],"hair_short":["bw-hair-short.0d83f2",103,38,229,168,1],"hand_book":["bw-hand-book.4b6fc1",109,435,122,136,1],"hand_hammer":["bw-hand-hammer.05287e",55,448,138,152,1],"hand_scalpel":["bw-hand-scalpel.b26aba",143,539,60,59,1],"hand_skull":["bw-hand-skull.0f4834",393,144,64,84,1],"head_beanie":["bw-head-beanie.70d25e",0,0,416,204,1],"head_cap":["bw-head-cap.8d91f8",0,0,416,199,1],"head_crown":["bw-head-crown.828eb1",102,0,222,153,1],"head_hat":["bw-head-hat.dfba7e",0,0,416,152,1],"head_mirror":["bw-head-mirror.00d68e",100,35,229,156,1],"head_opcap":["bw-head-opcap.4deb6c",0,0,416,196,1],"neck_bowtie":["bw-neck-bowtie.2f12e8",203,286,75,41,1],"neck_medal":["bw-neck-medal.ce4974",187,285,96,140,1],"neck_scarf":["bw-neck-scarf.eca81f",168,284,137,145,1],"neck_steth":["bw-neck-steth.44e4cf",183,284,130,138,1],"shoes_black":["bw-shoes-black.af1fb1",164,778,217,64,1],"shoes_boots":["bw-shoes-boots.3c9a95",164,768,239,95,1],"shoes_clogs":["bw-shoes-clogs.f8449e",155,778,246,79,1],"shoes_red":["bw-shoes-red.ea67a1",141,768,240,98,1],"top_coat":["bw-top-coat.85a955",107,155,351,464,1],"top_hoodie":["bw-top-hoodie.a84b4f",110,207,342,339,1],"top_scrubs":["bw-top-scrubs.8f37bd",115,152,348,352,1],"top_skeleton":["bw-top-skeleton.d6ac96",124,154,335,348,1],"top_stripes":["bw-top-stripes.25af8a",124,279,230,214,1],"top_sweater":["bw-top-sweater.c844d5",110,153,361,362,1]},"sh":[272,847,129],"v":{"bust":[67,-7,338,338],"chest":[117,220,238,238],"top":[34,230,403,403],"legs":[85,472,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[134,328],"nk":286,"rsh":[[290,287],[304,287],[319,287],[333,287],[347,287]]},"bt":{"l":{"base":["bt-base.63c8e4",146,63,233,790,1],"beard_full":["bt-beard-full.af606c",155,182,203,106,1],"beard_moust":["bt-beard-moust.094f03",194,214,107,33,1],"bottom_joggers":["bt-bottom-joggers.791278",160,479,171,366,1],"bottom_scrubs":["bt-bottom-scrubs.3edfd6",160,477,174,372,1],"bottom_shorts":["bt-bottom-shorts.28d0f0",160,482,173,371,1],"bottom_skirt":["bt-bottom-skirt.ba2aab",148,478,222,367,1],"face_glasses":["bt-face-glasses.5a1e16",158,154,197,59,1],"face_mask":["bt-face-mask.c961af",159,191,187,71,1],"face_sun":["bt-face-sun.c71fbf",151,138,202,76,1],"hair_bun":["bt-hair-bun.992b13",152,23,216,180,1],"hair_curly":["bt-hair-curly.0685ca",128,26,263,256,1],"hair_long":["bt-hair-long.ef934d",138,43,246,264,1],"hair_short":["bt-hair-short.0f9d97",149,39,223,154,1],"hand_book":["bt-hand-book.90ab7a",129,439,66,128,1],"hand_hammer":["bt-hand-hammer.54a3c9",64,448,134,165,1],"hand_scalpel":["bt-hand-scalpel.cca792",151,512,40,52,1],"hand_skull":["bt-hand-skull.e2b503",135,518,56,69,1],"head_beanie":["bt-head-beanie.8b246a",16,0,454,193,1],"head_cap":["bt-head-cap.8bce55",16,0,454,177,1],"head_crown":["bt-head-crown.05f974",149,0,226,142,1],"head_hat":["bt-head-hat.6fa5e2",16,0,454,142,1],"head_mirror":["bt-head-mirror.e9be7c",148,41,225,139,1],"head_opcap":["bt-head-opcap.be24d6",16,0,454,192,1],"neck_bowtie":["bt-neck-bowtie.cc06af",208,277,69,38,1],"neck_medal":["bt-neck-medal.bba958",201,278,95,184,1],"neck_scarf":["bt-neck-scarf.4622c3",176,277,144,163,1],"neck_steth":["bt-neck-steth.91644e",177,278,121,111,1],"shoes_black":["bt-shoes-black.25d1b0",154,771,180,72,1],"shoes_boots":["bt-shoes-boots.3c346a",149,761,185,92,1],"shoes_clogs":["bt-shoes-clogs.63e094",160,772,175,81,1],"shoes_red":["bt-shoes-red.4bcc05",160,761,186,92,1],"top_coat":["bt-top-coat.d2353b",148,276,237,373,1],"top_hoodie":["bt-top-hoodie.a2a506",145,276,239,245,1],"top_scrubs":["bt-top-scrubs.88e0ef",164,282,203,207,1],"top_skeleton":["bt-top-skeleton.fcf950",167,280,200,211,1],"top_stripes":["bt-top-stripes.050cac",165,277,204,261,1],"top_sweater":["bt-top-sweater.4a12a5",149,278,235,241,1]},"sh":[246,843,107],"v":{"bust":[74,-18,338,338],"chest":[124,212,238,238],"top":[41,223,403,403],"legs":[92,472,302,373],"feet":[92,720,302,151],"hand":[54,459,216,216]},"ls":[174,320],"nk":282,"rsh":[[285,287],[300,292],[314,297],[329,306],[343,322],[357,346]]},"bh":{"l":{"base":["bh-base.913d1a",72,40,345,817,1],"beard_full":["bh-beard-full.9b554c",125,182,216,151,1],"beard_moust":["bh-beard-moust.0c6292",196,212,79,25,1],"bottom_joggers":["bh-bottom-joggers.5723f1",134,466,227,331,1],"bottom_scrubs":["bh-bottom-scrubs.3fb37d",118,477,243,380,1],"bottom_shorts":["bh-bottom-shorts.238fe2",118,538,251,319,1],"bottom_skirt":["bh-bottom-skirt.b171e7",106,466,278,391,1],"face_glasses":["bh-face-glasses.bc39a6",131,138,209,76,1],"face_mask":["bh-face-mask.5b92c1",136,191,196,69,1],"face_sun":["bh-face-sun.9399b0",136,155,199,59,1],"hair_bun":["bh-hair-bun.05e384",131,21,219,177,1],"hair_curly":["bh-hair-curly.69386d",108,28,255,244,1],"hair_long":["bh-hair-long.78ff65",118,39,251,287,1],"hair_short":["bh-hair-short.ad5843",123,40,230,159,1],"head_beanie":["bh-head-beanie.8ad4a1",0,0,470,193,1],"head_cap":["bh-head-cap.359807",0,0,470,189,1],"head_crown":["bh-head-crown.952485",123,0,205,141,1],"head_hat":["bh-head-hat.67acd7",0,0,470,142,1],"head_mirror":["bh-head-mirror.b99a6c",123,38,227,150,1],"head_opcap":["bh-head-opcap.264da2",0,0,470,189,1],"neck_bowtie":["bh-neck-bowtie.803095",202,281,79,41,1],"neck_medal":["bh-neck-medal.262a07",198,280,86,155,1],"neck_scarf":["bh-neck-scarf.c921bf",169,277,149,148,1],"neck_steth":["bh-neck-steth.dc9686",167,278,149,138,1],"shoes_black":["bh-shoes-black.a9be3f",105,776,278,81,1],"shoes_boots":["bh-shoes-boots.146f29",110,770,275,87,1],"shoes_clogs":["bh-shoes-clogs.225c3a",99,781,292,77,1],"shoes_red":["bh-shoes-red.b527f7",117,780,256,77,1],"top_coat":["bh-top-coat.cfeffb",71,277,347,367,1],"top_hoodie":["bh-top-hoodie.45c458",71,277,348,269,1],"top_scrubs":["bh-top-scrubs.52ed6b",85,285,296,206,1],"top_skeleton":["bh-top-skeleton.0b3caf",110,284,267,211,1],"top_stripes":["bh-top-stripes.20821b",103,285,274,261,1],"top_sweater":["bh-top-sweater.8adab9",71,282,346,259,1]},"sh":[244,848,146],"v":{"bust":[72,-18,338,338],"chest":[122,212,238,238],"top":[40,223,403,403],"legs":[90,472,302,373],"feet":[90,720,302,151],"hand":[133,450,216,216]},"ls":[91,320],"nk":270,"rsh":[[274,289],[288,293],[303,297],[317,301],[332,306],[346,312]]},"gs":{"l":{"base":["gs-base.6ee0c0",100,33,278,820,1],"bottom_joggers":["gs-bottom-joggers.b639d2",118,459,258,396,1],"bottom_scrubs":["gs-bottom-scrubs.93c05d",127,459,193,396,1],"bottom_shorts":["gs-bottom-shorts.30ec73",118,459,228,389,1],"bottom_skirt":["gs-bottom-skirt.706499",80,459,332,395,1],"duo_arm_base":["gs-duo-arm-base.c0bb72",100,33,432,820,1],"duo_arm_front":["gs-duo-arm-front.b9b309",470,297,64,57,0],"duo_arm_top_coat":["gs-duo-arm-top-coat.4d4b19",0,270,476,434,1],"duo_arm_top_hoodie":["gs-duo-arm-top-hoodie.6065d7",0,268,476,318,1],"duo_arm_top_scrubs":["gs-duo-arm-top-scrubs.78086f",0,270,476,316,1],"duo_arm_top_skeleton":["gs-duo-arm-top-skeleton.5bd1c2",0,270,371,316,1],"duo_arm_top_stripes":["gs-duo-arm-top-stripes.5d8dc9",0,270,367,316,1],"duo_arm_top_sweater":["gs-duo-arm-top-sweater.d4a399",0,270,476,316,1],"duo_fist_base":["gs-duo-fist-base.e1955e",100,33,433,820,1],"duo_fist_top_coat":["gs-duo-fist-top-coat.e00add",0,269,559,471,1],"duo_fist_top_hoodie":["gs-duo-fist-top-hoodie.a62644",0,268,558,318,1],"duo_fist_top_scrubs":["gs-duo-fist-top-scrubs.1a8442",0,271,373,315,1],"duo_fist_top_skeleton":["gs-duo-fist-top-skeleton.32685b",0,271,558,315,1],"duo_fist_top_stripes":["gs-duo-fist-top-stripes.d9eda4",0,270,387,316,1],"duo_fist_top_sweater":["gs-duo-fist-top-sweater.2b943e",0,271,554,315,1],"duo_five_base":["gs-duo-five-base.d86767",100,33,348,820,1],"duo_five_top_coat":["gs-duo-five-top-coat.9b6497",0,135,438,554,1],"duo_five_top_hoodie":["gs-duo-five-top-hoodie.1d47c9",0,135,440,451,1],"duo_five_top_scrubs":["gs-duo-five-top-scrubs.3d6104",0,135,429,451,1],"duo_five_top_skeleton":["gs-duo-five-top-skeleton.93b463",0,135,427,451,1],"duo_five_top_stripes":["gs-duo-five-top-stripes.6be4d7",0,135,434,451,1],"duo_five_top_sweater":["gs-duo-five-top-sweater.b13d23",0,135,438,451,1],"face_glasses":["gs-face-glasses.afe9bf",151,148,190,59,1],"face_mask":["gs-face-mask.d90b2d",154,184,191,88,1],"face_sun":["gs-face-sun.b4ff26",149,159,192,48,1],"hair_bun":["gs-hair-bun.e5854c",132,19,224,307,1],"hair_curly":["gs-hair-curly.adb80e",66,25,349,358,1],"hair_long":["gs-hair-long.1ba59e",100,32,279,321,1],"hair_short":["gs-hair-short.2afaf2",130,34,226,191,1],"hand_book":["gs-hand-book.7e32e8",108,442,122,122,1],"hand_hammer":["gs-hand-hammer.7e9411",113,510,123,166,1],"hand_scalpel":["gs-hand-scalpel.a8126a",307,487,70,96,1],"hand_skull":["gs-hand-skull.9cf33b",118,543,69,79,1],"head_beanie":["gs-head-beanie.8e2c1a",0,0,488,184,1],"head_cap":["gs-head-cap.1e30cf",0,0,488,184,1],"head_crown":["gs-head-crown.ecbcc4",140,1,220,135,1],"head_hat":["gs-head-hat.f947c7",0,0,488,136,1],"head_mirror":["gs-head-mirror.988bfe",121,36,241,119,1],"head_opcap":["gs-head-opcap.2d8f29",0,0,488,184,1],"hug_bottom_joggers":["gs-hug-bottom-joggers.5a141f",118,459,248,396,1],"hug_bottom_scrubs":["gs-hug-bottom-scrubs.93c05d",127,459,193,396,1],"hug_bottom_shorts":["gs-hug-bottom-shorts.36d699",118,459,226,389,1],"hug_bottom_skirt":["gs-hug-bottom-skirt.591d5b",80,459,332,395,1],"neck_bowtie":["gs-neck-bowtie.4e6bc2",212,276,75,46,1],"neck_medal":["gs-neck-medal.1942ea",195,279,99,161,1],"neck_scarf":["gs-neck-scarf.90783e",157,268,171,148,1],"neck_steth":["gs-neck-steth.0260f9",184,268,143,132,1],"shoes_black":["gs-shoes-black.41b11d",159,776,178,78,1],"shoes_boots":["gs-shoes-boots.aba5bd",159,765,178,99,1],"shoes_clogs":["gs-shoes-clogs.29bb56",159,776,182,78,1],"shoes_red":["gs-shoes-red.03082d",160,776,177,64,1],"top_coat":["gs-top-coat.51a7c4",115,269,260,398,1],"top_hoodie":["gs-top-hoodie.53a980",107,268,270,256,1],"top_scrubs":["gs-top-scrubs.b1bd52",109,271,254,217,1],"top_skeleton":["gs-top-skeleton.85d442",138,269,234,214,1],"top_stripes":["gs-top-stripes.0de760",138,279,223,203,1],"top_sweater":["gs-top-sweater.d79ecd",107,269,268,255,1]},"sh":[248,845,108],"v":{"bust":[63,-23,338,338],"chest":[113,203,238,238],"top":[31,214,403,403],"legs":[81,450,302,373],"feet":[81,720,302,151],"hand":[27,459,216,216]},"ls":[123,311],"nk":267,"rsh":[[270,268],[285,286],[299,291],[314,299],[328,318],[342,353]],"duo":{"w":738,"pt":{"arm":[501,299,470],"five":[415,181,446],"fist":[505,304,531]},"off":["hand_scalpel"]}},"gw":{"l":{"base":["gw-base.75187e",75,32,343,830,1],"bottom_joggers":["gw-bottom-joggers.d12aaf",121,459,227,404,1],"bottom_scrubs":["gw-bottom-scrubs.28eabc",164,463,177,384,1],"bottom_shorts":["gw-bottom-shorts.6e1a7e",123,459,221,404,1],"bottom_skirt":["gw-bottom-skirt.f80330",141,459,235,401,1],"face_glasses":["gw-face-glasses.255a77",138,137,173,70,1],"face_mask":["gw-face-mask.727c6e",128,184,186,85,1],"face_sun":["gw-face-sun.7f8b79",138,132,172,75,1],"hair_bun":["gw-hair-bun.e4e0f4",97,8,319,444,1],"hair_curly":["gw-hair-curly.ce3de2",48,20,318,275,1],"hair_long":["gw-hair-long.c38aa4",74,32,287,304,1],"hair_short":["gw-hair-short.fb45b1",94,36,230,245,1],"hand_book":["gw-hand-book.a34487",95,420,141,157,1],"hand_hammer":["gw-hand-hammer.d9c2e4",53,498,129,258,1],"hand_scalpel":["gw-hand-scalpel.7911bc",115,512,104,80,1],"hand_skull":["gw-hand-skull.6f8af7",88,430,115,146,1],"head_beanie":["gw-head-beanie.6cec87",0,0,416,180,1],"head_cap":["gw-head-cap.586aee",0,0,416,177,1],"head_crown":["gw-head-crown.bc65e5",60,0,265,129,1],"head_hat":["gw-head-hat.9cc262",0,0,416,129,1],"head_mirror":["gw-head-mirror.58e945",83,17,242,136,1],"head_opcap":["gw-head-opcap.efb306",0,0,416,177,1],"neck_bowtie":["gw-neck-bowtie.8764bb",187,272,93,75,1],"neck_medal":["gw-neck-medal.adfaca",179,271,97,162,1],"neck_scarf":["gw-neck-scarf.657580",162,270,161,157,1],"neck_steth":["gw-neck-steth.2761ca",182,270,133,140,1],"shoes_black":["gw-shoes-black.703b38",164,784,189,79,1],"shoes_boots":["gw-shoes-boots.4aa3a1",163,773,187,113,1],"shoes_clogs":["gw-shoes-clogs.ef47f6",142,780,222,84,1],"shoes_red":["gw-shoes-red.e7966d",164,773,182,90,1],"top_coat":["gw-top-coat.371b25",120,195,300,424,1],"top_hoodie":["gw-top-hoodie.85c667",117,181,306,341,1],"top_scrubs":["gw-top-scrubs.5e9ef5",133,262,228,215,1],"top_skeleton":["gw-top-skeleton.c0c7e0",135,262,216,216,1],"top_stripes":["gw-top-stripes.32aebc",133,262,218,216,1],"top_sweater":["gw-top-sweater.5c55a9",118,174,303,353,1]},"sh":[254,854,110],"v":{"bust":[65,-31,338,338],"chest":[115,205,238,238],"top":[32,216,403,403],"legs":[83,457,302,373],"feet":[83,720,302,151],"hand":[18,450,216,216]},"ls":[85,313],"nk":250,"rsh":[[254,278],[268,279],[283,279],[297,279],[311,279],[326,279],[340,279]]},"gt":{"l":{"base":["gt-base.6aedc7",106,34,275,820,1],"bottom_joggers":["gt-bottom-joggers.52c1f1",156,459,211,398,1],"bottom_scrubs":["gt-bottom-scrubs.f3a959",156,459,179,395,1],"bottom_shorts":["gt-bottom-shorts.fe7e52",156,502,164,352,1],"bottom_skirt":["gt-bottom-skirt.3ca468",132,459,217,395,1],"face_glasses":["gt-face-glasses.6af42c",130,149,207,56,1],"face_mask":["gt-face-mask.44fdf7",143,182,195,86,1],"face_sun":["gt-face-sun.2c3272",133,145,197,60,1],"hair_bun":["gt-hair-bun.180c30",129,16,224,300,1],"hair_curly":["gt-hair-curly.e7df01",85,28,312,248,1],"hair_long":["gt-hair-long.2d6be5",105,33,278,285,1],"hair_short":["gt-hair-short.f6ca26",128,37,227,228,1],"hand_book":["gt-hand-book.631ddc",261,461,121,107,1],"hand_hammer":["gt-hand-hammer.d9fe6f",277,484,70,191,1],"hand_scalpel":["gt-hand-scalpel.a4920d",314,527,23,133,1],"hand_skull":["gt-hand-skull.4d4917",294,514,49,57,1],"head_beanie":["gt-head-beanie.dfd9d1",0,0,488,182,1],"head_cap":["gt-head-cap.3edb26",0,0,488,160,1],"head_crown":["gt-head-crown.efa315",148,0,211,135,1],"head_hat":["gt-head-hat.7eac5f",0,0,488,135,1],"head_mirror":["gt-head-mirror.4ae833",129,35,228,98,1],"head_opcap":["gt-head-opcap.f0ce65",0,0,488,181,1],"neck_bowtie":["gt-neck-bowtie.c239ec",148,277,163,51,1],"neck_medal":["gt-neck-medal.da5a7c",202,275,85,183,1],"neck_scarf":["gt-neck-scarf.bc6424",148,265,164,154,1],"neck_steth":["gt-neck-steth.7d7878",183,265,131,132,1],"shoes_black":["gt-shoes-black.a4e6b2",156,777,178,73,1],"shoes_boots":["gt-shoes-boots.1e6319",156,765,188,114,1],"shoes_clogs":["gt-shoes-clogs.217ba1",154,777,181,77,1],"shoes_red":["gt-shoes-red.1bfab4",138,765,218,89,1],"top_coat":["gt-top-coat.525a67",108,272,259,324,1],"top_hoodie":["gt-top-hoodie.e4c12f",107,265,260,255,1],"top_scrubs":["gt-top-scrubs.88ae2c",122,277,227,207,1],"top_skeleton":["gt-top-skeleton.1653ab",127,278,217,194,1],"top_stripes":["gt-top-stripes.7abc1c",126,278,217,194,1],"top_sweater":["gt-top-sweater.4d47fc",104,277,269,242,1]},"sh":[245,845,109],"v":{"bust":[62,-25,338,338],"chest":[112,200,238,238],"top":[30,211,403,403],"legs":[80,446,302,373],"feet":[80,720,302,151],"hand":[252,450,216,216]},"ls":[125,308],"nk":264,"rsh":[[268,265],[282,284],[297,289],[311,296],[325,314],[340,351]]},"gh":{"l":{"base":["gh-base.7c3945",83,30,316,813,1],"bottom_joggers":["gh-bottom-joggers.6c2fa6",107,448,282,390,1],"bottom_scrubs":["gh-bottom-scrubs.6dface",121,452,270,391,1],"bottom_shorts":["gh-bottom-shorts.b24389",105,450,286,393,1],"bottom_skirt":["gh-bottom-skirt.db1353",104,448,276,391,1],"face_glasses":["gh-face-glasses.468efc",153,143,182,62,1],"face_mask":["gh-face-mask.1dc542",151,182,183,71,1],"face_sun":["gh-face-sun.04ac8b",153,149,181,56,1],"hair_bun":["gh-hair-bun.e1507e",134,17,219,265,1],"hair_curly":["gh-hair-curly.855ef8",71,25,343,258,1],"hair_long":["gh-hair-long.ead8e6",101,29,279,285,1],"hair_short":["gh-hair-short.1fa86f",128,30,227,219,1],"head_beanie":["gh-head-beanie.37a1b2",0,0,488,182,1],"head_cap":["gh-head-cap.a8bd07",0,0,488,156,1],"head_crown":["gh-head-crown.7fd9f4",150,0,208,134,1],"head_hat":["gh-head-hat.d8f788",0,0,488,135,1],"head_mirror":["gh-head-mirror.9b1d23",126,26,231,107,1],"head_opcap":["gh-head-opcap.1baa9d",0,0,488,159,1],"neck_bowtie":["gh-neck-bowtie.24503e",206,283,76,61,1],"neck_medal":["gh-neck-medal.8d6553",203,267,82,163,1],"neck_scarf":["gh-neck-scarf.3d84b1",174,265,137,136,1],"neck_steth":["gh-neck-steth.b18ba2",180,275,139,132,1],"shoes_black":["gh-shoes-black.1a8689",104,765,286,65,1],"shoes_boots":["gh-shoes-boots.85c345",104,757,287,100,1],"shoes_clogs":["gh-shoes-clogs.d7c997",91,768,310,77,1],"shoes_red":["gh-shoes-red.d233e3",101,768,290,75,1],"top_coat":["gh-top-coat.491a42",81,265,323,352,1],"top_hoodie":["gh-top-hoodie.d14782",83,265,316,255,1],"top_scrubs":["gh-top-scrubs.cf5857",109,273,268,196,1],"top_skeleton":["gh-top-skeleton.cbe77b",115,273,253,246,1],"top_stripes":["gh-top-stripes.d0f5fe",83,265,316,213,1],"top_sweater":["gh-top-sweater.70162f",83,273,318,218,1]},"sh":[248,834,163],"v":{"bust":[63,-25,338,338],"chest":[113,200,238,238],"top":[31,211,403,403],"legs":[81,446,302,373],"feet":[81,720,302,151],"hand":[124,450,216,216]},"ls":[95,308],"nk":265,"rsh":[[269,276],[283,280],[297,282],[312,285],[326,291],[341,298]]}}};
 const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "head", "hand"],
   AV2_CLS = { 1: "skin", 2: "hair", 3: "iris", 4: "shirt", 5: "pants" },
   AV2_POSE = { stand: "s", wave: "w", thumb: "t", hips: "h" },
@@ -14883,7 +14883,7 @@ const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "h
     return AV2.sets[s] ? s : f + "s";
   },
   // the look's values -> the layers to put on the figure, in drawing order
-  av2Layers = (L, set, hug) => {
+  av2Layers = (L, set, duo) => {
     const top = { "shirt-stripes": "top_stripes", hoodie: "top_hoodie", "sweater-heart": "top_sweater", "shirt-skeleton": "top_skeleton", coat: "top_coat", "scrubs-green": "top_scrubs", "scrubs-blue": "top_scrubs", "scrubs-pink": "top_scrubs" }[L.top],
       bottom = { joggers: "bottom_joggers", shorts: "bottom_shorts", skirt: "bottom_skirt", "scrubs-green": "bottom_scrubs", "scrubs-blue": "bottom_scrubs", "scrubs-pink": "bottom_scrubs" }[L.bottom],
       shoes = { "sneaker-red": "shoes_red", "sneaker-black": "shoes_black", clogs: "shoes_clogs", boots: "shoes_boots" }[L.shoes],
@@ -14894,12 +14894,13 @@ const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "h
       hair = L.hair === "bald" ? null : "hair_" + (["short", "long", "bun", "curly"].includes(L.hair) ? L.hair : "short"),
       beard = L.body === "f" ? null : { full: "beard_full", stubble: "beard_full", moustache: "beard_moust" }[L.beard],
       o = { bottom, shoes, top, neck, hair, beard, face, head, hand };
-    // with the arm over a friend's shoulder: the tops of that pose (the arm's sleeve), the T-shirts on its own figure;
-    // the bottoms without the hand that hangs by them standing; nothing held in the hand that is up
-    hug &&
-      ((o.top = top && set.l["hug_" + top] ? "hug_" + top : null),
+    // in a pose with a friend (duo: the arm on the viewer's right around the friend's shoulders, a high five or a fist
+    // bump): the tops of that pose (the arm's sleeve), the T-shirts on its own figure; the bottoms without the hand that
+    // hangs by them standing; nothing held in the hand that is up
+    duo &&
+      ((o.top = top && set.l["duo_" + duo + "_" + top] ? "duo_" + duo + "_" + top : null),
       (o.bottom = bottom && set.l["hug_" + bottom] ? "hug_" + bottom : bottom),
-      (o.hand = hand && ((set.hug && set.hug.off) || []).includes(hand) ? null : hand));
+      (o.hand = hand && ((set.duo && set.duo.off) || []).includes(hand) ? null : hand));
     return AV2_ORDER.map((s) => o[s] && set.l[o[s]] && { key: o[s], op: s === "beard" && L.beard === "stubble" ? 0.32 : 1 }).filter(Boolean);
   },
   av2Hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
@@ -14920,7 +14921,7 @@ const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "h
   },
   // a piece in another colour than painted (scrubs, the red glasses): its class 6
   av2Fabric = (L, key) =>
-    key === "top_scrubs" || key === "hug_top_scrubs" || key === "bottom_scrubs" || key === "hug_bottom_scrubs"
+    /(^|_)(top|bottom)_scrubs$/.test(key)
       ? { "scrubs-blue": "#4C86C6", "scrubs-pink": "#E58BB0" }[key.endsWith("bottom_scrubs") ? L.bottom : L.top]
       : key === "face_glasses" && L.face === "glasses-red"
         ? "#C8323C"
@@ -14933,7 +14934,15 @@ const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "h
       Ty = lum(T),
       k = Math.max(0.25, Math.min(Math.pow(Ty / Sy, 0.75), (250 - Ty) / Math.max(8, src[4] - Sy), 2.6)),
       kc = Math.min(1, Math.sqrt(k));
-    return { Sy, Ty, k, kc, a: [0, 1, 2].map((i) => T[i] - Ty - (src[i] - Sy) * kc) };
+    return { Sy, Ty, k, kc, a: [0, 1, 2].map((i) => T[i] - Ty - (src[i] - Sy) * kc), d: [0, 1, 2].map((i) => T[i] - src[i]) };
+  },
+  // where hair and skin meet (class 7, their colours mixed): each colour moved by its share, told by the brightness
+  // (dark: hair, light: skin)
+  av2Edge = (maps) => {
+    const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
+      Yh = lum(AV2.src.hair),
+      Ys = lum(AV2.src.skin);
+    return maps.hair || maps.skin ? { Yh, Ys, dh: maps.hair ? maps.hair.d : [0, 0, 0], ds: maps.skin ? maps.skin.d : [0, 0, 0] } : null;
   },
   av2Img = new Map(),
   av2Load = (url) => {
@@ -14955,15 +14964,17 @@ const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "h
     c.height = h;
     return c;
   };
-// the whole figure of a look in a set as a canvas of AV2.fw x AV2.fh px; hug: with the arm over a friend's shoulder
-// (a standing set's own figure and tops for it, in a frame wider to the right: set.hug.w)
-async function av2Compose(L, setKey, hug) {
+// the whole figure of a look in a set as a canvas of AV2.fw x AV2.fh px; duo: in a pose with a friend (a standing
+// set's own figure and tops for it, in a frame wider to the right: set.duo.w)
+const av2Duo = (set, duo) => (duo && set.duo && set.duo.pt[duo] ? duo : null);
+async function av2Compose(L, setKey, duo) {
   const set = AV2.sets[setKey],
     T = av2Targets(L),
     maps = {};
   Object.keys(T).forEach((k) => (maps[k] = av2Map(AV2.src[k], T[k])));
-  hug = !!(hug && set.hug);
-  const list = [{ key: hug ? "hug_base" : "base", op: 1 }, ...av2Layers(L, set, hug)],
+  const edge = av2Edge(maps);
+  duo = av2Duo(set, duo);
+  const list = [{ key: duo ? "duo_" + duo + "_base" : "base", op: 1 }, ...av2Layers(L, set, duo)],
     files = list.map((x) => set.l[x.key]),
     // a piece that cannot be loaded (offline, not in the cache yet) is left out; the figure itself must be there
     imgs = await Promise.all(
@@ -14974,7 +14985,7 @@ async function av2Compose(L, setKey, hug) {
         }),
       ),
     ),
-    FW = hug ? set.hug.w : AV2.fw,
+    FW = duo ? set.duo.w : AV2.fw,
     out = av2Canvas(FW, AV2.fh),
     ctx = out.getContext("2d"),
     [sx, sy, sr] = set.sh,
@@ -15028,8 +15039,14 @@ async function av2Compose(L, setKey, hug) {
         d = id.data;
       for (let i = 0; i < d.length; i += 4) {
         if (!d[i + 3]) continue;
-        const c = md[i] & 7,
-          m = c === 6 ? fmap : c && maps[AV2_CLS[c]];
+        const c = md[i] & 7;
+        if (c === 7) {
+          if (!edge) continue;
+          const t = Math.max(0, Math.min(1, (edge.Ys - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])) / (edge.Ys - edge.Yh)));
+          for (let j = 0; j < 3; j++) d[i + j] += t * edge.dh[j] + (1 - t) * edge.ds[j];
+          continue;
+        }
+        const m = c === 6 ? fmap : c && maps[AV2_CLS[c]];
         if (!m) continue;
         const r = d[i],
           gg = d[i + 1],
@@ -15050,20 +15067,21 @@ async function av2Compose(L, setKey, hug) {
 // the figures of the last looks (a list of friends shows many; the same look is put together once)
 let av2Line = Promise.resolve();
 const av2Done = new Map(),
-  av2Key = (L, set, hug) => set + (hug ? "|hug|" : "|") + Object.keys(AV_DEFAULT).map((k) => (k === "beard" && L.body === "f" ? "" : L[k] || "")).join(","),
+  av2Key = (L, set, duo) => set + (duo ? "|" + duo + "|" : "|") + Object.keys(AV_DEFAULT).map((k) => (k === "beard" && L.body === "f" ? "" : L[k] || "")).join(","),
   // one figure after the other, with a pause between them, so a long list stays smooth
-  av2Get = (L, set, hug) => {
-    const k = av2Key(L, set, hug);
+  av2Get = (L, set, duo) => {
+    duo = av2Duo(AV2.sets[set], duo);
+    const k = av2Key(L, set, duo);
     let p = av2Done.get(k);
     if (p) av2Done.delete(k);
     else {
       // the files load at once (in parallel); the figures are put together one after the other
-      [{ key: hug && AV2.sets[set].hug ? "hug_base" : "base" }, ...av2Layers(L, AV2.sets[set], hug && AV2.sets[set].hug)].forEach((x) => {
+      [{ key: duo ? "duo_" + duo + "_base" : "base" }, ...av2Layers(L, AV2.sets[set], duo)].forEach((x) => {
         const f = AV2.sets[set].l[x.key];
         av2Load(AV2.dir + f[0] + ".webp").catch(() => {});
         f[5] && av2Load(AV2.dir + f[0] + ".png").catch(() => {});
       });
-      p = av2Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av2Compose(L, set, hug));
+      p = av2Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av2Compose(L, set, duo));
       av2Line = p.catch(() => {});
       p.catch(() => av2Done.delete(k));
     }
@@ -15122,34 +15140,102 @@ function AvatarArt({ look: lk, view = "full", size = 120, title, still }) {
     style: { display: "block", width: w, height: size },
   });
 }
-// two avatars side by side, friends: the first (yourself) standing with the arm over the second's shoulder, the
-// second in its own pose; its left shoulder (set.ls) comes under the first one's hand (set.hug.hand)
-const av2PairSets = (La, Lb) => {
-    const sa = (La.body === "f" ? "g" : "b") + "s",
-      sb = av2SetOf(Lb),
-      A = AV2.sets[sa],
-      d = A.hug ? Math.max(Math.round(AV2.fw * 0.45), Math.round(A.hug.hand[0] - AV2.sets[sb].ls[0])) : Math.round(AV2.fw * 0.62);
-    return { sa, sb, d, w: Math.max(d + AV2.fw, A.hug ? A.hug.w : AV2.fw) };
+// two avatars side by side, friends, in a pose together (kind): "arm" - the first (yourself) standing with the arm
+// around the second's shoulders, its hand over the far shoulder (drawn again over the friend), the second in its own
+// pose, its neck's right edge (set.nk) where that hand comes out from behind it; "five", "fist" - both in the pose of a high five or a
+// fist bump, the second mirrored, the hands meeting
+const AV2_DUO = [
+    ["arm", "Arm um die Schulter"],
+    ["five", "Abklatschen"],
+    ["fist", "Faust an Faust"],
+  ],
+  // the height of a figure's outline at x along a line of [x, y] points (null without one)
+  av2Shoulder = (l, x) => {
+    if (!l || !l.length) return null;
+    if (x <= l[0][0]) return l[0][1];
+    for (let i = 1; i < l.length; i++)
+      if (x <= l[i][0]) {
+        const [x0, y0] = l[i - 1],
+          [x1, y1] = l[i];
+        return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1);
+      }
+    return l[l.length - 1][1];
   },
-  av2Pair = async (La, Lb) => {
-    const { sa, sb, d, w } = av2PairSets(La, Lb),
-      [A, B] = await Promise.all([av2Get(La, sa, 1), av2Get(Lb, sb)]),
-      c = av2Canvas(w, AV2.fh),
+  av2PairPlan = (La, Lb, kind) => {
+    const sa = (La.body === "f" ? "g" : "b") + "s",
+      A = AV2.sets[sa],
+      k = av2Duo(A, kind);
+    if (!k) {
+      const sb = av2SetOf(Lb),
+        d = Math.round(AV2.fw * 0.62);
+      return { sa, sb, k: null, d, w: d + AV2.fw };
+    }
+    const pt = A.duo.pt[k];
+    if (k === "arm") {
+      // the hand comes out from behind the friend's neck (its right edge, set.nk), as in the picture of the two, and
+      // lies on the top of their far shoulder (set.rsh, its outline from the neck out), however tall that shoulder is;
+      // a friend giving a thumbs-up stands (that hand would be under mine)
+      const sb = av2SetOf(Lb, Lb.pose === "thumb"),
+        B = AV2.sets[sb],
+        d = Math.round(pt[2] + 3 - (B.nk || AV2.fw * 0.6)),
+        hy = av2Shoulder(B.rsh, pt[0] - d),
+        dy = hy == null ? 0 : Math.max(-48, Math.min(12, Math.round(hy + 3 - pt[1])));
+      return { sa, sb, k, d, dy, w: Math.max(A.duo.w, d + AV2.fw) };
+    }
+    const sb = (Lb.body === "f" ? "g" : "b") + "s",
+      B = AV2.sets[sb],
+      q = (B.duo && B.duo.pt[k]) || pt,
+      bw = B.duo ? B.duo.w : A.duo.w,
+      // mirrored, a point x of the friend's frame is at d + bw - x: its hand's outer edge against mine
+      d = Math.round(pt[2] - (bw - q[2]) - 3);
+    return { sa, sb, k, d, w: d + bw, bw };
+  },
+  av2Pair = async (La, Lb, kind) => {
+    const P = av2PairPlan(La, Lb, kind),
+      mirror = P.k === "five" || P.k === "fist",
+      [A, B] = await Promise.all([av2Get(La, P.sa, P.k), av2Get(Lb, P.sb, mirror ? P.k : null)]),
+      c = av2Canvas(P.w, AV2.fh),
       x = c.getContext("2d");
-    x.drawImage(B, d, 0);
     x.drawImage(A, 0, 0);
+    // the hand over the friend's shoulder (its mask: duo_arm_front): drawn again over the friend, moved to the top of their
+    // shoulder; where it was, behind the friend, it goes
+    const fr = P.k === "arm" && AV2.sets[P.sa].l.duo_arm_front,
+      m = fr ? await av2Load(AV2.dir + fr[0] + ".webp").catch(() => null) : null;
+    if (m) {
+      x.globalCompositeOperation = "destination-out";
+      x.drawImage(m, fr[1], fr[2]);
+      x.globalCompositeOperation = "source-over";
+    }
+    if (mirror) {
+      x.save();
+      x.translate(P.d + B.width, 0);
+      x.scale(-1, 1);
+      x.drawImage(B, 0, 0);
+      x.restore();
+    } else x.drawImage(B, P.d, 0);
+    if (m) {
+      const t = av2Canvas(A.width, A.height),
+        tx = t.getContext("2d"),
+        dy = P.dy || 0;
+      tx.drawImage(m, fr[1], fr[2] + dy);
+      tx.globalCompositeOperation = "source-in";
+      tx.drawImage(A, 0, dy);
+      x.drawImage(t, 0, 0);
+    }
     return c;
   };
-function AvatarPair({ me, friend, size = 260, title }) {
+function AvatarPair({ me, friend, kind = "arm", size = 260, title }) {
   const La = me || AV_DEFAULT,
     Lb = friend || AV_DEFAULT,
-    { sa, sb, w: pw } = av2PairSets(La, Lb),
-    w = Math.round((size * pw) / AV2.fh),
+    P = av2PairPlan(La, Lb, kind),
+    w = Math.round((size * P.w) / AV2.fh),
     cv = useRef(null),
-    k = av2Key(La, sa, 1) + "+" + av2Key(Lb, sb) + "|" + w + "x" + size;
+    [shown, setShown] = useState(w),
+    k = av2Key(La, P.sa, P.k) + "+" + av2Key(Lb, P.sb, P.k === "arm" ? null : P.k) + "|" + w + "x" + size;
   useEffect(() => {
     let live = !0;
-    av2Pair(La, Lb).then(
+    cv.current && cv.current.removeAttribute("data-av-ready");
+    av2Pair(La, Lb, kind).then(
       (c) => {
         const el = cv.current;
         if (!live || !el) return;
@@ -15161,6 +15247,9 @@ function AvatarPair({ me, friend, size = 260, title }) {
         el.height = H;
         x.imageSmoothingQuality = "high";
         x.drawImage(c, 0, 0, W, H);
+        // the new width shows together with the new picture (the old one is not stretched meanwhile)
+        el.style.width = w + "px";
+        setShown(w);
         el.setAttribute("data-av-ready", "1");
       },
       () => {},
@@ -15176,9 +15265,51 @@ function AvatarPair({ me, friend, size = 260, title }) {
     role: title ? "img" : undefined,
     "aria-label": title || undefined,
     "aria-hidden": title ? undefined : "true",
-    "data-avatar-pair": "1",
-    style: { display: "block", width: w, height: size },
+    "data-avatar-pair": P.k || "side",
+    style: { display: "block", width: shown, height: size, maxWidth: "100%", objectFit: "contain" },
   });
+}
+// the two friends with the choice of their pose together (kept on this device)
+function AvatarDuo({ me, friend, size = 250, title }) {
+  const e = React.createElement,
+    [kind, setKind] = useState(() => {
+      try {
+        const v = localStorage.getItem("ana:duo");
+        return AV2_DUO.some((d) => d[0] === v) ? v : "arm";
+      } catch {
+        return "arm";
+      }
+    }),
+    pick = (v) => {
+      setKind(v);
+      try {
+        localStorage.setItem("ana:duo", v);
+      } catch {}
+    };
+  return e(
+    "div",
+    { "data-avatar-duo": kind, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%" } },
+    e(AvatarPair, { me, friend, kind, size, title }),
+    e(
+      "div",
+      { role: "group", "aria-label": _T("Pose mit Freund"), style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 } },
+      AV2_DUO.map(([v, label]) =>
+        e(
+          "button",
+          {
+            key: v,
+            type: "button",
+            onClick: () => pick(v),
+            "aria-pressed": kind === v ? "true" : "false",
+            "data-duo": v,
+            className: "ana-display",
+            style: { padding: "6px 11px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${kind === v ? C.ink : C.line}`, background: kind === v ? C.ink : C.card, color: kind === v ? C.paper : C.ink },
+          },
+          _T(label),
+        ),
+      ),
+    ),
+  );
 }
 // the avatar's head and shoulders in a circle (home screen, leaderboards); a button when it can be tapped
 function AvatarBadge({ look, size = 36, onClick, label }) {
@@ -15214,7 +15345,7 @@ function AvatarCard({ who, onClose, extra, pal }) {
     e(
       "div",
       { onClick: (v) => v.stopPropagation(), className: "ana-body", style: { background: C.card, color: C.ink, borderRadius: 20, padding: "14px 16px 14px", width: "100%", maxWidth: 320, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.3)" } },
-      e("div", { style: { display: "flex", justifyContent: "center", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 16, padding: "12px 0 6px" } }, pal ? e(AvatarPair, { me: pal, friend: who.look, size: 250, title: _T("Du und {0}", who.name) }) : e(AvatarArt, { look: who.look, size: 300, title: _T("Avatar von {0}", who.name) })),
+      e("div", { style: { display: "flex", justifyContent: "center", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 16, padding: "12px 0 6px" } }, pal ? e(AvatarDuo, { me: pal, friend: who.look, size: 250, title: _T("Du und {0}", who.name) }) : e(AvatarArt, { look: who.look, size: 300, title: _T("Avatar von {0}", who.name) })),
       e("div", { className: "ana-display", style: { fontSize: 20, fontWeight: 700, marginTop: 8 } }, who.name, who.me ? e("span", { style: { fontSize: 14, color: C.inkSoft, fontWeight: 600 } }, " \xB7 ", _T("du")) : null),
       e(
         "div",
