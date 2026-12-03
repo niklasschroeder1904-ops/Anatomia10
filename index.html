@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v209";
+window.ANA_V = "anatomia-v210";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -8903,7 +8903,8 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
   );
 }
 // the plates of a lesson that show a card's structure: the one it is marked on and every one with a label of the same
-// Latin or German name, each with the labels to light up; if none shows it, all plates (hl: null)
+// Latin or German name, each with the labels to light up; if none shows it, the pictures of the atlas that label it (at
+// most 3, x.atlas), else all plates (hl: null)
 const atlasNorm = (s) =>
     bareLabel(s || "")
       .toLowerCase()
@@ -8923,9 +8924,37 @@ const atlasNorm = (s) =>
             : [];
         return { x, k, hl: m.length ? (m.length === 1 ? m[0] : m) : null, mk: !1 };
       }),
-      V = L.filter((q) => q.hl != null),
-      list = V.length ? V : L.map((q) => ({ ...q, hl: null, mk: !1 }));
+      V = L.filter((q) => q.hl != null);
+    if (!V.length && it) {
+      const own = s.map((x) => (x.src || "").split("/").pop()),
+        A = figuresData()
+          .figures.filter((f) => !own.includes(f.src.split("/").pop()))
+          .map((f, k) => {
+            const S = labelsFor(f.src),
+              m = S
+                ? S.labels
+                    .map((l, j) => (l.k === "l" && (same(atlasNorm(orLa(l)), atlasNorm(orLa(it))) || same(atlasNorm(orDe(l)), atlasNorm(orDe(it)))) ? j : -1))
+                    .filter((j) => j >= 0)
+                : [];
+            return m.length ? { x: { src: f.src, cap: _T(f.title), atlas: 1 }, k: -1 - k, hl: m.length === 1 ? m[0] : m, mk: !1 } : null;
+          })
+          .filter(Boolean)
+          .slice(0, 3);
+      if (A.length) return { list: A, start: 0 };
+    }
+    const list = V.length ? V : L.map((q) => ({ ...q, hl: null, mk: !1 }));
     return { list, start: Math.max(0, list.findIndex((q) => q.mk)) };
+  },
+  // the lesson's real 3D model shows a card's structure itself: a mesh of its own (not only a hint where it lies, "~"),
+  // which no other card of the lesson lights up too (a shared mesh is the whole the structure is a part of)
+  own3d = (L, it) => {
+    const q = realModelFor(L.id),
+      I = (q && q.items) || {},
+      h = it && I[it.id];
+    if (!h || !h.length || h.every((p) => p.startsWith("~"))) return !1;
+    const k = (x) => x.replace(/^~/, "").toLowerCase(),
+      mine = h.filter((p) => !p.startsWith("~")).map(k);
+    return !L.items.some((o) => o.id !== it.id && (I[o.id] || []).some((p) => mine.includes(k(p))));
   };
 // a magnifier with + (or - to go back to the whole picture)
 const ZoomGlass = ({ out: s = !1, size: r = 16 }) =>
@@ -9009,6 +9038,7 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
       "div",
       { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 7, lineHeight: 1.35 } },
       x.cap,
+      x.atlas && React.createElement("span", { "data-from-atlas": "1" }, " \xB7 ", _T("aus dem Bildatlas")),
       q.mk && n.nt && React.createElement("span", { style: { color: C.ink } }, " \xB7 ", n.nt),
       (A || zon || pk || zo) &&
         React.createElement(
@@ -23179,9 +23209,18 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
   // with a hint of the tour: only the first view, and the picture lower, so that the card fits on the screen
   ch && m.splice(1);
   const [h, y] = useState(m.length ? m[0].id : "none"),
+    // a view tapped on this card (ov, for this card alone: k); without one, a card whose structure no picture labels
+    // (neither the lesson's nor another of the atlas) starts in "3D echt" when the real model shows it itself
+    [ov, setOv] = useState(null),
+    no2d = useMemo(
+      () => !!i && d.length > 0 && !!c && !atlasPlatesFor(d, s, i.id, (marksFor(s.id) || {})[i.id]).list.some((q) => q.hl != null) && own3d(s, i),
+      [s.id, a],
+    ),
+    ok = s.id + "|" + a,
+    hv = (ov && ov.k === ok ? ov.v : null) || (h === "atlas" && no2d ? "real3d" : h),
     pR = useRef(null),
     pT = useRef(null),
-    ph = usePicHeight(pR, pT, a + "|" + h, h === "atlas" && d.length > 0, ch ? 0.28 : 0.42);
+    ph = usePicHeight(pR, pT, a + "|" + hv, hv === "atlas" && d.length > 0, ch ? 0.28 : 0.42);
   useScrollTop(a);
   useAutoSay(s.id + "|" + a, i && i.la);
   return m.length
@@ -23200,7 +23239,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
               lesson: repLesson(s),
               slide: { n: a + 1, total: s.items.length },
               item: repItem(i),
-              view: h,
+              view: hv,
             }),
           },
           React.createElement(ProgressBar, { value: (a + 1) / s.items.length, color: r.color }),
@@ -23218,7 +23257,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
           {
             style: { background: C.card, borderRadius: 20, border: `1.5px solid ${C.line}`, padding: 14, marginBottom: 14 },
             className: "ana-pop",
-            key: h === "atlas" || h === "real3d" ? h : a + h,
+            key: hv === "atlas" || hv === "real3d" ? hv : a + hv,
           },
           m.length > 1 &&
             React.createElement(
@@ -23229,7 +23268,9 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                   "button",
                   {
                     key: b.id,
-                    onClick: () => y(b.id),
+                    onClick: () => (y(b.id), setOv({ k: ok, v: b.id })),
+                    "data-view": b.id,
+                    "aria-pressed": hv === b.id,
                     className: "ana-display",
                     style: {
                       display: "flex",
@@ -23240,9 +23281,9 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                       fontSize: 13.5,
                       fontWeight: 600,
                       cursor: "pointer",
-                      border: `2px solid ${h === b.id ? r.color : C.line}`,
-                      background: h === b.id ? r.color : C.card,
-                      color: h === b.id ? "#fff" : C.inkSoft,
+                      border: `2px solid ${hv === b.id ? r.color : C.line}`,
+                      background: hv === b.id ? r.color : C.card,
+                      color: hv === b.id ? "#fff" : C.inkSoft,
                     },
                   },
                   b.icon,
@@ -23250,7 +23291,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                 ),
               ),
             ),
-          h === "3d" && l
+          hv === "3d" && l
             ? React.createElement(
                 React.Fragment,
                 null,
@@ -23261,7 +23302,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                   _T("Ziehen zum Drehen \xB7 vereinfachtes Modell der Region"),
                 ),
               )
-            : h === "real3d" && c
+            : hv === "real3d" && c
               ? React.createElement(RealModel3D, {
                   file: c.file,
                   highlight: (c.items && c.items[i.id]) || [],
@@ -23269,7 +23310,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                   height: 320,
                   label: i.la,
                 })
-              : h === "atlas" && d.length
+              : hv === "atlas" && d.length
                 ? React.createElement(AtlasView, { plates: d, lesson: s, itemId: i.id, color: r.color, height: ph })
                 : React.createElement(FigureView, { figure: s.figure, hl: i.hl, accent: r.color, height: 270 }),
         ),
