@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v212";
+window.ANA_V = "anatomia-v213";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -14152,7 +14152,9 @@ const FIG_MAP = {"f":{"img":[53.78,4.24,132.43,410.92],"shapes":{"auge":"M129.2,
       k = (D.sys[sy] || D.sys.alle)[id];
     return k && D.shapes[k] ? [D.shapes[k]] : [];
   },
-  figSrc = (t, sy, hi) => "./fig" + (hi ? "4" : "2") + "-" + t + "-" + FIG_SYS(sy),
+  // pictures drawn anew get a new name, because the offline store keeps pictures it already has
+  FIG_NEW = { "b-knochen": "-v2", "b-nerven": "-v2", "b-gefaesse": "-v2" },
+  figSrc = (t, sy, hi) => "./fig" + (hi ? "4" : "2") + "-" + t + "-" + FIG_SYS(sy) + (FIG_NEW[t + "-" + FIG_SYS(sy)] || ""),
   // the large pictures are loaded once the map is zoomed in: their state (a promise while loading, true when there)
   FIG_HI = {},
   figHiLoad = (src) =>
