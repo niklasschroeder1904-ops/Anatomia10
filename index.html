@@ -5234,7 +5234,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v210";
+window.ANA_V = "anatomia-v211";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -8638,7 +8638,7 @@ function LabeledImage({
       { style: { display: "flex", justifyContent: "center" } },
       React.createElement(
         "div",
-        { style: { position: "relative", width: `min(100%, ${Math.round(a * g)}px)`, overflow: "hidden", lineHeight: 0 } },
+        { "data-limg": "1", style: { position: "relative", width: `min(100%, ${Math.round(a * g)}px)`, overflow: "hidden", lineHeight: 0 } },
         React.createElement("div", { style: { paddingBottom: `${100 / g}%` } }),
         React.createElement(
           "div",
@@ -8671,7 +8671,7 @@ function LabeledImage({
     { style: { display: "flex", justifyContent: "center" } },
     React.createElement(
       "div",
-      { ref: b, onClick: n, style: { position: "relative", display: "inline-block", maxWidth: "100%", lineHeight: 0, cursor: A } },
+      { ref: b, onClick: n, "data-limg": "1", style: { position: "relative", display: "inline-block", maxWidth: "100%", lineHeight: 0, cursor: A } },
       React.createElement("img", {
         src: s,
         alt: "",
@@ -19583,6 +19583,110 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
     });
     return { screen: String(el.innerText || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3000), images: im.slice(0, 3) };
   },
+  // a picture of the view as the screen shows it, for a report: the labelled picture in view (the largest; a card's, a
+  // question's or the atlas's) drawn from the page - its plate as cut and zoomed, the drawn layers (outlines, lines, the
+  // rest painted over) and the labels in their font, colour and box, each where it stands; a JPEG (data URL) or null
+  repPicEl = () => {
+    const sc = document.getElementById("ana-screen") || document.body,
+      vh = window.innerHeight,
+      vw = window.innerWidth;
+    let best = null,
+      ba = 0;
+    sc.querySelectorAll("[data-limg]").forEach((e) => {
+      const r = e.getBoundingClientRect(),
+        a = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      a > ba && ((ba = a), (best = e));
+    });
+    return ba > 2000 ? best : null;
+  },
+  picShot = async (el, maxW = 720) => {
+    try {
+      const R = el.getBoundingClientRect();
+      if (!R.width || !R.height) return null;
+      const k = Math.min(2.5, maxW / R.width),
+        cv = document.createElement("canvas");
+      ((cv.width = Math.round(R.width * k)), (cv.height = Math.round(R.height * k)));
+      const g = cv.getContext("2d"),
+        at = (e) => {
+          const r = e.getBoundingClientRect();
+          return [r.left - R.left, r.top - R.top, r.width, r.height];
+        },
+        css = (e) => getComputedStyle(e),
+        clear = (c) => !c || c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
+      (g.scale(k, k), (g.fillStyle = "#fff"), g.fillRect(0, 0, R.width, R.height), g.beginPath(), g.rect(0, 0, R.width, R.height), g.clip());
+      // the plate
+      const im = el.querySelector("img");
+      if (im && im.complete && im.naturalWidth) g.drawImage(im, ...at(im));
+      // the drawn layers, each as an image (styles that come from the page's rules written into the copy)
+      const SH = "path,polygon,polyline,line,circle,ellipse,rect,g",
+        PR = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linejoin", "stroke-linecap", "opacity", "vector-effect"];
+      for (const sv of el.querySelectorAll("svg")) {
+        const [x, y, w, h] = at(sv);
+        if (!w || !h || css(sv).display === "none") continue;
+        const cp = sv.cloneNode(!0),
+          os = sv.querySelectorAll(SH),
+          cs = cp.querySelectorAll(SH);
+        os.forEach((o, j) => {
+          const st = css(o);
+          cs[j] && cs[j].setAttribute("style", PR.map((p) => p + ":" + st.getPropertyValue(p)).join(";"));
+        });
+        (cp.setAttribute("xmlns", "http://www.w3.org/2000/svg"), cp.setAttribute("width", w), cp.setAttribute("height", h), cp.removeAttribute("style"));
+        const I = await new Promise((ok) => {
+          const i = new Image();
+          ((i.onload = () => ok(i)), (i.onerror = () => ok(null)), (i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(cp))));
+        });
+        I && g.drawImage(I, x, y, w, h);
+      }
+      // the labels and the ring at a structure: boxes with text, each turned as it stands
+      for (const d of el.querySelectorAll("div")) {
+        const t = (d.children.length ? "" : d.textContent || "").trim(),
+          st = css(d),
+          bw = parseFloat(st.borderTopWidth) || 0;
+        if ((!t && !bw) || st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) continue;
+        const r = d.getBoundingClientRect(),
+          cx = r.left - R.left + r.width / 2,
+          cy = r.top - R.top + r.height / 2;
+        if (cx < -r.width || cy < -r.height || cx > R.width + r.width || cy > R.height + r.height) continue;
+        const M = /matrix\(([^)]+)\)/.exec(st.transform || ""),
+          mv = M ? M[1].split(",").map(Number) : [1, 0],
+          an = Math.atan2(mv[1], mv[0]),
+          sc = Math.hypot(mv[0], mv[1]) || 1,
+          w = d.offsetWidth * sc,
+          h = d.offsetHeight * sc;
+        (g.save(), g.translate(cx, cy), g.rotate(an));
+        const rad = Math.min(parseFloat(st.borderTopLeftRadius) || 0, w / 2, h / 2) * (/%$/.test(st.borderTopLeftRadius) ? 0 : 1) || (/%$/.test(st.borderTopLeftRadius) ? Math.min(w, h) / 2 : 0),
+          box = () => (g.beginPath(), g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, rad) : g.rect(-w / 2, -h / 2, w, h));
+        if (!clear(st.backgroundColor)) (box(), (g.fillStyle = st.backgroundColor), g.fill());
+        if (!t && bw) (box(), (g.lineWidth = bw * sc), (g.strokeStyle = st.borderTopColor), g.stroke());
+        if (t) {
+          const fs = parseFloat(st.fontSize) * sc,
+            lh = (parseFloat(st.lineHeight) || fs * 1.13 / sc) * sc,
+            pl = (parseFloat(st.paddingLeft) || 0) * sc,
+            pr = (parseFloat(st.paddingRight) || 0) * sc,
+            cw = Math.max(4, w - pl - pr);
+          ((g.font = `${st.fontWeight} ${fs}px ${st.fontFamily}`), (g.fillStyle = st.color), (g.textBaseline = "middle"));
+          // the lines as the page broke them: words while they fit the width of the box
+          const L = [];
+          (st.whiteSpace === "nowrap" ? [t] : t.split(/\n/)).forEach((p) => {
+            let cur = "";
+            p.split(/\s+/).forEach((wd) => {
+              const nx = cur ? cur + " " + wd : wd;
+              st.whiteSpace !== "nowrap" && cur && g.measureText(nx).width > cw + 1 ? (L.push(cur), (cur = wd)) : (cur = nx);
+            });
+            cur && L.push(cur);
+          });
+          const al = st.textAlign,
+            x0 = al === "right" || al === "end" ? w / 2 - pr : al === "left" || al === "start" ? -w / 2 + pl : (pl - pr) / 2;
+          g.textAlign = al === "right" || al === "end" ? "right" : al === "left" || al === "start" ? "left" : "center";
+          L.forEach((ln, j) => g.fillText(ln, x0, (j - (L.length - 1) / 2) * lh));
+        }
+        g.restore();
+      }
+      return cv.toDataURL("image/jpeg", 0.8);
+    } catch {
+      return null;
+    }
+  },
   // the report window, with what the screen shows (c: that, or a function that gives it)
   repOpen = (c) => {
     let x = {};
@@ -19590,11 +19694,14 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
       x = (typeof c === "function" ? c() : c) || {};
     } catch {}
     const sc = repScreen(),
-      { kind: k, what: w, name: nm, ...rest } = x;
+      { kind: k, what: w, name: nm, ...rest } = x,
+      pe = k && k !== "other" ? repPicEl() : null;
     REPORT.open = {
       kind: k || "other",
       what: w || "",
       name: nm || "",
+      // the picture of the view, drawn while the report is written
+      shot: pe ? picShot(pe) : null,
       ctx: {
         ...rest,
         screen: "screen" in x ? x.screen : sc.screen,
@@ -19644,7 +19751,12 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
   repQueueSet = (a) => {
     try {
       a.length ? localStorage.setItem(REPORT_Q, JSON.stringify(a.slice(-10))) : localStorage.removeItem(REPORT_Q);
-    } catch {}
+    } catch {
+      // no room on the device: the reports wait without their pictures
+      try {
+        localStorage.setItem(REPORT_Q, JSON.stringify(a.slice(-10).map(({ shot, ...b }) => b)));
+      } catch {}
+    }
   },
   // reports written without a connection: sent once there is one (one the server refuses is dropped, the rest wait)
   repFlush = async () => {
@@ -19665,7 +19777,9 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
     }
   },
   repSend = async (o, why, msg) => {
-    const b = { kind: o.kind, reason: why || null, lang: UI_LANG, message: msg, ctx: { ...o.ctx, what: o.what || void 0, version: await repVersion() } };
+    const b = { kind: o.kind, reason: why || null, lang: UI_LANG, message: msg, ctx: { ...o.ctx, what: o.what || void 0, version: await repVersion() } },
+      sh = o.shot ? await Promise.race([o.shot, new Promise((r) => setTimeout(() => r(null), 3e3))]) : null;
+    typeof sh === "string" && /^data:image\/jpeg;base64,/.test(sh) && sh.length < 4e5 && (b.shot = sh);
     // within what the server takes
     for (let k = 0; k < 4 && JSON.stringify(b.ctx).length > 14e3; k++) b.ctx = { ...b.ctx, screen: String(b.ctx.screen || "").slice(0, 1e3 >> k), item: b.ctx.item && { ...b.ctx.item, fact: void 0 } };
     try {

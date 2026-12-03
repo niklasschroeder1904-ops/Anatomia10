@@ -70,6 +70,11 @@ der Bildschirm zeigt: Lektion, Karte n von N oder Frage n von N mit Antworten (d
 die richtige), Fall, Bild, den Text des Bildschirms, App-Version, Sprache und Gerätetyp. Ohne
 Internet wartet die Meldung auf dem Gerät und geht später raus.
 
+Zu einer Meldung aus einer Lernkarte, einer Frage oder dem Bildatlas schickt die App ein Bild der Ansicht mit, so wie
+sie auf dem Bildschirm stand (Ausschnitt und Zoom, Beschriftung in der gewählten Sprache, markierte Struktur), als JPEG
+(`shot`). Die Funktion speichert es mit der Meldung unter einem zufälligen Schlüssel; die E-Mail zeigt es oben
+(„So sah es in der App aus“) über die Funktion selbst (`GET …/report?shot=<id>&k=<schlüssel>`), darunter die Bilddatei.
+
 Die Funktion speichert jede Meldung in der Tabelle `reports` (nur der Server liest sie) und
 schickt sie per E-Mail über Resend an anatomia.lernen@gmail.com, sobald unter Edge Functions →
 Secrets der Schlüssel `RESEND_API_KEY` eingetragen ist; Meldungen von vorher gehen mit der
