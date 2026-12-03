@@ -72,8 +72,9 @@ Internet wartet die Meldung auf dem Gerät und geht später raus.
 
 Zu einer Meldung aus einer Lernkarte, einer Frage oder dem Bildatlas schickt die App ein Bild der Ansicht mit, so wie
 sie auf dem Bildschirm stand (Ausschnitt und Zoom, Beschriftung in der gewählten Sprache, markierte Struktur), als JPEG
-(`shot`). Die Funktion speichert es mit der Meldung unter einem zufälligen Schlüssel; die E-Mail zeigt es oben
-(„So sah es in der App aus“) über die Funktion selbst (`GET …/report?shot=<id>&k=<schlüssel>`), darunter die Bilddatei.
+(`shot`). Die Funktion speichert es nicht (die Spalte `ctx` nimmt höchstens 20 KB): Es geht als eingebettetes Bild
+(`cid:ansicht`) mit der E-Mail dieser Meldung mit, oben unter „So sah es in der App aus“, darunter die Bilddatei.
+Lehnt Resend das Bild ab, geht die E-Mail ohne Bild; eine Meldung, die erst später gemailt wird, geht ohne Bild.
 
 Die Funktion speichert jede Meldung in der Tabelle `reports` (nur der Server liest sie) und
 schickt sie per E-Mail über Resend an anatomia.lernen@gmail.com, sobald unter Edge Functions →
