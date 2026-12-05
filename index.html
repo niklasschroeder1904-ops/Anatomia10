@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v213";
+window.ANA_V = "anatomia-v214";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -20876,7 +20876,7 @@ function HomeScreen({
                       color: N ? C.paper : C.ink,
                     },
                   },
-                  v.icon,
+                  React.createElement(RegPic, { id: v.id, icon: v.icon, size: 22, inline: !0 }),
                   " ",
                   v.label,
                   " ",
@@ -20892,7 +20892,7 @@ function HomeScreen({
               React.createElement(
                 "div",
                 { className: "ana-display", style: { flex: 1, fontSize: 15.5, fontWeight: 700, color: C.ink } },
-                u.icon,
+                React.createElement(RegPic, { id: u.id, icon: u.icon, size: 26, inline: !0 }),
                 " ",
                 u.label,
                 sy !== "alle" ? " \xB7 " + sysOf(sy).label : "",
@@ -20978,7 +20978,7 @@ function HomeScreen({
                         cursor: "pointer",
                       },
                     },
-                    React.createElement("span", { style: { fontSize: 22 } }, SQ.icon),
+                    React.createElement(RegPic, { id: SQ.id, icon: SQ.icon, size: 42 }),
                     React.createElement(
                       "span",
                       { style: { flex: 1, minWidth: 0 } },
@@ -22547,7 +22547,7 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
               cursor: "pointer",
             },
           },
-          x.icon,
+          React.createElement(RegPic, { id: x.id, icon: x.icon, size: 22, inline: !0 }),
           " ",
           x.label,
           " ",
@@ -25024,6 +25024,31 @@ const TOPICS = [
           : askItem(a, n, c === "type" ? "term-de" : c === "point" ? "term-la" : c);
     });
   };
+// ---------- the body areas' own pictures ----------
+// painted for the app, one per section of the course (the region "alle" shows the whole body); where a picture is
+// missing or does not load, the emoji stays
+const REG_PICS = ["grundlagen", "koerper", "kopf", "neuro", "ruecken", "thorax", "abdomen", "arm", "bein"];
+function regPicSrc(id) {
+  const k = id === "alle" ? "koerper" : id;
+  return REG_PICS.includes(k) ? "./reg-" + k + ".png" : null;
+}
+function RegPic({ id, icon, size = 22, inline }) {
+  const [bad, setBad] = useState(!1),
+    src = regPicSrc(id),
+    // in a line of text: centred on the text, without making the line taller
+    m = inline ? { verticalAlign: "middle", margin: `${-Math.round(size * 0.22)}px 0` } : { flex: "0 0 auto" };
+  return !src || bad
+    ? React.createElement("span", { "aria-hidden": "true", style: { fontSize: Math.round(size * (inline ? 0.8 : 0.6)), lineHeight: 1, ...m } }, icon)
+    : React.createElement("img", {
+        src,
+        alt: "",
+        "aria-hidden": "true",
+        "data-regpic": id,
+        draggable: !1,
+        onError: () => setBad(!0),
+        style: { width: size, height: size, objectFit: "contain", display: "inline-block", ...m },
+      });
+}
 function ChipToggle({ on: s, onClick: r, children: o, color: e = EXAM_COLOR }) {
   return React.createElement(
     "button",
@@ -25096,7 +25121,9 @@ function ExamSetupScreen({ progress: s, onExit: r, onStart: o }) {
     React.createElement(
       "div",
       { style: { display: "flex", flexWrap: "wrap", gap: 6 } },
-      EXAM_REGIONS.map((v) => React.createElement(ChipToggle, { key: v.id, on: t.includes(v.id), onClick: () => u(t, a, v.id) }, v.icon, " ", v.label)),
+      EXAM_REGIONS.map((v) =>
+        React.createElement(ChipToggle, { key: v.id, on: t.includes(v.id), onClick: () => u(t, a, v.id) }, React.createElement(RegPic, { id: v.id, icon: v.icon, size: 20, inline: !0 }), " ", v.label),
+      ),
     ),
     React.createElement(SectionLabel, { right: p(n, i, TOPICS) }, _T("FACHRICHTUNGEN")),
     React.createElement(
@@ -25729,7 +25756,9 @@ function MnemonicScreen({ onExit: s }) {
       "div",
       { style: { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 } },
       React.createElement(ChipToggle, { on: e === "alle", onClick: () => t("alle"), color: "#F08C00" }, _T("Alle")),
-      i.map((l) => React.createElement(ChipToggle, { key: l.id, on: e === l.id, onClick: () => t(l.id), color: "#F08C00" }, l.icon, " ", l.label)),
+      i.map((l) =>
+        React.createElement(ChipToggle, { key: l.id, on: e === l.id, onClick: () => t(l.id), color: "#F08C00" }, React.createElement(RegPic, { id: l.id, icon: l.icon, size: 20, inline: !0 }), " ", l.label),
+      ),
     ),
     n.map((l) => React.createElement(MnemonicCard, { key: l.id, m: l, open: !0, color: "#F08C00" })),
     n.length === 0 && React.createElement("div", { className: "ana-body", style: { color: C.inkSoft, padding: 16, textAlign: "center" } }, _T("Keine Eselsbr\xFCcke gefunden.")),
@@ -26221,7 +26250,7 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
     i.map((v) =>
       React.createElement(BarRow, {
         key: v.id,
-        label: `${v.icon} ${v.label}`,
+        label: React.createElement(React.Fragment, null, React.createElement(RegPic, { id: v.id, icon: v.icon, size: 20, inline: !0 }), " ", v.label),
         right: `${v.done}/${v.total}${v.rate != null ? _T(" · {0} % richtig", Math.round(v.rate * 100)) : ""}`,
         value: v.done / v.total,
         color: "#1C7ED6",
