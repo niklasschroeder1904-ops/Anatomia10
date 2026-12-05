@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v215";
+window.ANA_V = "anatomia-v216";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -25028,13 +25028,15 @@ const TOPICS = [
 // painted for the app: one per section of the course (the region "alle" shows the whole body) and one per body
 // system (all systems: the whole body as well); where a picture is missing or does not load, the emoji stays
 const REG_PICS = ["grundlagen", "koerper", "kopf", "neuro", "ruecken", "thorax", "abdomen", "arm", "bein"],
-  SYS_PICS = ["knochen", "muskeln", "gefaesse", "nerven", "organe"];
+  SYS_PICS = ["knochen", "muskeln", "gefaesse", "nerven", "organe"],
+  // a picture drawn anew gets a new name, because the offline store keeps a picture it already has
+  PIC_NEW = { koerper: "-v2" };
 function regPicSrc(id) {
   const k = id === "alle" ? "koerper" : id;
-  return REG_PICS.includes(k) ? "./reg-" + k + ".png" : null;
+  return REG_PICS.includes(k) ? "./reg-" + k + (PIC_NEW[k] || "") + ".png" : null;
 }
 function sysPicSrc(id) {
-  return id === "alle" ? "./reg-koerper.png" : SYS_PICS.includes(id) ? "./sys-" + id + ".png" : null;
+  return id === "alle" ? regPicSrc("koerper") : SYS_PICS.includes(id) ? "./sys-" + id + ".png" : null;
 }
 function PicIcon({ src, icon, size = 22, inline, mark }) {
   const [bad, setBad] = useState(!1),
