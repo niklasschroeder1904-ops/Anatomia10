@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v214";
+window.ANA_V = "anatomia-v215";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -16614,7 +16614,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
                 cursor: "pointer",
               },
             },
-            e("span", { "aria-hidden": "true", style: { fontSize: 17, lineHeight: 1.15 } }, x.icon),
+            e(SysPic, { id: x.id, icon: x.icon, size: 28 }),
             e("span", { style: { fontSize: 10.5, fontWeight: 700, lineHeight: 1.2, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.label),
           );
         }),
@@ -20931,7 +20931,7 @@ function HomeScreen({
               React.createElement(
                 "div",
                 { className: "ana-display", style: { flex: 1, fontSize: 15.5, fontWeight: 700, color: C.ink } },
-                sysOf(sy).icon,
+                React.createElement(SysPic, { id: sy, icon: sysOf(sy).icon, size: 26, inline: !0 }),
                 " ",
                 _T("Nur {0}", sysOf(sy).label),
                 React.createElement("span", { className: "ana-body", style: { fontSize: 12.5, fontWeight: 400, color: C.inkSoft } }, " \xB7 ", VLs.length, _T(" Lektionen")),
@@ -25024,17 +25024,20 @@ const TOPICS = [
           : askItem(a, n, c === "type" ? "term-de" : c === "point" ? "term-la" : c);
     });
   };
-// ---------- the body areas' own pictures ----------
-// painted for the app, one per section of the course (the region "alle" shows the whole body); where a picture is
-// missing or does not load, the emoji stays
-const REG_PICS = ["grundlagen", "koerper", "kopf", "neuro", "ruecken", "thorax", "abdomen", "arm", "bein"];
+// ---------- the body areas' and body systems' own pictures ----------
+// painted for the app: one per section of the course (the region "alle" shows the whole body) and one per body
+// system (all systems: the whole body as well); where a picture is missing or does not load, the emoji stays
+const REG_PICS = ["grundlagen", "koerper", "kopf", "neuro", "ruecken", "thorax", "abdomen", "arm", "bein"],
+  SYS_PICS = ["knochen", "muskeln", "gefaesse", "nerven", "organe"];
 function regPicSrc(id) {
   const k = id === "alle" ? "koerper" : id;
   return REG_PICS.includes(k) ? "./reg-" + k + ".png" : null;
 }
-function RegPic({ id, icon, size = 22, inline }) {
+function sysPicSrc(id) {
+  return id === "alle" ? "./reg-koerper.png" : SYS_PICS.includes(id) ? "./sys-" + id + ".png" : null;
+}
+function PicIcon({ src, icon, size = 22, inline, mark }) {
   const [bad, setBad] = useState(!1),
-    src = regPicSrc(id),
     // in a line of text: centred on the text, without making the line taller
     m = inline ? { verticalAlign: "middle", margin: `${-Math.round(size * 0.22)}px 0` } : { flex: "0 0 auto" };
   return !src || bad
@@ -25043,11 +25046,17 @@ function RegPic({ id, icon, size = 22, inline }) {
         src,
         alt: "",
         "aria-hidden": "true",
-        "data-regpic": id,
+        ...mark,
         draggable: !1,
         onError: () => setBad(!0),
         style: { width: size, height: size, objectFit: "contain", display: "inline-block", ...m },
       });
+}
+function RegPic({ id, ...o }) {
+  return React.createElement(PicIcon, { src: regPicSrc(id), mark: { "data-regpic": id }, ...o });
+}
+function SysPic({ id, ...o }) {
+  return React.createElement(PicIcon, { src: sysPicSrc(id), mark: { "data-syspic": id }, ...o });
 }
 function ChipToggle({ on: s, onClick: r, children: o, color: e = EXAM_COLOR }) {
   return React.createElement(
