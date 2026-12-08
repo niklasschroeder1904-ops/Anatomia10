@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v218";
+window.ANA_V = "anatomia-v219";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -10145,6 +10145,12 @@ function siblingItems(s, r) {
 // quiz definitions for structures whose own definition only says what they are named after
 // ("Kanal ... f\xFCr die A. carotis interna"): the same content in words that do not give the Latin name away
 const QUIZ_FACTS = {
+  // the direction terms that are one part of a pair ("Ventralis / anterior"): their own definition only says what
+  // they are the same as (\u201Eam Rumpf gleichbedeutend mit bauchw\xE4rts\u201C) once the name is taken out
+  "Superior": "Lage beim aufrecht stehenden Menschen: n\xE4her zum Scheitel hin als etwas anderes, z. B. die Augen im Vergleich zum Mund.",
+  "Inferior": "Lage beim aufrecht stehenden Menschen: n\xE4her zu den Fu\xDFsohlen hin als etwas anderes, z. B. der Mund im Vergleich zu den Augen.",
+  "Anterior": "Lage: n\xE4her an der Bauch- und Gesichtsseite des K\xF6rpers als etwas anderes, z. B. die Nase im Vergleich zu den Ohren; am Rumpf dasselbe wie ventral.",
+  "Posterior": "Lage: n\xE4her an der R\xFCckenseite des K\xF6rpers als etwas anderes, z. B. die Ohren im Vergleich zur Nase; am Rumpf dasselbe wie dorsal.",
   "Medialis": "N\xE4her an der Mitte des K\xF6rpers. Beispiel: Die Elle liegt auf der Kleinfingerseite, n\xE4her zur K\xF6rpermitte als die Speiche (in anatomischer Grundstellung).",
   "Textus muscularis": "Gewebe aus Zellen, die sich zusammenziehen k\xF6nnen, in drei Formen: quergestreift und willk\xFCrlich am Skelett, glatt in Organen und Gef\xE4\xDFen, und als eigenes Gewebe des Herzens.",
   "Canalis vertebralis": "R\xF6hre aus den \xFCbereinanderliegenden Wirbell\xF6chern, in der R\xFCckenmark und Nervenwurzeln gesch\xFCtzt liegen.",
@@ -10252,6 +10258,8 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     ? /(?<=[.!?])(?<!\b(?:z\. ?B|d\. ?h|u\. ?a|bzw|ca|vgl|usw|evtl|etc|ggf|sog|[A-Za-z\xC0-\xFF]{1,4})\.)\s+(?=[A-Z\xC4\xD6\xDC0-9\xBB\u201E(])/
     : /(?<=[.!?])(?<!\b(?:z\. ?B|d\. ?h|u\. ?a|p\. ?ej|bzw|ca|vgl|usw|evtl|etc|ggf|sog|approx|aprox|[A-Za-z\xC0-\xFF]{1,4})\.)\s+(?=[A-Z\xC0-\xDE0-9\xBB\xAB\u201C\u201E\xBF\xA1(])/,
   QF_EXAMPLE = LANG_STD ? /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.)\s.*$/ : /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo),?\s.*$/,
+  // what is left is only an example ("P. ej., el coraz\xF3n ...": the part that said what it is named the answer)
+  QF_EXONLY = /^(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo|t\. ?ex\.|till exempel|f\. ?eks\.|for eksempel)/i,
   QF_BACK = LANG_STD
     ? /^(?:Hier|Dort|Daher|Darüber|Darunter|Dabei|Deshalb|Dadurch|Sie|Er|Es|Ihre?|Seine?|Diese[mnrs]?|Aus dem|Aus der|Zusammen)\b/
     : /^(?:Hier|Dort|Daher|Darüber|Darunter|Dabei|Deshalb|Dadurch|Sie|Er|Es|Ihre?|Seine?|Diese[mnrs]?|Aus dem|Aus der|Zusammen|Here|There|Hence|Therefore|That is why|This|These|It|Its|They|Their|Together|Aqu\xED|All\xED|Por eso|Por ello|De ah\xED|As\xED|Este|Esta|Esto|Estos|Estas|Su|Sus|\xC9l|Ella|Ellos|Ellas|Junto|Ambos|Ambas)(?![\p{L}\p{N}])/u,
@@ -10289,6 +10297,7 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     return r.length >= 15 &&
       (r.match(/[A-Za-z\xC0-\xFF0-9]+/g) || []).length >= 4 &&
       !QF_BACK.test(r) &&
+      !QF_EXONLY.test(r) &&
       !bad(r)
       ? r
       : null;
