@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v220";
+window.ANA_V = "anatomia-v221";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -12840,7 +12840,7 @@ const cloudLoad = () =>
         cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u) });
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
-        u || cloudSet({ profile: null, board: null, global: null, groups: null, status: "off" });
+        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, status: "off" });
       });
       return c;
     })().catch((e) => ((CLOUD.started = null), Promise.reject(e)))),
@@ -13002,17 +13002,36 @@ const cloudLoad = () =>
     if (e) throw e;
     cloudSet({ profile: d, global: null });
   },
+  // adding someone by their code asks them (state "asked"); when they had asked me already we are friends ("friends")
   cloudAddFriend = async (code) => {
     const c = await cloudClient(),
       { data: d, error: e } = await c.rpc("add_friend", { code });
     if (e) throw e;
-    return ((CLOUD.boardAt = 0), d || {});
+    return ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0), d || {});
   },
+  // removes a friend, and a request between us either way (my own taken back)
   cloudDropFriend = async (id) => {
     const c = await cloudClient(),
       { error: e } = await c.rpc("remove_friend", { friend: id });
     if (e) throw e;
-    CLOUD.boardAt = 0;
+    ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0));
+  },
+  // the friend requests: to me (to answer) and from me (waiting for an answer), each { id, name, at }
+  cloudRequests = async (force) => {
+    if (!CLOUD.user) return null;
+    if (!force && CLOUD.reqs && Date.now() - CLOUD.reqsAt < 6e4) return CLOUD.reqs;
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc("friend_requests");
+    if (e) throw e;
+    const r = { in: (d && d.in) || [], out: (d && d.out) || [] };
+    return (cloudSet({ reqs: r, reqsAt: Date.now() }), r);
+  },
+  // yes: we are friends now; no: the request is gone
+  cloudAnswer = async (id, yes) => {
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc("answer_friend", { friend: id, yes });
+    if (e) throw e;
+    return ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0), d || {});
   };
 // ---- bringing the progress of this device and the account's together ----
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
@@ -19281,7 +19300,11 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       if (!CLOUD.user) return;
       setLoading(!0);
       try {
-        await (world ? cloudGlobal(week ? "week" : "all", force) : groups ? cloudGroups(week ? "week" : "all", force) : cloudBoard(force));
+        await (world
+          ? cloudGlobal(week ? "week" : "all", force)
+          : groups
+            ? cloudGroups(week ? "week" : "all", force)
+            : Promise.all([cloudBoard(force), cloudRequests(force).catch(() => null)]));
       } catch (e) {
         setBad(cloudErr(e));
       } finally {
@@ -19314,8 +19337,24 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       try {
         const d = await cloudAddFriend(c);
         d.ok
-          ? (setGood(_T("{0} ist jetzt in deiner Freundesliste.", d.name)), setCode(""), cloudInviteSet(""), haptic("ok"), await load(!0))
-          : setBad(d.error === "self" ? _T("Das ist dein eigener Code.") : d.error === "full" ? _T("Deine Freundesliste ist voll.") : _T("Diesen Code gibt es nicht. Bitte pr\xFCfe ihn."));
+          ? (setGood(
+              d.state === "asked"
+                ? _T("Anfrage an {0} geschickt. Sobald {0} sie annimmt, seid ihr Freunde.", d.name)
+                : _T("{0} ist jetzt in deiner Freundesliste.", d.name),
+            ),
+            setCode(""),
+            cloudInviteSet(""),
+            haptic("ok"),
+            await load(!0))
+          : setBad(
+              d.error === "self"
+                ? _T("Das ist dein eigener Code.")
+                : d.error === "full"
+                  ? _T("Deine Freundesliste ist voll.")
+                  : d.error === "many"
+                    ? _T("Du hast schon viele offene Anfragen. Warte, bis welche angenommen werden.")
+                    : _T("Diesen Code gibt es nicht. Bitte pr\xFCfe ihn."),
+            );
       } catch (e) {
         setBad(cloudErr(e));
       } finally {
@@ -19334,6 +19373,33 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         (await navigator.clipboard.writeText(`${text} ${link}`), setGood(_T("Einladung kopiert – schick sie deinen Freunden.")));
       } catch {
         setGood(_T("Schick deinen Freunden deinen Code: {0}", codeShow(my)));
+      }
+    },
+    // a request to me: yes or no
+    answer = async (f, yes) => {
+      (setBusy(!0), setBad(null), setGood(null));
+      try {
+        const d = await cloudAnswer(f.id, yes);
+        d.ok
+          ? (setGood(yes ? _T("{0} ist jetzt in deiner Freundesliste.", d.name || f.name) : _T("Anfrage von {0} abgelehnt.", f.name)), yes && haptic("ok"))
+          : setBad(d.error === "full" ? _T("Deine Freundesliste ist voll.") : _T("Diese Anfrage gibt es nicht mehr."));
+        await load(!0);
+      } catch (e) {
+        setBad(cloudErr(e));
+      } finally {
+        setBusy(!1);
+      }
+    },
+    // my own request taken back
+    withdraw = async (f) => {
+      if (!window.confirm(_T("Anfrage an {0} zur\xFCckziehen?", f.name))) return;
+      (setBusy(!0), setBad(null), setGood(null));
+      try {
+        (await cloudDropFriend(f.id), await load(!0));
+      } catch (e) {
+        setBad(cloudErr(e));
+      } finally {
+        setBusy(!1);
       }
     },
     drop = async (f) => {
@@ -19381,7 +19447,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
           "div",
           { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, lineHeight: 1.5, marginBottom: 14 } },
           code
-            ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kommt dein Freund in deine Rangliste.")
+            ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
             : _T("Leg ein Konto an, lade Freunde mit deinem Code ein und seht, wer diese Woche die meisten XP sammelt."),
         ),
         React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: ac, "data-friends-login": "1" }, _T("Anmelden oder registrieren")),
@@ -19412,7 +19478,10 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         React.createElement("span", { className: "ana-display", "data-board-xp": v, style: { fontSize: 16, fontWeight: 700, color: C.ink, whiteSpace: "nowrap" } }, `${fmtN(v)} XP`),
       ),
     );
-  const top = (g && g.top) || [],
+  const rq = (u && cl.reqs) || { in: [], out: [] },
+    rin = rq.in || [],
+    rout = rq.out || [],
+    top = (g && g.top) || [],
     meIn = top.some((x) => x.me),
     hidden = cl.profile && cl.profile.public === !1;
   return React.createElement(
@@ -19518,6 +19587,33 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       : React.createElement(
           React.Fragment,
           null,
+          rin.length > 0 && React.createElement(SectionLabel, null, _T("FREUNDSCHAFTSANFRAGEN")),
+          rin.length > 0 &&
+            cloudBox(
+              { "data-req-in": rin.length, style: { padding: "6px 10px" } },
+              rin.map((f, i) =>
+                React.createElement(
+                  "div",
+                  { key: f.id, "data-req-from": f.name, style: { display: "flex", alignItems: "center", gap: 10, padding: "9px 2px", borderBottom: i === rin.length - 1 ? "none" : `1px solid ${C.line}` } },
+                  React.createElement(
+                    "span",
+                    { className: "ana-body", style: { flex: 1, minWidth: 0 } },
+                    React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, color: C.ink, overflow: "hidden", textOverflow: "ellipsis" } }, f.name),
+                    React.createElement("span", { style: { display: "block", fontSize: 12.5, color: C.inkSoft } }, _T("m\xF6chte mit dir befreundet sein")),
+                  ),
+                  React.createElement(
+                    "button",
+                    { onClick: () => answer(f, !0), disabled: busy, "data-req-accept": "1", className: "ana-display", style: { padding: "8px 12px", borderRadius: 11, border: "none", background: CLOUD_BLUE, color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer" } },
+                    _T("Annehmen"),
+                  ),
+                  React.createElement(
+                    "button",
+                    { onClick: () => answer(f, !1), disabled: busy, "data-req-decline": "1", className: "ana-body", style: { padding: "8px 10px", borderRadius: 11, border: `1.5px solid ${C.line}`, background: "none", color: C.inkSoft, fontSize: 13.5, fontWeight: 600, cursor: "pointer" } },
+                    _T("Ablehnen"),
+                  ),
+                ),
+              ),
+            ),
           cloudBox(
             { "data-board": list.length, style: { padding: "6px 8px" } },
             list.length
@@ -19545,11 +19641,28 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
             }),
             React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", disabled: busy || !code.trim(), onClick: add, "data-add-friend": "1" }, _T("Hinzuf\xFCgen")),
           ),
+          rout.length > 0 && React.createElement(SectionLabel, null, _T("WARTET AUF ANTWORT")),
+          rout.length > 0 &&
+            cloudBox(
+              { "data-req-out": rout.length, style: { padding: "4px 10px" } },
+              rout.map((f, i) =>
+                React.createElement(
+                  "div",
+                  { key: f.id, "data-req-to": f.name, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 2px", borderBottom: i === rout.length - 1 ? "none" : `1px solid ${C.line}` } },
+                  React.createElement("span", { className: "ana-display", style: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: C.ink, overflow: "hidden", textOverflow: "ellipsis" } }, "\u23F3 ", f.name),
+                  React.createElement(
+                    "button",
+                    { onClick: () => withdraw(f), disabled: busy, "data-req-withdraw": "1", className: "ana-body", style: { padding: "6px 10px", borderRadius: 10, border: `1.5px solid ${C.line}`, background: "none", color: C.inkSoft, fontSize: 13, fontWeight: 600, cursor: "pointer" } },
+                    _T("Zur\xFCckziehen"),
+                  ),
+                ),
+              ),
+            ),
           React.createElement(SectionLabel, null, _T("DEIN CODE")),
           cloudBox(
             { "data-my-code": my || "" },
             React.createElement("div", { className: "ana-display", style: { fontSize: 24, fontWeight: 700, letterSpacing: 2, color: C.ink, marginBottom: 4 } }, codeShow(my) || "…"),
-            React.createElement("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, marginBottom: 10 } }, _T("Wer deinen Code eingibt, ist sofort mit dir befreundet.")),
+            React.createElement("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, marginBottom: 10 } }, cl.reqs ? _T("Wer deinen Code eingibt, schickt dir eine Freundschaftsanfrage. Nimmst du sie an, seid ihr Freunde.") : _T("Wer deinen Code eingibt, ist sofort mit dir befreundet.")),
             React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, disabled: !my, onClick: invite, "data-invite": "1", style: { padding: "11px 8px", fontSize: 15 } }, _T("Freunde einladen")),
           ),
         ),
@@ -19565,8 +19678,12 @@ function FriendsHomeCard({ onOpen: op }) {
     myg = gw && groupOf(gw.mine),
     gr = myg && (gw.groups || []).find((x) => x.grp === myg.id);
   useEffect(() => {
-    u && CLOUD.ready && (cloudBoard(!1).catch(() => {}), cloudGlobal("all", !1).catch(() => {}), cloudGroups("week", !1).catch(() => {}));
+    u &&
+      CLOUD.ready &&
+      (cloudBoard(!1).catch(() => {}), cloudGlobal("all", !1).catch(() => {}), cloudGroups("week", !1).catch(() => {}), cloudRequests(!1).catch(() => {}));
   }, [u && u.id]);
+  // friend requests to answer: said on the card, with their number on the cup
+  const nIn = (u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0;
   const i = b ? b.findIndex((x) => x.me) : -1,
     fr = b && b.length > 1,
     top3 = fr
@@ -19576,7 +19693,11 @@ function FriendsHomeCard({ onOpen: op }) {
           .join("  ")
       : "",
     line = !u ? _T("Mit Freunden vergleichen") : g && g.me ? _T("Weltweit Platz {0} von {1}", fmtN(g.me.rank), fmtN(g.total)) : fr ? _T("Platz {0} von {1} diese Woche", i + 1, b.length) : _T("Rangliste"),
-    sub = !u
+    sub = nIn
+      ? nIn === 1
+        ? _T("1 neue Freundschaftsanfrage")
+        : _T("{0} neue Freundschaftsanfragen", nIn)
+      : !u
       ? _T("Konto anlegen, Freunde einladen und Wochen-XP vergleichen")
       : !b && !g
         ? syncLine(cl)
@@ -19593,15 +19714,26 @@ function FriendsHomeCard({ onOpen: op }) {
     {
       onClick: op,
       "data-friends-card": u ? "in" : "out",
+      "data-friend-reqs": nIn,
       className: "ana-body",
       style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 15px", marginBottom: 4, borderRadius: 18, border: `2px solid ${CLOUD_BLUE}`, borderBottom: "5px solid #1864AB", background: C.card, cursor: "pointer", color: C.ink },
     },
-    React.createElement("span", { style: { width: 40, height: 40, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 21 } }, "\u{1F3C6}"),
+    React.createElement(
+      "span",
+      { style: { position: "relative", width: 40, height: 40, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 21 } },
+      "\u{1F3C6}",
+      nIn > 0 &&
+        React.createElement(
+          "span",
+          { className: "ana-display", "aria-hidden": "true", style: { position: "absolute", top: -4, right: -6, minWidth: 19, height: 19, padding: "0 5px", borderRadius: 10, background: C.bad, color: "#fff", fontSize: 11.5, fontWeight: 700, lineHeight: "19px", textAlign: "center", border: `2px solid ${C.card}`, boxSizing: "content-box" } },
+          nIn > 9 ? "9+" : nIn,
+        ),
+    ),
     React.createElement(
       "span",
       { style: { flex: 1, minWidth: 0 } },
       React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, line),
-      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: C.inkSoft, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub),
+      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? CLOUD_BLUE : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub),
     ),
     val != null && React.createElement("span", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: CLOUD_BLUE, whiteSpace: "nowrap" } }, `${fmtN(val)} XP`),
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: CLOUD_BLUE } }, "›"),

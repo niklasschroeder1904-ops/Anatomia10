@@ -501,3 +501,79 @@ revoke execute on function public.avatar_of(jsonb) from public, anon, authentica
 
 -- the avatars of the accounts that have progress already
 select public.stats_put(user_id, data) from public.progress;
+
+-- ---- 9. friend requests: adding someone by their code asks them; friends only once they accept ----
+create table if not exists public.friend_requests (
+  from_id uuid not null references auth.users (id) on delete cascade,
+  to_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists friend_requests_to on public.friend_requests (to_id);
+alter table public.friend_requests enable row level security;
+-- (read and written only through the functions below)
+revoke all on public.friend_requests from anon, authenticated;
+
+-- add a friend by their code: asks them. When they asked me already, that is a yes: we are friends now.
+-- state: 'asked' (waiting for them), 'friends' (friends now, or already)
+create or replace function public.add_friend(code text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); f record;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  select id, name into f from public.profiles
+   where friend_code = upper(regexp_replace(coalesce(code, ''), '[^A-Za-z0-9]', '', 'g'));
+  if f.id is null then return json_build_object('ok', false, 'error', 'unknown'); end if;
+  if f.id = me then return json_build_object('ok', false, 'error', 'self'); end if;
+  if exists (select 1 from public.friends where user_id = me and friend_id = f.id) then
+    return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'friends');
+  end if;
+  if (select count(*) from public.friends where user_id = me) >= 200 then return json_build_object('ok', false, 'error', 'full'); end if;
+  if exists (select 1 from public.friend_requests where from_id = f.id and to_id = me) then
+    delete from public.friend_requests where (from_id = f.id and to_id = me) or (from_id = me and to_id = f.id);
+    insert into public.friends (user_id, friend_id) values (me, f.id), (f.id, me) on conflict do nothing;
+    return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'friends');
+  end if;
+  if (select count(*) from public.friend_requests where from_id = me) >= 50 then return json_build_object('ok', false, 'error', 'many'); end if;
+  insert into public.friend_requests (from_id, to_id) values (me, f.id) on conflict do nothing;
+  return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'asked');
+end $$;
+
+-- the friend requests to me (to answer) and from me (waiting for an answer), with the names, the newest first
+create or replace function public.friend_requests() returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object(
+    'in', coalesce((select json_agg(json_build_object('id', r.from_id, 'name', p.name, 'at', r.created_at) order by r.created_at desc)
+                      from public.friend_requests r join public.profiles p on p.id = r.from_id where r.to_id = auth.uid()), '[]'::json),
+    'out', coalesce((select json_agg(json_build_object('id', r.to_id, 'name', p.name, 'at', r.created_at) order by r.created_at desc)
+                       from public.friend_requests r join public.profiles p on p.id = r.to_id where r.from_id = auth.uid()), '[]'::json));
+$$;
+
+-- answer a friend request: yes makes us friends of each other, no only takes the request away
+create or replace function public.answer_friend(friend uuid, yes boolean) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); n text;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  if not exists (select 1 from public.friend_requests where from_id = friend and to_id = me) then
+    return json_build_object('ok', false, 'error', 'gone');
+  end if;
+  if yes and (select count(*) from public.friends where user_id = me) >= 200 then return json_build_object('ok', false, 'error', 'full'); end if;
+  delete from public.friend_requests where (from_id = friend and to_id = me) or (from_id = me and to_id = friend);
+  if yes then insert into public.friends (user_id, friend_id) values (me, friend), (friend, me) on conflict do nothing; end if;
+  select name into n from public.profiles where id = friend;
+  return json_build_object('ok', true, 'id', friend, 'name', n, 'state', case when yes then 'friends' else 'declined' end);
+end $$;
+
+-- remove a friend (both ways); also a request between us, either way (withdrawn or declined)
+create or replace function public.remove_friend(friend uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friends
+   where (user_id = auth.uid() and friend_id = friend) or (user_id = friend and friend_id = auth.uid());
+  delete from public.friend_requests
+   where (from_id = auth.uid() and to_id = friend) or (from_id = friend and to_id = auth.uid());
+$$;
+
+revoke execute on function public.friend_requests(), public.answer_friend(uuid, boolean) from public, anon;
+grant execute on function public.friend_requests(), public.answer_friend(uuid, boolean) to authenticated;

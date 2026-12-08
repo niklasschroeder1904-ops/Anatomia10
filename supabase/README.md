@@ -18,9 +18,10 @@ Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).
 | `profiles` | Spitzname, Freundescode, Gruppe (`grp`), in der weltweiten Rangliste zeigen (`public`) | nur man selbst (andere sehen den Namen über die Ranglisten) |
 | `progress` | der ganze Lernfortschritt als JSON, mit Revision | nur man selbst |
 | `friends` | Freundschaften (in beide Richtungen) | nur man selbst |
+| `friend_requests` | Freundschaftsanfragen (von, an, wann), bis sie angenommen, abgelehnt oder zurückgezogen sind | niemand direkt, nur über die Funktionen |
 | `stats` | XP gesamt, XP der Woche, Serie, Avatar (`look`: Aussehen und Kleidung) – bei jedem Abgleich aus dem Fortschritt berechnet | niemand direkt, nur über die Ranglisten |
 
-Funktionen: `add_friend(code)`, `remove_friend(id)`, `leaderboard(week_start, today)`
+Funktionen: `add_friend(code)` (schickt eine Freundschaftsanfrage; hat die andere Person mich schon angefragt, gilt das als Ja), `friend_requests()` (die Anfragen an mich und von mir), `answer_friend(id, yes)` (annehmen: beide werden Freunde; ablehnen: die Anfrage verschwindet), `remove_friend(id)` (Freund entfernen, auch eine offene Anfrage in beide Richtungen zurückziehen), `leaderboard(week_start, today)`
 (Spitzname, XP gesamt, XP der Woche, Serie und Avatar von mir und meinen Freunden),
 `global_board(period, lim)` (weltweite Rangliste: wie viele dabei sind, mein Platz, die ersten 50;
 Woche ab Montag nach deutscher Zeit), `group_board(period)` (die Gruppen – Medizinstudium,
