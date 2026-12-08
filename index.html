@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v219";
+window.ANA_V = "anatomia-v220";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -10873,8 +10873,10 @@ function makeQuestion(s, r, o) {
   if (o === "fact") {
     // the definition without the parts that name the answer; German answers only when it does not say the German name
     // either (also not as parts of a compound, "Rumpf ... entfernt" for rumpffern)
+    // in a lesson of technical terms only the technical terms are the answers: their names in the learner's language
+    // are mostly what the definition says in other words ("n\xE4her an der Bauchseite" - vorn), too easy
     const PL = quizFact(s, !1),
-      PD0 = quizFact(s, !0),
+      PD0 = r && r.term ? null : quizFact(s, !0),
       PD = PD0 && !namesDe(PD0, s.de) ? PD0 : null;
     if (!PL && !PD) {
       // nothing clear is left of the definition: ask the name, or show the picture when the names are alike
