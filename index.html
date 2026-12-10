@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v225";
+window.ANA_V = "anatomia-v226";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -12099,6 +12099,9 @@ const STORAGE_KEY = "anatomia-v1",
     tokens: 0,
     unlocked: {},
     theme: "papier",
+    // light or dark: "auto" (like the phone), "light", "dark"; schemeOver: switched with the moon button for now
+    scheme: "auto",
+    schemeOver: null,
     pathSkin: "knochen",
     title: null,
     avatar: null,
@@ -12761,6 +12764,10 @@ function fixProgress(o) {
     ((m.coins = (m.coins || 0) + c), (m.owned = m.owned.filter((v) => OLD_TITLES[v] == null)), (m.titleRefund = (m.titleRefund || 0) + c));
   }
   m.title = null;
+  // light or dark: the old switch (dark) goes; the app follows the phone's look now ("auto")
+  (delete m.dark,
+    ["auto", "light", "dark"].includes(m.scheme) || (m.scheme = "auto"),
+    (m.scheme === "auto" && !!m.schemeOver && typeof m.schemeOver == "object" && typeof m.schemeOver.at == "number") || (m.schemeOver = null));
   (o.splitV || 0) < SPLIT_V && ((m.srs = splitCards(m.srs)), (m.errors = splitCards(m.errors)), (m.splitV = SPLIT_V));
   // the days missed since the last visit: Serien-Schutz used, or the streak lost (kept at once)
   return settleStreak(migrateCurriculum(m));
@@ -13033,11 +13040,29 @@ const cloudLoad = () =>
     if (e) throw e;
     return ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0), d || {});
   };
+// ---- light or dark: like the phone (scheme "auto", the default: dark in the evening when the phone is), or "light" or
+// "dark" fixed in the settings. In "auto" the moon button switches for now (schemeOver: the look it set and the
+// phone's look then) until the phone itself switches next, at the latest for 12 hours (the phone may have switched there
+// and back while the app was closed); then the app follows the phone again.
+const SYS_SCHEME = { dark: !1 },
+  SCHEME_OVER_MS = 12 * 36e5,
+  sysDarkNow = () => {
+    try {
+      return !!(typeof window < "u" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    } catch {
+      return !1;
+    }
+  },
+  // does a switch made with the moon button still hold
+  overLive = (o) => !!o && typeof o == "object" && o.sys === SYS_SCHEME.dark && typeof o.at == "number" && Math.abs(Date.now() - o.at) < SCHEME_OVER_MS,
+  // is the look of a progress dark now
+  schemeDark = (s) => !!s && (s.scheme === "dark" || (s.scheme !== "light" && (overLive(s.schemeOver) ? !!s.schemeOver.dark : SYS_SCHEME.dark)));
+SYS_SCHEME.dark = sysDarkNow();
 // ---- bringing the progress of this device and the account's together ----
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20240,7 +20265,67 @@ function PrivacyScreen({ onExit: r }) {
     p(_T("Du kannst Auskunft \xFCber deine Daten verlangen und sie berichtigen oder l\xF6schen lassen. Au\xDFerdem kannst du dich bei einer Datenschutz-Aufsichtsbeh\xF6rde beschweren.")),
   );
 }
-function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onReset: t, onAccount: oa }) {
+// light or dark (settings): like the phone ("auto"), or always light or dark; a switch made with the moon button for
+// now is named under it (tapping "Automatisch" ends it)
+function SchemeCard({ progress: s, onScheme: os }) {
+  const cur = s.scheme === "light" || s.scheme === "dark" ? s.scheme : "auto",
+    over = cur === "auto" && overLive(s.schemeOver),
+    opts = [
+      ["auto", _T("Automatisch")],
+      ["light", _T("Hell")],
+      ["dark", _T("Dunkel")],
+    ];
+  return React.createElement(
+    "div",
+    { "data-scheme-card": "1", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "11px 12px", marginBottom: 6 } },
+    React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, _T("Dunkelmodus")),
+    React.createElement(
+      "div",
+      { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } },
+      _T("\u201EAutomatisch\u201C macht es wie dein Handy: Wechselt es abends in den Dunkelmodus, tut die App das auch."),
+    ),
+    React.createElement(
+      "div",
+      { role: "radiogroup", "aria-label": _T("Dunkelmodus"), style: { display: "flex", gap: 2, borderRadius: 999, padding: 3, background: C.mute, marginTop: 10 } },
+      opts.map(([k, n]) => {
+        const on = cur === k,
+          still = on && !(k === "auto" && over);
+        return React.createElement(
+          "button",
+          {
+            key: k,
+            type: "button",
+            role: "radio",
+            "aria-checked": on ? "true" : "false",
+            "data-scheme-opt": k,
+            onClick: () => still || os(k),
+            className: "ana-display",
+            style: {
+              flex: 1,
+              padding: "7px 6px",
+              borderRadius: 999,
+              border: "none",
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: still ? "default" : "pointer",
+              background: on ? C.card : "transparent",
+              color: on ? C.ink : C.inkSoft,
+              boxShadow: on ? "0 1px 3px rgba(16,24,40,0.18)" : "none",
+            },
+          },
+          n,
+        );
+      }),
+    ),
+    over &&
+      React.createElement(
+        "div",
+        { className: "ana-body", "data-scheme-over": "1", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 8 } },
+        _T("Mit dem Mond-Knopf f\xFCr jetzt umgestellt. Sobald dein Handy das n\xE4chste Mal wechselt, sp\xE4testens nach 12 Stunden, folgt die App ihm wieder. Dauerhaft: \u201EHell\u201C oder \u201EDunkel\u201C w\xE4hlen."),
+      ),
+  );
+}
+function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa }) {
   const cl = useCloud();
   const a = (n, i, l) =>
     React.createElement(
@@ -20262,7 +20347,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onReset: 
     React.createElement(AccountCard, { onOpen: oa }),
     React.createElement(LangCard, null),
     React.createElement(SectionLabel, null, _T("DARSTELLUNG")),
-    a(_T("Dunkelmodus"), _T("Dunkler Hintergrund, angenehm am Abend."), React.createElement(Switch, { on: !!s.dark, onChange: e, label: _T("Dunkelmodus") })),
+    React.createElement(SchemeCard, { progress: s, onScheme: os }),
     React.createElement(SectionLabel, null, _T("T\xD6NE & VIBRATION")),
     a(
       _T("T\xF6ne beim Lernen"),
@@ -20507,8 +20592,9 @@ function HomeScreen({
             "button",
             {
               onClick: tgDark,
-              "aria-label": s.dark ? _T("Hellen Modus einschalten") : _T("Dunkelmodus einschalten"),
-              title: s.dark ? _T("Heller Modus") : _T("Dunkelmodus"),
+              "aria-label": schemeDark(s) ? _T("Hellen Modus einschalten") : _T("Dunkelmodus einschalten"),
+              title: schemeDark(s) ? _T("Heller Modus") : _T("Dunkelmodus"),
+              "data-scheme-toggle": "1",
               style: {
                 marginLeft: 8,
                 width: 30,
@@ -20523,7 +20609,7 @@ function HomeScreen({
                 padding: 0,
               },
             },
-            s.dark ? "\u2600\uFE0F" : "\u{1F319}",
+            schemeDark(s) ? "\u2600\uFE0F" : "\u{1F319}",
           ),
           React.createElement(
             "button",
@@ -26740,6 +26826,9 @@ function TutorialScreen({ step: st, name, onStep, onDone }) {
 }
 function AnatomiaApp() {
   const [s, r] = useState(null),
+    // the phone's look (light or dark), kept up to date (SYS_SCHEME)
+    [sysDk, setSysDk] = useState(() => (SYS_SCHEME.dark = sysDarkNow())),
+    [schemeTick, setSchemeTick] = useState(0),
     [o, go] = useState(() => {
       let a = null;
       try {
@@ -26908,10 +26997,44 @@ function AnatomiaApp() {
         (clearInterval(id), document.removeEventListener("visibilitychange", v));
       };
     }, []),
+    // the phone's look as it changes (e.g. in the evening; read again when the app comes back on screen)
+    useEffect(() => {
+      let mq = null;
+      try {
+        mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+      } catch {}
+      const f = () => {
+          const d = sysDarkNow();
+          d !== SYS_SCHEME.dark && ((SYS_SCHEME.dark = d), setSysDk(d));
+        },
+        v = () => document.visibilityState === "visible" && (f(), setSchemeTick((n) => n + 1));
+      (mq && (mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener && mq.addListener(f)), document.addEventListener("visibilitychange", v), f());
+      return () => {
+        (mq && (mq.removeEventListener ? mq.removeEventListener("change", f) : mq.removeListener && mq.removeListener(f)),
+          document.removeEventListener("visibilitychange", v));
+      };
+    }, []),
+    // a switch made with the moon button ends once the phone has switched since (also while the app was closed), at
+    // the latest after 12 hours
+    useEffect(() => {
+      const o = s && s.schemeOver;
+      if (!o) return;
+      if (!overLive(o)) {
+        r((p) => {
+          if (!p || !p.schemeOver || overLive(p.schemeOver)) return p;
+          const f = { ...p, schemeOver: null };
+          return (saveProgress(f, !0), f);
+        });
+        return;
+      }
+      const t = setTimeout(() => setSchemeTick((n) => n + 1), Math.max(1e3, o.at + SCHEME_OVER_MS - Date.now() + 1e3));
+      return () => clearTimeout(t);
+    }, [sysDk, s && s.schemeOver, schemeTick]),
     useEffect(() => {
       if (!s) return;
-      const u = s.dark ? DARK_TOKENS : THEMES[s.theme] || THEMES.papier;
-      (Object.assign(C, LIGHT_TOKENS, s.dark ? DARK_TOKENS : {}),
+      const dk = schemeDark(s),
+        u = dk ? DARK_TOKENS : THEMES[s.theme] || THEMES.papier;
+      (Object.assign(C, LIGHT_TOKENS, dk ? DARK_TOKENS : {}),
         (C.paper = u.paper),
         (C.card = u.card),
         (C.line = u.line),
@@ -26923,9 +27046,9 @@ function AnatomiaApp() {
       } catch {}
       try {
         const p = document.querySelector('meta[name="theme-color"]');
-        (p && p.setAttribute("content", s.dark ? "#11161E" : "#1E2836"), (document.documentElement.style.colorScheme = s.dark ? "dark" : "light"));
+        (p && p.setAttribute("content", dk ? "#11161E" : "#1E2836"), (document.documentElement.style.colorScheme = dk ? "dark" : "light"));
       } catch {}
-    }, [s && s.theme, s && s.pathSkin, s && s.dark]));
+    }, [s && s.theme, s && s.pathSkin, !!s && schemeDark(s)]));
   // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account
   useEffect(() => {
     if (!s || !cl.user || cl.status !== "ok" || s.tut || o.name === "tut" || TEST_NO_FIRST()) return;
@@ -27052,9 +27175,22 @@ function AnatomiaApp() {
         return (saveProgress(f), f);
       });
     },
+    // the moon button: the other look. Fixed in the settings: light and dark swap; "auto": for now, until the phone
+    // switches next (switching back to the phone's look ends it at once)
     toggleDark = () => {
       r((p) => {
-        const f = { ...p, dark: !p.dark };
+        const to = !schemeDark(p),
+          f =
+            p.scheme === "light" || p.scheme === "dark"
+              ? { ...p, scheme: to ? "dark" : "light", schemeOver: null }
+              : { ...p, scheme: "auto", schemeOver: to === SYS_SCHEME.dark ? null : { dark: to, sys: SYS_SCHEME.dark, at: Date.now() } };
+        return (saveProgress(f), f);
+      });
+    },
+    // light or dark in the settings: "auto", "light", "dark" (a switch made with the moon button ends)
+    setScheme = (u) => {
+      r((p) => {
+        const f = { ...p, scheme: u, schemeOver: null };
         return (saveProgress(f), f);
       });
     },
@@ -27338,6 +27474,7 @@ function AnatomiaApp() {
       onExit: () => e({ name: "home" }),
       onSet: setVoice,
       onDark: toggleDark,
+      onScheme: setScheme,
       onSettings: () => e({ name: "settings" }),
       onReset: () => e({ name: "reset", from: "settings" }),
     });
@@ -27720,6 +27857,15 @@ function AnatomiaApp() {
     React.createElement("style", null, FONT_CSS),
     React.createElement(SvgDefs, null),
     React.createElement("div", { id: "ana-screen", style: { maxWidth: 480, margin: "0 auto", padding: "0 14px" } }, A),
+    // the iPhone app: its status bar (time, battery) is dark when the phone is light and light when it is dark; where the
+    // app's look differs from the phone's, a strip in the phone's look under it keeps it readable
+    hapNative() &&
+      schemeDark(s) !== sysDk &&
+      React.createElement("div", {
+        "aria-hidden": "true",
+        "data-status-strip": "1",
+        style: { position: "fixed", top: 0, left: 0, right: 0, height: "env(safe-area-inset-top)", background: sysDk ? "#1E2836" : "#F4F6FB", zIndex: 2147483000, pointerEvents: "none" },
+      }),
     React.createElement(SyncAskDialog, null),
     React.createElement(ReportHost, null),
   );

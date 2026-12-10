@@ -77,7 +77,10 @@ FRUEHERE NEUERUNGEN
 - 28 Eselsbruecken, eigener Bildschirm und Hinweis in passenden Lektionen.
 - Statistik: Fortschritt je Region, Trefferquote, Staerken und Schwaechen,
   XP der letzten 14 Tage, Wiederholungsstufen, Pruefungsverlauf.
-- Dunkelmodus: Mond-Knopf neben "Anatomia".
+- Dunkelmodus wie am Handy: Ist das Handy (z. B. abends) dunkel, ist es
+  die App auch. Der Mond-Knopf neben "Anatomia" stellt fuer jetzt um, bis
+  das Handy das naechste Mal wechselt (spaetestens nach 12 Stunden).
+  Dauerhaft: Einstellungen > Darstellung > Automatisch / Hell / Dunkel.
 - Updates erscheinen sofort beim naechsten Oeffnen mit Internet.
 - 381 neue Bildatlas-Lektionen in 22 Einheiten: Jede beschriftete Struktur
   auf jeder Abbildung hat jetzt eine eigene Lernkarte mit
