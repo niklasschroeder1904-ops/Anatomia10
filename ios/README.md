@@ -60,7 +60,10 @@ und in Xcode wieder ▶︎ drücken.
 
 Solange die Lektion des Tages fehlt, erinnert das Maskottchen an die Serie: morgens freundlich,
 abends immer drängender, kurz vor Mitternacht alle paar Minuten (11 Erinnerungen am Tag, über 100
-verschiedene Texte in allen fünf Sprachen). Ist die Lektion gemacht, verschwinden die Erinnerungen
+verschiedene Texte in allen fünf Sprachen). Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt
+ungefähr zu ihrer Zeit, tagsüber bis zu einer halben Stunde früher oder später, vor Mitternacht nur
+wenige Minuten – jeden Tag etwas anders. Das Maskottchen schaut dazu passend: fröhlich, besorgt,
+traurig, panisch oder (bei Meilensteinen) jubelnd. Ist die Lektion gemacht, verschwinden die Erinnerungen
 des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-Schutz die Serie,
 sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
 „Jetzt lernen“ und „In 30 Min. erinnern“.

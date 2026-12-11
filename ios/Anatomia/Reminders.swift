@@ -55,7 +55,7 @@ struct ReminderActivity: Decodable {
 }
 
 /// The mascot's reminders for the streak: local notifications as the page plans them, mild in the morning and more and
-/// more pressing towards midnight while the day's lesson is open, with the mascot's picture, the buttons "learn now"
+/// more pressing towards midnight while the day's lesson is open, each at about its time (the page moves it some minutes), with the mascot's picture, the buttons "learn now"
 /// and "remind me in 30 minutes" and the red badge on the app's icon. Every plan replaces the one before (unchanged
 /// reminders stay as they are); once the day's lesson is done, the reminders already shown go and the badge with them.
 /// The streak's Live Activity goes with the plan (StreakActivityController).
@@ -145,7 +145,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             }
             self.center.removePendingNotificationRequests(withIdentifiers: stale)
             for (id, item) in wanted {
-                if let content = have[id], content.title == item.title, content.body == item.body { continue }
+                // unchanged (same text, same time): stays as it is
+                if let content = have[id], content.title == item.title, content.body == item.body,
+                   (content.userInfo["at"] as? Double) == item.at { continue }
                 self.add(id: id, item: item)
             }
         }
@@ -158,6 +160,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private func add(id: String, item: ReminderItem) {
         let content = Self.content(title: item.title, body: item.body, mood: item.mood)
         content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
+        content.userInfo = ["at": item.at]
         let date = Date(timeIntervalSince1970: item.at / 1000)
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)

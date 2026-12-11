@@ -26250,20 +26250,29 @@ const   REM_TX = {
       ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen."],
     ],
   },
-  // a day with the lesson open: hour, minute, the texts
+  // a day with the lesson open: about when (hour, minute), the texts, and how many minutes earlier and later it may
+  // come (no fixed times: wide during the day, narrow before midnight, the last one never past 23:53)
   REM_SERIES = [
-    [9, 0, "m"],
-    [12, 30, "d"],
-    [16, 0, "a"],
-    [18, 0, "e"],
-    [19, 30, "e"],
-    [20, 30, "l"],
-    [21, 30, "l"],
-    [22, 15, "u"],
-    [23, 0, "u"],
-    [23, 30, "x"],
-    [23, 50, "x"],
+    [9, 0, "m", 30, 30],
+    [12, 30, "d", 30, 30],
+    [16, 0, "a", 30, 30],
+    [18, 0, "e", 20, 20],
+    [19, 30, "e", 20, 20],
+    [20, 30, "l", 15, 15],
+    [21, 30, "l", 15, 15],
+    [22, 15, "u", 10, 10],
+    [23, 0, "u", 8, 8],
+    [23, 30, "x", 6, 6],
+    [23, 50, "x", 8, 3],
   ],
+  // the minutes a reminder moves from its time (-early ... +late): at random, but the same for a day and a slot, so a
+  // new plan keeps the times it had
+  remJitter = (dn, i, early, late) => {
+    let h = Math.imul(dn ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(i + 1, 0xc2b2ae35);
+    h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
+    h ^= h >>> 16;
+    return Math.round(((h >>> 0) / 4294967296) * (early + late)) - early;
+  },
   REM_LEVEL = { m: 0, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
   // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
   REM_MOOD = { m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
@@ -26306,16 +26315,18 @@ const   REM_TX = {
       done = s.lastDay === todayStr(),
       ever = !!s.lastDay || Object.keys(s.log || {}).length > 0,
       settled = settleStreak(s) || {},
-      push = (d, h, m, k, seed, args) => {
-        const ms = at(d, h, m);
+      // a reminder about h:m on day d (moved by its jitter j = [slot, early, late]); the texts' values from its time
+      push = (d, h, m, k, seed, args, j) => {
+        const ms = at(d, h, m) + (j ? remJitter(Math.floor(at(d, 12, 0) / 864e5), j[0], j[1], j[2]) * 6e4 : 0);
         if (ms < now.getTime() + 6e4 || items.length >= 60) return;
         const p = REM_TX[k],
-          [ti, bo] = p[seed % p.length];
+          [ti, bo] = p[seed % p.length],
+          a = typeof args == "function" ? args(ms) : args;
         items.push({
-          id: calStr(new Date(ms)) + "-" + String(h).padStart(2, "0") + String(m).padStart(2, "0"),
+          id: calStr(new Date(at(d, h, m))) + "-" + String(h).padStart(2, "0") + String(m).padStart(2, "0"),
           at: ms,
-          title: _T(ti, ...args),
-          body: _T(bo, ...args),
+          title: _T(ti, ...a),
+          body: _T(bo, ...a),
           mood: REM_MOOD[k],
           level: REM_LEVEL[k],
         });
@@ -26337,15 +26348,15 @@ const   REM_TX = {
         // the lesson open on this day: the whole series (the morning after a Serien-Schutz, a milestone in the
         // afternoon, the cards due at midday today)
         const mid = at(d + 1, 0, 0);
-        REM_SERIES.forEach(([h, m, k], i) => {
+        REM_SERIES.forEach(([h, m, k, e, l], i) => {
           const kk = k === "m" && iced ? "f" : k === "a" && REM_MILES.includes(n + 1) ? "g" : k === "d" && d === 0 && due >= 5 ? "r" : k;
-          push(d, h, m, kk, dn * 7 + i * 3, [n, remDays(n), remLeft(mid - at(d, h, m)), due, n + 1]);
+          push(d, h, m, kk, dn * 7 + i * 3, (ms) => [n, remDays(n), remLeft(mid - ms), due, n + 1], [i, e, l]);
         });
         // nothing learnt on it: a Serien-Schutz covers the day, or the streak is lost
         f > 0 ? (f--, (iced = !0)) : ((lost = n), (lostOn = back = d + 1), (n = 0), (iced = !1));
-      } else if (d === lostOn) [[9, 0, "o"], [13, 0, "s"], [19, 0, "o"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 5 + i * 4, [lost, remDays(lost)]));
-      else if (d === 0) [[12, 30, "s"], [18, 0, "s"], [20, 30, "s"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, []));
-      else (REM_BACK[d - back] || []).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, []));
+      } else if (d === lostOn) [[9, 0, "o"], [13, 0, "s"], [19, 0, "o"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 5 + i * 4, [lost, remDays(lost)], [20 + i, 30, 30]));
+      else if (d === 0) [[12, 30, "s"], [18, 0, "s"], [20, 30, "s"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, [], [30 + i, 30, 30]));
+      else (REM_BACK[d - back] || []).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, [], [40 + i, 30, 30]));
     }
     // the Live Activity: from midday while the lesson is open (a countdown to midnight), a "done" when it is learnt
     const hr = now.getHours(),
