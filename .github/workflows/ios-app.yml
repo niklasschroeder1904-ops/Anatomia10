@@ -73,7 +73,7 @@ jobs:
       - name: Im Simulator starten
         run: |
           APP=build/Debug-iphonesimulator/Anatomia.app
-          for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js remind-mascot.jpg; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
+          for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js remind-mascot.jpg remind-worried.jpg remind-sad.jpg remind-panic.jpg remind-cheer.jpg; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
           # the widget extension with the streak's Live Activity, and the app's permission for Live Activities
           test -f "$APP/PlugIns/AnatomiaWidgets.appex/AnatomiaWidgets" || { echo "Widget-Erweiterung fehlt in der App"; ls -la "$APP" "$APP/PlugIns" || true; exit 1; }
           LA=$(plutil -extract NSSupportsLiveActivities raw -o - "$APP/Info.plist" 2>&1) || true

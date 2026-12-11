@@ -36,7 +36,7 @@ struct StreakLiveActivity: Widget {
             let lost = StreakLockScreen.isLost(state, stale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Mascot(size: 52)
+                    Mascot(size: 52, face: Mascot.face(state, lost: lost))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Countdown(state: state, lost: lost, font: .title3)
@@ -62,7 +62,7 @@ struct StreakLiveActivity: Widget {
             } compactLeading: {
                 // the mascot and the streak's days (none before the first day), never cut short
                 HStack(spacing: 2) {
-                    Mascot(size: 20)
+                    Mascot(size: 20, face: Mascot.face(state, lost: lost))
                     if state.streak > 0 {
                         Text("\(state.streak)")
                             .font(.caption2.bold())
@@ -74,7 +74,7 @@ struct StreakLiveActivity: Widget {
                 Countdown(state: state, lost: lost, font: .caption2)
                     .frame(maxWidth: 54)
             } minimal: {
-                Mascot(size: 20)
+                Mascot(size: 20, face: Mascot.face(state, lost: lost))
             }
             .keylineTint(Palette.flame)
         }
@@ -93,7 +93,7 @@ struct StreakLockScreen: View {
     var body: some View {
         let lost = Self.isLost(state, stale: stale)
         HStack(alignment: .center, spacing: 12) {
-            Mascot(size: 60)
+            Mascot(size: 60, face: Mascot.face(state, lost: lost))
             VStack(alignment: .leading, spacing: 3) {
                 Text(lost ? state.lostTitle : state.title)
                     .font(.headline)
@@ -165,12 +165,22 @@ struct TimeBar: View {
     }
 }
 
-/// The mascot's face (the figure of the app's body map).
+/// The mascot's face (the figure of the app's body map), as the day stands: cheering once the lesson is done, sad
+/// once the day is over without it, in a panic before midnight, worried in the evening, else happy.
 struct Mascot: View {
     let size: CGFloat
+    let face: String
+
+    static func face(_ state: StreakAttributes.ContentState, lost: Bool) -> String {
+        if state.done { return "MascotCheer" }
+        if lost { return "MascotSad" }
+        if state.level >= 5 { return "MascotPanic" }
+        if state.level >= 3 { return "MascotWorried" }
+        return "Mascot"
+    }
 
     var body: some View {
-        Image("Mascot")
+        Image(face)
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)

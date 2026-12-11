@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v228";
+window.ANA_V = "anatomia-v229";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -26265,7 +26265,8 @@ const   REM_TX = {
     [23, 50, "x"],
   ],
   REM_LEVEL = { m: 0, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
-  REM_MOOD = { m: "happy", d: "happy", r: "happy", s: "happy", g: "happy", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
+  REM_MOOD = { m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
   REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
   // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
   REM_BACK = {
