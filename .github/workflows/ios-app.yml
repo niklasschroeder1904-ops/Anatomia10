@@ -17,8 +17,10 @@ on:
 permissions:
   contents: read
 
+# a newer push to the same branch or pull request replaces its older run; runs of other branches (main, other pull
+# requests) go on
 concurrency:
-  group: ios-app
+  group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
