@@ -6,10 +6,11 @@ import WebKit
 /// Shows the bundled Anatomia web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
-/// The page talks to the app through four message handlers: "haptic" (vibration patterns, HapticBridge),
+/// The page talks to the app through five message handlers: "haptic" (vibration patterns, HapticBridge),
 /// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
-/// loading animation over the web view goes, SplashBridge) and "reminders" (the mascot's reminders for the streak and
-/// its Live Activity, RemindersBridge). Its alert() and confirm() dialogs are shown as native
+/// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
+/// its Live Activity, RemindersBridge) and "theme" (the page's ground colour, shown where the page is pulled past its
+/// top or bottom: dark in dark mode, ThemeBridge). Its alert() and confirm() dialogs are shown as native
 /// alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
 struct WebAppView: UIViewRepresentable {
@@ -30,6 +31,7 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
+        config.userContentController.add(ThemeBridge(coordinator: context.coordinator), name: ThemeBridge.name)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -60,10 +62,13 @@ struct WebAppView: UIViewRepresentable {
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         /// the blue of the launch screen and of the page's loading screen (#1E2836)
         static let startColor = UIColor(red: 0.118, green: 0.157, blue: 0.212, alpha: 1)
-        /// the page's light ground (#F4F6FB): shows where the page is pulled past its top or bottom
+        /// the page's light ground (#F4F6FB): shows where the page is pulled past its top or bottom, until the page
+        /// reports its own (ThemeBridge)
         static let pageColor = UIColor(red: 0.957, green: 0.965, blue: 0.984, alpha: 1)
         private let splash: SplashModel
         private var lastRestart = Date.distantPast
+        /// the ground the page reported last (dark in dark mode, a theme's colour)
+        private var ground: UIColor?
 
         init(splash: SplashModel) {
             self.splash = splash
@@ -71,7 +76,21 @@ struct WebAppView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            webView.backgroundColor = Self.pageColor
+            paint(webView, ground ?? Self.pageColor)
+        }
+
+        /// The page's ground behind it: where it is pulled past its top or bottom.
+        func setGround(_ color: UIColor, of webView: WKWebView) {
+            ground = color
+            paint(webView, color)
+        }
+
+        private func paint(_ webView: WKWebView, _ color: UIColor) {
+            webView.backgroundColor = color
+            webView.scrollView.backgroundColor = color
+            if #available(iOS 15.0, *) {
+                webView.underPageBackgroundColor = color
+            }
         }
 
         /// iOS may end the page's process (e.g. while the app waits in the background): load the page again instead of
@@ -145,6 +164,32 @@ final class SplashBridge: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         splash?.done()
+    }
+}
+
+/// The page's ground colour ("#RRGGBB", e.g. #11161E in dark mode), shown where the page is pulled past its top or
+/// bottom instead of a light ground.
+final class ThemeBridge: NSObject, WKScriptMessageHandler {
+    static let name = "theme"
+    private weak var coordinator: WebAppView.Coordinator?
+
+    init(coordinator: WebAppView.Coordinator) {
+        self.coordinator = coordinator
+        super.init()
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let hex = message.body as? String, let color = Self.color(hex), let webView = message.webView else { return }
+        coordinator?.setGround(color, of: webView)
+    }
+
+    static func color(_ hex: String) -> UIColor? {
+        let digits = hex.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "#", with: "")
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        return UIColor(red: CGFloat((value >> 16) & 0xFF) / 255,
+                       green: CGFloat((value >> 8) & 0xFF) / 255,
+                       blue: CGFloat(value & 0xFF) / 255,
+                       alpha: 1)
     }
 }
 
