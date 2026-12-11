@@ -1,8 +1,10 @@
 name: iPhone-App prüfen
 # Builds the iPhone app (ios/) on a Mac at GitHub for the iPhone simulator, without signing, and starts it there five
 # times (English, German, Swedish, Spanish, Norwegian): a check that the Swift code compiles, the launch screen is the
-# blue of the loading animation, and the app shows the web app with its vibration and share bridges, its dialogs, and
-# progress kept between starts. The screenshots and a video of the first start are kept with the run ("Artifacts").
+# blue of the loading animation, and the app shows the web app with its vibration, share and reminder bridges, its
+# dialogs, and progress kept between starts; the widget extension with the streak's Live Activity is in the app, and
+# the example from the settings starts the Live Activity (a photo of the Dynamic Island over the Settings app at the
+# end). The screenshots and a video of the first start are kept with the run ("Artifacts").
 on:
   push:
     branches: [main]
@@ -38,11 +40,13 @@ jobs:
               try { n = Number(localStorage.getItem("ana:ci-start") || 0) + 1; localStorage.setItem("ana:ci-start", String(n)); } catch (e) { n = "Fehler " + e; }
               var d = document.createElement("div");
               d.style.cssText = "position:fixed;left:10px;right:10px;top:30%;z-index:2147483647;background:#ffe14d;color:#111;font:600 16px -apple-system,sans-serif;padding:12px;border-radius:12px;text-align:center;line-height:1.4";
-              d.textContent = "CI · Start " + n + " · haptic " + !!(h && h.haptic) + " · share " + !!(h && h.share) + " · " + navigator.language + " · " + (typeof _T == "function" ? _T("Einstellungen") : "?");
+              d.textContent = "CI · Start " + n + " · haptic " + !!(h && h.haptic) + " · share " + !!(h && h.share) + " · reminders " + !!(h && h.reminders) + " · " + navigator.language + " · " + (typeof _T == "function" ? _T("Einstellungen") : "?");
               document.body.appendChild(d);
               try { h.haptic.postMessage(HAP_SETS.level.app); h.haptic.postMessage(HAP_SETS.fail.app); h.haptic.postMessage(HAP_SETS.coins.app); } catch (e) { d.textContent += " · haptic Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               setTimeout(function () { var r = confirm("CI: confirm() aus der Seite"); d.textContent += " · confirm " + r; }, 5000);
+              // the example of the reminders: a notification in 5 s (once allowed) and the Live Activity's countdown
+              setTimeout(function () { try { remAsk("test"); d.textContent += " · Beispiel"; } catch (e) { d.textContent += " · reminders Fehler " + e; } }, 3000);
             }, 12000);
           });
           </script>
@@ -58,7 +62,15 @@ jobs:
       - name: Im Simulator starten
         run: |
           APP=build/Debug-iphonesimulator/Anatomia.app
-          for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
+          for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js remind-mascot.jpg; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
+          # the widget extension with the streak's Live Activity, and the app's permission for Live Activities
+          test -f "$APP/PlugIns/AnatomiaWidgets.appex/AnatomiaWidgets" || { echo "Widget-Erweiterung fehlt in der App"; ls -la "$APP" "$APP/PlugIns" || true; exit 1; }
+          LA=$(plutil -extract NSSupportsLiveActivities raw -o - "$APP/Info.plist" 2>&1) || true
+          echo "Live-Aktivitäten: $LA"
+          test "$LA" = "true" || { echo "NSSupportsLiveActivities fehlt in der Info.plist"; exit 1; }
+          EP=$(plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - "$APP/PlugIns/AnatomiaWidgets.appex/Info.plist" 2>&1) || true
+          echo "Erweiterung: $EP"
+          test "$EP" = "com.apple.widgetkit-extension" || { echo "Widget-Erweiterung ohne NSExtension"; exit 1; }
           # the launch screen: the blue of the loading animation (color LaunchBackground from the asset catalog)
           LS=$(plutil -extract UILaunchScreen.UIColorName raw -o - "$APP/Info.plist" 2>&1) || true
           echo "Startbildschirm-Farbe: $LS"
@@ -106,6 +118,10 @@ jobs:
           xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(nb)" -AppleLocale nb_NO
           shoot 5-norwegisch
           xcrun simctl spawn "$UDID" launchctl list | grep -i anatomia || echo "App läuft nicht mehr"
+          # the app in the background: the streak's Live Activity in the Dynamic Island, over the Settings app
+          xcrun simctl launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
+          sleep 5
+          xcrun simctl io "$UDID" screenshot shots/6-live-activity.png > /dev/null 2>&1 || echo "kein Foto der Live-Aktivität"
           ls shots
 
       - name: Bildschirmfotos aufheben

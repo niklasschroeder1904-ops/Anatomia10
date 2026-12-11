@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v227";
+window.ANA_V = "anatomia-v228";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -12102,6 +12102,9 @@ const STORAGE_KEY = "anatomia-v1",
     // light or dark: "auto" (like the phone), "light", "dark"; schemeOver: switched with the moon button for now
     scheme: "auto",
     schemeOver: null,
+    // the reminders (iPhone app): the notifications and the countdown on the lock screen
+    remind: !0,
+    remindLive: !0,
     pathSkin: "knochen",
     title: null,
     avatar: null,
@@ -13062,7 +13065,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20325,6 +20328,81 @@ function SchemeCard({ progress: s, onScheme: os }) {
       ),
   );
 }
+// the reminders in the settings (iPhone app only): on or off, the countdown on the lock screen, what iOS allows, an
+// example to see
+function RemindCard({ progress: s, onSet: o }) {
+  const [, setN] = useState(0),
+    [sent, setSent] = useState(!1);
+  useEffect(() => {
+    const f = () => setN((n) => n + 1);
+    window.addEventListener("ana-remind", f);
+    remAsk("status");
+    return () => window.removeEventListener("ana-remind", f);
+  }, []);
+  if (!remBridge()) return null;
+  const st = REM.status || {},
+    on = s.remind !== !1,
+    live = s.remindLive !== !1,
+    box = { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "11px 12px", marginBottom: 6 },
+    head = (t, d) =>
+      React.createElement(
+        "div",
+        { style: { flex: 1, minWidth: 0 } },
+        React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, t),
+        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } }, d),
+      ),
+    note = (t, k, bad) =>
+      React.createElement("div", { className: "ana-body", "data-remind-note": k, style: { fontSize: 12.5, color: bad ? C.bad : C.inkSoft, lineHeight: 1.35, marginTop: 8 } }, t),
+    btn = (t, f, k) =>
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: f,
+          "data-remind-btn": k,
+          className: "ana-display",
+          style: { marginTop: 9, padding: "7px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: CLOUD_BLUE, fontSize: 14, fontWeight: 700, cursor: "pointer" },
+        },
+        t,
+      );
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(SectionLabel, null, _T("ERINNERUNGEN")),
+    React.createElement(
+      "div",
+      { "data-remind-card": "1", style: box },
+      React.createElement(
+        "div",
+        { style: { display: "flex", alignItems: "center", gap: 12 } },
+        // the mascot's face (the picture of the notifications, from its top)
+        React.createElement(
+          "div",
+          { style: { width: 46, height: 46, borderRadius: 12, overflow: "hidden", flexShrink: 0, background: "#1E2836" } },
+          React.createElement("img", { src: "remind-mascot.jpg", alt: "", style: { width: "100%", height: "100%", display: "block", transform: "scale(2)", transformOrigin: "50% 8%" } }),
+        ),
+        head(_T("Erinnerungen"), _T("Ich erinnere dich jeden Tag an deine Serie \u2013 abends immer hartn\xE4ckiger, bis du gelernt hast.")),
+        React.createElement(Switch, { on, onChange: (n) => o({ remind: n }), label: _T("Erinnerungen") }),
+      ),
+      on && st.auth === "denied" && note(_T("Mitteilungen sind f\xFCr Anatomia ausgeschaltet."), "denied", !0),
+      on && st.auth === "denied" && btn(_T("iPhone-Einstellungen \xF6ffnen"), () => remAsk("settings"), "settings"),
+      on && st.auth !== "denied" && btn(_T("Beispiel ansehen"), () => (remAsk("test"), setSent(!0)), "test"),
+      on && sent && st.auth !== "denied" && note(_T("Gleich kommt eine Beispiel-Erinnerung. Sperr dein iPhone, um auch den Countdown zu sehen."), "sent"),
+    ),
+    on &&
+      React.createElement(
+        "div",
+        { "data-remind-live": "1", style: box },
+        React.createElement(
+          "div",
+          { style: { display: "flex", alignItems: "center", gap: 12 } },
+          head(_T("Countdown auf dem Sperrbildschirm"), _T("Ab mittags zeigt eine Live-Aktivit\xE4t, wie lange deine Serie heute noch Zeit hat.")),
+          React.createElement(Switch, { on: live, onChange: (n) => o({ remindLive: n }), label: _T("Countdown auf dem Sperrbildschirm") }),
+        ),
+        live && st.live === !1 && note(_T("Live-Aktivit\xE4ten sind in den iPhone-Einstellungen ausgeschaltet."), "live-off", !0),
+      ),
+  );
+}
 function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa }) {
   const cl = useCloud();
   const a = (n, i, l) =>
@@ -20348,6 +20426,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
     React.createElement(LangCard, null),
     React.createElement(SectionLabel, null, _T("DARSTELLUNG")),
     React.createElement(SchemeCard, { progress: s, onScheme: os }),
+    React.createElement(RemindCard, { progress: s, onSet: o }),
     React.createElement(SectionLabel, null, _T("T\xD6NE & VIBRATION")),
     a(
       _T("T\xF6ne beim Lernen"),
@@ -26013,6 +26092,323 @@ const calStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
     const q = settleStreak(s) || {};
     return q.lastDay === todayStr() || q.lastDay === yesterdayStr() ? q.streak || 0 : 0;
   };
+// ---- reminders (the iPhone app only): the mascot (the figure of the body map) reminds of the day's lesson while it
+// is open, mild in the morning, more and more pressing towards midnight, and a Live Activity counts the time down on the
+// lock screen. The page plans it all in its language and hands the plan to the app ("reminders"), which schedules the
+// notifications and starts or ends the Live Activity; every plan replaces the one before. A plan assumes that nothing
+// more is learnt: a day with the lesson open gets the whole series, a missed day takes a Serien-Schutz or ends the
+// streak (then: the loss, a new start, a comeback over the days after). Texts: {0} days of the streak, {1} "12 Tage",
+// {2} the time left until midnight, {3} cards due, {4} the streak's day with today's lesson
+const   REM_TX = {
+    // morning
+    m: [
+      ["Guten Morgen! \u2600\uFE0F", "Mein Gehirn ist schon wach \u2013 deins auch? Eine Lektion, und Tag {4} deiner Serie ist gesichert."],
+      ["Fr\xFChst\xFCck f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn verbraucht etwa ein F\xFCnftel deiner Energie. Gib ihm heute noch etwas Anatomie dazu!"],
+      ["Neuer Tag, neue Knochen \u{1F9B4}", "206 Knochen warten auf dich. Fang mit ein paar davon an \u2013 deine Serie z\xE4hlt auf dich."],
+      ["Hey, du! \u{1F44B}", "Ich hab meine Muskeln schon gedehnt. Jetzt bist du dran: eine Lektion, 3 Minuten."],
+      ["Tag {4} wartet \u{1F525}", "{1} am St\xFCck hast du schon. Mach deine Serie heute noch l\xE4nger!"],
+      ["Morgenstund hat Gold im Mund \u{1F9B7}", "\u2026 und 32 Z\xE4hne. Kennst du sie alle? Finden wir's heraus!"],
+      ["Bereit f\xFCr heute? \u{1F4AA}", "Wer morgens lernt, hat abends frei. Leg gleich los!"],
+      ["Kleiner Tipp \u{1F4A1}", "Ausgeruht merkt man sich am meisten. Nutz den Morgen f\xFCr eine schnelle Runde!"],
+      ["Mein Herz schl\xE4gt f\xFCr dich \u2764\uFE0F", "Rund 100.000 Mal am Tag. Schenk mir heute ein paar Minuten Anatomie!"],
+      ["Guten Morgen, Doc! \u{1FA7A}", "Deine Serie will heute weitergehen: \u{1F525} {0}. Ich glaub an dich!"],
+    ],
+    // midday
+    d: [
+      ["Mittagspause? \u{1F96A}", "Perfekt f\xFCr eine kurze Lektion! Dein Magen verdaut, dein Gehirn lernt."],
+      ["Kurz Zeit? \u23F1\uFE0F", "Eine Runde dauert nur 3 Minuten \u2013 und deine Serie ist f\xFCr heute gerettet."],
+      ["Ich warte noch auf dich \u{1F440}", "Heute hast du noch nicht gelernt. Eine Lektion, und deine Serie lebt weiter!"],
+      ["Halbzeit! \u26BD", "Der Tag ist halb vorbei, deine Serie noch nicht gesichert. Jetzt w\xE4re ein guter Moment."],
+      ["Knochenarbeit gef\xE4llig? \u{1F9B4}", "Ein paar Fragen, und der Tag ist gerettet. Komm, wir schaffen das!"],
+      ["Psst \u2026 \u{1F92B}", "Deine Serie fragt nach dir. {1} hat sie schon geschafft \u2013 jetzt will sie Tag {4}."],
+      ["Futter f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn wiegt etwa 1,4 kg \u2013 und es hat Hunger auf Wissen!"],
+      ["Nicht vergessen! \u{1F4CC}", "Heute fehlt noch deine Lektion. Je fr\xFCher, desto entspannter der Abend!"],
+      ["Wie w\xE4r's jetzt? \u{1F60A}", "Ein paar Minuten Anatomie zwischendurch \u2013 dein zuk\xFCnftiges Ich dankt dir."],
+      ["Kleine Pause, gro\xDFer Effekt \u{1F680}", "Eine Lektion jetzt, und du musst heute Abend nicht mehr dran denken."],
+    ],
+    // afternoon
+    a: [
+      ["Hast du mich vergessen? \u{1F97A}", "Ich sitz hier mit all meinen Organen und warte. Eine Lektion, bitte!"],
+      ["Deine Serie wird nerv\xF6s \u{1F62C}", "\u{1F525} {0} \u2013 und heute noch nichts gelernt. Lass sie nicht h\xE4ngen!"],
+      ["Nachmittagstief? \u2615", "Eine Runde Anatomie macht wacher als Kaffee. Probier's aus!"],
+      ["Heute noch nichts gelernt \u{1F4DA}", "Das l\xE4sst sich \xE4ndern \u2013 in nur 3 Minuten. Los geht's!"],
+      ["Kleine Erinnerung \u{1F514}", "Deine Serie braucht heute noch eine Lektion. Hol dir Tag {4}!"],
+      ["Ich z\xE4hl auf dich! \u{1F590}\uFE0F", "Mit allen 27 Knochen meiner Hand. Mach heute noch eine Lektion!"],
+      ["Wo bleibst du? \u{1F9D0}", "Deine Muskeln trainierst du \u2013 und dein Ged\xE4chtnis? Eine Runde Anatomie!"],
+      ["Mach mich stolz! \u{1F3C5}", "Tag {4} deiner Serie ist heute drin. Hol ihn dir!"],
+      ["Zeit f\xFCr Anatomie \u23F0", "Noch genug Energie, und der Abend bleibt frei. Perfekter Moment!"],
+      ["Ein Herz f\xFCr deine Serie \u2764\uFE0F\u200D\u{1F525}", "{1} hat sie durchgehalten. Heute braucht sie dich wieder."],
+    ],
+    // evening
+    e: [
+      ["Du hast heute noch nicht gelernt \u{1F61F}", "Deine Serie ist in Gefahr: \u{1F525} {0}. Eine Lektion reicht!"],
+      ["Ich mach mir Sorgen \u{1F630}", "Mein Herz rast schon. Noch hast du Zeit, deine Serie zu retten."],
+      ["Fast Feierabend! \u{1F3C1}", "Nur noch eine kleine Lektion, dann ist deine Serie sicher."],
+      ["Deine Serie zittert \u{1F976}", "Willst du {1} am St\xFCck verlieren? Gib ihr heute noch etwas W\xE4rme!"],
+      ["Nicht schlappmachen! \u{1F4AA}", "Meine Muskeln verkrampfen schon vor Sorge. Mach eine Runde!"],
+      ["Das Abendessen kann warten \u{1F35D}", "Deine Serie nicht. 3 Minuten Anatomie \u2013 jetzt!"],
+      ["Ernsthaft? Noch nichts? \u{1F928}", "Du hast {1} durchgezogen. Heute aufzuh\xF6ren w\xE4re echt schade."],
+      ["Dein Gehirn ruft an \u{1F4DE}", "Es sagt: \u201EIch will heute noch was lernen!\u201C Gehst du ran?"],
+      ["Ich warte immer noch \u2026 \u23F3", "Schon den ganzen Tag. Eine Lektion, und ich bin gl\xFCcklich!"],
+      ["Rettungseinsatz! \u{1F691}", "Deine Serie braucht Erste Hilfe. Eine Lektion, und sie ist stabil."],
+      ["Kein Druck. Okay, ein bisschen. \u{1F605}", "Deine Serie soll heute nicht enden. Hilf ihr!"],
+      ["Abendrunde? \u{1F306}", "Was du abends lernst, festigt dein Gehirn im Schlaf. Lern jetzt, behalt's morgen!"],
+    ],
+    // late evening
+    l: [
+      ["\u26A0\uFE0F Deine Serie ist in Gefahr!", "Nur noch {2} bis Mitternacht. Rette sie \u2013 jetzt!"],
+      ["Mir zittern die Knie \u{1F9B5}", "Alle vier Knieb\xE4nder bibbern um deine Serie. Bitte lern noch was!"],
+      ["Willst du {1} wegwerfen? \u{1F631}", "Eine einzige Lektion reicht. Komm schon!"],
+      ["Ich geb nicht auf. Du auch nicht! \u{1F525}", "Noch {2}. Das reicht locker f\xFCr eine Runde."],
+      ["Mein Herz bricht gleich \u{1F494}", "Bitte lass deine Serie nicht sterben. Ein paar Minuten, mehr brauch ich nicht."],
+      ["Alarmstufe Rot \u{1F6A8}", "Deine Serie h\xE4ngt am seidenen Faden: \u{1F525} {0}. \xD6ffne die App!"],
+      ["Letzte Abendrunde! \u{1F319}", "Bevor du die Augen zumachst: eine Lektion. Deal?"],
+      ["Ich kann nicht schlafen \u{1F635}", "Nicht, solange deine Serie nicht gesichert ist. Hilf mir!"],
+      ["Die Couch kann warten \u{1F6CB}\uFE0F", "Deine Serie nicht. Erst eine Lektion, dann ausruhen!"],
+      ["Nur 3 Minuten! \u23F1\uFE0F", "So lange dauert eine Lektion. So lange dauert es, {1} zu retten."],
+      ["Mir stehen die Haare zu Berge! \u{1F628}", "Okay, ich hab keine. Aber wenn, dann jetzt. Rette deine Serie!"],
+      ["Du schaffst das noch! \u{1F64F}", "Noch {2}. \xD6ffne Anatomia und mach eine Runde."],
+    ],
+    // before midnight
+    u: [
+      ["\u{1F6A8} Noch {2}!", "Dann ist deine Serie weg: \u{1F525} {0}. Jetzt oder nie!"],
+      ["Es wird knapp! \u23F0", "Nur noch {2} bis Mitternacht. Eine Lektion rettet alles."],
+      ["Bitte, bitte, bitte! \u{1F97A}", "Ich flehe dich an: Lass deine Flamme nicht ausgehen! \u{1F525} {0}"],
+      ["Gleich ist Schluss \u{1F630}", "Noch {2}. Du hast schon so viel geschafft \u2013 gib jetzt nicht auf!"],
+      ["Mein Puls: 180 \u{1F493}", "Deine Serie l\xE4uft in {2} ab. Bitte rette sie!"],
+      ["SOS! \u{1F198}", "Deine Serie sendet Notsignale. Noch {2}, um sie zu retten."],
+      ["Ich steh hier und warte \u2026 \u{1F9CD}", "Mit allen 206 Knochen. Noch {2}. Eine Lektion, bitte!"],
+      ["Gleich ist es zu sp\xE4t! \u231B", "Noch {2}, dann f\xE4ngt deine Serie wieder bei 0 an."],
+      ["{1} \u2013 einfach weg? \u{1F62D}", "Das muss nicht sein. Du hast noch {2}!"],
+      ["Handy hoch, Lektion an! \u{1F4F1}", "Noch {2} bis Mitternacht. In 3 Minuten ist es geschafft."],
+    ],
+    // last call
+    x: [
+      ["\u23F0 NOCH {2}!", "Um Mitternacht ist deine Serie weg. JETZT lernen!"],
+      ["Letzter Aufruf! \u{1F4E2}", "Noch {2}. Danach ist alles weg. Bitte!"],
+      ["Allerletzte Chance! \u{1F525}", "In {2} ist deine Serie Geschichte. \xD6ffne die App!"],
+      ["Ich halte die Luft an \u{1F62E}\u200D\u{1F4A8}", "Meine Lunge platzt gleich. Noch {2} \u2013 rette deine Serie!"],
+      ["Countdown l\xE4uft! \u23F3", "{2}. Eine Lektion. Deine Serie: \u{1F525} {0}. Los!"],
+      ["Bitte nicht! \u{1F631}", "Noch {2}, dann ist deine Serie verloren. Du kannst sie noch retten!"],
+      ["Jede Minute z\xE4hlt! \u23F1\uFE0F", "Nur noch {2}. Schnell, eine Runde Anatomie!"],
+      ["Mitternacht naht \u{1F311}", "Noch {2}, dann geht deine Flamme aus. Halt sie am Leben!"],
+    ],
+    // no streak: start one
+    s: [
+      ["Starte heute deine Serie! \u{1F525}", "Eine Lektion am Tag \u2013 mehr braucht es nicht. Fang jetzt an!"],
+      ["Tag 1 wartet \u{1F331}", "Jede lange Serie hat mit einem einzigen Tag angefangen. Heute ist deiner!"],
+      ["Lust auf Anatomie? \u{1F9E0}", "Ich zeig dir heute ein paar spannende Knochen. Kommst du mit?"],
+      ["Hey, ich bin's! \u{1F44B}", "Dein Anatomie-Kumpel. Eine kurze Lektion, und wir starten eine Serie!"],
+      ["3 Minuten f\xFCr dein Gehirn \u23F1\uFE0F", "Mehr brauchst du nicht f\xFCr eine Lektion. Probier's aus!"],
+      ["Heute ist ein guter Tag \u{1F31E}", "Um eine Serie zu starten. Ich z\xE4hl die Tage f\xFCr dich!"],
+      ["Lern mich kennen! \u{1FAC0}", "Herz, Lunge, Leber \u2013 ich hab alles dabei. Eine Lektion?"],
+      ["Noch keine Serie? \u{1F914}", "Das \xE4ndern wir heute. Eine Lektion, und die Flamme brennt!"],
+      ["Wissen w\xE4chst t\xE4glich \u{1F4C8}", "Schon ein paar Minuten am Tag machen einen riesigen Unterschied."],
+      ["Ich warte auf dich \u{1F97A}", "Komm vorbei und lern heute eine Lektion mit mir!"],
+    ],
+    // a Serien-Schutz saved the streak
+    f: [
+      ["Puh, gerettet! \u{1F9CA}", "Ein Serien-Schutz hat gestern deine Serie gerettet. Heute musst du aber selbst ran!"],
+      ["Gl\xFCck gehabt! \u{1F340}", "Dein Serien-Schutz hat eingegriffen. Mach heute eine Lektion, damit es nicht wieder knapp wird."],
+      ["Serien-Schutz hat gehalten \u2744\uFE0F", "Deine Serie lebt noch: \u{1F525} {0}. Heute bitte wieder selbst lernen!"],
+      ["Das war knapp! \u{1F62E}\u200D\u{1F4A8}", "Gestern hat dich ein Serien-Schutz gerettet. Heute z\xE4hlt's wieder!"],
+    ],
+    // the streak broke
+    o: [
+      ["Deine Serie ist gerissen \u{1F494}", "{1} am St\xFCck \u2013 vorbei. Aber hey: Heute kannst du eine neue starten!"],
+      ["Das tut weh \u{1F622}", "Deine Serie ist weg. Mir tun alle 206 Knochen weh. Fang heute neu an!"],
+      ["Neuer Anfang \u{1F331}", "Gestern ist vorbei. Heute ist Tag 1 deiner n\xE4chsten Serie. Los!"],
+      ["Ich bin traurig \u{1F61E}", "Aber nicht lange \u2013 wenn du heute wieder lernst!"],
+      ["Kopf hoch! \u{1F64C}", "Auch Profis verlieren mal eine Serie. Wichtig ist, dass du weitermachst."],
+      ["Revanche? \u{1F525}", "Hol dir deine Serie zur\xFCck \u2013 diesmal l\xE4nger als {1}!"],
+    ],
+    // days away: come back
+    c: [
+      ["Ich vermisse dich \u{1F97A}", "Es ist so still hier ohne dich. Eine Lektion?"],
+      ["Lange nicht gesehen! \u{1F440}", "Deine Knochen setzen schon Staub an. Zeit f\xFCr eine Auffrischung!"],
+      ["Alles okay bei dir? \u{1F917}", "Ich hab mir Sorgen gemacht. Komm doch kurz vorbei!"],
+      ["Dein Gehirn vergisst \u2026 \u{1F9E0}\u{1F4A8}", "Ohne Wiederholung verblasst Wissen schnell. Frisch es jetzt auf!"],
+      ["Ich hab neue Fragen f\xFCr dich \u2753", "Und ich verspreche: Sie sind spannend. Probier eine Lektion!"],
+      ["Ein Herz wartet auf dich \u2764\uFE0F", "Meins. Es schl\xE4gt immer noch f\xFCr Anatomie. Und deins?"],
+      ["Comeback-Zeit! \u{1F680}", "Starte heute eine neue Serie. Ich z\xE4hl wieder mit!"],
+      ["Nur eine Lektion? \u{1F64F}", "Mehr verlang ich gar nicht. 3 Minuten, versprochen!"],
+      ["Wo steckst du? \u{1F50E}", "Ich hab \xFCberall gesucht \u2013 sogar im D\xFCnndarm, und der ist mehrere Meter lang!"],
+      ["Deine Flamme ist aus \u{1F56F}\uFE0F", "Z\xFCnde sie heute wieder an \u2013 mit einer einzigen Lektion."],
+    ],
+    // a milestone today
+    g: [
+      ["Gleich {4} Tage! \u{1F3C6}", "Nur noch eine Lektion bis zu {4} Tagen am St\xFCck. Hol dir den Meilenstein!"],
+      ["Meilenstein in Sicht! \u{1F3AF}", "Heute knackst du {4} Tage. Lass dir das nicht entgehen!"],
+      ["Rekordverd\xE4chtig! \u{1F947}", "{4} Tage am St\xFCck \u2013 nur eine Lektion entfernt."],
+      ["Tag {4} = Meilenstein \u{1F389}", "Mach heute eine Lektion und feier mit mir!"],
+    ],
+    // cards due
+    r: [
+      ["{3} Karten warten \u{1F5C2}\uFE0F", "Deine Wiederholungen sind f\xE4llig. Jetzt merkst du sie dir am besten!"],
+      ["Wiederholung f\xE4llig \u{1F501}", "{3} Karten wollen wiederholt werden, bevor du sie vergisst."],
+      ["Dein Ged\xE4chtnis klopft an \u{1F6AA}", "{3} Begriffe sind bereit zur Wiederholung. Nur ein paar Minuten!"],
+      ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen."],
+    ],
+  },
+  // a day with the lesson open: hour, minute, the texts
+  REM_SERIES = [
+    [9, 0, "m"],
+    [12, 30, "d"],
+    [16, 0, "a"],
+    [18, 0, "e"],
+    [19, 30, "e"],
+    [20, 30, "l"],
+    [21, 30, "l"],
+    [22, 15, "u"],
+    [23, 0, "u"],
+    [23, 30, "x"],
+    [23, 50, "x"],
+  ],
+  REM_LEVEL = { m: 0, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
+  REM_MOOD = { m: "happy", d: "happy", r: "happy", s: "happy", g: "happy", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
+  // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
+  REM_BACK = {
+    1: [[12, 30, "s"], [19, 0, "c"]],
+    2: [[12, 30, "c"], [19, 0, "c"]],
+    3: [[18, 30, "c"]],
+    4: [[18, 30, "c"]],
+    5: [[18, 30, "c"]],
+    6: [[18, 30, "c"]],
+    9: [[18, 30, "c"]],
+    13: [[18, 30, "c"]],
+    20: [[18, 30, "c"]],
+    29: [[18, 30, "c"]],
+  },
+  // the latest progress, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
+  REM = { s: null, t: 0, status: null },
+  remBridge = () => {
+    try {
+      const h = typeof window < "u" && window.webkit && window.webkit.messageHandlers;
+      return (h && h.reminders) || null;
+    } catch {
+      return null;
+    }
+  },
+  remDays = (n) => (n === 1 ? _T("1 Tag") : _T("{0} Tage", n)),
+  remLeft = (ms) => {
+    const m = Math.max(1, Math.round(ms / 6e4));
+    return m >= 120 ? _T("{0} Stunden", Math.floor(m / 60)) : m === 60 ? _T("1 Stunde") : m === 1 ? _T("1 Minute") : _T("{0} Minuten", m);
+  },
+  // the plan from now on: the notifications (60 at most, iOS keeps 64) and today's Live Activity
+  remindPlan = (s, now = new Date()) => {
+    const items = [],
+      y0 = now.getFullYear(),
+      m0 = now.getMonth(),
+      d0 = now.getDate(),
+      at = (d, h, m) => new Date(y0, m0, d0 + d, h, m).getTime(),
+      done = s.lastDay === todayStr(),
+      ever = !!s.lastDay || Object.keys(s.log || {}).length > 0,
+      settled = settleStreak(s) || {},
+      push = (d, h, m, k, seed, args) => {
+        const ms = at(d, h, m);
+        if (ms < now.getTime() + 6e4 || items.length >= 60) return;
+        const p = REM_TX[k],
+          [ti, bo] = p[seed % p.length];
+        items.push({
+          id: calStr(new Date(ms)) + "-" + String(h).padStart(2, "0") + String(m).padStart(2, "0"),
+          at: ms,
+          title: _T(ti, ...args),
+          body: _T(bo, ...args),
+          mood: REM_MOOD[k],
+          level: REM_LEVEL[k],
+        });
+      };
+    let due = 0;
+    try {
+      due = dueCards(s, 999).length;
+    } catch {}
+    let n = done ? s.streak || 0 : liveStreak(s),
+      f = settled.freezes || 0,
+      iced = !1,
+      lost = 0,
+      lostOn = -1,
+      back = n > 0 ? -1 : 0;
+    for (let d = 0; d < 31 && items.length < 60; d++) {
+      const dn = Math.floor(at(d, 12, 0) / 864e5);
+      if (d === 0 && done) continue;
+      if (n > 0) {
+        // the lesson open on this day: the whole series (the morning after a Serien-Schutz, a milestone in the
+        // afternoon, the cards due at midday today)
+        const mid = at(d + 1, 0, 0);
+        REM_SERIES.forEach(([h, m, k], i) => {
+          const kk = k === "m" && iced ? "f" : k === "a" && REM_MILES.includes(n + 1) ? "g" : k === "d" && d === 0 && due >= 5 ? "r" : k;
+          push(d, h, m, kk, dn * 7 + i * 3, [n, remDays(n), remLeft(mid - at(d, h, m)), due, n + 1]);
+        });
+        // nothing learnt on it: a Serien-Schutz covers the day, or the streak is lost
+        f > 0 ? (f--, (iced = !0)) : ((lost = n), (lostOn = back = d + 1), (n = 0), (iced = !1));
+      } else if (d === lostOn) [[9, 0, "o"], [13, 0, "s"], [19, 0, "o"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 5 + i * 4, [lost, remDays(lost)]));
+      else if (d === 0) [[12, 30, "s"], [18, 0, "s"], [20, 30, "s"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, []));
+      else (REM_BACK[d - back] || []).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, []));
+    }
+    // the Live Activity: from midday while the lesson is open (a countdown to midnight), a "done" when it is learnt
+    const hr = now.getHours(),
+      n0 = done ? s.streak || 0 : liveStreak(s),
+      lv = done ? 0 : hr >= 23 ? 6 : hr >= 22 ? 5 : hr >= 20 ? 4 : hr >= 18 ? 3 : hr >= 16 ? 2 : 1,
+      title = (l) =>
+        n0 > 0 ? _T(l >= 5 ? "\u{1F6A8} Rette deine Serie! \u{1F525} {0}" : l >= 3 ? "Serie in Gefahr! \u{1F525} {0}" : "Deine Serie wartet: \u{1F525} {0}", n0) : _T("Starte heute deine Serie! \u{1F525}"),
+      message = (l) => _T(l >= 5 ? "Nur 3 Minuten bis zur Rettung!" : l >= 3 ? "Mein Herz rast \u2013 bitte lern noch was!" : "Eine Lektion reicht \u2013 ich z\xE4hl auf dich!"),
+      act = {
+        want: !done && hr >= 12 && (n0 > 0 || ever),
+        done,
+        streak: n0,
+        level: lv,
+        start: Math.min(now.getTime(), at(0, 12, 0)),
+        deadline: at(1, 0, 0),
+        title: done ? _T("Geschafft! \u{1F525} {0}", n0) : title(lv),
+        message: done ? _T("Deine Serie ist sicher. Bis morgen!") : message(lv),
+        until: _T("bis Mitternacht"),
+        lostTitle: _T("Serie verloren \u{1F494}"),
+        lostMessage: _T("Fang heute eine neue an!"),
+      };
+    return {
+      type: "plan",
+      on: s.remind !== !1,
+      live: s.remindLive !== !1,
+      done,
+      items,
+      snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!") },
+      actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern") },
+      example: { title: _T("So erinnere ich dich \u{1F44B}"), body: _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}") },
+      activity: act,
+      // the example from the settings: the countdown for a quarter of an hour
+      demo: { ...act, want: !0, done: !1, level: 4, start: now.getTime(), deadline: now.getTime() + 9e5, title: title(4), message: message(4) },
+    };
+  },
+  // the plan to the app: at once when the page goes away, else a moment later (once for several changes)
+  remPost = (s, now) => {
+    const b = remBridge();
+    if (!b || !s) return;
+    REM.s = s;
+    clearTimeout(REM.t);
+    const go = () => {
+      try {
+        b.postMessage(JSON.stringify(remindPlan(REM.s)));
+      } catch {}
+    };
+    now ? go() : (REM.t = setTimeout(go, 400));
+  },
+  // a wish to the app: "status" (what iOS allows), "test" (an example now), "settings" (the app's iOS settings)
+  remAsk = (type) => {
+    const b = remBridge();
+    if (!b) return;
+    try {
+      b.postMessage(JSON.stringify(type === "test" && REM.s ? { ...remindPlan(REM.s), type } : { type }));
+    } catch {}
+  };
+// what the app reports (after a plan and when asked): notifications allowed, Live Activities on
+typeof window < "u" &&
+  (window.__anaRemindStatus = (o) => {
+    REM.status = o || null;
+    try {
+      window.dispatchEvent(new Event("ana-remind"));
+    } catch {}
+  });
 // the flame on the menu: on which days learnt, on which not (a month at a time)
 function StreakScreen({ progress: s, onExit: r }) {
   const t = todayStr(),
@@ -26980,6 +27376,20 @@ function AnatomiaApp() {
         (mq && (mq.removeEventListener ? mq.removeEventListener("change", f) : mq.removeListener && mq.removeListener(f)),
           document.removeEventListener("visibilitychange", v));
       };
+    }, []),
+    // the reminders (iPhone app): the latest progress for them; a new plan when the day's lesson, the streak, the
+    // Serien-Schutz, the XP (a round done: the cards due) or the switches change, and whenever the app comes or goes
+    useEffect(() => {
+      s && (REM.s = s);
+    }),
+    useEffect(() => {
+      s && remPost(s);
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive]),
+    useEffect(() => {
+      if (!remBridge()) return;
+      const v = () => REM.s && remPost(REM.s, document.visibilityState === "hidden");
+      document.addEventListener("visibilitychange", v);
+      return () => document.removeEventListener("visibilitychange", v);
     }, []),
     // a switch made with the moon button ends once the phone has switched since (also while the app was closed), at
     // the latest after 12 hours

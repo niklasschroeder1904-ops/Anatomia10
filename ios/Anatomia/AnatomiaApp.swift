@@ -1,7 +1,19 @@
 import SwiftUI
+import UIKit
+
+/// At the start (also when iOS starts the app in the background for a reminder's button): the reminders take over the
+/// notifications' taps and buttons.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Reminders.shared.start()
+        return true
+    }
+}
 
 @main
 struct AnatomiaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var splash = SplashModel()
 
     var body: some Scene {

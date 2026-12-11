@@ -11,7 +11,38 @@
 		A10000000000000000000102 /* WebAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000202 /* WebAppView.swift */; };
 		A10000000000000000000104 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000206 /* SplashView.swift */; };
 		A10000000000000000000103 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000203 /* Assets.xcassets */; };
+		A10000000000000000000105 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000207 /* Reminders.swift */; };
+		A10000000000000000000106 /* StreakActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000208 /* StreakActivityController.swift */; };
+		A10000000000000000000107 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
+		A10000000000000000000111 /* AnatomiaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000211 /* AnatomiaWidgets.swift */; };
+		A10000000000000000000112 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
+		A10000000000000000000113 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
+		A10000000000000000000114 /* AnatomiaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000214 /* AnatomiaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000B01 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000701 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000502;
+			remoteInfo = AnatomiaWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000604 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000114 /* AnatomiaWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000201 /* AnatomiaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnatomiaApp.swift; sourceTree = "<group>"; };
@@ -20,10 +51,24 @@
 		A10000000000000000000203 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000204 /* Anatomia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Anatomia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000207 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+		A10000000000000000000208 /* StreakActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakActivityController.swift; sourceTree = "<group>"; };
+		A10000000000000000000209 /* StreakAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakAttributes.swift; sourceTree = "<group>"; };
+		A10000000000000000000211 /* AnatomiaWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnatomiaWidgets.swift; sourceTree = "<group>"; };
+		A10000000000000000000212 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000213 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000214 /* AnatomiaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnatomiaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A10000000000000000000301 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000302 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -37,6 +82,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000402 /* Anatomia */,
+				A10000000000000000000405 /* AnatomiaWidgets */,
+				A10000000000000000000404 /* Shared */,
 				A10000000000000000000403 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -47,6 +94,8 @@
 				A10000000000000000000201 /* AnatomiaApp.swift */,
 				A10000000000000000000202 /* WebAppView.swift */,
 				A10000000000000000000206 /* SplashView.swift */,
+				A10000000000000000000207 /* Reminders.swift */,
+				A10000000000000000000208 /* StreakActivityController.swift */,
 				A10000000000000000000203 /* Assets.xcassets */,
 				A10000000000000000000205 /* Info.plist */,
 			);
@@ -57,8 +106,27 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000204 /* Anatomia.app */,
+				A10000000000000000000214 /* AnatomiaWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000404 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000209 /* StreakAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000405 /* AnatomiaWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000211 /* AnatomiaWidgets.swift */,
+				A10000000000000000000213 /* Assets.xcassets */,
+				A10000000000000000000212 /* Info.plist */,
+			);
+			path = AnatomiaWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -71,16 +139,35 @@
 				A10000000000000000000601 /* Sources */,
 				A10000000000000000000301 /* Frameworks */,
 				A10000000000000000000602 /* Resources */,
+				A10000000000000000000604 /* Embed Foundation Extensions */,
 				A10000000000000000000603 /* Copy web app */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A10000000000000000000A01 /* PBXTargetDependency */,
 			);
 			name = Anatomia;
 			productName = Anatomia;
 			productReference = A10000000000000000000204 /* Anatomia.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000502 /* AnatomiaWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000803 /* Build configuration list for PBXNativeTarget "AnatomiaWidgets" */;
+			buildPhases = (
+				A10000000000000000000611 /* Sources */,
+				A10000000000000000000302 /* Frameworks */,
+				A10000000000000000000612 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AnatomiaWidgets;
+			productName = AnatomiaWidgets;
+			productReference = A10000000000000000000214 /* AnatomiaWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -115,6 +202,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000501 /* Anatomia */,
+				A10000000000000000000502 /* AnatomiaWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -125,6 +213,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000103 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000612 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000113 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,10 +256,30 @@
 				A10000000000000000000101 /* AnatomiaApp.swift in Sources */,
 				A10000000000000000000102 /* WebAppView.swift in Sources */,
 				A10000000000000000000104 /* SplashView.swift in Sources */,
+				A10000000000000000000105 /* Reminders.swift in Sources */,
+				A10000000000000000000106 /* StreakActivityController.swift in Sources */,
+				A10000000000000000000107 /* StreakAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000611 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000111 /* AnatomiaWidgets.swift in Sources */,
+				A10000000000000000000112 /* StreakAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000A01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000502 /* AnatomiaWidgets */;
+			targetProxy = A10000000000000000000B01 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000901 /* Debug */ = {
@@ -285,6 +401,62 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000905 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AnatomiaWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Anatomia;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.anatomia.app.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000906 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AnatomiaWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Anatomia;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "de.anatomia.app.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -302,6 +474,15 @@
 			buildConfigurations = (
 				A10000000000000000000903 /* Debug */,
 				A10000000000000000000904 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000803 /* Build configuration list for PBXNativeTarget "AnatomiaWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000905 /* Debug */,
+				A10000000000000000000906 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

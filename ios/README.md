@@ -8,6 +8,9 @@ Was die App kann, was Safari nicht kann:
 
 - **Eigene Vibrationsmuster** für jede Funktion (Tabelle unten). Safari erlaubt Webseiten auf
   dem iPhone keine Vibration, nur einen einzelnen Tick.
+- **Erinnerungen fürs Lernen** mit dem Maskottchen (die Figur von „Alle“ auf der Startseite) und
+  ein **Countdown auf dem Sperrbildschirm** (Live-Aktivität, auch in der Dynamic Island) – mehr dazu
+  unten.
 - Sonst ist alles gleich wie im Browser (gleiche Lektionen, gleiches Aussehen).
 
 ## Vorbereitung (vor dem Termin am Mac)
@@ -52,6 +55,40 @@ wieder ▶︎ drücken – der Fortschritt bleibt erhalten (solange die App nich
 
 **Neue Version der Web-App in die App holen:** im Repo-Ordner `git pull` (oder neues ZIP)
 und in Xcode wieder ▶︎ drücken.
+
+## Erinnerungen und Countdown auf dem Sperrbildschirm
+
+Solange die Lektion des Tages fehlt, erinnert das Maskottchen an die Serie: morgens freundlich,
+abends immer drängender, kurz vor Mitternacht alle paar Minuten (11 Erinnerungen am Tag, über 100
+verschiedene Texte in allen fünf Sprachen). Ist die Lektion gemacht, verschwinden die Erinnerungen
+des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-Schutz die Serie,
+sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
+„Jetzt lernen“ und „In 30 Min. erinnern“.
+
+Ab mittags zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
+lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, wenn die App geöffnet oder
+geschlossen wird, solange die Lektion noch fehlt (iOS lässt Live-Aktivitäten nur aus der offenen
+App starten). Nach der Lektion zeigt sie eine halbe Stunde lang „Geschafft!“.
+
+In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
+ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
+Start fragt iOS, ob Anatomia Mitteilungen senden darf – „Erlauben“ wählen.
+
+**Einmalig in Xcode:** Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**.
+Er braucht dasselbe Team wie die App: links „Anatomia“ (blaues Projekt) → Target **AnatomiaWidgets**
+→ Signing & Capabilities → bei **Team** die eigene Apple-ID wählen. Wurde die Bundle ID der App
+geändert (z. B. `de.niklas.anatomia`), bei AnatomiaWidgets dieselbe mit `.widgets` dahinter eintragen
+(z. B. `de.niklas.anatomia.widgets`).
+
+**`git pull` meldet „Your local changes … would be overwritten“?** Xcode speichert das gewählte Team
+in der Projektdatei. Dann:
+```
+git stash
+git pull
+git stash pop
+```
+Meldet `git stash pop` einen Konflikt: `git checkout -- ios/Anatomia.xcodeproj` und `git stash drop`,
+danach in Xcode das Team für **Anatomia** und **AnatomiaWidgets** neu wählen.
 
 ## Fortschritt aus Safari in die App holen
 

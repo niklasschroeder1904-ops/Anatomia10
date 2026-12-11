@@ -6,9 +6,10 @@ import WebKit
 /// Shows the bundled Anatomia web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
-/// The page talks to the app through three message handlers: "haptic" (vibration patterns, HapticBridge),
-/// "share" (the progress backup as a file in the share sheet, ShareBridge) and "splash" (the app is on screen: the
-/// loading animation over the web view goes, SplashBridge). Its alert() and confirm() dialogs are shown as native
+/// The page talks to the app through four message handlers: "haptic" (vibration patterns, HapticBridge),
+/// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
+/// loading animation over the web view goes, SplashBridge) and "reminders" (the mascot's reminders for the streak and
+/// its Live Activity, RemindersBridge). Its alert() and confirm() dialogs are shown as native
 /// alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
 struct WebAppView: UIViewRepresentable {
@@ -28,6 +29,7 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(HapticBridge(), name: HapticBridge.name)
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
+        config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -47,6 +49,7 @@ struct WebAppView: UIViewRepresentable {
             webView.scrollView.topEdgeEffect.isHidden = true
         }
         #endif
+        Reminders.shared.webView = webView
         webView.load(URLRequest(url: Self.startURL))
         return webView
     }
