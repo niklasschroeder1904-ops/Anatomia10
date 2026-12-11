@@ -60,11 +60,15 @@ struct StreakLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                HStack(spacing: 3) {
-                    Mascot(size: 22)
-                    Text("\(state.streak)")
-                        .font(.caption.bold())
-                        .foregroundColor(Palette.flame)
+                // the mascot and the streak's days (none before the first day), never cut short
+                HStack(spacing: 2) {
+                    Mascot(size: 20)
+                    if state.streak > 0 {
+                        Text("\(state.streak)")
+                            .font(.caption2.bold())
+                            .foregroundColor(Palette.flame)
+                            .fixedSize()
+                    }
                 }
             } compactTrailing: {
                 Countdown(state: state, lost: lost, font: .caption2)

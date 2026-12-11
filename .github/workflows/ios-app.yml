@@ -49,7 +49,15 @@ jobs:
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               setTimeout(function () { var r = confirm("CI: confirm() aus der Seite"); d.textContent += " · confirm " + r; }, 5000);
               // the example of the reminders: a notification in 5 s (once allowed) and the Live Activity's countdown
-              setTimeout(function () { try { remAsk("test"); d.textContent += " · Beispiel"; } catch (e) { d.textContent += " · reminders Fehler " + e; } }, 3000);
+              // (with a streak of 12 days for it, so the Dynamic Island shows the mascot with the number)
+              setTimeout(function () {
+                try {
+                  var y = new Date(Date.now() - 864e5);
+                  REM.s = Object.assign({}, REM.s, { streak: 12, lastDay: y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0") });
+                  remAsk("test");
+                  d.textContent += " · Beispiel";
+                } catch (e) { d.textContent += " · reminders Fehler " + e; }
+              }, 3000);
             }, 12000);
           });
           </script>
