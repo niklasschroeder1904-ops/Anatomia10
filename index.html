@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v226";
+window.ANA_V = "anatomia-v227";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -21080,39 +21080,6 @@ function HomeScreen({
               React.createElement("span", { style: { fontSize: 15, transform: os.mapOff ? "none" : "rotate(90deg)", transition: "transform .15s" } }, "\u203A"),
             ),
             !os.mapOff && React.createElement(BodyMap, { progress: s, selected: S, onSelect: B, onOpenLesson: r, isOpen: g, lessons: VLs, onBadge: toList, onLocked: setUk, sys: sy, onSys: setSy }),
-            !os.mapOff &&
-            React.createElement(
-              "div",
-              { style: { display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 4 } },
-              REGIONS.filter((v) => v.id === "ruecken" && VLs.some((Z) => regionOf(Z) === v.id)).map((v) => {
-                const W = VLs.filter((Z) => regionOf(Z) === v.id),
-                  E = W.filter((Z) => s.best[Z.id] != null).length,
-                  N = S === v.id;
-                return React.createElement(
-                  "button",
-                  {
-                    key: v.id,
-                    onClick: () => (N ? B(null) : toList(v.id)),
-                    className: "ana-body",
-                    style: {
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: 11,
-                      cursor: "pointer",
-                      fontSize: 13,
-                      border: "none",
-                      background: N ? C.ink : C.mute,
-                      color: N ? C.paper : C.ink,
-                    },
-                  },
-                  React.createElement(RegPic, { id: v.id, icon: v.icon, size: 22, inline: !0 }),
-                  " ",
-                  v.label,
-                  " ",
-                  React.createElement("span", { style: { opacity: 0.7 } }, E, "/", W.length),
-                );
-              }),
-            ),
           ),
           S &&
             React.createElement(
