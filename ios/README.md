@@ -71,7 +71,7 @@ sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinner
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
 lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
 geöffnet wird und die Lektion noch fehlt (iOS lässt Live-Aktivitäten nur aus der offenen App
-starten). Ist die Lektion gemacht, verschwindet sie sofort.
+starten). Ist die Lektion gemacht, zeigt sie 10 Minuten lang „Geschafft!“ und verschwindet dann.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
 ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
