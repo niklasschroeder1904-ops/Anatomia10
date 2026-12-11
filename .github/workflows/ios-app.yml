@@ -65,6 +65,29 @@ jobs:
           </script>
           EOF
 
+      # your team and bundle ID (ios/Local.xcconfig, not in git) count for both targets: Aktualisieren.command moves a
+      # team and a bundle ID that Xcode wrote into the project file there and puts the project file back as it is
+      - name: Eigene Einstellungen (Local.xcconfig, Aktualisieren.command)
+        run: |
+          show() { for t in Anatomia AnatomiaWidgets; do xcodebuild -project ios/Anatomia.xcodeproj -target "$t" -configuration Debug -showBuildSettings 2>/dev/null | sed -nE "s/^ +(DEVELOPMENT_TEAM|PRODUCT_BUNDLE_IDENTIFIER) = (.*)$/$t \1 \2/p"; done; }
+          want() { printf '%s\n' "$S" | grep -qxF "$1" || { echo "erwartet: $1"; exit 1; }; }
+          S=$(show); echo "$S"
+          want "Anatomia PRODUCT_BUNDLE_IDENTIFIER de.anatomia.app"
+          want "AnatomiaWidgets PRODUCT_BUNDLE_IDENTIFIER de.anatomia.app.widgets"
+          # as on a Mac where Xcode wrote a team and a bundle ID of its own into the project file
+          sed -i '' -e 's/PRODUCT_BUNDLE_IDENTIFIER = "$(ANATOMIA_BUNDLE_ID)";/PRODUCT_BUNDLE_IDENTIFIER = de.test.anatomia;/' \
+            -e 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = ABCDE12345;/' ios/Anatomia.xcodeproj/project.pbxproj
+          git diff --stat
+          ANATOMIA_NUR_EINRICHTEN=1 bash ios/Aktualisieren.command
+          cat ios/Local.xcconfig
+          git diff --quiet -- ios/Anatomia.xcodeproj || { echo "Projektdatei nicht zurückgesetzt"; exit 1; }
+          S=$(show); echo "$S"
+          want "Anatomia DEVELOPMENT_TEAM ABCDE12345"
+          want "AnatomiaWidgets DEVELOPMENT_TEAM ABCDE12345"
+          want "Anatomia PRODUCT_BUNDLE_IDENTIFIER de.test.anatomia"
+          want "AnatomiaWidgets PRODUCT_BUNDLE_IDENTIFIER de.test.anatomia.widgets"
+          rm ios/Local.xcconfig "$HOME/Library/Application Support/Anatomia/Local.xcconfig"
+
       - name: App bauen (Simulator, ohne Signatur)
         run: |
           xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \

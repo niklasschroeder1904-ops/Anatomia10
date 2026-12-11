@@ -1,0 +1,8 @@
+// Signing of the app and of its Live Activity widget (both targets are based on this file).
+//
+// Your own team (your Apple ID in Xcode) and, if needed, your own bundle ID go into Local.xcconfig next to this file.
+// Aktualisieren.command writes it, and it is not in git (ios/.gitignore). That way Xcode's project file stays exactly as
+// it is in the repository, "git pull" always works, and the widget always gets the app's bundle ID with ".widgets".
+DEVELOPMENT_TEAM =
+ANATOMIA_BUNDLE_ID = de.anatomia.app
+#include? "Local.xcconfig"

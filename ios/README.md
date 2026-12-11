@@ -33,11 +33,14 @@ Was die App kann, was Safari nicht kann:
    oder auf GitHub „Code → Download ZIP“ und entpacken. Wichtig: das **ganze** Repo,
    nicht nur den Ordner `ios`.
 3. `ios/Anatomia.xcodeproj` doppelklicken (öffnet Xcode).
-4. Xcode → Settings → **Accounts** → „+“ → Apple-ID anmelden.
-5. Links auf „Anatomia“ (blaues Projekt) → Target „Anatomia“ → **Signing & Capabilities** →
-   bei **Team** die eigene Apple-ID wählen („Personal Team“).
-   Meldet Xcode, dass die Bundle ID vergeben ist: `de.anatomia.app` in etwas Eigenes ändern,
-   z. B. `de.niklas.anatomia`.
+4. Xcode → Settings → **Accounts** → „+“ → Apple-ID anmelden. Danach Xcode beenden.
+5. Im Finder im Ordner `ios` **Aktualisieren.command** doppelklicken. Es sucht dein Team (deine
+   Apple-ID), trägt es für die App und ihre Live-Aktivität ein und öffnet Xcode. Findet es das Team
+   nicht, steht im Fenster, was zu tun ist: einmal in Xcode das Team wählen, dann das Skript noch
+   einmal starten. (Aus einem ZIP heraus fragt macOS vielleicht, ob es das Skript öffnen darf:
+   Rechtsklick → Öffnen.)
+   Meldet Xcode, dass die Bundle ID vergeben ist: `ios/Local.xcconfig` mit TextEdit öffnen und bei
+   `ANATOMIA_BUNDLE_ID` etwas Eigenes eintragen, z. B. `de.deinname.anatomia`.
 6. iPhone per Kabel anschließen, am iPhone „Diesem Computer vertrauen“.
    Dann am iPhone den **Entwicklermodus** einschalten: Einstellungen → Datenschutz & Sicherheit →
    Entwicklermodus (der Punkt erscheint erst, nachdem das iPhone einmal mit Xcode verbunden war),
@@ -53,8 +56,16 @@ Im Simulator vibriert nichts.
 Mit kostenloser Apple-ID läuft die App **7 Tage**. Danach iPhone anschließen und in Xcode
 wieder ▶︎ drücken – der Fortschritt bleibt erhalten (solange die App nicht gelöscht wird).
 
-**Neue Version der Web-App in die App holen:** im Repo-Ordner `git pull` (oder neues ZIP)
-und in Xcode wieder ▶︎ drücken.
+**Neue Version holen:** `ios/Aktualisieren.command` doppelklicken (schließt Xcode, holt mit `git pull`
+die neueste Version und öffnet Xcode wieder), dann ▶︎ drücken. Aus einem ZIP: neues ZIP laden und
+dort das Skript starten, deine Einstellungen kommen mit.
+
+**Team und Bundle ID** stehen in `ios/Local.xcconfig`. Die Datei gibt es nur bei dir (nicht in git),
+und sie gilt für beide Teile der App: die App selbst und die Live-Aktivität (**AnatomiaWidgets**, sie
+bekommt die Bundle ID der App mit `.widgets` dahinter). Darum bleibt Xcodes Projektdatei so, wie sie
+im Repo ist, und `git pull` klappt immer. In Xcode unter Signing & Capabilities also nichts ändern:
+Das schriebe es wieder in die Projektdatei. Ist es doch passiert, räumt `Aktualisieren.command` das
+beim nächsten Mal auf.
 
 ## Erinnerungen und Countdown auf dem Sperrbildschirm
 
@@ -77,21 +88,8 @@ In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus un
 ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
 Start fragt iOS, ob Anatomia Mitteilungen senden darf – „Erlauben“ wählen.
 
-**Einmalig in Xcode:** Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**.
-Er braucht dasselbe Team wie die App: links „Anatomia“ (blaues Projekt) → Target **AnatomiaWidgets**
-→ Signing & Capabilities → bei **Team** die eigene Apple-ID wählen. Wurde die Bundle ID der App
-geändert (z. B. `de.niklas.anatomia`), bei AnatomiaWidgets dieselbe mit `.widgets` dahinter eintragen
-(z. B. `de.niklas.anatomia.widgets`).
-
-**`git pull` meldet „Your local changes … would be overwritten“?** Xcode speichert das gewählte Team
-in der Projektdatei. Dann:
-```
-git stash
-git pull
-git stash pop
-```
-Meldet `git stash pop` einen Konflikt: `git checkout -- ios/Anatomia.xcodeproj` und `git stash drop`,
-danach in Xcode das Team für **Anatomia** und **AnatomiaWidgets** neu wählen.
+Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
+bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.
 
 ## Fortschritt aus Safari in die App holen
 
@@ -137,7 +135,9 @@ An/Aus-Zeiten (`ms`).
 Bei jeder Änderung im Ordner `ios/` baut GitHub die App auf einem Mac und startet sie
 fünfmal im iPhone-Simulator (Englisch, Deutsch, Schwedisch, Spanisch, Norwegisch): GitHub → **Actions** →
 „iPhone-App prüfen“. Die Bildschirmfotos liegen dort unter „Artifacts“. Ein grüner Haken
-heißt: Der Swift-Code lässt sich bauen, und die App zeigt die Web-App.
+heißt: Der Swift-Code lässt sich bauen, und die App zeigt die Web-App. Vorher prüft sie
+`Aktualisieren.command` auf dem Mac: Ein Team und eine Bundle ID, die Xcode in die Projektdatei
+geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile der App.
 
 ## Technik
 
@@ -157,6 +157,12 @@ heißt: Der Swift-Code lässt sich bauen, und die App zeigt die Web-App.
   die App nach dem Update noch den alten, hilft einmal das iPhone neu zu starten (nicht die App
   löschen – das löscht den Fortschritt).
 - Build-Phase „Copy web app“: kopiert `*.html`, `*.js`, Bilder und `*.glb` aus dem Hauptordner.
+- `Signing.xcconfig`: die Grundlage beider Targets (Team, Bundle ID `ANATOMIA_BUNDLE_ID`, bei
+  AnatomiaWidgets mit `.widgets`). Sie liest `Local.xcconfig` ein, wenn es die Datei gibt.
+- `Aktualisieren.command`: schließt Xcode, schreibt beim ersten Mal `Local.xcconfig` (das Team aus
+  der Projektdatei, aus Xcodes Konten oder aus dem Entwickler-Zertifikat; eine Kopie liegt in
+  `~/Library/Application Support/Anatomia`), setzt die Projektdatei auf den Stand im Repo, holt mit
+  `git pull --ff-only` die neueste Version und öffnet Xcode.
 - `Anatomia/Info.plist`: nennt die Sprachen der Web-App (Deutsch, Englisch, Spanisch,
   Schwedisch, Norwegisch). Nur dann meldet die Web-Ansicht der App die Sprache des iPhones, und die App
   startet von selbst in dieser Sprache. Den Rest der Info.plist erzeugt Xcode.

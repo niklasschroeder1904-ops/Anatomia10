@@ -1,3 +1,5 @@
 xcuserdata/
 DerivedData/
 *.xcuserstate
+# yours alone, written by Aktualisieren.command: your team and bundle ID for Xcode
+Local.xcconfig
