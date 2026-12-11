@@ -2,9 +2,9 @@ import ActivityKit
 import Foundation
 
 /// Starts, updates and ends the streak's Live Activity, which the widget extension (AnatomiaWidgets) draws on the lock
-/// screen and in the Dynamic Island: from midday while the day's lesson is open a countdown to midnight, "done" for half
-/// an hour once it is learnt, away when the reminders are off or the day is over. A Live Activity can only start while
-/// the app is open; the page's plan comes when the app opens and when it goes, so it starts then.
+/// screen and in the Dynamic Island: from 22:00 while the day's lesson is open a countdown to midnight, "done" for half
+/// an hour once it is learnt, away when the reminders are off, before 22:00 or when the day is over. A Live Activity can
+/// only start while the app is open; the page's plan comes when the app opens and when it goes, so it starts then.
 @available(iOS 16.2, *)
 enum StreakActivityController {
     static var enabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
@@ -60,10 +60,11 @@ enum StreakActivityController {
                 // the day's lesson learnt: "done", for half an hour
                 await activity.end(ActivityContent(state: state(wanted, done: true), staleDate: nil),
                                    dismissalPolicy: .after(now.addingTimeInterval(30 * 60)))
-            } else if let wanted = wanted {
+            } else if let wanted = wanted, wanted.want {
                 await activity.update(ActivityContent(state: state(wanted, done: false), staleDate: date(wanted.deadline)))
                 running = true
             } else {
+                // not now (before 22:00), or no plan: away
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         }

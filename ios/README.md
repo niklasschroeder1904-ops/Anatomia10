@@ -68,8 +68,8 @@ des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-
 sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
 „Jetzt lernen“ und „In 30 Min. erinnern“.
 
-Ab mittags zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
-lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 12 Uhr
+Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
+lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
 geöffnet wird und die Lektion noch fehlt (iOS lässt Live-Aktivitäten nur aus der offenen App
 starten). Nach der Lektion zeigt sie eine halbe Stunde lang „Geschafft!“.
 

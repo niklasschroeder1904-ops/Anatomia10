@@ -20396,7 +20396,7 @@ function RemindCard({ progress: s, onSet: o }) {
         React.createElement(
           "div",
           { style: { display: "flex", alignItems: "center", gap: 12 } },
-          head(_T("Countdown auf dem Sperrbildschirm"), _T("Ab mittags zeigt eine Live-Aktivit\xE4t, wie lange deine Serie heute noch Zeit hat.")),
+          head(_T("Countdown auf dem Sperrbildschirm"), _T("Ab etwa 22 Uhr zeigt eine Live-Aktivit\xE4t, wie lange deine Serie heute noch Zeit hat.")),
           React.createElement(Switch, { on: live, onChange: (n) => o({ remindLive: n }), label: _T("Countdown auf dem Sperrbildschirm") }),
         ),
         live && st.live === !1 && note(_T("Live-Aktivit\xE4ten sind in den iPhone-Einstellungen ausgeschaltet."), "live-off", !0),
@@ -26358,7 +26358,8 @@ const   REM_TX = {
       else if (d === 0) [[12, 30, "s"], [18, 0, "s"], [20, 30, "s"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, [], [30 + i, 30, 30]));
       else (REM_BACK[d - back] || []).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, [], [40 + i, 30, 30]));
     }
-    // the Live Activity: from midday while the lesson is open (a countdown to midnight), a "done" when it is learnt
+    // the Live Activity: from 22:00 while the lesson is open (a countdown to midnight, started when the app is open
+    // then), a "done" when it is learnt
     const hr = now.getHours(),
       n0 = done ? s.streak || 0 : liveStreak(s),
       lv = done ? 0 : hr >= 23 ? 6 : hr >= 22 ? 5 : hr >= 20 ? 4 : hr >= 18 ? 3 : hr >= 16 ? 2 : 1,
@@ -26366,11 +26367,11 @@ const   REM_TX = {
         n0 > 0 ? _T(l >= 5 ? "\u{1F6A8} Rette deine Serie! \u{1F525} {0}" : l >= 3 ? "Serie in Gefahr! \u{1F525} {0}" : "Deine Serie wartet: \u{1F525} {0}", n0) : _T("Starte heute deine Serie! \u{1F525}"),
       message = (l) => _T(l >= 5 ? "Nur 3 Minuten bis zur Rettung!" : l >= 3 ? "Mein Herz rast \u2013 bitte lern noch was!" : "Eine Lektion reicht \u2013 ich z\xE4hl auf dich!"),
       act = {
-        want: !done && hr >= 12 && (n0 > 0 || ever),
+        want: !done && hr >= 22 && (n0 > 0 || ever),
         done,
         streak: n0,
         level: lv,
-        start: Math.min(now.getTime(), at(0, 12, 0)),
+        start: Math.min(now.getTime(), at(0, 22, 0)),
         deadline: at(1, 0, 0),
         title: done ? _T("Geschafft! \u{1F525} {0}", n0) : title(lv),
         message: done ? _T("Deine Serie ist sicher. Bis morgen!") : message(lv),

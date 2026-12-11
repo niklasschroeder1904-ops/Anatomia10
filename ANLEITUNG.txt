@@ -83,7 +83,7 @@ FRUEHERE NEUERUNGEN
   Dauerhaft: Einstellungen > Darstellung > Automatisch / Hell / Dunkel.
 - iPhone-App: Erinnerungen vom Maskottchen (der Figur von "Alle"), solange
   die Lektion des Tages fehlt - morgens freundlich, abends immer draengender
-  bis kurz vor Mitternacht. Ab mittags zaehlt eine Live-Aktivitaet auf dem
+  bis kurz vor Mitternacht. Ab etwa 22 Uhr zaehlt eine Live-Aktivitaet auf dem
   Sperrbildschirm die Zeit bis Mitternacht herunter. Einstellungen >
   Erinnerungen: an/aus, Countdown an/aus, "Beispiel ansehen".
 - Updates erscheinen sofort beim naechsten Oeffnen mit Internet.
