@@ -16,6 +16,8 @@ struct ReminderMessage: Decodable {
     var example: ReminderText?
     var activity: ReminderActivity?
     var demo: ReminderActivity?
+    /// the countdown of today and the next days, for "Countdown starten" (StartCountdownIntent) without the app open
+    var days: [ReminderActivity]?
 }
 
 /// One reminder: when (ms since 1970), what it says, the mascot's mood (for its picture), how pressing (0 ... 6).
@@ -39,9 +41,19 @@ struct ReminderActions: Codable {
     var later: String
 }
 
-/// The streak's Live Activity as the page plans it (times in ms since 1970).
-struct ReminderActivity: Decodable {
+/// What "Countdown starten" needs when it runs without the app open: the switches and the page's countdown per day.
+struct SavedCountdown: Codable {
+    var on: Bool
+    var live: Bool
+    var days: [ReminderActivity]
+}
+
+/// The streak's Live Activity as the page plans it (times in ms since 1970). "keep": a countdown already shown stays
+/// (started before 22:00 by the automation), "day": the day it is for ("2026-12-15", in the plan's "days").
+struct ReminderActivity: Codable {
+    var day: String?
     var want: Bool
+    var keep: Bool?
     var done: Bool
     var streak: Int
     var level: Int
@@ -86,6 +98,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         case "plan": apply(message)
         case "test": example(message)
         case "settings": openSettings()
+        case "shortcuts": openURL("shortcuts://")
         default: reportStatus()
         }
     }
@@ -101,6 +114,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             Self.save(snooze, key: "ana.remind.snooze")
         }
         let on = plan.on ?? true
+        if let days = plan.days {
+            Self.save(SavedCountdown(on: on, live: plan.live ?? true, days: days), key: Self.countdownKey)
+        }
         if #available(iOS 16.2, *) {
             StreakActivityController.apply(plan.activity, enabled: on && (plan.live ?? true))
         }
@@ -283,14 +299,20 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private func openSettings() {
+        openURL(UIApplication.openNotificationSettingsURLString)
+    }
+
+    /// The Shortcuts app ("shortcuts://", for the automation with "Countdown starten") or the app's iOS settings.
+    private func openURL(_ text: String) {
         DispatchQueue.main.async {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            if let url = URL(string: text) {
                 UIApplication.shared.open(url)
             }
         }
     }
 
-    /// Tells the page whether notifications are allowed ("on", "denied", "ask") and Live Activities on.
+    /// Tells the page whether notifications are allowed ("on", "denied", "ask"), Live Activities on, and whether the
+    /// action "Countdown starten" is there for the Shortcuts app ("auto": iOS 17 and later).
     func reportStatus() {
         center.getNotificationSettings { settings in
             let auth: String
@@ -303,8 +325,12 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             if #available(iOS 16.2, *) {
                 live = StreakActivityController.enabled
             }
+            var auto = false
+            if #available(iOS 17.0, *) {
+                auto = true
+            }
             DispatchQueue.main.async {
-                self.webView?.evaluateJavaScript("window.__anaRemindStatus && window.__anaRemindStatus({auth: \"\(auth)\", live: \(live)})")
+                self.webView?.evaluateJavaScript("window.__anaRemindStatus && window.__anaRemindStatus({auth: \"\(auth)\", live: \(live), auto: \(auto)})")
             }
         }
     }
@@ -336,6 +362,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private static func load<T: Decodable>(_ key: String) -> T? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    static let countdownKey = "ana.remind.countdown"
+
+    /// The page's last countdown plan, for "Countdown starten" without the app open.
+    static func savedCountdown() -> SavedCountdown? {
+        load(countdownKey)
     }
 
     private static func savedActions() -> ReminderActions {

@@ -81,8 +81,22 @@ sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinner
 
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
 lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
-geöffnet wird und die Lektion noch fehlt (iOS lässt Live-Aktivitäten nur aus der offenen App
-starten). Ist die Lektion gemacht, zeigt sie 10 Minuten lang „Geschafft!“ und verschwindet dann.
+geöffnet wird und die Lektion noch fehlt. Ist die Lektion gemacht, zeigt sie 10 Minuten lang
+„Geschafft!“ und verschwindet dann.
+
+**Jeden Abend von selbst, ohne die App zu öffnen:** iOS lässt eine App eine Live-Aktivität nur starten,
+solange sie offen ist – oder über eine Aktion der App in der Kurzbefehle-App. Dafür gibt es die Aktion
+**„Countdown starten“** (ab iOS 17). Einmalig einrichten:
+
+1. Kurzbefehle-App öffnen (in Anatomia: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
+2. Unten „Automation“ → „+“ (bzw. „Neue Automation“) → **„Tageszeit“**: 22:00, „Täglich“,
+   **„Sofort ausführen“** → „Weiter“.
+3. Als Aktion **„Countdown starten“** von Anatomia wählen → „Fertig“.
+
+Die Aktion zeigt den Countdown nur, solange die Lektion des Tages fehlt, mit der Serie und den Texten
+vom letzten Öffnen der App (die App plant sie für zwei Wochen im Voraus). Ist die Lektion schon gemacht,
+tut sie nichts. Wer will, wählt eine andere Uhrzeit: Ein Countdown, den die Automation früher startet,
+bleibt bis Mitternacht.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
 ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
@@ -157,6 +171,9 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   die App nach dem Update noch den alten, hilft einmal das iPhone neu zu starten (nicht die App
   löschen – das löscht den Fortschritt).
 - Build-Phase „Copy web app“: kopiert `*.html`, `*.js`, Bilder und `*.glb` aus dem Hauptordner.
+- `Anatomia/CountdownIntent.swift`: die Aktion „Countdown starten“ für die Kurzbefehle-App
+  (`LiveActivityIntent`, ab iOS 17): startet den Countdown des Tages, wie ihn die Seite zuletzt geplant
+  hat (`StreakActivityController.startSaved`, die Tage speichert `Reminders` beim letzten Plan).
 - `Signing.xcconfig`: die Grundlage beider Targets (Team, Bundle ID `ANATOMIA_BUNDLE_ID`, bei
   AnatomiaWidgets mit `.widgets`). Sie liest `Local.xcconfig` ein, wenn es die Datei gibt.
 - `Aktualisieren.command`: schließt Xcode, schreibt beim ersten Mal `Local.xcconfig` (das Team aus

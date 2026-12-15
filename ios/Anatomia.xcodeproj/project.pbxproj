@@ -14,6 +14,7 @@
 		A10000000000000000000105 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000207 /* Reminders.swift */; };
 		A10000000000000000000106 /* StreakActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000208 /* StreakActivityController.swift */; };
 		A10000000000000000000107 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
+		A10000000000000000000108 /* CountdownIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000210 /* CountdownIntent.swift */; };
 		A10000000000000000000111 /* AnatomiaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000211 /* AnatomiaWidgets.swift */; };
 		A10000000000000000000112 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
 		A10000000000000000000113 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
@@ -54,6 +55,7 @@
 		A10000000000000000000207 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 		A10000000000000000000208 /* StreakActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakActivityController.swift; sourceTree = "<group>"; };
 		A10000000000000000000209 /* StreakAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakAttributes.swift; sourceTree = "<group>"; };
+		A10000000000000000000210 /* CountdownIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountdownIntent.swift; sourceTree = "<group>"; };
 		A10000000000000000000211 /* AnatomiaWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnatomiaWidgets.swift; sourceTree = "<group>"; };
 		A10000000000000000000212 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000213 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -98,6 +100,7 @@
 				A10000000000000000000206 /* SplashView.swift */,
 				A10000000000000000000207 /* Reminders.swift */,
 				A10000000000000000000208 /* StreakActivityController.swift */,
+				A10000000000000000000210 /* CountdownIntent.swift */,
 				A10000000000000000000203 /* Assets.xcassets */,
 				A10000000000000000000205 /* Info.plist */,
 			);
@@ -260,6 +263,7 @@
 				A10000000000000000000104 /* SplashView.swift in Sources */,
 				A10000000000000000000105 /* Reminders.swift in Sources */,
 				A10000000000000000000106 /* StreakActivityController.swift in Sources */,
+				A10000000000000000000108 /* CountdownIntent.swift in Sources */,
 				A10000000000000000000107 /* StreakAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
