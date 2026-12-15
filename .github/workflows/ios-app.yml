@@ -95,6 +95,15 @@ jobs:
           grep -E ': (error|warning):' build.log || echo "keine Fehler, keine Warnungen"
           tail -n 2 build.log
 
+      # the action "Countdown starten" for the Shortcuts app (StartCountdownIntent): Xcode writes the app's actions into
+      # Metadata.appintents, where the Shortcuts app finds them
+      - name: Aktion „Countdown starten“ in der App
+        run: |
+          M=build/Debug-iphonesimulator/Anatomia.app/Metadata.appintents
+          ls -la "$M" || { echo "keine Metadata.appintents in der App"; exit 1; }
+          grep -l StartCountdownIntent "$M"/* || { echo "StartCountdownIntent fehlt in den Metadaten"; exit 1; }
+          grep -o '"Countdown starten"' "$M"/extract.actionsdata | head -n 1 || { echo "Titel „Countdown starten“ fehlt"; exit 1; }
+
       - name: Im Simulator starten
         run: |
           APP=build/Debug-iphonesimulator/Anatomia.app
