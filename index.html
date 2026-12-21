@@ -2,7 +2,7 @@
 <html lang="de" class="as-boot">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Anatomia — Anatomie-Trainer</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#1E2836">
@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v232";
+window.ANA_V = "anatomia-v233";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5558,6 +5558,7 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; }
 html, body { overscroll-behavior-x: none; }
+html { touch-action: manipulation; }
 .ana-display { font-family: 'Fredoka', ui-rounded, system-ui, sans-serif; }
 .ana-body { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
 @keyframes ana-pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
@@ -8982,6 +8983,154 @@ const CARD_ZOOM = {
       localStorage.setItem("ana:cardzoom", v ? "1" : "0");
     } catch {}
   };
+// only pictures zoom, the page does not (the viewport: user-scalable=no, kept by the iPhone app's web view); Safari
+// ignores that, its two-finger gesture events are stopped instead (the pictures' own zoom reads touches, not these)
+typeof document < "u" && ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: !1 }));
+// a lesson picture that two fingers zoom in place (up to 4x); once zoomed one finger moves it, before that it scrolls
+// the page; a tap still does what the picture does (open it big), not right after a zoom or a move; "⟲" or pinching back
+// shows it whole. reset: another value shows it whole again (another card, picture or part of it; not the names)
+function PinchPic({ reset: rs, children: o }) {
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 }),
+    zr = useRef(z),
+    box = useRef(null),
+    gs = useRef(null),
+    quiet = useRef(0);
+  zr.current = z;
+  const fit = (k, x, y) => {
+      const b = box.current,
+        w = ((k - 1) * (b ? b.clientWidth : 320)) / 2,
+        h = ((k - 1) * (b ? b.clientHeight : 260)) / 2;
+      return { s: k, x: Math.max(-w, Math.min(w, x)), y: Math.max(-h, Math.min(h, y)) };
+    },
+    at = (q) => {
+      const r = box.current.getBoundingClientRect();
+      return { x: q.clientX - r.left - r.width / 2, y: q.clientY - r.top - r.height / 2 };
+    },
+    scaleTo = (k, p, t0) => {
+      const M = Math.max(1, Math.min(4, k));
+      return M === 1 ? { s: 1, x: 0, y: 0 } : fit(M, p.x - (M * (p.x - t0.x)) / t0.s, p.y - (M * (p.y - t0.y)) / t0.s);
+    };
+  useEffect(() => {
+    setZ({ s: 1, x: 0, y: 0 });
+  }, [rs]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const two = (T) => {
+        const a = at(T[0]),
+          b = at(T[1]);
+        return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      },
+      start = (e) => {
+        const T = e.touches;
+        if (T.length >= 2) {
+          const q = two(T);
+          gs.current = { kind: "pinch", d0: q.d, c0: q.c, t0: zr.current };
+          quiet.current = Date.now() + 600;
+          e.cancelable && e.preventDefault();
+        } else gs.current = T.length === 1 && zr.current.s > 1.02 ? { kind: "pan", p0: at(T[0]), t0: zr.current, moved: !1 } : null;
+      },
+      move = (e) => {
+        const T = e.touches,
+          w = gs.current;
+        if (!w) return;
+        if (w.kind === "pinch" && T.length >= 2) {
+          e.cancelable && e.preventDefault();
+          const q = two(T),
+            k = (w.t0.s * q.d) / w.d0,
+            // the spot between the fingers stays under them, and moves with them
+            M = Math.max(1, Math.min(4, k));
+          setZ(M === 1 ? { s: 1, x: 0, y: 0 } : fit(M, q.c.x - (M * (w.c0.x - w.t0.x)) / w.t0.s, q.c.y - (M * (w.c0.y - w.t0.y)) / w.t0.s));
+          quiet.current = Date.now() + 600;
+        } else if (w.kind === "pan" && T.length === 1) {
+          e.cancelable && e.preventDefault();
+          const p = at(T[0]),
+            dx = p.x - w.p0.x,
+            dy = p.y - w.p0.y;
+          Math.hypot(dx, dy) > 8 && ((w.moved = !0), (quiet.current = Date.now() + 600));
+          w.moved && setZ(fit(w.t0.s, w.t0.x + dx, w.t0.y + dy));
+        }
+      },
+      end = (e) => {
+        const T = e.touches;
+        // one finger left after zooming: it moves the picture on from where it is now
+        gs.current = T.length >= 2 ? gs.current : T.length === 1 && zr.current.s > 1.02 ? { kind: "pan", p0: at(T[0]), t0: zr.current, moved: !0 } : null;
+      },
+      wheel = (e) => {
+        // a trackpad's pinch (ctrl + wheel) on a computer
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        setZ(scaleTo(zr.current.s * Math.exp(Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.01))), at(e), zr.current));
+      };
+    el.addEventListener("touchstart", start, { passive: !1 });
+    el.addEventListener("touchmove", move, { passive: !1 });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("wheel", wheel, { passive: !1 });
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+      el.removeEventListener("wheel", wheel);
+    };
+  }, []);
+  const on = z.s > 1.02;
+  return React.createElement(
+    "div",
+    {
+      ref: box,
+      "data-pinch": "1",
+      "data-pinch-s": z.s.toFixed(2),
+      // the click that ends a zoom or a move does not open the picture (the button to show it whole always works)
+      onClickCapture: (e) => {
+        Date.now() < quiet.current && !(e.target.closest && e.target.closest("[data-pinch-reset]")) && (e.stopPropagation(), e.preventDefault());
+      },
+      style: { position: "relative", overflow: "hidden", touchAction: on ? "none" : "pan-y" },
+    },
+    React.createElement(
+      "div",
+      {
+        style: {
+          transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})`,
+          transformOrigin: "center center",
+          transition: gs.current ? "none" : "transform 0.18s ease-out",
+        },
+      },
+      o,
+    ),
+    on &&
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          "data-pinch-reset": "1",
+          "aria-label": _T("Ganzes Bild"),
+          title: _T("Ganzes Bild"),
+          onClick: (e) => (e.stopPropagation(), setZ({ s: 1, x: 0, y: 0 })),
+          style: {
+            position: "absolute",
+            top: 6,
+            right: 6,
+            width: 32,
+            height: 32,
+            borderRadius: 999,
+            border: "none",
+            background: "rgba(30,40,54,0.72)",
+            color: "#fff",
+            fontSize: 17,
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 0,
+          },
+        },
+        "\u27F2",
+      ),
+  );
+}
 function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270 }) {
   const n = (marksFor(r.id) || {})[o],
     // only the plates on which this structure is to be seen, lit up on each
@@ -9033,7 +9182,11 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
     React.createElement(
       "div",
       { ref: fr, "data-pic": "1", style: { borderRadius: 14, overflow: "hidden", background: C.pic, border: `1.5px solid ${C.line}`, padding: 4 } },
-      zon ? React.createElement("div", { key: "z" + ix + "-" + B, className: "ana-zoomin", "data-zoomed": "1" }, im) : im,
+      React.createElement(
+        PinchPic,
+        { reset: [o, ix, zon, pk, y].join("|") },
+        zon ? React.createElement("div", { key: "z" + ix + "-" + B, className: "ana-zoomin", "data-zoomed": "1" }, im) : im,
+      ),
     ),
     React.createElement(
       "div",
