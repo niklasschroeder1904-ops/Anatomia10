@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v246";
+window.ANA_V = "anatomia-v247";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -21193,6 +21193,7 @@ function HomeScreen({
   onVoice: sv,
   onReset: onReset,
   onUnlock: unlock,
+  onUnlockAll: unlockAll,
   onShopFor: shopFor,
   pendUnlock: pend,
   onDailySync: dSync,
@@ -21213,7 +21214,7 @@ function HomeScreen({
     c = dueCards(s, 999).length,
     m = Object.keys(s.errors || {}).length,
     cf = confPairs(s).length,
-    [h, y] = useState({}),
+    [h, y] = useState(() => (pend && pend.topic ? { [pend.topic]: !0 } : {})),
     [b, x] = useState(iq || ""),
     [S, B] = useState(null),
     os = s.secOpen || {},
@@ -21224,7 +21225,10 @@ function HomeScreen({
     A = useRef({}),
     [jp, setJp] = useState(0),
     // the locked lesson a token would open (back from the shop with a token: asked again right away)
-    [uk, setUk] = useState(() => (pend && (s.tokens || 0) > 0 ? pend : null)),
+    [uk, setUk] = useState(() => (typeof pend == "string" && (s.tokens || 0) > 0 ? pend : null)),
+    // the topic to open as a whole (back from the shop: asked again, its list open)
+    [ut, setUt] = useState(() => (pend && pend.topic) || null),
+    [fxT, setFxT] = useState(0),
     RH = useRef(null),
     toList = (v) => (B(v), setJp((W) => W + 1)),
     // challenges done since last shown: they pop up once; today's challenges are kept for the day
@@ -21248,6 +21252,8 @@ function HomeScreen({
       const E = W.lessons.findIndex((N) => N.id === v);
       return E <= 0 ? !0 : s.best[W.lessons[E - 1].id] != null;
     },
+    // the lessons of a topic that are still locked (of the chosen level): "Ganzes Thema freischalten" opens them, a token each
+    lockedOf = (v) => ((VU.find((N) => N.id === v) || {}).lessons || []).filter((N) => !g(N.id)).map((N) => N.id),
     // what opens a locked lesson without a token: the first lesson before it that is not done yet
     nextFor = (v) => {
       const W = VU.find((N) => N.lessons.some((Z) => Z.id === v)),
@@ -21937,6 +21943,7 @@ function HomeScreen({
             ),
           f.map((v, W) => {
             const E = k(v),
+              LK = lockedOf(v.id).length,
               N = S ? !0 : !!h[v.id],
               Z = (s.tests[v.id] || 0) >= 0.8,
               SH = !S && v.section && (W === 0 || f[W - 1].section !== v.section),
@@ -22054,7 +22061,13 @@ function HomeScreen({
                     "/",
                     v.lessons.length,
                     _T(" Lektionen"),
-                    Z ? _T(" \xB7 Test bestanden") : E === 0 ? _T(" \xB7 der Reihe nach") : "",
+                    Z
+                      ? _T(" \xB7 Test bestanden")
+                      : !LK && E < v.lessons.length && v.lessons.some((T) => (s.unlocked || {})[T.id])
+                        ? _T(" \xB7 alles offen")
+                        : E === 0
+                          ? _T(" \xB7 der Reihe nach")
+                          : "",
                   ),
                 ),
                 React.createElement(Ring, { value: E / v.lessons.length, color: v.color }),
@@ -22071,6 +22084,22 @@ function HomeScreen({
                 React.createElement(
                   "div",
                   { "data-lessons": v.id, style: { padding: "0 12px 2px", borderTop: `1px solid ${C.line}` } },
+                  // all locked lessons at once, for tokens (a single one has its lock to tap)
+                  LK > 1 &&
+                    React.createElement(
+                      "button",
+                      {
+                        onClick: () => setUt(v.id),
+                        "aria-label": `${_T("Ganzes Thema freischalten")}: ${v.title}, ${stockText.tokens(LK)}`,
+                        "data-topic-unlock": LK,
+                        className: "ana-body",
+                        style: { display: "flex", alignItems: "center", gap: 11, width: "100%", textAlign: "left", margin: "8px 0", padding: "8px 11px", background: C.goldBg, border: `1.5px solid ${C.gold}`, borderRadius: 12, cursor: "pointer" },
+                      },
+                      React.createElement("span", { "aria-hidden": "true", style: { fontSize: 18, lineHeight: 1 } }, "\u{1F511}"),
+                      React.createElement("span", { className: "ana-display", style: { flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Ganzes Thema freischalten")),
+                      React.createElement("span", { className: "ana-body", style: { fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", color: C.ink } }, stockText.tokens(LK)),
+                      React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B8860B" } }, "\u203A"),
+                    ),
                   v.lessons.map((T, K) =>
                     React.createElement(
                       "div",
@@ -22168,19 +22197,56 @@ function HomeScreen({
               onClose: () => setUk(null),
               onUnlock: () => (setUk(null), unlock && unlock(uk)),
               onShop: () => (setUk(null), shopFor ? shopFor(uk) : i()),
+              // or the whole topic: then this lesson starts
+              topic: lockedOf(v.unitId),
+              onTopic: () => (setUk(null), unlockAll(lockedOf(v.unitId), uk)),
+              onTopicShop: () => (setUk(null), shopFor({ topic: v.unitId })),
             })
           : null;
       })(),
+    // a topic to open as a whole
+    ut &&
+      lockedOf(ut).length > 0 &&
+      React.createElement(UnlockSheet, {
+        unit: ut,
+        topic: lockedOf(ut),
+        tokens: s.tokens || 0,
+        coins: s.coins || 0,
+        onClose: () => setUt(null),
+        onTopic: () => (setUt(null), setFxT((v) => v + 1), sfx("win"), unlockAll(lockedOf(ut))),
+        onTopicShop: () => (setUt(null), shopFor({ topic: ut })),
+      }),
+    fxT > 0 && React.createElement(FxBurst, { key: "fx" + fxT }),
   );
 }
-// a locked lesson: a token from the shop opens it for good, without a token the sheet points to the shop
-function UnlockSheet({ lesson: s, next: r, direct: o, tokens: e, coins: t, onClose: a, onUnlock: n, onShop: i }) {
+// what n tokens cost in the shop: as many packs of three as fit, then single ones
+const tokenPrice = (n) => {
+  let c = 0;
+  SHOP.filter((x) => x.grant && x.grant.tokens)
+    .sort((x, y) => y.grant.tokens - x.grant.tokens)
+    .forEach((x) => {
+      const k = Math.floor(n / x.grant.tokens);
+      ((c += k * x.price), (n -= k * x.grant.tokens));
+    });
+  return c;
+};
+// a locked lesson: a token from the shop opens it for good, without a token the sheet points to the shop. Or its whole
+// topic (topic: the locked lessons of it, a token each; tokens that are missing are bought along with it). Without a
+// lesson the sheet is about the topic (unit) alone
+function UnlockSheet({ lesson: s, unit: un, next: r, direct: o, topic: tp = [], tokens: e, coins: t, onClose: a, onUnlock: n, onShop: i, onTopic: ot, onTopicShop: os }) {
+  const [all, setAll] = useState(!s);
   useEffect(() => {
     const l = (d) => d.key === "Escape" && a();
     return (window.addEventListener("keydown", l), () => window.removeEventListener("keydown", l));
   }, []);
-  const u = UNITS.find((l) => l.id === s.unitId) || {},
-    gold = { color: "#3D2F00" };
+  const u = UNITS.find((l) => l.id === (s ? s.unitId : un)) || {},
+    gold = { color: "#3D2F00" },
+    // the whole topic: how many tokens, how many are missing and what they cost
+    N = tp.length,
+    miss = Math.max(0, N - e),
+    price = tokenPrice(miss),
+    can = t >= price,
+    par = (k, x) => React.createElement("div", { key: k, className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, marginBottom: 6 } }, x);
   return React.createElement(
     React.Fragment,
     null,
@@ -22195,6 +22261,7 @@ function UnlockSheet({ lesson: s, next: r, direct: o, tokens: e, coins: t, onClo
         role: "dialog",
         "aria-modal": "true",
         "aria-labelledby": "ana-unlock-t",
+        "data-unlock-sheet": all ? "topic" : "lesson",
         className: "ana-slide-up",
         style: {
           position: "fixed",
@@ -22236,34 +22303,64 @@ function UnlockSheet({ lesson: s, next: r, direct: o, tokens: e, coins: t, onClo
           React.createElement(
             "div",
             { style: { flex: 1, minWidth: 0 } },
-            React.createElement("div", { id: "ana-unlock-t", className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink } }, _T("Lektion freischalten")),
+            React.createElement("div", { id: "ana-unlock-t", className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink } }, all ? _T("Ganzes Thema freischalten") : _T("Lektion freischalten")),
             React.createElement(
               "div",
               { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.3 } },
               u.icon ? u.icon + " " : "",
-              s.title,
+              all ? u.title : s.title,
             ),
           ),
         ),
-        React.createElement(
-          "div",
-          { className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, marginBottom: 6 } },
-          e > 0
-            ? _T("Ein Token öffnet die Lektion sofort, danach bleibt sie offen. Du hast {0} Token.", e)
-            : _T("Du hast noch keinen Token. Im Shop gibt es 1 Token für 200 Taler oder 3 Token für 500 Taler – du hast {0} Taler.", t),
-        ),
-        r &&
+        all
+          ? [
+              par("a", _T("Alle {0} gesperrten Lektionen dieses Themas gehen sofort auf und bleiben offen. Das kostet {0} Token, einen pro Lektion. Du hast {1}.", N, stockText.tokens(e))),
+              miss > 0 &&
+                par(
+                  "b",
+                  can
+                    ? _T("Fehlende Token kaufst du gleich mit: {0} f\xFCr {1} Taler. Du hast {2} Taler.", stockText.tokens(miss), fmtNum(price), fmtNum(t))
+                    : _T("Daf\xFCr reicht es noch nicht. Fehlende Token: {0} f\xFCr {1} Taler. Du hast {2} Taler.", stockText.tokens(miss), fmtNum(price), fmtNum(t)),
+                ),
+            ]
+          : par(
+              "a",
+              e > 0
+                ? _T("Ein Token \xF6ffnet die Lektion sofort, danach bleibt sie offen. Du hast {0} Token.", e)
+                : _T("Du hast noch keinen Token. Im Shop gibt es 1 Token f\xFCr 200 Taler oder 3 Token f\xFCr 500 Taler \u2013 du hast {0} Taler.", t),
+            ),
+        !all &&
+          r &&
           React.createElement(
             "div",
             { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45 } },
-            o ? _T("Ohne Token: erst „{0}“ abschließen.", r.title) : _T("Ohne Token: erst die Lektionen davor abschließen, als Nächstes „{0}“.", r.title),
+            o ? _T("Ohne Token: erst \u201E{0}\u201C abschlie\xDFen.", r.title) : _T("Ohne Token: erst die Lektionen davor abschlie\xDFen, als N\xE4chstes \u201E{0}\u201C.", r.title),
           ),
         React.createElement(
           "div",
           { style: { marginTop: 14 } },
-          e > 0
-            ? React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: n, style: gold }, _T("\u{1F511} Freischalten und starten"))
-            : React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: i, style: gold }, _T("Zum Shop")),
+          all
+            ? can
+              ? React.createElement(
+                  Btn,
+                  { color: C.gold, dark: "#C99A04", onClick: ot, style: gold, "data-unlock-topic": N },
+                  "\u{1F511} ",
+                  _T("Ganzes Thema freischalten"),
+                  // what it costs: tokens, and Taler for the missing ones
+                  React.createElement(
+                    "div",
+                    { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 2, lineHeight: 1.3 } },
+                    [N - miss > 0 && stockText.tokens(N - miss), miss > 0 && _T("{0} Taler", fmtNum(price))].filter(Boolean).join(" + "),
+                  ),
+                )
+              : React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: os, style: gold }, _T("Zum Shop"))
+            : e > 0
+              ? React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: n, style: gold }, _T("\u{1F511} Freischalten und starten"))
+              : React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: i, style: gold }, _T("Zum Shop")),
+          // the way from the one lesson to all of the topic
+          !all &&
+            N > 1 &&
+            React.createElement(Btn, { ghost: !0, color: "#B8860B", onClick: () => setAll(!0), "data-unlock-all": N, style: { marginTop: 8 } }, _T("Ganzes Thema freischalten"), React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 1, lineHeight: 1.3 } }, stockText.tokens(N))),
           React.createElement(Btn, { ghost: !0, color: C.inkSoft, onClick: a, style: { marginTop: 8 } }, _T("Abbrechen")),
         ),
       ),
@@ -28438,6 +28535,19 @@ function AnatomiaApp() {
         }),
         i(u));
     },
+    // all locked lessons of a topic (ids) for a token each, the missing tokens bought along with it; go1: a lesson to start
+    unlockTopic = (ids, go1) => {
+      if (!ids.length || (s.coins || 0) < tokenPrice(Math.max(0, ids.length - (s.tokens || 0)))) return;
+      haptic("buy");
+      r((p) => {
+        const q = ids.filter((x) => !(p.unlocked || {})[x]),
+          c = tokenPrice(Math.max(0, q.length - (p.tokens || 0)));
+        if (!q.length || (p.coins || 0) < c) return p;
+        const f = { ...p, tokens: Math.max(0, (p.tokens || 0) - q.length), coins: (p.coins || 0) - c, unlocked: { ...(p.unlocked || {}), ...Object.fromEntries(q.map((x) => [x, 1])) } };
+        return (saveProgress(f), f);
+      });
+      go1 && i(go1);
+    },
     // mixed-up pairs: counted on every mix-up, gone after three right answers in a row in the training
     confuse = (u, p) => {
       const f = cardKey(u.lessonId, u.itemId),
@@ -28622,6 +28732,7 @@ function AnatomiaApp() {
       onVoice: setVoice,
       onReset: () => e({ name: "reset" }),
       onUnlock: unlockLesson,
+      onUnlockAll: unlockTopic,
       onShopFor: (u) => e({ name: "shop", focus: "tokens", pend: u }),
       pendUnlock: o.unlock,
       onDailySync: dailyShown,
