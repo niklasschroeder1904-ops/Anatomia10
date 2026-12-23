@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v240";
+window.ANA_V = "anatomia-v241";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -8176,49 +8176,78 @@ const AREA_CACHE = {},
   };
 // up close at a card's structure: its label (as drawn lit up, in the names shown: md), its line tips and its outline when
 // there is one, with a margin, in a view of the frame's shape (fw x fh px) and at most 3x the picture as shown; inside cr
-// (the panel shown) when given, keeping what that leaves out. A label far off (at the edge of a big picture) would leave the
-// view hardly closer: then the view takes the structure alone (its outline, else the ends of its lines); its label is then
-// outside the view, and LabeledImage draws the lines to the structure in the lit colour; named: the label to be read in
-// the view (a card starts zoomed out without it). null when no view is closer
+// (the panel shown) when given, keeping what that leaves out. r: the label, or all labels of a card that marks several
+// structures (the main one first): the view then shows every one of them with its name. A label far off (at the edge of a
+// big picture) would leave the view hardly closer: then the view takes the structures alone (the outlines, else the ends
+// of the lines); a label is then outside the view, and LabeledImage draws the lines to its structure in the lit colour;
+// named: the names to be read in the view (a card starts zoomed out without them). null when no view is closer
 const zoomRect = (s, r, cr, fw, fh, md = "la") => {
-  const e = s && s.labels && s.labels[r];
-  if (!e || !s.w || !s.h || !fw || !fh) return null;
+  const rs = (Array.isArray(r) ? r : [r]).filter((j) => s && s.labels && s.labels[j]),
+    many = rs.length > 1;
+  if (!rs.length || !s.w || !s.h || !fw || !fh) return null;
   const W = s.w,
     H = s.h,
-    [t, a, n, i] = e.b,
-    // the lit-up label: bold, 1.3 times the label size (LabelLayer); kh its height as a part of the picture's height
-    kh = (e.f || e.lh || i) * 0.86 * 1.3,
-    I = e.rot ? n : Math.max(n, (labelTextW((md === "de" && e.de) || e.la || "", 100) / 100 + 0.5) * kh * (H / W)),
-    F = e.rot ? t : e.al === "r" ? t + n - I : e.al === "l" ? t : t + n / 2 - I / 2,
-    hh = Math.max(i, kh * 1.2) / 2,
     ar = areasFor(s.__src || ""),
-    own = ((ar && ar.a[r]) || []).flat(),
-    box = [
-      [F, a + i / 2 - hh],
-      [F + I, a + i / 2 + hh],
-    ],
-    v =
-      zoomFit(W, H, [...box, ...(e.a || []), ...own], cr, fw, fh) ||
-      (own.length || (e.a && e.a.length) ? zoomFit(W, H, [...(e.a || []), ...own], cr, fw, fh) : null);
-  if (v) {
-    // as LabelLayer draws it lit: a label wholly outside the view is left out; one partly in it is moved into it
-    // sideways (one standing at its right or left end only when there is no room on that side), up and down it stays
-    const [vx, vy, vw, vh] = v,
-      ex = 0.005 * vw,
-      ey = 0.005 * vh,
-      side = e.rot
-        ? t >= vx - ex && t + n <= vx + vw + ex
-        : e.al === "r"
-          ? t + n <= vx + vw + ex && I <= vw + ex
-          : e.al === "l"
-            ? t >= vx - ex && I <= vw + ex
-            : I <= vw + ex;
-    v.named = side && t <= vx + vw && t + n >= vx && a + i / 2 - hh >= vy - ey && a + i / 2 + hh <= vy + vh + ey;
-  }
+    // each label's lit-up box (I wide, 2 x hh high), its line tips and its outline
+    Q = rs.map((j) => {
+      const e = s.labels[j],
+        [t, a, n, i] = e.b,
+        // one of several lit labels with more than one line keeps its line breaks and grows less (wr in LabelLayer)
+        wr = many && !e.rot && (e.n || 1) > 1,
+        // the lit-up label: bold, 1.3 times the label size (LabelLayer); kh its height as a part of the picture's height
+        kh = (e.f || e.lh || i) * 0.86 * 1.3,
+        I = e.rot ? n : wr ? n * 1.25 : Math.max(n, (labelTextW((md === "de" && e.de) || e.la || "", 100) / 100 + 0.5) * kh * (H / W)),
+        F = e.rot ? t : e.al === "r" ? t + n - I : e.al === "l" ? t : t + n / 2 - I / 2,
+        hh = wr ? i * 0.6 : Math.max(i, kh * 1.2) / 2;
+      return {
+        e,
+        I,
+        hh,
+        own: [...(e.a || []), ...((ar && ar.a[j]) || []).flat()],
+        box: [
+          [F, a + i / 2 - hh],
+          [F + I, a + i / 2 + hh],
+        ],
+      };
+    }),
+    fit = (q, lim) => zoomFit(W, H, q, cr, fw, fh, lim),
+    // a name to be read in the view, as LabelLayer draws it lit: a label wholly outside is left out; one partly in it is
+    // moved into it sideways (one standing at its right or left end only when there is no room on that side), up and down
+    // it stays (several: a label at the very edge of the picture is cut there in the whole picture too)
+    read = ([vx, vy, vw, vh], { e, I, hh }) => {
+      const [t, a, n, i] = e.b,
+        ex = 0.005 * vw,
+        ey = 0.005 * vh,
+        side = e.rot
+          ? t >= vx - ex && t + n <= vx + vw + ex
+          : e.al === "r"
+            ? t + n <= vx + vw + ex && I <= vw + ex
+            : e.al === "l"
+              ? t >= vx - ex && I <= vw + ex
+              : I <= vw + ex;
+      return (
+        side &&
+        t <= vx + vw &&
+        t + n >= vx &&
+        (a + i / 2 - hh >= vy - ey || (many && vy <= 0)) &&
+        (a + i / 2 + hh <= vy + vh + ey || (many && vy + vh >= 1))
+      );
+    },
+    // a further structure of the card in the view: its name to be read and still at its own line, most of its outline
+    seen = (v, q) => {
+      const inn = ([x, y]) => x > v[0] && x < v[0] + v[2] && y > v[1] && y < v[1] + v[3];
+      return read(v, q) && (!q.e.s || inn(q.e.s)) && q.own.filter(inn).length >= 0.6 * q.own.length;
+    },
+    own = Q.flatMap((q) => q.own);
+  let v = fit([...Q[0].box, ...Q[0].own]);
+  // several structures: the view at the main one when it shows the others too, else one around them all
+  many && !(v && read(v, Q[0]) && Q.every((q, k) => !k || seen(v, q))) && (v = fit([...Q.flatMap((q) => q.box), ...own], 1.15));
+  v = v || (own.length ? fit(own) : null);
+  v && (v.named = Q.every((q) => read(v, q)));
   return v;
 };
-// the view around the points pts (parts of the picture W x H px) for zoomRect
-const zoomFit = (W, H, pts, cr, fw, fh) => {
+// the view around the points pts (parts of the picture W x H px) for zoomRect; null when it is less than lim times closer
+const zoomFit = (W, H, pts, cr, fw, fh, lim = 1.3) => {
   let X0 = Infinity,
     Y0 = Infinity,
     X1 = -Infinity,
@@ -8241,7 +8270,7 @@ const zoomFit = (W, H, pts, cr, fw, fh) => {
   cw < mw && ((cw = mw), (ch = mw / g));
   cw = Math.min(cw, BW);
   ch = Math.min(ch, BH);
-  if (Math.min(fw / cw, fh / ch) / s0 < 1.3) return null;
+  if (Math.min(fw / cw, fh / ch) / s0 < lim) return null;
   const x0 = Math.min(Math.max(cx - cw / 2, BX), BX + BW - cw),
     y0 = Math.min(Math.max(cy - ch / 2, BY), BY + BH - ch),
     v = [x0 / W, y0 / H, cw / W, ch / H];
@@ -9161,7 +9190,7 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
     B = G == null ? null : Array.isArray(G) ? G[0] : G,
     F = q.mk && B != null ? focusRect(S, B, n.a) : null,
     A = F && (!n.al || n.al.every((D) => F.members.has(D))) ? F : null,
-    Z = B != null ? zoomRect(S, B, A && !y ? A : null, Math.max(160, (fb.w || 328) - 8), t, d) : null,
+    Z = B != null ? zoomRect(S, q.mk ? G : B, A && !y ? A : null, Math.max(160, (fb.w || 328) - 8), t, d) : null,
     // the view up close would not show the structure's name (its label far off, or cut at the edge): the card starts
     // with the picture zoomed out, the name to be read; the magnifier zooms in
     zo = pk == null && zm && !!Z && !Z.named,
