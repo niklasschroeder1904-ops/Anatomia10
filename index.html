@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v248";
+window.ANA_V = "anatomia-v249";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -21224,7 +21224,10 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
 // lessons), "Üben" (PracticeTab: the cards due, the day's challenges, the kinds of practice), "Atlas" (FigureAtlasScreen
 // with the way to the memory hooks) and "Profil" (ProfileTab: the avatar, the level, friends, the shop, the statistics, the
 // settings). The bar is there on these four only, not in a lesson, a round or another page opened from them ----
-const BAR_H = 58,
+// the bar is as thin as its icons and names allow: on an iPhone with a home bar (inset 34) only BAR_GAP is added under them, so
+// that the names end a little above the home bar's line (its top is 13px over the screen's edge)
+const BAR_H = 55,
+  BAR_GAP = 12,
   AREAS = [
     ["learn", _T("Lernen"), BookOpen],
     ["practice", _T("Üben"), Dumbbell],
@@ -21266,7 +21269,6 @@ const BAR_H = 58,
   };
 // on: shown (else it only waits, the avatar's picture drawn). Marked on it: on "Üben" the cards due or, without any, Taler to
 // collect; on "Profil" achievements to collect and friend requests
-// (on an iPhone without a home button it reaches down to the screen's edge, its buttons above the line there, as in Apple's own bars)
 function TabBar({ on, tab: t, onTab: go, progress: s }) {
   const cl = useCloud(),
     u = cl.user,
@@ -21293,7 +21295,7 @@ function TabBar({ on, tab: t, onTab: go, progress: s }) {
     {
       "data-tabbar": on ? t : "off",
       "aria-label": _T("Bereiche"),
-      style: { display: on ? "block" : "none", position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 45, background: C.card, borderTop: `1.5px solid ${C.line}`, paddingBottom: "max(0px, calc(env(safe-area-inset-bottom) - 10px))", boxShadow: "0 -8px 20px -14px rgba(16,24,40,0.45)" },
+      style: { display: on ? "block" : "none", position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 45, background: C.card, borderTop: `1.5px solid ${C.line}`, paddingBottom: `min(env(safe-area-inset-bottom), ${BAR_GAP}px)`, boxShadow: "0 -8px 20px -14px rgba(16,24,40,0.45)" },
     },
     React.createElement(
       "div",
@@ -29358,7 +29360,7 @@ function AnatomiaApp() {
     { className: "ana-body", style: { minHeight: PAGE_H, background: C.paper, color: C.ink } },
     React.createElement("style", null, FONT_CSS),
     React.createElement(SvgDefs, null),
-    React.createElement("div", { id: "ana-screen", style: { maxWidth: 480, margin: "0 auto", padding: `0 14px ${bar ? BAR_H + 14 : 0}px` } }, A),
+    React.createElement("div", { id: "ana-screen", style: { maxWidth: 480, margin: "0 auto", padding: `0 14px ${bar ? `calc(${BAR_H + 14}px - max(0px, env(safe-area-inset-bottom) - ${BAR_GAP}px))` : 0}` } }, A),
     !gate && React.createElement(TabBar, { on: bar, tab, onTab: toTab, progress: s }),
     // the iPhone app: its status bar (time, battery) is dark when the phone is light and light when it is dark; where the
     // app's look differs from the phone's, a strip in the phone's look under it keeps it readable
