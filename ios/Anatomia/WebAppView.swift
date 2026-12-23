@@ -109,35 +109,32 @@ struct WebAppView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            let answer = DialogAnswer<Void>(()) { _ in completionHandler() }
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
-            if !show(alert, over: webView) { completionHandler() }
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in answer.give(()) })
+            showOnTop(alert, of: webView)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                      initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+            let answer = DialogAnswer(false, reply: completionHandler)
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { _ in completionHandler(false) })
-            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
-            if !show(alert, over: webView) { completionHandler(false) }
+            alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { _ in answer.give(false) })
+            alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in answer.give(true) })
+            showOnTop(alert, of: webView)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
                      defaultText: String?, initiatedByFrame frame: WKFrameInfo,
                      completionHandler: @escaping (String?) -> Void) {
+            let answer = DialogAnswer<String?>(nil, reply: completionHandler)
             let alert = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
             alert.addTextField { field in field.text = defaultText }
-            alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { _ in completionHandler(nil) })
+            alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { _ in answer.give(nil) })
             alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak alert] _ in
-                completionHandler(alert?.textFields?.first?.text)
+                answer.give(alert?.textFields?.first?.text)
             })
-            if !show(alert, over: webView) { completionHandler(nil) }
-        }
-
-        private func show(_ alert: UIAlertController, over webView: WKWebView) -> Bool {
-            guard let top = topViewController(webView.window?.rootViewController) else { return false }
-            top.present(alert, animated: true)
-            return true
+            showOnTop(alert, of: webView)
         }
 
         static var cancelTitle: String {
@@ -193,6 +190,29 @@ final class ThemeBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// The answer to a dialog of the page, given exactly once: what was tapped, or the default when the dialog goes without
+/// a tap or never appears. (WebKit ends the app when a question of the page stays without an answer.)
+final class DialogAnswer<Value> {
+    private let standard: Value
+    private var reply: ((Value) -> Void)?
+
+    init(_ standard: Value, reply: @escaping (Value) -> Void) {
+        self.standard = standard
+        self.reply = reply
+    }
+
+    func give(_ value: Value) {
+        reply?(value)
+        reply = nil
+    }
+
+    deinit {
+        guard let reply = reply else { return }
+        let standard = self.standard
+        DispatchQueue.main.async { reply(standard) }
+    }
+}
+
 /// The view controller on top, to show alerts and the share sheet from.
 func topViewController(_ root: UIViewController?) -> UIViewController? {
     var top = root
@@ -200,6 +220,20 @@ func topViewController(_ root: UIViewController?) -> UIViewController? {
         top = presented
     }
     return top
+}
+
+/// Shows an alert or a sheet over what is on screen. While something is still coming or going there (the share sheet,
+/// the file picker after a choice) iOS would drop it: then a moment later, after three seconds at the latest.
+func showOnTop(_ controller: UIViewController, of view: UIView, tries: Int = 20) {
+    guard let top = topViewController(view.window?.rootViewController) else { return }
+    let moving = top.isBeingPresented || top.isBeingDismissed || top.transitionCoordinator != nil
+    if moving && tries > 0 {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            showOnTop(controller, of: view, tries: tries - 1)
+        }
+    } else {
+        top.present(controller, animated: true)
+    }
 }
 
 /// Plays the app's vibration patterns. The page posts one pattern as a list of steps
@@ -306,11 +340,10 @@ final class ShareBridge: NSObject, WKScriptMessageHandler {
         } catch {
             return
         }
-        guard let top = topViewController(view.window?.rootViewController) else { return }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-        top.present(sheet, animated: true)
+        showOnTop(sheet, of: view)
     }
 }
 

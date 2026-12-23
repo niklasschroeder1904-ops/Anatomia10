@@ -4,7 +4,8 @@ name: iPhone-App prüfen
 # blue of the loading animation, and the app shows the web app with its vibration, share and reminder bridges, its
 # dialogs, and progress kept between starts; the widget extension with the streak's Live Activity is in the app, and
 # the example from the settings starts the Live Activity (a photo of the Dynamic Island over the Settings app at the
-# end). The screenshots and a video of the first start are kept with the run ("Artifacts").
+# end). A crash of the app in one of the starts fails the check. The screenshots and a video of the first start are kept
+# with the run ("Artifacts").
 on:
   push:
     branches: [main]
