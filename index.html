@@ -5635,6 +5635,8 @@ html { touch-action: manipulation; }
 .ana-slide-up { animation: ana-slide-up 0.25s ease-out both; }
 .ana-shake { animation: ana-shake 0.3s ease-in-out; }
 .ana-part-glow { animation: ana-pulse-part 1.6s ease-in-out infinite; }
+@keyframes ana-wait { from { opacity: 0; } to { opacity: 1; } }
+.ana-wait { animation: ana-wait 0.3s 0.25s ease-out both, ana-pulse-part 1.6s 0.55s ease-in-out infinite; }
 @keyframes ana-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0.35); } 70% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 12px rgba(30,40,54,0); } 100% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0); } }
 .ana-ping { animation: ana-ping 1.8s ease-out infinite; }
 @keyframes ana-fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(540deg); opacity: 0.85; } }
@@ -5658,7 +5660,7 @@ html { touch-action: manipulation; }
 .ana-claim-glow { animation: ana-claim-glow 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .ana-fall { display: none; }
-  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-ping, .ana-claim, .ana-claim-glow { animation: none; }
+  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait { animation: none; }
   .ana-vb-shine, .ana-vb-twinkle, .ana-vb-pulse, .ana-vb-hue, .ana-vb-cordpulse, .ana-vb-next { animation: none; }
   .ana-vb-twinkle { opacity: 0; }
 }
@@ -8828,7 +8830,6 @@ function LabeledImage({
   dot: i = null,
   onTapLabel: l,
   children: d,
-  imgStyle: c,
   crop: m = null,
   cursor: h,
   zs: zz = 1,
@@ -8836,6 +8837,11 @@ function LabeledImage({
 }) {
   const y = labelsFor(s),
     b = useRef(null),
+    // a picture still loading: its place is kept free (its size stands in the label data), the names and marks come with it,
+    // not before. rdy: the picture that is there (or cannot be had: then the names alone)
+    im = useRef(null),
+    [rdy, setRdy] = useState(null),
+    ok = rdy === s,
     x = !!(m && y && y.w && y.h),
     S = useBoxSize(b, x ? m.join(",") : ""),
     oid = useMemo(() => "ana-only-" + ++ONLY_ID, []),
@@ -8844,9 +8850,11 @@ function LabeledImage({
       x && o != null && S.w
         ? litGone(y, r === "de" ? "de" : "la", Array.isArray(o) ? o : [o], S.w, m, (j) => !(m.members && !m.members.has(j)) && r !== "off" && !(e && !e.others))
         : null,
+    pic = (st) => React.createElement("img", { ref: im, src: s, alt: "", draggable: !1, onLoad: () => setRdy(s), onError: () => setRdy(s), style: { display: "block", width: "100%", userSelect: "none", ...st } }),
+    wait = ok ? null : React.createElement("div", { "aria-hidden": "true", "data-wait": "1", className: "ana-wait", style: { position: "absolute", inset: 0, borderRadius: 8, background: "rgba(91,107,128,0.16)", pointerEvents: "none" } }),
     B = React.createElement(
       "div",
-      { style: { position: "absolute", inset: 0, lineHeight: "normal" } },
+      { style: { position: "absolute", inset: 0, lineHeight: "normal", visibility: ok ? "visible" : "hidden" } },
       // leftovers of the picture's old lettering (wipe: their places) painted over
       ...((y && y.wipe) || []).map((q, k) =>
         React.createElement("div", {
@@ -8983,6 +8991,10 @@ function LabeledImage({
       d,
     ),
     A = h || (n ? "zoom-in" : "default");
+  // a picture kept from before is there at once
+  useLayoutEffect(() => {
+    im.current && im.current.complete && im.current.naturalWidth > 0 && setRdy(s);
+  }, [s]);
   if (x) {
     const [u, p, f, k] = m,
       g = (f * y.w) / (k * y.h);
@@ -9007,30 +9019,23 @@ function LabeledImage({
               cursor: A,
             },
           },
-          React.createElement("img", {
-            src: s,
-            alt: "",
-            draggable: !1,
-            style: { display: "block", width: "100%", height: "100%", userSelect: "none" },
-          }),
+          wait,
+          pic({ height: "100%" }),
           picDim(),
           B,
         ),
       ),
     );
   }
+  // the whole picture: as wide as its place, not higher than a and not larger than it is
   return React.createElement(
     "div",
     { style: { display: "flex", justifyContent: "center" } },
     React.createElement(
       "div",
-      { ref: b, onClick: n, "data-limg": "1", style: { position: "relative", display: "inline-block", maxWidth: "100%", lineHeight: 0, cursor: A } },
-      React.createElement("img", {
-        src: s,
-        alt: "",
-        draggable: !1,
-        style: { display: "block", maxWidth: "100%", maxHeight: a, width: "auto", height: "auto", userSelect: "none", ...(c || {}) },
-      }),
+      { ref: b, onClick: n, "data-limg": "1", style: { position: "relative", ...(y && y.w ? { width: `min(100%, ${Math.min(y.w, (a * y.w) / y.h)}px)` } : { maxWidth: "100%" }), lineHeight: 0, cursor: A } },
+      wait,
+      pic(y && y.w ? { height: "auto", aspectRatio: `${y.w} / ${y.h}` } : { width: "auto", maxWidth: "100%", maxHeight: a }),
       picDim(),
       B,
     ),
@@ -9310,6 +9315,24 @@ const atlasNorm = (s) =>
       mine = h.filter((p) => !p.startsWith("~")).map(k);
     return !L.items.some((o) => o.id !== it.id && marks3d(I[o.id]).some((p) => mine.includes(k(p))));
   };
+// the picture of the next card or question (L: its lesson, it: its structure) is fetched while the current one is on show, so
+// that it is there at once
+const AHEAD = new Set();
+function useNextPicture(L, it) {
+  useEffect(() => {
+    const P = L && it ? platesFor(L.id) : [];
+    if (!P.length) return;
+    const t = setTimeout(() => {
+      const q = atlasPlatesFor(P, L, it.id, (marksFor(L.id) || {})[it.id]),
+        m = (quizMarksFor(L.id) || {})[it.id];
+      [q.list[q.start], m && { x: P[Math.min(m.i || 0, P.length - 1)] }].forEach((v) => {
+        const src = v && v.x && v.x.src;
+        src && !AHEAD.has(src) && (AHEAD.add(src), (new Image().src = src));
+      });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [L && L.id, it && it.id]);
+}
 // a magnifier with + (or - to go back to the whole picture)
 const ZoomGlass = ({ out: s = !1, size: r = 16 }) =>
   React.createElement(
@@ -24066,6 +24089,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
       }
       a(x + (D ? 1 : 0));
     };
+  useNextPicture(i[d + 1] && i[d + 1].lesson, i[d + 1] && i[d + 1].item);
   useScrollTop(B + "-" + d);
   if (!u) return null;
   const { item: k, lesson: g } = u,
@@ -24500,8 +24524,8 @@ function usePicHeight(R, T, key, on, low = 0.42) {
       if (!r || !t || !t.firstElementChild) return;
       const f = r.querySelector("[data-pic]"),
         im = f && f.querySelector("img");
-      // a picture still loading has no height yet: fitted when it is there
-      if (!f || (im && !im.naturalWidth)) return;
+      // a picture still loading has its place already (LabeledImage); one without is fitted when it is there
+      if (!f || (im && !im.getBoundingClientRect().height)) return;
       const page = parseFloat(getComputedStyle(r).minHeight) || window.innerHeight,
         over = Math.max(0, r.getBoundingClientRect().height - page),
         txt = t.lastElementChild.getBoundingClientRect().bottom - t.firstElementChild.getBoundingClientRect().top,
@@ -24689,6 +24713,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
     pR = useRef(null),
     pT = useRef(null),
     ph = usePicHeight(pR, pT, a + "|" + hv, hv === "atlas" && d.length > 0, ch ? 0.28 : 0.42);
+  useNextPicture(s, s.items[a + 1]);
   useScrollTop(a);
   useAutoSay(s.id + "|" + a, i && i.la);
   return m.length
@@ -25524,6 +25549,7 @@ function QuizScreen({
       }
       m + 1 < qs.length ? (h(m + 1), p(null), k(null), w(""), S([]), setCb(null)) : a(B, s.length, wr.current, bn.current);
     };
+  useNextPicture(qs[m + 1] && qs[m + 1].lesson, qs[m + 1] && qs[m + 1].item);
   useScrollTop(m);
   return React.createElement(
     "div",
