@@ -155,8 +155,16 @@ Herz, Joker, Serien-Schutz, Doppel-XP und Titel. Alles Gekaufte laesst sich
 mit "einschalten" / "aus" jederzeit an- und abschalten.
 
 NAVIGATION
-Ganz oben die Lernstufe: Einsteiger, Fortgeschritten oder Alles.
-Darunter eine Koerperkarte: Region antippen, darunter erscheinen nur deren
+Unten eine feste Leiste mit vier Bereichen:
+- Lernen: Suche, naechste Lektion, faellige Karten, darunter alle Lektionen.
+- Ueben: Wiederholen, taegliche Challenges, Karteikarten, Faelle, Pruefung,
+  Fehlerbuch.
+- Atlas: Bildatlas und Eselsbruecken.
+- Profil: Avatar, Stufe, Freunde & Rangliste, Shop, Erfolge, Statistik,
+  Einstellungen, Hell/Dunkel.
+Unter "Lernen" stehen bei den Lektionen die Lernstufen (Einsteiger,
+Fortgeschritten oder Alles) und der Knopf "Koerperkarte": Region antippen,
+darunter erscheinen nur deren
 Themen. Ohne Auswahl stehen die Bereiche untereinander (Grundlagen, Ganzer
 Koerper, Kopf & Hals, Gehirn & Rueckenmark, Ruecken, Thorax, Abdomen &
 Becken, Arm & Hand, Bein & Fuss); Antippen klappt einen Bereich

@@ -58,7 +58,7 @@ fragt die App einmal.
 Beim ersten Start wählt man: Konto anlegen, anmelden oder ohne Konto ausprobieren. Ohne Konto geht
 alles Lernen, der Fortschritt bleibt auf dem Gerät, und die App ruft den Server nicht auf.
 Ranglisten, Gruppen und Freunde sind gesperrt (auch am Server: Die Funktionen sind nur für
-Angemeldete freigegeben). Eine Karte im Menü, eine Empfehlung nach jeder dritten Lektion und alle
+Angemeldete freigegeben). Eine Karte unter „Lernen“, eine Empfehlung nach jeder dritten Lektion und alle
 drei Tage ein Fenster erinnern daran, dass ein Konto den Fortschritt sichert (`guestTips` in
 index.html). Wer dann ein Konto anlegt, nimmt seinen Fortschritt mit.
 

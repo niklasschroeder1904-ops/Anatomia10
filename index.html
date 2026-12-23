@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v247";
+window.ANA_V = "anatomia-v248";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5563,6 +5563,61 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
       null,
       React.createElement("path", { d: "M22 10v6M2 10l10-5 10 5-10 5z" }),
       React.createElement("path", { d: "M6 12v5c3 3 9 3 12 0v-5" }),
+    ),
+  ),
+  BookOpen = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M12 7v14" }),
+      React.createElement("path", { d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" }),
+    ),
+  ),
+  Dumbbell = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M17.6 12.77a2 2 0 1 0 2.83-2.83l-1.77-1.77a2 2 0 0 0 2.83-2.83l-2.83-2.83a2 2 0 0 0-2.83 2.83l-1.77-1.77a2 2 0 1 0-2.83 2.83z" }),
+      React.createElement("path", { d: "m2.5 21.5 1.4-1.4" }),
+      React.createElement("path", { d: "m20.1 3.9 1.4-1.4" }),
+      React.createElement("path", { d: "M5.34 21.49a2 2 0 1 0 2.83-2.83l1.77 1.77a2 2 0 1 0 2.83-2.83l-6.37-6.37a2 2 0 1 0-2.83 2.83l1.77 1.77a2 2 0 0 0-2.83 2.83z" }),
+      React.createElement("path", { d: "m9.6 14.4 4.8-4.8" }),
+    ),
+  ),
+  PenLine = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M12 20h9" }),
+      React.createElement("path", { d: "M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.86z" }),
+    ),
+  ),
+  ShoppingBag = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M16 10a4 4 0 0 1-8 0" }),
+      React.createElement("path", { d: "M3.1 6.03h17.8" }),
+      React.createElement("path", { d: "M3.4 5.47a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.67a2 2 0 0 0-.4-1.2l-2-2.67A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" }),
+    ),
+  ),
+  ChartBars = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M3 3v16a2 2 0 0 0 2 2h16" }),
+      React.createElement("path", { d: "M18 17V9" }),
+      React.createElement("path", { d: "M13 17V5" }),
+      React.createElement("path", { d: "M8 17v-3" }),
+    ),
+  ),
+  Lightbulb = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" }),
+      React.createElement("path", { d: "M9 18h6" }),
+      React.createElement("path", { d: "M10 22h4" }),
     ),
   ),
   FONT_CSS = `
@@ -7166,6 +7221,10 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
       [...t, ...shuffle(a)].slice(0, r)
     );
   },
+  // how many cards are due (999 at most); counted again when the reviews, the lessons done or the day change
+  DUE_N = {},
+  dueCount = (s) =>
+    DUE_N.a === s.srs && DUE_N.b === s.best && DUE_N.d === dayNum() ? DUE_N.n : ((DUE_N.a = s.srs), (DUE_N.b = s.best), (DUE_N.d = dayNum()), (DUE_N.n = dueCards(s, 999).length)),
   errorCards = (s, r = 40) => {
     const o = s.errors || {};
     return Object.keys(o)
@@ -12889,7 +12948,7 @@ const STORAGE_KEY = "anatomia-v1",
       cat: "Hilfen",
       icon: "\u{1F511}",
       name: _T("Freischalt-Token"),
-      desc: _T("\xD6ffnet eine gesperrte Lektion: im Men\xFC auf die Lektion mit dem Schloss tippen"),
+      desc: _T("Öffnet eine gesperrte Lektion: unter „Lernen“ auf die Lektion mit dem Schloss tippen"),
       price: 200,
       grant: { tokens: 1 },
     },
@@ -13259,7 +13318,14 @@ const DAILY_POOL = [
       own = o.filter((e) => DAILY_BY[e] && !got.includes(e)).reduce((t, e) => t + dailyPay(DAILY_BY[e]), 0);
     return { ids: o, all: r.done.length >= r.ids.length, taler: q.taler, bonus: q.bonus, extra: Math.max(0, q.taler - own - (q.bonus ? DAILY_BONUS : 0)) };
   },
-  dailySeen = (s) => (s.daily ? { ...s, daily: { ...s.daily, seen: [...s.daily.done] } } : s);
+  dailySeen = (s) => (s.daily ? { ...s, daily: { ...s.daily, seen: [...s.daily.done] } } : s),
+  // today's challenges in short: n of all are done, the Taler to collect; over: all done and collected (DailyCard is gone)
+  dailyRest = (s) => {
+    const o = dailyOf(s),
+      t = o.ids.filter((i) => DAILY_BY[i]),
+      d = (i) => o.done.includes(i);
+    return { n: t.filter(d).length, all: t.length, taler: dailyClaim(s, "all").taler, over: !(o.left > 0) && t.every((i) => d(i) && o.got.includes(i)) };
+  };
 function migrateCurriculum(s) {
   try {
     if (!CURRICULUM || (s.curV || 0) >= (CURRICULUM.version || 0)) return s;
@@ -14270,32 +14336,6 @@ function PathPreview({ skin: s }) {
 // a border with one side of its own, as four sides: with a whole border and a side React would set only the one that
 // changed, and a new line colour (light and dark) took the side's away
 const sides = (all, own) => ({ borderTop: all, borderRight: all, borderBottom: all, borderLeft: all, ...own });
-function ModeTile({ color: s, icon: r, title: o, sub: e, onClick: t, tight: g = !1 }) {
-  return React.createElement(
-    "button",
-    {
-      onClick: t,
-      className: "ana-display",
-      "data-tile": o,
-      style: {
-        textAlign: "left",
-        padding: g ? "9px 8px 9px 9px" : "11px 12px",
-        minWidth: 0,
-        borderRadius: 14,
-        ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${s}` }),
-        background: C.card,
-        cursor: "pointer",
-      },
-    },
-    React.createElement(
-      "div",
-      { style: g ? { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 3 } : { display: "flex", alignItems: "center", gap: 7 } },
-      r,
-      React.createElement("span", { style: { fontSize: g ? 13 : 14.5, fontWeight: 700, color: C.ink } }, o),
-    ),
-    React.createElement("div", { className: "ana-body", style: { fontSize: g ? 11 : 11.5, color: C.inkSoft, marginTop: 2, lineHeight: 1.25 } }, e),
-  );
-}
 function Ring({ value: s, color: r, size: o = 38 }) {
   const e = (o - 6) / 2,
     t = o / 2,
@@ -17512,11 +17552,18 @@ const figuresData = () => {
     }
   },
   ATLAS_COLOR = "#2F6FB0";
-function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e = "" }) {
+// keep: as an area of the bar ("Atlas") - its main page has no arrow back but the way to the memory hooks (onMnemo); the
+// group and the search stay in keep, for coming back
+function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e = "", keep: kp, onMnemo: mn }) {
   const t = figuresData(),
-    [a, n] = useState(o || null),
-    [i, l] = useState(e || ""),
+    [a, n] = useState((kp ? kp.cat : o) || null),
+    [i, l] = useState((kp ? kp.q : e) || ""),
     d = i.trim().toLowerCase();
+  // a group opens at its top
+  useScrollTop(a);
+  useEffect(() => {
+    kp && ((kp.cat = a), (kp.q = i));
+  });
   let c = t.figures;
   d.length >= 2
     ? (c = c.filter((h) => {
@@ -17528,16 +17575,18 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
   const m = t.cats.find((h) => h.id === a);
   return React.createElement(
     "div",
-    { style: { paddingBottom: 26 } },
-    React.createElement(
-      TopBar,
-      { onBack: a && d.length < 2 ? () => n(null) : s },
-      React.createElement(
-        "div",
-        { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } },
-        m && d.length < 2 ? `${m.icon} ${m.label}` : _T("Bildatlas"),
-      ),
-    ),
+    { "data-area": kp ? "atlas" : void 0, style: { paddingBottom: kp ? 0 : 26 } },
+    kp && !(a && d.length < 2)
+      ? React.createElement(AreaHead, { title: _T("Bildatlas") })
+      : React.createElement(
+          TopBar,
+          { onBack: a && d.length < 2 ? () => n(null) : s },
+          React.createElement(
+            "div",
+            { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } },
+            m && d.length < 2 ? `${m.icon} ${m.label}` : _T("Bildatlas"),
+          ),
+        ),
     React.createElement("input", {
       value: i,
       onChange: (h) => l(h.target.value),
@@ -17567,6 +17616,28 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
               ? _T("Mit lateinischer und deutscher Beschriftung. Zum Lernen umschalten oder die Beschriftung ausblenden und sich abfragen lassen.")
               : _T("Mit Beschriftung auf {0} und {1}. Zum Lernen umschalten oder die Beschriftung ausblenden und sich abfragen lassen.", langName(TERM_LANG), langName(NAME_LANG)),
           ),
+          mn &&
+            React.createElement(
+              "button",
+              {
+                onClick: mn,
+                "data-mnemo-open": "1",
+                className: "ana-body",
+                style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "10px 12px", marginBottom: 8, borderRadius: 14, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer" },
+              },
+              React.createElement(
+                "span",
+                { style: { width: 36, height: 36, flex: "0 0 36px", borderRadius: 11, background: "#E67700", display: "flex", alignItems: "center", justifyContent: "center" } },
+                React.createElement(Lightbulb, { size: 20, color: "#fff", strokeWidth: 2.3 }),
+              ),
+              React.createElement(
+                "span",
+                { style: { flex: 1, minWidth: 0 } },
+                React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Eselsbr\xFCcken")),
+                React.createElement("span", { style: { fontSize: 12.5, color: C.inkSoft } }, _T("{0} Merkhilfen", MNEMONICS.length)),
+              ),
+              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+            ),
           React.createElement(
             "div",
             { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
@@ -17580,6 +17651,8 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                       onClick: () => n(h.id),
                       className: "ana-display",
                       style: {
+                        display: "flex",
+                        flexDirection: "column",
                         textAlign: "left",
                         padding: "12px 12px",
                         borderRadius: 14,
@@ -18836,7 +18909,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
   );
 }
 const fmtNum = (v) => (v || 0).toLocaleString(UI_LOCALE);
-// the XP level with its title and the way to the next one, on the menu; a tap opens the XP page
+// the XP level with its title and the way to the next one, beside the avatar ("Profil"); a tap opens the XP page
 function LevelStrip({ xp: s, onClick: r }) {
   const o = xpLevel(s);
   return React.createElement(
@@ -18845,35 +18918,15 @@ function LevelStrip({ xp: s, onClick: r }) {
       onClick: r,
       "data-level": o.n,
       "aria-label": _T("Stufe {0}, {1}", o.n, o.title) + (o.next ? _T(", noch {0} XP bis {1}", fmtNum(o.left), o.next.title) : ""),
-      style: { display: "flex", alignItems: "center", gap: 9, width: "100%", padding: "7px 11px", margin: "0 0 10px", borderRadius: 12, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer", textAlign: "left" },
+      style: { display: "block", width: "100%", padding: "5px 0 0", border: "none", background: "none", cursor: "pointer", textAlign: "left" },
     },
-    React.createElement("span", { style: { fontSize: 20, lineHeight: 1 } }, o.icon),
+    React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, color: C.ink } }, o.icon, " ", _T("Stufe "), o.n, " \xB7 ", o.title),
     React.createElement(
       "span",
-      { style: { flex: 1, minWidth: 0 } },
-      React.createElement(
-        "span",
-        { style: { display: "flex", alignItems: "baseline", gap: 8 } },
-        React.createElement(
-          "span",
-          { className: "ana-display", style: { fontSize: 13.5, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } },
-          _T("Stufe "),
-          o.n,
-          " \xB7 ",
-          o.title,
-        ),
-        React.createElement(
-          "span",
-          { className: "ana-body", style: { marginLeft: "auto", fontSize: 11.5, color: C.inkSoft, whiteSpace: "nowrap" } },
-          o.next ? _T("noch {0} XP", fmtNum(o.left)) : _T("h\xF6chste Stufe"),
-        ),
-      ),
-      React.createElement(
-        "span",
-        { style: { display: "block", height: 6, borderRadius: 3, background: C.mute, marginTop: 4, overflow: "hidden" } },
-        React.createElement("span", { style: { display: "block", height: "100%", width: `${Math.max(3, Math.round(o.frac * 100))}%`, background: C.gold, borderRadius: 3 } }),
-      ),
+      { style: { display: "block", height: 7, borderRadius: 4, background: C.mute, margin: "5px 0 3px", overflow: "hidden" } },
+      React.createElement("span", { style: { display: "block", height: "100%", width: `${Math.max(3, Math.round(o.frac * 100))}%`, background: C.gold, borderRadius: 4 } }),
     ),
+    React.createElement("span", { className: "ana-body", style: { display: "block", fontSize: 12.5, color: C.inkSoft } }, o.next ? _T("noch {0} XP", fmtNum(o.left)) : _T("h\xF6chste Stufe")),
   );
 }
 // the level on the XP page: big, with the XP still missing for the next one
@@ -20391,7 +20444,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         ),
   );
 }
-// the leaderboards on the menu: your place among everyone (all time), your friends this week; locked for a guest
+// the leaderboards on "Profil": your place among everyone (all time), your friends this week; locked for a guest
 function FriendsHomeCard({ onOpen: op }) {
   const cl = useCloud(),
     u = cl.user,
@@ -20400,11 +20453,7 @@ function FriendsHomeCard({ onOpen: op }) {
     gw = u && cl.groups && cl.groups.week,
     myg = gw && groupOf(gw.mine),
     gr = myg && (gw.groups || []).find((x) => x.grp === myg.id);
-  useEffect(() => {
-    u &&
-      CLOUD.ready &&
-      (cloudBoard(!1).catch(() => {}), cloudGlobal("all", !1).catch(() => {}), cloudGroups("week", !1).catch(() => {}), cloudRequests(!1).catch(() => {}));
-  }, [u && u.id]);
+  useEffect(() => cloudNews(), [u && u.id]);
   // friend requests to answer: said on the card, with their number on the cup
   const nIn = (u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0;
   const i = b ? b.findIndex((x) => x.me) : -1,
@@ -21171,53 +21220,426 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
     ),
   );
 }
+// ---- the four areas of the app, changed with the bar at the bottom (TabBar): "Lernen" (HomeScreen: what comes next and the
+// lessons), "Üben" (PracticeTab: the cards due, the day's challenges, the kinds of practice), "Atlas" (FigureAtlasScreen
+// with the way to the memory hooks) and "Profil" (ProfileTab: the avatar, the level, friends, the shop, the statistics, the
+// settings). The bar is there on these four only, not in a lesson, a round or another page opened from them ----
+const BAR_H = 58,
+  AREAS = [
+    ["learn", _T("Lernen"), BookOpen],
+    ["practice", _T("Üben"), Dumbbell],
+    ["atlas", _T("Atlas"), ImageIcon],
+    ["profile", _T("Profil")],
+  ],
+  // whether a lesson can be opened: the first of its topic, one after a lesson done, or one opened with a token
+  // (VU: the topics of the chosen level)
+  lessonOpen = (s, VU, v) => {
+    if ((s.unlocked || {})[v]) return !0;
+    const W = VU.find((N) => N.lessons.some((Z) => Z.id === v));
+    if (!W) return !0;
+    const E = W.lessons.findIndex((N) => N.id === v);
+    return E <= 0 ? !0 : s.best[W.lessons[E - 1].id] != null;
+  },
+  // "Weiterlernen": the next open lesson of the chapter last worked on - from the lesson last finished or failed on, else an
+  // earlier open one of that chapter; a finished chapter goes on with the next chapter of the menu that has an open lesson.
+  // The last lesson before that was remembered: the one last done for the first time (the order of the done lessons).
+  // Without one (or outside the level): the first open lesson of the menu -> { unit, lesson } or null
+  nextOpen = (s, VU) => {
+    const open = (v) => s.best[v.id] == null && lessonOpen(s, VU, v.id),
+      lastId = s.lastLesson || Object.keys(s.best || {}).filter((v) => findLesson(v)).pop(),
+      lu = lastId ? VU.findIndex((v) => v.lessons.some((E) => E.id === lastId)) : -1,
+      U = VU[lu];
+    if (U) {
+      const E = U.lessons.findIndex((v) => v.id === lastId),
+        W = [...U.lessons.slice(E), ...U.lessons.slice(0, E)].find(open);
+      if (W) return { unit: U, lesson: W };
+    }
+    for (const v of [...VU.slice(lu + 1), ...VU.slice(0, Math.max(0, lu))]) {
+      const N = v.lessons.find(open);
+      if (N) return { unit: v, lesson: N };
+    }
+    return null;
+  },
+  // the boards and the friend requests, each asked for again once it is a minute old
+  cloudNews = () => {
+    CLOUD.user && CLOUD.ready && [cloudBoard(!1), cloudGlobal("all", !1), cloudGroups("week", !1), cloudRequests(!1)].forEach((p) => p.catch(() => {}));
+  };
+// on: shown (else it only waits, the avatar's picture drawn). Marked on it: on "Üben" the cards due or, without any, Taler to
+// collect; on "Profil" achievements to collect and friend requests
+// (on an iPhone without a home button it reaches down to the screen's edge, its buttons above the line there, as in Apple's own bars)
+function TabBar({ on, tab: t, onTab: go, progress: s }) {
+  const cl = useCloud(),
+    u = cl.user,
+    due = on ? dueCount(s) : 0,
+    coins = on && !due && dailyRest(s).taler > 0,
+    news = on ? claimableCount(s) + ((u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0) : 0,
+    mark = (n, bg, fg) =>
+      React.createElement(
+        "span",
+        {
+          "aria-hidden": "true",
+          "data-tab-mark": n,
+          className: "ana-display",
+          style: { position: "absolute", top: 1, left: "calc(50% + 7px)", minWidth: 18, height: 18, padding: "0 5px", borderRadius: 9, background: bg, color: fg, fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center", boxShadow: `0 0 0 2px ${C.card}` },
+        },
+        n,
+      );
+  // the friend requests for the number, and the boards, so that the card on "Profil" is there at once
+  useEffect(() => {
+    on && cloudNews();
+  }, [on, u && u.id]);
+  return React.createElement(
+    "nav",
+    {
+      "data-tabbar": on ? t : "off",
+      "aria-label": _T("Bereiche"),
+      style: { display: on ? "block" : "none", position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 45, background: C.card, borderTop: `1.5px solid ${C.line}`, paddingBottom: "max(0px, calc(env(safe-area-inset-bottom) - 10px))", boxShadow: "0 -8px 20px -14px rgba(16,24,40,0.45)" },
+    },
+    React.createElement(
+      "div",
+      { style: { display: "flex", maxWidth: 480, height: BAR_H, margin: "0 auto", padding: "0 4px" } },
+      AREAS.map(([k, label, I]) => {
+        const here = on && t === k;
+        return React.createElement(
+          "button",
+          {
+            key: k,
+            type: "button",
+            onClick: () => go(k),
+            "data-tab": k,
+            "aria-current": here ? "page" : void 0,
+            "aria-label": label + (k === "practice" && due ? ", " + _T("{0} Karten fällig", due) : k === "practice" && coins ? ", " + _T("Taler abholen") : k === "profile" && news ? ", " + _T("{0} neu", news) : ""),
+            style: { position: "relative", flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, padding: 0, border: "none", background: "none", cursor: "pointer", color: here ? C.ink : C.inkSoft },
+          },
+          React.createElement(
+            "span",
+            { style: { display: "flex", alignItems: "center", justifyContent: "center", width: 54, height: 30, borderRadius: 15, background: here ? C.ink : "transparent", color: here ? C.paper : C.inkSoft } },
+            I ? React.createElement(I, { size: 23, strokeWidth: 2.2 }) : React.createElement(AvatarBadge, { look: avLook(s), size: 26 }),
+          ),
+          React.createElement("span", { className: "ana-display", style: { fontSize: 12, fontWeight: here ? 700 : 600, lineHeight: 1.15, whiteSpace: "nowrap" } }, label),
+          k === "practice" && due > 0 && mark(due > 99 ? "99+" : due, C.gold, "#3B2C00"),
+          k === "practice" && coins && mark("\u{1FA99}", "transparent", C.ink),
+          k === "profile" && news > 0 && mark(news > 9 ? "9+" : news, C.bad, "#fff"),
+        );
+      }),
+    ),
+  );
+}
+// the top of an area: its name, on the right what belongs there. Over it a strip of the page's ground fixed at the top (over the
+// status bar's strip and 12px below it): Safari on the iPhone (iOS 26 and later) then fills the top edge with this colour,
+// as it does under the other screens' sticky top bar, instead of laying its soft blur over the top of the page - which
+// blurred the wordmark. Over 10px high and the full width, so that Safari takes it; behind it there is only the
+// heading's empty top padding
+function AreaHead({ title: t, children: k }) {
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement("div", {
+      "aria-hidden": "true",
+      "data-topedge": "1",
+      style: { position: "fixed", top: 0, left: 0, right: 0, height: "calc(12px + env(safe-area-inset-top))", background: C.paper, zIndex: 40, pointerEvents: "none" },
+    }),
+    React.createElement(
+      "div",
+      { "data-area-head": "1", style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 10px", minHeight: 38, boxSizing: "content-box", padding: "14px 2px 10px" } },
+      React.createElement("div", { role: "heading", "aria-level": 1, className: "ana-display", style: { flex: "1 1 auto", fontSize: 24, fontWeight: 700, lineHeight: 1.1, color: C.ink } }, t),
+      k,
+    ),
+  );
+}
+// the streak, the XP and the Taler at the top of "Lernen" and "Üben": a tap opens the days learnt, the XP, the shop (a red
+// number: achievements to collect there)
+function HeadPills({ progress: s, onStreak, onXpLog, onShop }) {
+  const cc = claimableCount(s),
+    xpLeft = useBoostLeft(s);
+  return React.createElement(
+    "div",
+    { style: { display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" } },
+    React.createElement(StatPill, {
+      icon: React.createElement(Flame, { size: 16, color: "#F26D1B", fill: "#F26D1B" }),
+      value: s.streak,
+      color: "#D95A0B",
+      onClick: onStreak,
+      label: _T("Serie: {0} Tage – Lerntage ansehen", s.streak || 0),
+    }),
+    React.createElement(StatPill, {
+      icon: React.createElement(Zap, { size: 16, color: C.gold, fill: C.gold }),
+      value: s.xp,
+      color: "#C29204",
+      badge: xpLeft ? "\xD72" : null,
+      onClick: onXpLog,
+      label: _T("{0} XP – XP je Tag ansehen", s.xp || 0),
+    }),
+    React.createElement(
+      "button",
+      {
+        onClick: onShop,
+        className: "ana-display",
+        "aria-label": _T("Shop öffnen, {0} Taler", s.coins || 0),
+        "data-coin-target": "1",
+        style: {
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 1,
+          padding: "3px 10px 4px",
+          borderRadius: 14,
+          border: `1.5px solid ${C.gold}`,
+          background: C.goldBg,
+          color: "#C29204",
+          fontWeight: 700,
+          lineHeight: 1.05,
+          cursor: "pointer",
+          position: "relative",
+          whiteSpace: "nowrap",
+        },
+      },
+      React.createElement("span", { style: { fontSize: 12, color: C.dim ? "#E0BC52" : "#8A6600", letterSpacing: 0.3 } }, _T("Shop")),
+      React.createElement(CoinCount, { value: s.coins || 0 }),
+      cc > 0 &&
+        React.createElement(
+          "span",
+          { style: { position: "absolute", top: -3, right: -6, minWidth: 18, height: 18, borderRadius: 9, background: C.bad, color: "#fff", fontSize: 11, lineHeight: "18px", textAlign: "center", padding: "0 4px" } },
+          cc,
+        ),
+    ),
+  );
+}
+// a tile of an area: an icon on its colour, the name, a line under it; n: a red number, something waits there
+function AreaTile({ color: c, icon: I, title: t, sub: x, n, onClick }) {
+  return React.createElement(
+    "button",
+    {
+      onClick,
+      className: "ana-body",
+      "data-tile": t,
+      style: { position: "relative", display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0, textAlign: "left", padding: "11px 12px 12px", borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer" },
+    },
+    React.createElement(
+      "span",
+      { style: { width: 36, height: 36, borderRadius: 11, background: c, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 7 } },
+      React.createElement(I, { size: 20, color: "#fff", strokeWidth: 2.3 }),
+    ),
+    React.createElement("span", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
+    React.createElement("span", { style: { fontSize: 12.5, lineHeight: 1.3, marginTop: 1, color: C.inkSoft } }, x),
+    n > 0 &&
+      React.createElement(
+        "span",
+        { className: "ana-display", "aria-hidden": "true", "data-tile-mark": n, style: { position: "absolute", top: 9, right: 10, minWidth: 22, height: 22, padding: "0 6px", borderRadius: 11, background: C.bad, color: "#fff", fontSize: 13, fontWeight: 700, lineHeight: "22px", textAlign: "center" } },
+        n,
+      ),
+  );
+}
+// a small tile on "Lernen": what waits now
+function NowTile({ icon: ic, head: h, text: t, hot, ...p }) {
+  return React.createElement(
+    "button",
+    {
+      ...p,
+      className: "ana-display",
+      style: { display: "flex", alignItems: "center", gap: 9, minWidth: 0, textAlign: "left", padding: "9px 10px", borderRadius: 14, border: `1.5px solid ${hot ? C.gold : C.line}`, background: hot ? C.goldBg : C.card, cursor: "pointer" },
+    },
+    ic,
+    React.createElement(
+      "span",
+      { style: { flex: 1, minWidth: 0 } },
+      React.createElement("span", { style: { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: C.inkSoft, overflow: "hidden", textOverflow: "ellipsis" } }, h),
+      React.createElement("span", { style: { display: "block", fontSize: 14.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
+    ),
+  );
+}
+// "Üben": the cards due, today's challenges, and the kinds of practice to choose from
+function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: e, onDue: t, onCases: a, onErrors: n, onExam: goExam, onReview: review, onDailySync: dSync, onDailyClaim: dClaim, onStreak, onXpLog, onShop }) {
+  const lv = s.level || "alle",
+    VU = levelUnits(UNITS, lv),
+    c = dueCount(s),
+    m = Object.keys(s.errors || {}).length,
+    cf = confPairs(s).length,
+    // challenges done since last shown: they pop up once; today's challenges are kept for the day
+    [dfr] = useState(() => (dailyFresh(s) || { ids: [] }).ids);
+  useEffect(() => {
+    dSync && dSync();
+  }, []);
+  // a tap on a challenge starts the practice it counts: the next lesson (for two regions one of another region), a topic
+  // test of the topic furthest along, the review, the cases, the error book with its mixed-up pairs or the exam
+  const k = (v) => v.lessons.filter((W) => s.best[W.id] != null).length,
+    dgo = (v) => {
+      if (v.m === "flash") return review(Math.max(1, v.goal - dailyVal(s, dailyOf(s), v)));
+      if (v.m === "cases") return a();
+      if (v.m === "conf") return n();
+      if (v.m === "exam") return goExam();
+      if (v.m === "test") {
+        const W = VU.filter((E) => E.lessons.length && !(((s.tests || {})[E.id] || 0) >= 0.8)).sort((E, N) => k(N) / N.lessons.length - k(E) / E.lessons.length)[0];
+        return W ? o(W.id) : void 0;
+      }
+      if (v.m === "regions") {
+        const W = dailyOf(s).n.regions || [],
+          E = VU.flatMap((N) => N.lessons).find((N) => s.best[N.id] == null && lessonOpen(s, VU, N.id) && !W.includes(regionOf(N)));
+        if (E) return r(E.id);
+      }
+      const z = nextOpen(s, VU);
+      z && r(z.lesson.id);
+    };
+  return React.createElement(
+    "div",
+    { "data-area": "practice" },
+    React.createElement(AreaHead, { title: _T("Üben") }, React.createElement(HeadPills, { progress: s, onStreak, onXpLog, onShop })),
+    c > 0 &&
+      React.createElement(
+        "button",
+        {
+          onClick: t,
+          "data-duecard": c,
+          "aria-label": _T("Wiederholen, {0} Karten fällig", c),
+          style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 15px", marginBottom: 12, borderRadius: 18, border: `2px solid ${C.gold}`, borderBottom: "5px solid #C99A04", background: C.card, cursor: "pointer" },
+        },
+        React.createElement(
+          "span",
+          { style: { width: 40, height: 40, borderRadius: "50%", background: C.gold, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } },
+          React.createElement(RotateCcw, { size: 21, color: "#fff", strokeWidth: 2.6 }),
+        ),
+        React.createElement(
+          "span",
+          { style: { flex: 1, minWidth: 0 } },
+          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11.5, fontWeight: 700, color: "#B8860B", letterSpacing: 1 } }, _T("WIEDERHOLEN")),
+          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 17, fontWeight: 700, color: C.ink } }, c, c === 1 ? _T(" Karte f\xE4llig") : _T(" Karten f\xE4llig")),
+          React.createElement(
+            "span",
+            { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft } },
+            c > 30 ? _T("30 davon jetzt auffrischen, bevor du sie vergisst") : _T("Jetzt auffrischen, bevor du sie vergisst"),
+          ),
+        ),
+        React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#B8860B" } }, "\u203A"),
+      ),
+    React.createElement(DailyCard, { progress: s, fresh: dfr, onGo: dgo, onClaim: dClaim }),
+    React.createElement(SectionLabel, null, _T("FREI ÜBEN")),
+    React.createElement(
+      "div",
+      { "data-tiles": "ueben", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+      React.createElement(AreaTile, { color: "#7048E8", icon: Zap, title: _T("Karteikarten"), sub: _T("Region w\xE4hlen"), onClick: e }),
+      React.createElement(AreaTile, { color: "#0B7285", icon: GraduationCap, title: _T("F\xE4lle"), sub: _T("{0} Vignetten", CASES.length), onClick: a }),
+      React.createElement(AreaTile, { color: EXAM_COLOR, icon: PenLine, title: _T("Pr\xFCfung"), sub: _T("selbst zusammenstellen"), onClick: goExam }),
+      React.createElement(AreaTile, {
+        color: C.bad,
+        icon: X,
+        title: _T("Fehlerbuch"),
+        sub: m + cf === 0 ? _T("leer") : [m && structCount(m), cf && `${cf} ${cf === 1 ? _T("Paar") : _T("Paare")}`].filter(Boolean).join(" \xB7 "),
+        onClick: n,
+      }),
+    ),
+  );
+}
+// "Profil": the avatar with the name, the level, how far one is, friends and leaderboards, the shop with the achievements, the
+// statistics and the settings; for a guest also the way to an account
+function ProfileTab({ progress: s, onAvatar, onXpLog, onStreak, onStats, onShop, onFriends, onSettings, onDark, onAccount }) {
+  const cl = useCloud(),
+    guest = cloudGuest(),
+    nm = (cl.user && cl.profile && cl.profile.name) || "",
+    ach = ACHIEVEMENTS.filter((x) => achState(s, x).done).length,
+    dk = schemeDark(s);
+  return React.createElement(
+    "div",
+    { "data-area": "profile" },
+    React.createElement(
+      AreaHead,
+      { title: _T("Profil") },
+      React.createElement(
+        "button",
+        {
+          onClick: onDark,
+          "aria-label": dk ? _T("Hellen Modus einschalten") : _T("Dunkelmodus einschalten"),
+          title: dk ? _T("Heller Modus") : _T("Dunkelmodus"),
+          "data-scheme-toggle": "1",
+          style: { width: 38, height: 38, borderRadius: 19, border: `1.5px solid ${C.line}`, background: C.card, fontSize: 18, lineHeight: 1, cursor: "pointer", padding: 0 },
+        },
+        dk ? "\u2600\uFE0F" : "\u{1F319}",
+      ),
+    ),
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 14, padding: "0 14px 0 10px", marginBottom: 8, borderRadius: 18, border: `1.5px solid ${C.line}`, background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})` } },
+      React.createElement(
+        "button",
+        { onClick: onAvatar, "data-avatar-open": "1", "aria-label": _T("Dein Avatar"), style: { flex: "0 0 auto", padding: "10px 8px 0", border: "none", background: "none", cursor: "pointer" } },
+        React.createElement(AvatarArt, { look: avLook(s), size: 158 }),
+      ),
+      React.createElement(
+        "div",
+        { style: { flex: 1, minWidth: 0, padding: "10px 0" } },
+        React.createElement(
+          "div",
+          { "data-my-name": nm, className: "ana-display", style: { fontSize: 21, fontWeight: 700, lineHeight: 1.2, color: C.ink, overflowWrap: "anywhere" } },
+          s.avatar ? s.avatar + " " : "",
+          nm || (guest ? _T("Gast") : _T("Dein Avatar")),
+        ),
+        React.createElement(LevelStrip, { xp: s.xp, onClick: onXpLog }),
+        React.createElement(
+          "button",
+          { onClick: onAvatar, className: "ana-display", style: { marginTop: 11, padding: "7px 13px", borderRadius: 999, border: `1.5px solid ${C.line}`, background: C.card, fontSize: 13.5, fontWeight: 700, color: C.ink, cursor: "pointer" } },
+          _T("Avatar ändern"),
+        ),
+      ),
+    ),
+    React.createElement(
+      "div",
+      { "data-tiles": "stand", style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: guest ? 10 : 0 } },
+      React.createElement(StatTile, { icon: "\u{1F525}", value: s.streak || 0, label: _T("Tage Serie \xB7 Rekord {0}", Math.max(s.bestStreak || 0, s.streak || 0)), onClick: onStreak }),
+      React.createElement(StatTile, { icon: "\u26A1", value: fmtNum(s.xp), label: _T("XP gesamt"), onClick: onXpLog }),
+      React.createElement(StatTile, { icon: "\u{1F4D8}", value: ALL_LESSONS.filter((v) => s.best[v.id] != null).length, label: _T("von {0} Lektionen", ALL_LESSONS.length), onClick: onStats }),
+    ),
+    guest && React.createElement(AccountCard, { onOpen: () => onAccount("up") }),
+    React.createElement(SectionLabel, null, _T("RANGLISTE")),
+    React.createElement(FriendsHomeCard, { onOpen: onFriends }),
+    React.createElement("div", { style: { height: 10 } }),
+    React.createElement(
+      "div",
+      { "data-tiles": "profil", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+      React.createElement(AreaTile, { color: "#B8860B", icon: ShoppingBag, title: _T("Shop"), sub: _T("{0} Taler", fmtNum(s.coins)), onClick: () => onShop() }),
+      React.createElement(AreaTile, { color: "#E8590C", icon: Trophy, title: _T("Erfolge"), sub: _T("{0} von {1}", ach, ACHIEVEMENTS.length), n: claimableCount(s), onClick: () => onShop("Erfolge") }),
+      React.createElement(AreaTile, { color: "#1C7ED6", icon: ChartBars, title: _T("Statistik"), sub: _T("dein Verlauf"), onClick: onStats }),
+      React.createElement(AreaTile, { color: "#5B6B80", icon: Gear, title: _T("Einstellungen"), sub: _T("Konto, Sprache, Töne"), onClick: onSettings }),
+    ),
+  );
+}
+// "Lernen", the first area: the search, the next lesson, what waits now, and the lessons - as a list of regions with their
+// topics, on request with the body map over it. keep: what was open when it was left (topics, the region of the map)
 function HomeScreen({
   progress: s,
   onOpenLesson: r,
   onOpenTest: o,
-  onFlashMix: e,
   onDue: t,
-  onCases: a,
-  onErrors: n,
+  onPractice: goPractice,
   onShop: i,
-  onAvatar: goAvatar,
   onAtlas: d,
   onLevel: lvSet,
-  onExam: goExam,
-  onMnemo: goMnemo,
-  onStats: goStats,
   onStreak: goStreak,
   onXpLog: goXpLog,
-  onDark: tgDark,
   onSecOpen: setSO,
   onVoice: sv,
-  onReset: onReset,
   onUnlock: unlock,
   onUnlockAll: unlockAll,
   onShopFor: shopFor,
   pendUnlock: pend,
-  onDailySync: dSync,
-  onDailyClaim: dClaim,
-  onReview: review,
-  onSettings: goSet,
-  onFriends: goFriends,
   onAccount: goAccount,
   onGuest: guestSet,
   initQ: iq = "",
   onFigure: goFig,
+  keep: kp = {},
 }) {
   const lv = s.level || "alle",
     VU = levelUnits(UNITS, lv),
     VL = ALL_LESSONS.filter((v) => inLevel(v, lv)),
-    cc = claimableCount(s),
-    xpLeft = useBoostLeft(s),
-    c = dueCards(s, 999).length,
-    m = Object.keys(s.errors || {}).length,
-    cf = confPairs(s).length,
-    [h, y] = useState(() => (pend && pend.topic ? { [pend.topic]: !0 } : {})),
+    c = dueCount(s),
+    DR = dailyRest(s),
+    [h, y] = useState(() => ({ ...kp.h, ...(pend && pend.topic ? { [pend.topic]: !0 } : {}) })),
     [b, x] = useState(iq || ""),
-    [S, B] = useState(null),
+    [S, B] = useState(kp.S || null),
+    // what the levels mean waits behind the "i" beside the heading
+    [io, setIo] = useState(!1),
     os = s.secOpen || {},
+    // the body map is away until it is asked for; that stays as set
+    mapOn = os.mapOff === !1,
     // the body system chosen on the map (kept with the map's other settings) and its lessons
     sy = BM_SYS.some((v) => v.id === os.sys) ? os.sys : "alle",
     setSy = (v) => setSO && setSO({ ...os, sys: v }),
@@ -21231,8 +21653,6 @@ function HomeScreen({
     [fxT, setFxT] = useState(0),
     RH = useRef(null),
     toList = (v) => (B(v), setJp((W) => W + 1)),
-    // challenges done since last shown: they pop up once; today's challenges are kept for the day
-    [dfr] = useState(() => (dailyFresh(s) || { ids: [] }).ids),
     u = REGIONS.find((v) => v.id === S),
     p = S ? VLs.filter((v) => regionOf(v) === S) : [],
     f = S
@@ -21245,13 +21665,7 @@ function HomeScreen({
             .map((v) => ({ ...v, lessons: v.lessons.filter((W) => sysHas(sy, W)) }))
             .filter((v) => v.lessons.length),
     k = (v) => v.lessons.filter((W) => s.best[W.id] != null).length,
-    g = (v) => {
-      if ((s.unlocked || {})[v]) return !0;
-      const W = VU.find((N) => N.lessons.some((Z) => Z.id === v));
-      if (!W) return !0;
-      const E = W.lessons.findIndex((N) => N.id === v);
-      return E <= 0 ? !0 : s.best[W.lessons[E - 1].id] != null;
-    },
+    g = (v) => lessonOpen(s, VU, v),
     // the lessons of a topic that are still locked (of the chosen level): "Ganzes Thema freischalten" opens them, a token each
     lockedOf = (v) => ((VU.find((N) => N.id === v) || {}).lessons || []).filter((N) => !g(N.id)).map((N) => N.id),
     // what opens a locked lesson without a token: the first lesson before it that is not done yet
@@ -21263,64 +21677,16 @@ function HomeScreen({
     },
     w = VL.length,
     M = VL.filter((v) => s.best[v.id] != null).length;
-  // on top ("Weiterlernen"): the next open lesson of the chapter last worked on - from the lesson last finished or failed
-  // on, else an earlier open one of that chapter; a finished chapter goes on with the next chapter of the menu that has
-  // an open lesson. The last lesson before that was remembered: the one last done for the first time (the order of the
-  // done lessons). Without one (or outside the level): the first open lesson of the menu
-  let z = null;
-  const open = (v) => s.best[v.id] == null && g(v.id),
-    lastId = s.lastLesson || Object.keys(s.best || {}).filter((v) => findLesson(v)).pop(),
-    lu = lastId ? VU.findIndex((v) => v.lessons.some((E) => E.id === lastId)) : -1;
-  if (lu >= 0) {
-    const U = VU[lu],
-      E = U.lessons.findIndex((v) => v.id === lastId),
-      W = [...U.lessons.slice(E), ...U.lessons.slice(0, E)].find(open);
-    if (W) z = { unit: U, lesson: W };
-    else
-      for (const v of [...VU.slice(lu + 1), ...VU.slice(0, lu)]) {
-        const N = v.lessons.find(open);
-        if (N) {
-          z = { unit: v, lesson: N };
-          break;
-        }
-      }
-  }
-  if (!z)
-    for (const v of VU) {
-      const W = v.lessons.find(open);
-      if (W) {
-        z = { unit: v, lesson: W };
-        break;
-      }
-    }
+  // on top: the lesson to go on with
+  const z = nextOpen(s, VU);
   useEffect(() => {
-    dSync && dSync();
-  }, []);
+    ((kp.h = h), (kp.S = S));
+  });
   // a guest: the mascot's word on an account, when it is time
   const [pp, setPp] = useState(() => !!goAccount && guestPop(s));
   useEffect(() => {
     pp && guestSet && guestSet({ pop: dayNum(), mile: liveStreak(s) });
   }, []);
-  // a tap on a challenge starts the practice it counts: the next lesson (for two regions one of another region), a topic
-  // test of the topic furthest along, the review, the cases, the error book with its mixed-up pairs or the exam
-  const dgo = (v) => {
-    if (v.m === "flash") return review ? review(Math.max(1, v.goal - dailyVal(s, dailyOf(s), v))) : t();
-    if (v.m === "cases") return a();
-    if (v.m === "conf") return n();
-    if (v.m === "exam") return goExam();
-    if (v.m === "test") {
-      const W = VU.filter((E) => E.lessons.length && !(((s.tests || {})[E.id] || 0) >= 0.8)).sort(
-        (E, N) => k(N) / N.lessons.length - k(E) / E.lessons.length,
-      )[0];
-      return W ? o(W.id) : void 0;
-    }
-    if (v.m === "regions") {
-      const W = dailyOf(s).n.regions || [],
-        E = VL.find((N) => s.best[N.id] == null && g(N.id) && !W.includes(regionOf(N)));
-      if (E) return r(E.id);
-    }
-    z && r(z.lesson.id);
-  };
   // a tap on a count of the body map scrolls to the lessons of that region
   useEffect(() => {
     jp && RH.current && RH.current.scrollIntoView && RH.current.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -21358,158 +21724,13 @@ function HomeScreen({
     };
   return React.createElement(
     "div",
-    null,
+    { "data-area": "learn" },
     pp && React.createElement(AccountDialog, { progress: s, onAccount: goAccount, onClose: () => setPp(!1) }),
-    // a strip of the page's ground fixed at the top (over the status bar's strip and 12px below it): Safari on the
-    // iPhone (iOS 26 and later) then fills the top edge with this colour, as it does under the other screens' sticky
-    // top bar, instead of laying its soft blur over the top of the page - which blurred the wordmark. Over 10px high
-    // and the full width, so that Safari takes it; behind it there is only the header's empty top padding
-    React.createElement("div", {
-      "aria-hidden": "true",
-      "data-topedge": "1",
-      style: { position: "fixed", top: 0, left: 0, right: 0, height: "calc(12px + env(safe-area-inset-top))", background: C.paper, zIndex: 40, pointerEvents: "none" },
-    }),
     React.createElement(
-      "div",
-      { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 10px", padding: "14px 2px 10px" } },
-      React.createElement(
-        "div",
-        { style: { flex: "1 1 auto" } },
-        React.createElement(
-          "div",
-          { className: "ana-display", style: { fontSize: 24, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
-          goAvatar && React.createElement("span", { style: { marginRight: 9, display: "inline-block", verticalAlign: "-10px" } }, React.createElement(AvatarBadge, { look: avLook(s), size: 40, onClick: goAvatar, label: _T("Dein Avatar") })),
-          s.avatar ? React.createElement("span", { style: { marginRight: 6 } }, s.avatar) : null,
-          _T("Anatomia"),
-          React.createElement("span", { style: { color: C.artery } }, "."),
-          React.createElement(
-            "button",
-            {
-              onClick: tgDark,
-              "aria-label": schemeDark(s) ? _T("Hellen Modus einschalten") : _T("Dunkelmodus einschalten"),
-              title: schemeDark(s) ? _T("Heller Modus") : _T("Dunkelmodus"),
-              "data-scheme-toggle": "1",
-              style: {
-                marginLeft: 8,
-                width: 30,
-                height: 30,
-                borderRadius: 15,
-                border: `1.5px solid ${C.line}`,
-                background: C.card,
-                fontSize: 15,
-                lineHeight: "26px",
-                cursor: "pointer",
-                verticalAlign: "middle",
-                padding: 0,
-              },
-            },
-            schemeDark(s) ? "\u2600\uFE0F" : "\u{1F319}",
-          ),
-          React.createElement(
-            "button",
-            {
-              onClick: goSet,
-              "aria-label": _T("Einstellungen"),
-              title: _T("Einstellungen"),
-              "data-settings": "1",
-              style: {
-                marginLeft: 6,
-                width: 30,
-                height: 30,
-                borderRadius: 15,
-                border: `1.5px solid ${C.line}`,
-                background: C.card,
-                color: C.inkSoft,
-                cursor: "pointer",
-                verticalAlign: "middle",
-                padding: 0,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              },
-            },
-            React.createElement(Gear, { size: 17 }),
-          ),
-        ),
-        React.createElement(
-          "div",
-          { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 2 } },
-          M,
-          _T(" von "),
-          w,
-          _T(" Lektionen"),
-        ),
-      ),
-      React.createElement(
-        "div",
-        { style: { display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" } },
-        React.createElement(StatPill, {
-          icon: React.createElement(Flame, { size: 16, color: "#F26D1B", fill: "#F26D1B" }),
-          value: s.streak,
-          color: "#D95A0B",
-          onClick: goStreak,
-          label: _T("Serie: {0} Tage – Lerntage ansehen", s.streak || 0),
-        }),
-        React.createElement(StatPill, {
-          icon: React.createElement(Zap, { size: 16, color: C.gold, fill: C.gold }),
-          value: s.xp,
-          color: "#C29204",
-          badge: xpLeft ? "\xD72" : null,
-          onClick: goXpLog,
-          label: _T("{0} XP – XP je Tag ansehen", s.xp || 0),
-        }),
-        React.createElement(
-          "button",
-          {
-            onClick: i,
-            className: "ana-display",
-            "aria-label": _T("Shop öffnen, {0} Taler", s.coins || 0),
-            "data-coin-target": "1",
-            style: {
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 1,
-              padding: "3px 10px 4px",
-              borderRadius: 14,
-              border: `1.5px solid ${C.gold}`,
-              background: C.goldBg,
-              color: "#C29204",
-              fontWeight: 700,
-              lineHeight: 1.05,
-              cursor: "pointer",
-              position: "relative",
-              whiteSpace: "nowrap",
-            },
-          },
-          React.createElement("span", { style: { fontSize: 12, color: "#9A7200", letterSpacing: 0.3 } }, _T("Shop")),
-          React.createElement(CoinCount, { value: s.coins || 0 }),
-          cc > 0 &&
-            React.createElement(
-              "span",
-              {
-                style: {
-                  position: "absolute",
-                  top: -6,
-                  right: -6,
-                  minWidth: 18,
-                  height: 18,
-                  borderRadius: 9,
-                  background: C.bad,
-                  color: "#fff",
-                  fontSize: 11,
-                  lineHeight: "18px",
-                  textAlign: "center",
-                  padding: "0 4px",
-                },
-              },
-              cc,
-            ),
-        ),
-      ),
+      AreaHead,
+      { title: React.createElement(React.Fragment, null, _T("Anatomia"), React.createElement("span", { style: { color: C.artery } }, ".")) },
+      React.createElement(HeadPills, { progress: s, onStreak: goStreak, onXpLog: goXpLog, onShop: i }),
     ),
-    React.createElement(LevelStrip, { xp: s.xp, onClick: goXpLog }),
     // titles bought in the shop were paid back when they moved to the XP levels: said once
     s.titleRefund > 0 &&
       React.createElement(
@@ -21526,44 +21747,6 @@ function HomeScreen({
           _T("OK"),
         ),
       ),
-    React.createElement(
-      "div",
-      { style: { display: "flex", gap: 6, marginBottom: 6 } },
-      LEVELS.map((v) =>
-        React.createElement(
-          "button",
-          {
-            key: v.id,
-            onClick: () => lvSet(v.id),
-            className: "ana-display",
-            "aria-pressed": lv === v.id ? "true" : "false",
-            style: {
-              flex: 1,
-              padding: "8px 6px",
-              borderRadius: 12,
-              cursor: "pointer",
-              fontSize: 13.5,
-              fontWeight: 700,
-              border: `1.5px solid ${lv === v.id ? C.ink : C.line}`,
-              background: lv === v.id ? C.ink : C.card,
-              color: lv === v.id ? C.paper : C.ink,
-              whiteSpace: "nowrap",
-            },
-          },
-          v.icon,
-          " ",
-          v.label,
-        ),
-      ),
-    ),
-    React.createElement(
-      "div",
-      { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, padding: "0 2px 10px", lineHeight: 1.4 } },
-      (LEVELS.find((v) => v.id === lv) || LEVELS[2]).hint,
-      " ",
-      w,
-      _T(" Lektionen."),
-    ),
     React.createElement("input", {
       value: b,
       onChange: (v) => x(v.target.value),
@@ -21736,55 +21919,37 @@ function HomeScreen({
               ),
               React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#fff" } }, "\u203A"),
             ),
-          // cards due for review: right under the next lesson, so that they are not overlooked
-          c > 0 &&
+          // what waits now, side by side: the cards due (a tap starts the review) and the day's challenges (both in full under "Üben")
+          (c > 0 || !DR.over) &&
             React.createElement(
-              "button",
-              {
-                onClick: t,
-                "data-duecard": c,
-                "aria-label": _T("Wiederholen, {0} Karten fällig", c),
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "11px 15px",
-                  marginBottom: 12,
-                  borderRadius: 18,
-                  border: `2px solid ${C.gold}`,
-                  borderBottom: "5px solid #C99A04",
-                  background: C.card,
-                  cursor: "pointer",
-                },
-              },
-              React.createElement(
-                "span",
-                { style: { width: 40, height: 40, borderRadius: "50%", background: C.gold, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } },
-                React.createElement(RotateCcw, { size: 21, color: "#fff", strokeWidth: 2.6 }),
-              ),
-              React.createElement(
-                "span",
-                { style: { flex: 1, minWidth: 0 } },
-                React.createElement(
-                  "span",
-                  { className: "ana-display", style: { display: "block", fontSize: 11.5, fontWeight: 700, color: "#B8860B", letterSpacing: 1 } },
-                  _T("WIEDERHOLEN"),
-                ),
-                React.createElement(
-                  "span",
-                  { className: "ana-display", style: { display: "block", fontSize: 17, fontWeight: 700, color: C.ink } },
-                  c,
-                  c === 1 ? _T(" Karte f\xE4llig") : _T(" Karten f\xE4llig"),
-                ),
-                React.createElement(
-                  "span",
-                  { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft } },
-                  c > 30 ? _T("30 davon jetzt auffrischen, bevor du sie vergisst") : _T("Jetzt auffrischen, bevor du sie vergisst"),
-                ),
-              ),
-              React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#B8860B" } }, "\u203A"),
+              "div",
+              { "data-now": "1", style: { display: "grid", gridTemplateColumns: c > 0 && !DR.over ? "1fr 1fr" : "1fr", gap: 8, marginBottom: 12 } },
+              c > 0 &&
+                React.createElement(NowTile, {
+                  onClick: t,
+                  "data-duecard": c,
+                  "aria-label": _T("Wiederholen, {0} Karten fällig", c),
+                  icon: React.createElement(
+                    "span",
+                    { style: { width: 34, height: 34, flex: "0 0 34px", borderRadius: "50%", background: C.gold, display: "flex", alignItems: "center", justifyContent: "center" } },
+                    React.createElement(RotateCcw, { size: 18, color: "#fff", strokeWidth: 2.6 }),
+                  ),
+                  head: _T("WIEDERHOLEN"),
+                  text: `${c}${c === 1 ? _T(" Karte f\xE4llig") : _T(" Karten f\xE4llig")}`,
+                }),
+              !DR.over &&
+                React.createElement(NowTile, {
+                  onClick: goPractice,
+                  "data-daily-tile": DR.n,
+                  hot: DR.taler > 0,
+                  icon: React.createElement(
+                    "span",
+                    { "aria-hidden": "true", style: { width: 34, height: 34, flex: "0 0 34px", borderRadius: "50%", background: DR.taler > 0 ? C.gold : C.mute, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 } },
+                    DR.taler > 0 ? "\u{1FA99}" : "\u{1F3AF}",
+                  ),
+                  head: _T("CHALLENGES"),
+                  text: DR.taler > 0 ? _T("+{0} abholen", DR.taler) : _T("{0}/{1} geschafft", DR.n, DR.all),
+                }),
             ),
           // a guest: what an account is good for
           goAccount &&
@@ -21793,93 +21958,83 @@ function HomeScreen({
               const [m, v, W] = GUEST_TX[dayNum() % GUEST_TX.length];
               return React.createElement(AccountTip, { where: "menu", mood: m, title: v, text: W(s), onAccount: goAccount, onLater: () => guestSet({ off: dayNum() }) });
             })(),
-          React.createElement(DailyCard, { progress: s, fresh: dfr, onGo: dgo, onClaim: dClaim }),
-          // practising and looking up, each under its heading (reviews that are due have their card further up)
-          React.createElement(SectionLabel, null, _T("\xDCBEN")),
+          // the lessons: how many are done, the body map to choose a region on, the level
           React.createElement(
             "div",
-            { "data-tiles": "ueben", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
-            React.createElement(ModeTile, {
-              color: "#7048E8",
-              icon: React.createElement(Zap, { size: 16, color: "#7048E8" }),
-              title: _T("Karteikarten"),
-              sub: _T("Region w\xE4hlen"),
-              onClick: e,
-            }),
-            React.createElement(ModeTile, {
-              color: "#0B7285",
-              icon: React.createElement(GraduationCap, { size: 16, color: "#0B7285" }),
-              title: _T("F\xE4lle"),
-              sub: _T("{0} Vignetten", CASES.length),
-              onClick: a,
-            }),
-            React.createElement(ModeTile, {
-              color: EXAM_COLOR,
-              icon: React.createElement("span", { style: { fontSize: 15 } }, "\u{1F4DD}"),
-              title: _T("Pr\xFCfung"),
-              sub: _T("selbst zusammenstellen"),
-              onClick: goExam,
-            }),
-            React.createElement(ModeTile, {
-              color: C.bad,
-              icon: React.createElement(X, { size: 16, color: C.bad }),
-              title: _T("Fehlerbuch"),
-              sub: m + cf === 0 ? _T("leer") : [m && structCount(m), cf && `${cf} ${cf === 1 ? _T("Paar") : _T("Paare")}`].filter(Boolean).join(" \xB7 "),
-              onClick: n,
-            }),
-          ),
-          React.createElement(SectionLabel, null, _T("RANGLISTE")),
-          React.createElement(FriendsHomeCard, { onOpen: goFriends }),
-          React.createElement(SectionLabel, null, _T("NACHSCHLAGEN")),
-          React.createElement(
-            "div",
-            { "data-tiles": "nachschlagen", style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 8, paddingBottom: 16 } },
-            React.createElement(ModeTile, {
-              tight: !0,
-              color: ATLAS_COLOR,
-              icon: React.createElement("span", { style: { fontSize: 15 } }, "\u{1F5BC}\uFE0F"),
-              title: _T("Bildatlas"),
-              sub: _T("{0} Abbildungen", figuresData().figures.length),
-              onClick: d,
-            }),
-            React.createElement(ModeTile, {
-              tight: !0,
-              color: "#F08C00",
-              icon: React.createElement("span", { style: { fontSize: 15 } }, "\u{1F4A1}"),
-              title: _T("Eselsbr\xFCcken"),
-              sub: _T("{0} Merkhilfen", MNEMONICS.length),
-              onClick: goMnemo,
-            }),
-            React.createElement(ModeTile, {
-              tight: !0,
-              color: "#1C7ED6",
-              icon: React.createElement("span", { style: { fontSize: 15 } }, "\u{1F4CA}"),
-              title: _T("Statistik"),
-              sub: _T("dein Verlauf"),
-              onClick: goStats,
-            }),
-          ),
-          React.createElement(
-            "div",
-            {
-              style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 18, padding: "10px 12px 6px", marginBottom: 10 },
-            },
-            // the heading folds the map away and brings it back; that stays as set
+            { "data-lessons-head": M, style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 9px", padding: "7px 2px 8px" } },
+            React.createElement("div", { role: "heading", "aria-level": 2, className: "ana-display", style: { fontSize: 18.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Lektionen")),
+            React.createElement("span", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, whiteSpace: "nowrap" } }, _T("{0} von {1}", M, w)),
+            React.createElement(InfoDot, { open: io, onToggle: () => setIo(!io), label: _T("Was die Lernstufen bedeuten"), k: "level" }),
             React.createElement(
               "button",
               {
-                onClick: () => setSO && setSO({ ...os, mapOff: !os.mapOff }),
-                "aria-expanded": os.mapOff ? "false" : "true",
+                onClick: () => setSO && setSO({ ...os, mapOff: mapOn }),
+                "aria-expanded": mapOn ? "true" : "false",
                 "data-maptoggle": "1",
                 className: "ana-display",
-                style: { display: "flex", alignItems: "center", width: "100%", padding: os.mapOff ? "0 0 4px" : "0 0 2px", border: "none", background: "none", cursor: "pointer", fontSize: 12, fontWeight: 700, color: C.inkSoft, letterSpacing: 0.8, textAlign: "left" },
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  marginLeft: "auto",
+                  padding: "4px 12px 4px 7px",
+                  borderRadius: 999,
+                  border: `1.5px solid ${mapOn ? C.ink : C.line}`,
+                  background: mapOn ? C.ink : C.card,
+                  color: mapOn ? C.paper : C.ink,
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                  cursor: "pointer",
+                },
               },
-              React.createElement("span", { style: { flex: 1 } }, _T("REGION W\xC4HLEN")),
-              React.createElement("span", { className: "ana-body", style: { fontSize: 12, fontWeight: 600, letterSpacing: 0, marginRight: 6 } }, os.mapOff ? _T("K\xF6rperkarte zeigen") : _T("einklappen")),
-              React.createElement("span", { style: { fontSize: 15, transform: os.mapOff ? "none" : "rotate(90deg)", transition: "transform .15s" } }, "\u203A"),
+              React.createElement(RegPic, { id: "koerper", icon: "\u{1F9CD}", size: 26, inline: !0 }),
+              _T("Körperkarte"),
             ),
-            !os.mapOff && React.createElement(BodyMap, { progress: s, selected: S, onSelect: B, onOpenLesson: r, isOpen: g, lessons: VLs, onBadge: toList, onLocked: setUk, sys: sy, onSys: setSy }),
           ),
+          io &&
+            React.createElement(
+              InfoText,
+              { k: "level", style: { padding: "0 2px 9px" } },
+              LEVELS.map((v) => React.createElement("div", { key: v.id, style: { marginBottom: 3 } }, v.icon, " ", React.createElement("b", { style: { color: C.ink } }, v.label), ": ", v.hint)),
+            ),
+          React.createElement(
+            "div",
+            { "data-levels": lv, style: { display: "flex", gap: 6, marginBottom: 10 } },
+            LEVELS.map((v) =>
+              React.createElement(
+                "button",
+                {
+                  key: v.id,
+                  onClick: () => lvSet(v.id),
+                  className: "ana-display",
+                  "aria-pressed": lv === v.id ? "true" : "false",
+                  style: {
+                    flex: "1 1 auto",
+                    padding: "8px 6px",
+                    borderRadius: 12,
+                    cursor: "pointer",
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    border: `1.5px solid ${lv === v.id ? C.ink : C.line}`,
+                    background: lv === v.id ? C.ink : C.card,
+                    color: lv === v.id ? C.paper : C.ink,
+                    whiteSpace: "nowrap",
+                  },
+                },
+                v.icon,
+                " ",
+                v.label,
+              ),
+            ),
+          ),
+          mapOn &&
+            React.createElement(
+              "div",
+              { "data-map": "1", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 18, padding: "10px 12px 6px", marginBottom: 10 } },
+              React.createElement("div", { className: "ana-display", style: { fontSize: 12, fontWeight: 700, color: C.inkSoft, letterSpacing: 0.8, paddingBottom: 2 } }, _T("REGION W\xC4HLEN")),
+              React.createElement(BodyMap, { progress: s, selected: S, onSelect: B, onOpenLesson: r, isOpen: g, lessons: VLs, onBadge: toList, onLocked: setUk, sys: sy, onSys: setSy }),
+            ),
           S &&
             React.createElement(
               "div",
@@ -22179,8 +22334,6 @@ function HomeScreen({
             return hdr ? React.createElement(React.Fragment, { key: "f-" + v.id }, hdr, card) : card;
           }),
         ),
-    // voice, reset and the credits are in the settings (the gear at the top)
-    React.createElement("div", { style: { height: 30 } }),
     // only while the lesson is still locked
     uk &&
       !g(uk) &&
@@ -27596,10 +27749,11 @@ function XpScreen({ progress: s, onExit: r }) {
     React.createElement(LevelList, { xp: s.xp || 0 }),
   );
 }
-function StatTile({ icon: s, value: r, label: o }) {
+// a number with its name; with onClick a button
+function StatTile({ icon: s, value: r, label: o, onClick: c }) {
   return React.createElement(
-    "div",
-    { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "10px 10px", textAlign: "center" } },
+    c ? "button" : "div",
+    { onClick: c, className: "ana-body", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "10px 6px", minWidth: 0, textAlign: "center", cursor: c ? "pointer" : void 0 } },
     React.createElement("div", { style: { fontSize: 18 } }, s),
     React.createElement("div", { className: "ana-display", style: { fontSize: 19, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, r),
     React.createElement("div", { className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft, lineHeight: 1.25 } }, o),
@@ -27957,13 +28111,15 @@ function TutWelcome({ name, onGo, onSkip }) {
   );
 }
 function TutDone({ onDone }) {
+  // what else there is, by its button on the bar at the bottom
   const rows = [
-    ["\u{1F5C2}️", _T("Karteikarten"), _T("Wiederhole, was f\xE4llig ist – jeden Tag ein paar Minuten.")],
-    ["\u{1F5BC}️", _T("Bildatlas"), _T("Strukturen in echten Bildern entdecken.")],
-    ["\u{1F6CD}️", _T("Shop"), _T("Taler gegen Avatar-Kleidung, Designs und Hilfen tauschen.")],
-    cloudGuest()
-      ? ["\u{1F512}", _T("Freunde & Rangliste"), _T("Nur mit Konto. Anlegen kannst du es jederzeit in den Einstellungen.")]
-      : ["\u{1F3C6}", _T("Freunde"), _T("Vergleiche dich in der Rangliste.")],
+    [React.createElement(Dumbbell, { size: 26, color: C.inkSoft }), _T("Üben"), _T("Wiederhole, was f\xE4llig ist – jeden Tag ein paar Minuten.")],
+    [React.createElement(ImageIcon, { size: 26, color: C.inkSoft }), _T("Atlas"), _T("Strukturen in echten Bildern entdecken.")],
+    [
+      React.createElement(AvatarBadge, { look: AV_DEFAULT, size: 30 }),
+      _T("Profil"),
+      cloudGuest() ? _T("Dein Avatar und der Shop für deine Taler. Freunde und Rangliste gibt es mit Konto.") : _T("Dein Avatar und der Shop für deine Taler, dazu Freunde und Rangliste."),
+    ],
   ];
   return React.createElement(
     "div",
@@ -27981,7 +28137,7 @@ function TutDone({ onDone }) {
       ),
     ),
     React.createElement("div", { style: { height: 22 } }),
-    React.createElement(SectionLabel, null, _T("AUSSERDEM")),
+    React.createElement(SectionLabel, null, _T("UNTEN IN DER LEISTE")),
     React.createElement(
       "div",
       { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, overflow: "hidden" } },
@@ -27989,7 +28145,7 @@ function TutDone({ onDone }) {
         React.createElement(
           "div",
           { key: k, "data-tut-row": String(k), style: { display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderTop: k ? `1px solid ${C.line}` : "none" } },
-          React.createElement("span", { "aria-hidden": "true", style: { fontSize: 24, width: 30, textAlign: "center", flex: "0 0 30px" } }, ic),
+          React.createElement("span", { "aria-hidden": "true", style: { display: "flex", justifyContent: "center", flex: "0 0 30px" } }, ic),
           React.createElement(
             "div",
             { style: { minWidth: 0 } },
@@ -28051,18 +28207,42 @@ function AnatomiaApp() {
       } catch {}
       return a ? { name: "settings" } : { name: "home" };
     }),
+    // the area of the bar at the bottom that "home" shows (AREAS; the settings belong to "Profil"); again: how often the button
+    // of the area on show was tapped, it then starts over at its top (without its search and the region or group chosen)
+    [tab, setTab] = useState(() => (o.name === "settings" ? "profile" : "learn")),
+    [again, setAgain] = useState(0),
+    // how the areas were left, for coming back: the topics opened and the region chosen, the group and the search of the atlas
+    area = useRef({ learn: {}, atlas: {} }),
+    // y: how far each page was scrolled when it was left
     pg = useRef({ from: "", y: {} }),
+    pgKey = o.name === "home" ? "home/" + tab : o.name,
     e = (u) => {
-      ((pg.current.y[o.name] = window.scrollY || 0), (pg.current.from = o.name), go(u));
+      ((pg.current.y[pgKey] = window.scrollY || 0), (pg.current.from = o.name), u.name === "home" && (u.tab || u.q || u.unlock) && setTab(u.tab || "learn"), go(u));
+    },
+    toTab = (k) => {
+      ((pg.current.y[pgKey] = window.scrollY || 0), (pg.current.from = o.name));
+      if (k === tab) ((pg.current.again = !0), (area.current[k] = k === "learn" ? { h: area.current.learn.h } : {}), setAgain((n) => n + 1));
+      (setTab(k), go({ name: "home" }));
     },
     cl = useCloud();
   useLayoutEffect(() => {
-    const y = o.name === "figatlas" && pg.current.from === "figure" ? pg.current.y.figatlas || 0 : 0;
-    if ((scrollTop(y), !y)) return;
+    if (pg.current.again) {
+      pg.current.again = !1;
+      try {
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      } catch {
+        scrollTop();
+      }
+      return;
+    }
+    // an area is shown as it was left, and so is the atlas' list after a picture; any other page starts at its top
+    const y = o.name === "home" || (o.name === "figatlas" && pg.current.from === "figure") ? pg.current.y[pgKey] || 0 : 0;
+    scrollTop(y);
+    if (window.scrollY >= y - 2) return;
     // thumbnails may still be loading: try again once the list has its full height
     const t = [80, 300].map((n) => setTimeout(() => window.scrollY < y - 2 && scrollTop(y), n));
     return () => t.forEach(clearTimeout);
-  }, [o]);
+  }, [o, tab]);
   // a swipe from the left edge to the right goes back, like the arrow at the top left: the screen follows the finger,
   // an arrow at the edge turns dark once letting go goes back. Not on a 3D model or a zoomed picture in a screen, which
   // use the finger themselves; a picture opened large over the screen closes this way
@@ -28657,7 +28837,7 @@ function AnatomiaApp() {
                   const f = { ...p, needAccount: 0, guest: { d: dayNum() } };
                   return (saveProgress(f), f);
                 });
-                e(s.tut || !syFresh(s) ? { name: "home" } : { name: "tut", step: 0 });
+                e(s.tut || !syFresh(s) ? { name: "home", tab: "learn" } : { name: "tut", step: 0 });
               },
             });
   else if (first)
@@ -28676,72 +28856,102 @@ function AnatomiaApp() {
           const f = { ...p, tut: 1 };
           return (saveProgress(f), f);
         });
-        e({ name: "home" });
+        e({ name: "home", tab: "learn" });
       },
     });
-  else if (o.name === "home")
-    A = React.createElement(HomeScreen, {
-      progress: s,
-      onOpenLesson: i,
-      onOpenTest: b,
-      onFlashMix: () => e({ name: "deck" }),
-      onDue: () => {
+  else if (o.name === "home") {
+    const free = { color: C.gold, dark: "#C99A04", back: "home" },
+      onDue = () => {
         const u = dueCards(s, 30);
-        if (u.length) d({ cards: u, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" });
+        if (u.length) d({ cards: u, title: _T("F\xE4llige Wiederholungen"), ...free });
         else {
           const p = ALL_LESSONS.flatMap((f) => f.items.map((k) => ({ item: k, lesson: f })));
-          d({
-            cards: shuffle(p).slice(0, 15),
-            title: _T("Nichts f\xE4llig \u2014 freie Wiederholung"),
-            color: C.gold,
-            dark: "#C99A04",
-            back: "home",
-          });
+          d({ cards: shuffle(p).slice(0, 15), title: _T("Nichts f\xE4llig \u2014 freie Wiederholung"), ...free });
         }
       },
-      // for the flashcard challenge: the due cards, topped up with cards of learned lessons to the k still missing
-      onReview: (k) => {
-        const u = dueCards(s, 30);
-        if (u.length >= k) return d({ cards: u, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" });
-        const p = new Set(u.map((f) => cardKey(f.lesson.id, f.item.id))),
-          q = (L) => L.flatMap((f) => f.items.map((g) => ({ item: g, lesson: f }))).filter((f) => !p.has(cardKey(f.lesson.id, f.item.id))),
-          L = q(ALL_LESSONS.filter((f) => s.best[f.id] != null)),
-          w = L.length >= k - u.length ? L : q(ALL_LESSONS);
-        d({ cards: [...u, ...shuffle(w).slice(0, k - u.length)], title: _T("Karteikarten f\xFCr die Tages-Challenge"), color: C.gold, dark: "#C99A04", back: "home" });
-      },
-      onCases: () => e({ name: "cases", cases: buildCases(CASES, 12) }),
-      onErrors: () => e({ name: "errors" }),
-      onShop: () => e({ name: "shop" }),
-      onAvatar: () => e({ name: "shop", tab: "Avatar" }),
-      onAtlas: (u) => e({ name: "figatlas", q: typeof u == "string" ? u : "" }),
-      // a structure found by the search: its picture, it marked; back to the search
-      initQ: o.q,
-      onFigure: (u, p, q) => e({ name: "figure", src: u, sel: p, from: { home: 1, q } }),
-      onLevel: setLevel,
-      onExam: goExam,
-      onMnemo: goMnemo,
-      onStats: goStats,
-      onStreak: () => e({ name: "streak" }),
-      onXpLog: () => e({ name: "xplog" }),
-      onDark: toggleDark,
-      onFriends: () => e({ name: "friends" }),
-      onAccount: goAccount,
-      onGuest: guestSet,
-      onSettings: () => e({ name: "settings" }),
-      onSecOpen: setSecOpen,
-      onVoice: setVoice,
-      onReset: () => e({ name: "reset" }),
-      onUnlock: unlockLesson,
-      onUnlockAll: unlockTopic,
-      onShopFor: (u) => e({ name: "shop", focus: "tokens", pend: u }),
-      pendUnlock: o.unlock,
-      onDailySync: dailyShown,
-      onDailyClaim: dailyCollect,
-    });
-  else if (o.name === "account")
+      onShop = (k) => e({ name: "shop", ...(typeof k == "string" ? { tab: k } : {}) }),
+      onStreak = () => e({ name: "streak" }),
+      onXpLog = () => e({ name: "xplog" });
+    A =
+      tab === "practice"
+        ? React.createElement(PracticeTab, {
+            key: "practice" + again,
+            progress: s,
+            onOpenLesson: i,
+            onOpenTest: b,
+            onFlashMix: () => e({ name: "deck" }),
+            onDue,
+            // for the flashcard challenge: the due cards, topped up with cards of learned lessons to the k still missing
+            onReview: (k) => {
+              const u = dueCards(s, 30);
+              if (u.length >= k) return d({ cards: u, title: _T("F\xE4llige Wiederholungen"), ...free });
+              const p = new Set(u.map((f) => cardKey(f.lesson.id, f.item.id))),
+                q = (L) => L.flatMap((f) => f.items.map((g) => ({ item: g, lesson: f }))).filter((f) => !p.has(cardKey(f.lesson.id, f.item.id))),
+                L = q(ALL_LESSONS.filter((f) => s.best[f.id] != null)),
+                w = L.length >= k - u.length ? L : q(ALL_LESSONS);
+              d({ cards: [...u, ...shuffle(w).slice(0, k - u.length)], title: _T("Karteikarten f\xFCr die Tages-Challenge"), ...free });
+            },
+            onCases: () => e({ name: "cases", cases: buildCases(CASES, 12) }),
+            onErrors: () => e({ name: "errors" }),
+            onExam: goExam,
+            onDailySync: dailyShown,
+            onDailyClaim: dailyCollect,
+            onStreak,
+            onXpLog,
+            onShop,
+          })
+        : tab === "atlas"
+          ? React.createElement(FigureAtlasScreen, {
+              key: "atlas" + again,
+              keep: area.current.atlas,
+              onOpen: (u, p) => e({ name: "figure", src: u, from: { ...p, tab: 1 } }),
+              onMnemo: goMnemo,
+            })
+          : tab === "profile"
+            ? React.createElement(ProfileTab, {
+                key: "profile" + again,
+                progress: s,
+                onAvatar: () => onShop("Avatar"),
+                onXpLog,
+                onStreak,
+                onStats: goStats,
+                onShop,
+                onFriends: () => e({ name: "friends" }),
+                onSettings: () => e({ name: "settings" }),
+                onDark: toggleDark,
+                onAccount: goAccount,
+              })
+            : React.createElement(HomeScreen, {
+                key: "learn" + again,
+                keep: area.current.learn,
+                progress: s,
+                onOpenLesson: i,
+                onOpenTest: b,
+                onDue,
+                // the challenges: at the top of "Üben"
+                onPractice: () => ((pg.current.y["home/practice"] = 0), toTab("practice")),
+                onShop,
+                // the atlas' pictures of a search: back to the search
+                onAtlas: (u) => e({ name: "figatlas", q: u, hq: u }),
+                // a structure found by the search: its picture, it marked; back to the search
+                initQ: o.q,
+                onFigure: (u, p, q) => e({ name: "figure", src: u, sel: p, from: { home: 1, q } }),
+                onLevel: setLevel,
+                onStreak,
+                onXpLog,
+                onAccount: goAccount,
+                onGuest: guestSet,
+                onSecOpen: setSecOpen,
+                onVoice: setVoice,
+                onUnlock: unlockLesson,
+                onUnlockAll: unlockTopic,
+                onShopFor: (u) => e({ name: "shop", focus: "tokens", pend: u }),
+                pendUnlock: o.unlock,
+              });
+  } else if (o.name === "account")
     A = React.createElement(AccountScreen, {
       mode: o.mode,
-      onSignedOut: () => e({ name: "home" }),
+      onSignedOut: () => e({ name: "home", tab: "learn" }),
       onExit: () => e({ name: o.from === "friends" || o.from === "home" ? o.from : "settings" }),
       onFriends: () => e({ name: "friends" }),
       onPrivacy: () => e({ name: "privacy", from: o.from }),
@@ -28769,7 +28979,7 @@ function AnatomiaApp() {
           window.speechSynthesis && window.speechSynthesis.cancel();
         } catch {}
         const u = { ...DEFAULT_STATE, owned: [], claimed: [], ...(s.needAccount != null ? { needAccount: s.needAccount } : {}) };
-        (r(u), saveProgress(u), e({ name: "home" }), window.scrollTo(0, 0));
+        (r(u), saveProgress(u), e({ name: "home", tab: "learn" }), (pg.current.y = {}), (area.current = { learn: {}, atlas: {} }));
       },
     });
   else if (o.name === "examsetup")
@@ -28862,15 +29072,19 @@ function AnatomiaApp() {
     A = React.createElement(FigureAtlasScreen, {
       initCat: o.cat,
       initQ: o.q,
-      onExit: () => e({ name: "home" }),
-      onOpen: (u, p) => e({ name: "figure", src: u, from: p }),
+      // opened from a search on "Lernen" (hq): back to it
+      onExit: () => e({ name: "home", tab: "learn", q: o.hq }),
+      onOpen: (u, p) => e({ name: "figure", src: u, from: { ...p, hq: o.hq } }),
     });
   else if (o.name === "figure")
     A = React.createElement(FigureScreen, {
       src: o.src,
       q: o.from && !o.from.home ? o.from.q : "",
       sel: o.sel,
-      onExit: () => (o.from && o.from.home ? e({ name: "home", q: o.from.q }) : e({ name: "figatlas", ...(o.from || {}) })),
+      onExit: () => {
+        const p = o.from || {};
+        e(p.home ? { name: "home", q: p.q } : p.tab ? { name: "home", tab: "atlas" } : { name: "figatlas", ...p });
+      },
       onQuiz: (u) => e({ name: "figquiz", src: u, from: o.from }),
     });
   else if (o.name === "figquiz")
@@ -29134,7 +29348,9 @@ function AnatomiaApp() {
     });
   }
   // the screen a report comes from
-  REPORT.route = o.name;
+  REPORT.route = pgKey;
+  // the bar at the bottom: on the four areas, not on the welcome page
+  const bar = o.name === "home" && !gate && !first;
   // tests open a screen directly
   typeof window < "u" && window.__anaTest && ((window.__anaGo = e), (window.__anaQuiz = l));
   return React.createElement(
@@ -29142,7 +29358,8 @@ function AnatomiaApp() {
     { className: "ana-body", style: { minHeight: PAGE_H, background: C.paper, color: C.ink } },
     React.createElement("style", null, FONT_CSS),
     React.createElement(SvgDefs, null),
-    React.createElement("div", { id: "ana-screen", style: { maxWidth: 480, margin: "0 auto", padding: "0 14px" } }, A),
+    React.createElement("div", { id: "ana-screen", style: { maxWidth: 480, margin: "0 auto", padding: `0 14px ${bar ? BAR_H + 14 : 0}px` } }, A),
+    !gate && React.createElement(TabBar, { on: bar, tab, onTab: toTab, progress: s }),
     // the iPhone app: its status bar (time, battery) is dark when the phone is light and light when it is dark; where the
     // app's look differs from the phone's, a strip in the phone's look under it keeps it readable
     hapNative() &&
