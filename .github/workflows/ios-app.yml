@@ -49,7 +49,9 @@ jobs:
               document.body.appendChild(d);
               try { h.haptic.postMessage(HAP_SETS.level.app); h.haptic.postMessage(HAP_SETS.fail.app); h.haptic.postMessage(HAP_SETS.coins.app); } catch (e) { d.textContent += " · haptic Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
-              setTimeout(function () { var r = confirm("CI: confirm() aus der Seite"); d.textContent += " · confirm " + r; }, 5000);
+              // a confirm() while another window is just opening (as after the choice of a file): it waits for that
+              setTimeout(function () { try { h.share.postMessage({ name: "ci-test2.json", text: "{\"ci\":2}" }); } catch (e) {} }, 5000);
+              setTimeout(function () { var r = confirm("CI: confirm() aus der Seite"); d.textContent += " · confirm " + r; }, 5040);
               // the example of the reminders: a notification in 5 s (once allowed) and the Live Activity's countdown
               // (with a streak of 12 days for it, so the Dynamic Island shows the mascot with the number)
               setTimeout(function () {
@@ -131,6 +133,7 @@ jobs:
           ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
           print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
           xcrun simctl list devices | grep "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$APP"
@@ -170,6 +173,36 @@ jobs:
           sleep 5
           xcrun simctl io "$UDID" screenshot shots/6-live-activity.png > /dev/null 2>&1 || echo "kein Foto der Live-Aktivität"
           ls shots
+
+      # a crash of the app in one of the starts fails the check; what its report says is shown here
+      - name: Abstürze
+        run: |
+          sleep 8
+          cat > crash.py <<'EOF'
+          import json, sys
+          head, body = open(sys.argv[1], encoding="utf8").read().split("\n", 1)
+          h, b = json.loads(head), json.loads(body)
+          img = b.get("usedImages", [])
+          def frames(fs):
+              return ["%s  %s" % (img[f["imageIndex"]].get("name", "?") if f.get("imageIndex", 9**9) < len(img) else "?", f.get("symbol", "")) for f in fs[:24]]
+          print("Absturz um", h.get("timestamp"))
+          for k in ("exception", "termination", "asi"):
+              print(" ", k, json.dumps(b.get(k), ensure_ascii=False)[:1500])
+          for x in frames(b.get("lastExceptionBacktrace", [])):
+              print("    ", x)
+          for t in b.get("threads", []):
+              if t.get("triggered"):
+                  for x in frames(t.get("frames", [])):
+                      print("   >", x)
+          EOF
+          N=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            N=$((N + 1)); mkdir -p shots; cp "$f" shots/ || true; python3 crash.py "$f" || true
+          done <<< "$(find "$HOME/Library/Logs/DiagnosticReports" -name 'Anatomia*.ips' -newer build.log 2>/dev/null)"
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "Anatomia" AND (eventMessage CONTAINS "Terminating app" OR eventMessage CONTAINS[c] "completion handler" OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -n 20 || true
+          echo "Abstürze: $N"
+          test "$N" = 0
 
       - name: Bildschirmfotos aufheben
         if: always()
