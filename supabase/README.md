@@ -50,7 +50,17 @@ Jedes Gerät merkt sich den zuletzt mit dem Konto abgestimmten Stand. Beim Abgle
 zusammengeführt: XP und Taler addieren die Änderungen beider Geräte, Bestwerte behalten den
 besseren, Listen (Käufe, Tage) behalten, was eine Seite hinzugefügt hat, bei einer
 Karteikarte gilt die Wiederholung, die früher fällig ist. Ein neues Gerät ohne Fortschritt
-übernimmt den Stand des Kontos; hat es eigenen Fortschritt, fragt die App einmal.
+übernimmt den Stand des Kontos, ein Konto ohne Fortschritt den des Geräts; haben beide welchen,
+fragt die App einmal.
+
+## Ohne Konto
+
+Beim ersten Start wählt man: Konto anlegen, anmelden oder ohne Konto ausprobieren. Ohne Konto geht
+alles Lernen, der Fortschritt bleibt auf dem Gerät, und die App ruft den Server nicht auf.
+Ranglisten, Gruppen und Freunde sind gesperrt (auch am Server: Die Funktionen sind nur für
+Angemeldete freigegeben). Eine Karte im Menü, eine Empfehlung nach jeder dritten Lektion und alle
+drei Tage ein Fenster erinnern daran, dass ein Konto den Fortschritt sichert (`guestTips` in
+index.html). Wer dann ein Konto anlegt, nimmt seinen Fortschritt mit.
 
 ## Mails
 

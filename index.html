@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v245";
+window.ANA_V = "anatomia-v246";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -13345,7 +13345,8 @@ async function loadProgress() {
       return (saveProgress(st, !0), st);
     }
   } catch {}
-  // nothing kept yet: the app is new on this device, so it starts with signing in (needAccount)
+  // nothing kept yet: the app is new on this device, so it starts with the welcome page: an account, or first a look
+  // without one (needAccount: 1 until then; 0 for someone who chose to go on without)
   return { ...DEFAULT_STATE, curV: (CURRICULUM && CURRICULUM.version) || 0, needAccount: 1 };
 }
 // quiet: a progress that came from the account (nothing new to send back)
@@ -13383,7 +13384,10 @@ const CLOUD_URL = "https://avyswbycrbwbnqbdutho.supabase.co",
     } catch {
       return !1;
     }
-  };
+  },
+  // a guest: nobody is signed in here, nor about to be (a kept session signs in again a moment after the start). All the
+  // learning works, the progress stays on the device; the leaderboards, groups and friends need an account
+  cloudGuest = () => !CLOUD.user && !cloudHas();
 let cloudLib = null,
   cloudC = null;
 const cloudLoad = () =>
@@ -13627,7 +13631,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -13816,7 +13820,8 @@ const cloudMeta = () => {
       if (row && !(mine && row.rev === meta.rev)) {
         // the account's progress changed elsewhere, or this device meets the account for the first time
         let how = "merge";
-        mine || (how = syFresh(cloudLocal()) ? "take" : await cloudAsk(cloudLocal(), row.data));
+        // (asked only when both have some: a guest's progress goes into a new account by itself)
+        mine || (how = syFresh(cloudLocal()) ? "take" : syFresh(row.data) ? "merge" : await cloudAsk(cloudLocal(), row.data));
         const R = isObj(row.data) ? row.data : {},
           m = await cloudApply((p) => (how === "take" ? { ...syncPick(R), ...Object.fromEntries(SYNC_LOCAL.filter((k) => p && p[k] != null).map((k) => [k, p[k]])) } : syncMerge(mine ? meta.base : {}, p, R))),
           up = syncPick(m);
@@ -14262,6 +14267,9 @@ function PathPreview({ skin: s }) {
     [0, 1, 2].map((r) => React.createElement("div", { key: r, style: { position: "relative" } }, React.createElement(Vertebra, { skin: s, done: !0, i: r, size: 0.8 }))),
   );
 }
+// a border with one side of its own, as four sides: with a whole border and a side React would set only the one that
+// changed, and a new line colour (light and dark) took the side's away
+const sides = (all, own) => ({ borderTop: all, borderRight: all, borderBottom: all, borderLeft: all, ...own });
 function ModeTile({ color: s, icon: r, title: o, sub: e, onClick: t, tight: g = !1 }) {
   return React.createElement(
     "button",
@@ -14274,8 +14282,7 @@ function ModeTile({ color: s, icon: r, title: o, sub: e, onClick: t, tight: g = 
         padding: g ? "9px 8px 9px 9px" : "11px 12px",
         minWidth: 0,
         borderRadius: 14,
-        border: `1.5px solid ${C.line}`,
-        borderLeft: `4px solid ${s}`,
+        ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${s}` }),
         background: C.card,
         cursor: "pointer",
       },
@@ -16225,7 +16232,7 @@ function AvatarLooks({ progress: s, onLook }) {
         "div",
         { style: { flex: 1, minWidth: 0, paddingBottom: 6 } },
         e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Dein Avatar")),
-        e("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, marginTop: 4, lineHeight: 1.4 } }, _T("Aussehen kostenlos w\xE4hlen, Kleidung und mehr unten mit Talern kaufen. Deine Freunde sehen deinen Avatar in der Rangliste.")),
+        e("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, marginTop: 4, lineHeight: 1.4 } }, cloudGuest() ? _T("Aussehen kostenlos w\xE4hlen, Kleidung und mehr unten mit Talern kaufen.") : _T("Aussehen kostenlos w\xE4hlen, Kleidung und mehr unten mit Talern kaufen. Deine Freunde sehen deinen Avatar in der Rangliste.")),
       ),
     ),
     row(
@@ -17394,7 +17401,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
     I &&
       e(
         "div",
-        { className: "ana-pop", style: { marginTop: 8, padding: "12px 12px 8px", borderRadius: 14, background: C.card, border: `1.5px solid ${C.line}`, borderLeft: `5px solid ${I.color}` } },
+        { className: "ana-pop", style: { marginTop: 8, padding: "12px 12px 8px", borderRadius: 14, background: C.card, ...sides(`1.5px solid ${C.line}`, { borderLeft: `5px solid ${I.color}` }) } },
         e(
           "div",
           { style: { display: "flex", alignItems: "flex-start", gap: 8 } },
@@ -17892,8 +17899,7 @@ function AtlasHitCard({ hit: s, onOpen: r }) {
         padding: 0,
         marginBottom: 8,
         background: C.card,
-        border: `1.5px solid ${C.line}`,
-        borderLeft: `4px solid ${ATLAS_COLOR}`,
+        ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${ATLAS_COLOR}` }),
         borderRadius: 14,
         cursor: "pointer",
         overflow: "hidden",
@@ -19408,10 +19414,140 @@ function AccountCard({ onOpen: op }) {
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: C.inkSoft } }, "›"),
   );
 }
-function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, gate: gt = !1 }) {
+// ---- a guest (cloudGuest) is reminded that an account keeps the progress: a card on the menu ("Später" puts it off until
+// tomorrow), a box on the result page after the first lesson and then every third one, the mascot over the menu every
+// third day and at a streak's milestones (not on the first day), and on the iPhone a notification every third day
+// (remindPlan). Kept on the device (guest): d the first day, off the day of the last "Später", res the lessons done at
+// the last box, k how many boxes there were, pop the day the mascot came last, mile the streak
+// then (a milestone counts once) ----
+const guestTips = (s) => !!s && cloudGuest() && !syFresh(s) && !TEST_NO_FIRST(),
+  guestOf = (s) => (isObj(s.guest) ? s.guest : {}),
+  guestDone = (s) => Object.keys(s.best || {}).length,
+  guestCard = (s) => guestTips(s) && ![guestOf(s).off, guestOf(s).pop].includes(dayNum()),
+  guestBox = (s) => guestTips(s) && guestDone(s) > 0 && (guestOf(s).res == null || guestDone(s) >= guestOf(s).res + 3),
+  guestPop = (s) => {
+    const g = guestOf(s),
+      t = dayNum();
+    return guestTips(s) && t > syN(g.d) && (g.pop == null || t >= g.pop + 3 || (t > g.pop && liveStreak(s) !== g.mile && REM_MILES.includes(liveStreak(s))));
+  },
+  // what a card or box says, in turn: the mascot's mood, a title, why
+  GUEST_TX = [
+    ["worried", _T("Sichere deinen Fortschritt"), (s) => _T("Deine {0} XP sind nur auf diesem Ger\xE4t. Mit einem kostenlosen Konto gehen sie nicht verloren.", fmtN(s.xp))],
+    ["cheer", _T("Wer lernt mehr: du oder deine Freunde?"), () => _T("Mit einem Konto siehst du deinen Platz in der Rangliste und kannst Freunde einladen.")],
+    ["mascot", _T("\xDCberall weiterlernen"), () => _T("Mit einem Konto machst du auf jedem Ger\xE4t dort weiter, wo du aufgeh\xF6rt hast.")],
+  ];
+// the mascot's face in a circle (its pictures remind-<mood>.jpg; "mascot" is the happy one)
+function MascotFace({ mood: m = "mascot", size: z = 52 }) {
+  return React.createElement(
+    "span",
+    { "aria-hidden": "true", style: { display: "block", width: z, height: z, flex: `0 0 ${z}px`, borderRadius: "50%", overflow: "hidden", background: "#2B3B55" } },
+    React.createElement("img", { src: `remind-${m}.jpg`, alt: "", style: { width: "100%", height: "100%", display: "block", transform: "scale(2)", transformOrigin: "50% 8%" } }),
+  );
+}
+// the card on the menu and the box on the result page (where), with "Später" or without
+function AccountTip({ where: w, mood: m, title: t, text: x, onAccount: ac, onLater: la }) {
+  return React.createElement(
+    "div",
+    { "data-account-tip": w, className: w === "result" ? "ana-pop" : void 0, style: { display: "flex", alignItems: "flex-start", gap: 12, width: "100%", maxWidth: w === "result" ? 340 : void 0, boxSizing: "border-box", textAlign: "left", background: C.blueBg, border: `2px solid ${CLOUD_BLUE}`, borderRadius: 18, padding: "12px 14px", marginBottom: 12 } },
+    React.createElement(MascotFace, { mood: m }),
+    React.createElement(
+      "div",
+      { style: { flex: 1, minWidth: 0 } },
+      React.createElement("div", { className: "ana-display", style: { fontSize: 16, fontWeight: 700, color: C.ink, lineHeight: 1.25 } }, t),
+      React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.4, margin: "2px 0 9px" } }, x),
+      React.createElement(
+        "div",
+        { style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 14px" } },
+        React.createElement(
+          "button",
+          { onClick: () => ac("up"), "data-tip-account": "1", className: "ana-display", style: { padding: "9px 16px", borderRadius: 12, border: "none", background: CLOUD_BLUE, color: "#fff", fontSize: 14.5, fontWeight: 700, cursor: "pointer" } },
+          _T("Konto anlegen"),
+        ),
+        la && React.createElement("button", { onClick: la, "data-tip-later": "1", className: "ana-body", style: { padding: "8px 4px", background: "none", border: "none", color: C.inkSoft, fontSize: 14, cursor: "pointer" } }, _T("Sp\xE4ter")),
+      ),
+    ),
+  );
+}
+// the mascot over the menu now and then: what there is to lose, what an account is good for
+function AccountDialog({ progress: s, onAccount: ac, onClose: cl }) {
+  // a milestone of the streak is cheered, else the mascot worries
+  const n = liveStreak(s),
+    mile = REM_MILES.includes(n),
+    // a small phone: closer together, so that "Später" is in view
+    low = window.innerHeight < 640,
+    good = [
+      ["\u{1F4F1}", _T("Dein Fortschritt ist sicher, auch auf einem neuen Handy")],
+      ["\u{1F3C6}", _T("Dein Platz in der Rangliste und in deiner Gruppe")],
+      ["\u{1F44B}", _T("Freunde einladen und zusammen lernen")],
+    ];
+  return React.createElement(
+    "div",
+    { "data-account-dialog": "1", role: "dialog", "aria-modal": "true", onClick: (v) => v.target === v.currentTarget && cl(), style: { position: "fixed", inset: 0, background: "rgba(15,20,30,0.55)", zIndex: 250, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" } },
+    React.createElement(
+      "div",
+      { className: "ana-body ana-pop", style: { background: C.card, color: C.ink, borderRadius: 22, padding: low ? "14px 16px 8px" : "20px 18px 14px", margin: "auto", maxWidth: 380, width: "100%", boxSizing: "border-box", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.3)" } },
+      React.createElement("div", { style: { display: "flex", justifyContent: "center", marginBottom: low ? 6 : 10 } }, React.createElement(MascotFace, { mood: mile ? "cheer" : "worried", size: low ? 60 : 96 })),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 21, fontWeight: 700, lineHeight: 1.2 } }, (mile ? _T("{0} am St\xFCck! \u{1F525}", remDays(n)) : _T("Sind deine {0} XP sicher? \u{1F914}", fmtN(s.xp))).replace(/ (?=XP|\S+$)/g, "\xA0")),
+      React.createElement(
+        "div",
+        { style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.45, margin: low ? "4px 0 8px" : "6px 0 12px" } },
+        _T("Ohne Konto ist alles weg, wenn du die App l\xF6schst oder das Handy wechselst. Ein Konto ist kostenlos und in einer Minute angelegt."),
+      ),
+      React.createElement(
+        "div",
+        { style: { textAlign: "left", background: C.mute, borderRadius: 14, padding: "4px 12px", marginBottom: low ? 10 : 14 } },
+        good.map(([i, t], k) => React.createElement("div", { key: k, style: { display: "flex", alignItems: "center", gap: 10, padding: low ? "4px 0" : "7px 0", fontSize: 14, lineHeight: 1.35 } }, React.createElement("span", { "aria-hidden": "true", style: { fontSize: 19, width: 24, textAlign: "center" } }, i), React.createElement("span", { style: { flex: 1 } }, t))),
+      ),
+      React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-dialog-account": "up" }, _T("Konto anlegen")),
+      linkBtn({ onClick: () => ac("in"), "data-dialog-account": "in", style: { fontWeight: 700 } }, _T("Ich habe schon ein Konto")),
+      linkBtn({ onClick: cl, "data-dialog-later": "1", style: { color: C.inkSoft, marginTop: 4, marginBottom: 2 } }, _T("Sp\xE4ter")),
+    ),
+  );
+}
+// a text that is a button, under the main ones
+const linkBtn = (p, t) =>
+  React.createElement(
+    "button",
+    { ...p, className: "ana-body", style: { display: "block", margin: "12px auto 0", padding: 4, background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14.5, cursor: "pointer", ...(p.style || {}) } },
+    t,
+  );
+// the first page of an app that is new on this device: an account, or first a look without one (cloudGuest). been: there
+// is progress on this device already (signed out)
+function WelcomeScreen({ been, onAccount: ac, onGuest: gu, onPrivacy: pv }) {
+  return React.createElement(
+    "div",
+    { "data-gate": "1", style: { minHeight: PAGE_H, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", padding: "14px 4px 16px" } },
+    React.createElement(
+      "div",
+      { className: "ana-display", style: { fontSize: 34, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
+      _T("Anatomia"),
+      React.createElement("span", { style: { color: C.artery } }, "."),
+    ),
+    React.createElement("img", { src: "remind-mascot.jpg", alt: "", width: 720, height: 720, style: { display: "block", height: "clamp(96px, calc(44vh - 120px), 300px)", width: "auto", borderRadius: 28, margin: "14px auto 14px" } }),
+    React.createElement("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, _T("Willkommen!")),
+    React.createElement(
+      "div",
+      { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "4px auto 16px" } },
+      cloudInvite()
+        ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
+        : _T("Lern Anatomie mit Bildern, 3D-Modellen und kurzen Fragen."),
+    ),
+    React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-welcome": "up" }, _T("Konto anlegen")),
+    React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: gu, "data-welcome": "guest", style: { marginTop: 10 } }, been ? _T("Ohne Konto weiterlernen") : _T("Ohne Konto ausprobieren")),
+    React.createElement(
+      "div",
+      { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "8px auto 0" } },
+      _T("Ohne Konto gibt es keine Rangliste und keine Freunde. Dein Fortschritt bleibt nur auf diesem Ger\xE4t."),
+    ),
+    linkBtn({ onClick: () => ac("in"), "data-welcome": "in", style: { fontWeight: 700 } }, _T("Ich habe schon ein Konto")),
+    linkBtn({ onClick: pv, "data-privacy": "1", style: { fontSize: 13.5, textDecoration: "underline", marginTop: 4 } }, _T("Datenschutz")),
+  );
+}
+// m0: the form to begin with, "up" (a new account) or "in" (signing in)
+function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: so, mode: m0 }) {
   const cl = useCloud(),
     u = cl.user,
-    [mode, setMode] = useState("up"),
+    [mode, setMode] = useState(m0 || "up"),
     [email, setEmail] = useState(""),
     [pw, setPw] = useState(""),
     [nick, setNick] = useState(""),
@@ -19487,25 +19623,13 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, gate: gt = !1 
     return React.createElement(
       "div",
       { style: { minHeight: PAGE_H, paddingBottom: 30 } },
-      gt
-        ? React.createElement(
-            "div",
-            { "data-gate": "1", style: { textAlign: "center", padding: "30px 0 4px" } },
-            React.createElement(
-              "div",
-              { className: "ana-display", style: { fontSize: 32, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
-              _T("Anatomia"),
-              React.createElement("span", { style: { color: C.artery } }, "."),
-            ),
-            React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink, marginTop: 10 } }, _T("Willkommen!")),
-          )
-        : React.createElement(TopBar, { onBack: r }, title),
+      React.createElement(TopBar, { onBack: r }, title),
       React.createElement(
         "div",
-        { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.5, margin: "4px 2px 14px", textAlign: gt ? "center" : "left" } },
-        gt
-          ? _T("Erstelle ein Konto oder melde dich an \u2013 dann geht's los. Dein Fortschritt ist so auf all deinen Ger\xE4ten sicher.")
-          : _T("Mit einem Konto ist dein Fortschritt auf all deinen Ger\xE4ten gleich, und du kannst dich mit Freunden vergleichen. Lernen geht auch ohne Konto."),
+        { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.5, margin: "4px 2px 14px" } },
+        _T("Mit einem Konto ist dein Fortschritt auf all deinen Ger\xE4ten gleich, und du kannst dich mit Freunden vergleichen. Lernen geht auch ohne Konto."),
+        // learnt as a guest: it goes into the account
+        mode === "up" && !syFresh(cloudLocal()) && " " + _T("Was du bisher gelernt hast, kommt mit."),
       ),
       mode !== "forgot" &&
         React.createElement("div", { style: { display: "flex", gap: 4, background: C.mute, borderRadius: 13, padding: 3, marginBottom: 14 } }, tab("up", _T("Registrieren")), tab("in", _T("Anmelden"))),
@@ -19684,7 +19808,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, gate: gt = !1 
           "data-sign-out": "1",
           onClick: () =>
             (cl.status !== "offline" || window.confirm(_T("Noch ist nicht alles abgeglichen (keine Verbindung). Trotzdem abmelden? Der Fortschritt bleibt auf diesem Ger\xE4t."))) &&
-            run(() => cloudSignOut()),
+            run(() => cloudSignOut()).then(() => CLOUD.user || (so && so())),
         },
         _T("Abmelden"),
       ),
@@ -19902,9 +20026,10 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       }
     };
   useEffect(() => {
-    cloudStart()
-      .then(() => load(!1))
-      .catch(() => {});
+    cloudGuest() ||
+      cloudStart()
+        .then(() => load(!1))
+        .catch(() => {});
   }, [u && u.id, scope, week]);
   const my = cl.profile && cl.profile.friend_code,
     list = boardSort(cl.board, week),
@@ -20024,24 +20149,32 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
           ),
         ),
       );
+  // no account: locked, with the way to one. (A kept session is signed in again in a moment)
   if (!u)
     return React.createElement(
       "div",
       { style: { minHeight: PAGE_H, paddingBottom: 30 } },
       React.createElement(TopBar, { onBack: r }, title),
-      cloudBox(
-        { "data-friends": "out", style: { textAlign: "center", padding: "20px 16px" } },
-        React.createElement("div", { style: { fontSize: 40, marginBottom: 6 } }, "\u{1F3C6}"),
-        React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, marginBottom: 6 } }, _T("Mit Freunden vergleichen")),
-        React.createElement(
-          "div",
-          { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, lineHeight: 1.5, marginBottom: 14 } },
-          code
-            ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
-            : _T("Leg ein Konto an, lade Freunde mit deinem Code ein und seht, wer diese Woche die meisten XP sammelt."),
-        ),
-        React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: ac, "data-friends-login": "1" }, _T("Anmelden oder registrieren")),
-      ),
+      cloudGuest()
+        ? cloudBox(
+            { "data-friends": "locked", style: { textAlign: "center", padding: "22px 16px" } },
+            React.createElement(
+              "div",
+              { style: { width: 58, height: 58, borderRadius: "50%", background: C.mute, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 10px" } },
+              React.createElement(Lock, { size: 26, color: C.inkSoft, strokeWidth: 2.4 }),
+            ),
+            React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink, marginBottom: 6 } }, _T("Nur mit Konto")),
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, lineHeight: 1.5, marginBottom: 16 } },
+              code
+                ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
+                : _T("Rangliste, Gruppen und Freunde gibt es nur mit einem Konto. Es ist kostenlos, und was du bisher gelernt hast, kommt mit."),
+            ),
+            React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-friends-login": "up" }, _T("Konto anlegen")),
+            linkBtn({ onClick: () => ac("in"), "data-friends-login": "in", style: { fontWeight: 700 } }, _T("Ich habe schon ein Konto")),
+          )
+        : cloudBox({ "data-friends": "wait", style: { padding: "14px" } }, React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, navigator.onLine === !1 ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.") : _T("wird geladen …"))),
     );
   // one line of a leaderboard: place (a medal for the first three), avatar, name, XP, streak; tapped, the avatar large
   // (for a friend with the button to remove them)
@@ -20258,7 +20391,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         ),
   );
 }
-// the leaderboards on the menu: your place among everyone (all time), your friends this week
+// the leaderboards on the menu: your place among everyone (all time), your friends this week; locked for a guest
 function FriendsHomeCard({ onOpen: op }) {
   const cl = useCloud(),
     u = cl.user,
@@ -20282,13 +20415,16 @@ function FriendsHomeCard({ onOpen: op }) {
           .map((x, k) => `${x.week_xp > 0 ? CLOUD_MEDAL[k] : k + 1 + "."} ${x.name}`)
           .join("  ")
       : "",
-    line = !u ? _T("Mit Freunden vergleichen") : g && g.me ? _T("Weltweit Platz {0} von {1}", fmtN(g.me.rank), fmtN(g.total)) : fr ? _T("Platz {0} von {1} diese Woche", i + 1, b.length) : _T("Rangliste"),
+    guest = cloudGuest(),
+    line = guest ? _T("Freunde & Rangliste") : g && g.me ? _T("Weltweit Platz {0} von {1}", fmtN(g.me.rank), fmtN(g.total)) : fr ? _T("Platz {0} von {1} diese Woche", i + 1, b.length) : _T("Rangliste"),
     sub = nIn
       ? nIn === 1
         ? _T("1 neue Freundschaftsanfrage")
         : _T("{0} neue Freundschaftsanfragen", nIn)
+      : guest
+      ? _T("Nur mit Konto. Es sichert auch deinen Fortschritt.")
       : !u
-      ? _T("Konto anlegen, Freunde einladen und Wochen-XP vergleichen")
+      ? _T("wird geladen …")
       : !b && !g
         ? syncLine(cl)
         : fr
@@ -20303,15 +20439,15 @@ function FriendsHomeCard({ onOpen: op }) {
     "button",
     {
       onClick: op,
-      "data-friends-card": u ? "in" : "out",
+      "data-friends-card": u ? "in" : guest ? "locked" : "wait",
       "data-friend-reqs": nIn,
       className: "ana-body",
-      style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 15px", marginBottom: 4, borderRadius: 18, border: `2px solid ${CLOUD_BLUE}`, borderBottom: "5px solid #1864AB", background: C.card, cursor: "pointer", color: C.ink },
+      style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 15px", marginBottom: 4, borderRadius: 18, ...sides(`2px solid ${guest ? C.line : CLOUD_BLUE}`, { borderBottom: guest ? `5px solid ${C.line}` : "5px solid #1864AB" }), background: C.card, cursor: "pointer", color: C.ink },
     },
     React.createElement(
       "span",
-      { style: { position: "relative", width: 40, height: 40, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 21 } },
-      "\u{1F3C6}",
+      { style: { position: "relative", width: 40, height: 40, borderRadius: "50%", background: guest ? C.mute : CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 21 } },
+      guest ? React.createElement(Lock, { size: 19, color: C.inkSoft, strokeWidth: 2.4 }) : "\u{1F3C6}",
       nIn > 0 &&
         React.createElement(
           "span",
@@ -20323,10 +20459,10 @@ function FriendsHomeCard({ onOpen: op }) {
       "span",
       { style: { flex: 1, minWidth: 0 } },
       React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, line),
-      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? CLOUD_BLUE : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, sub),
+      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? CLOUD_BLUE : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: guest ? "normal" : "nowrap" } }, sub),
     ),
     val != null && React.createElement("span", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: CLOUD_BLUE, whiteSpace: "nowrap" } }, `${fmtN(val)} XP`),
-    React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: CLOUD_BLUE } }, "›"),
+    React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: guest ? C.inkSoft : CLOUD_BLUE } }, "›"),
   );
 }
 // this device and the account both have progress: bring both together, or take the account's
@@ -21064,6 +21200,8 @@ function HomeScreen({
   onReview: review,
   onSettings: goSet,
   onFriends: goFriends,
+  onAccount: goAccount,
+  onGuest: guestSet,
   initQ: iq = "",
   onFigure: goFig,
 }) {
@@ -21152,6 +21290,11 @@ function HomeScreen({
   useEffect(() => {
     dSync && dSync();
   }, []);
+  // a guest: the mascot's word on an account, when it is time
+  const [pp, setPp] = useState(() => !!goAccount && guestPop(s));
+  useEffect(() => {
+    pp && guestSet && guestSet({ pop: dayNum(), mile: liveStreak(s) });
+  }, []);
   // a tap on a challenge starts the practice it counts: the next lesson (for two regions one of another region), a topic
   // test of the topic furthest along, the review, the cases, the error book with its mixed-up pairs or the exam
   const dgo = (v) => {
@@ -21210,6 +21353,7 @@ function HomeScreen({
   return React.createElement(
     "div",
     null,
+    pp && React.createElement(AccountDialog, { progress: s, onAccount: goAccount, onClose: () => setPp(!1) }),
     // a strip of the page's ground fixed at the top (over the status bar's strip and 12px below it): Safari on the
     // iPhone (iOS 26 and later) then fills the top edge with this colour, as it does under the other screens' sticky
     // top bar, instead of laying its soft blur over the top of the page - which blurred the wordmark. Over 10px high
@@ -21464,8 +21608,7 @@ function HomeScreen({
                   padding: "10px 12px",
                   marginBottom: 8,
                   background: C.blueBg,
-                  border: `1.5px solid ${C.line}`,
-                  borderLeft: `4px solid ${ATLAS_COLOR}`,
+                  ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${ATLAS_COLOR}` }),
                   borderRadius: 12,
                   cursor: "pointer",
                 },
@@ -21510,8 +21653,7 @@ function HomeScreen({
                   padding: "10px 12px",
                   marginBottom: 6,
                   background: g(v.id) ? C.card : C.mute,
-                  border: `1.5px solid ${C.line}`,
-                  borderLeft: `4px solid ${v.color}`,
+                  ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${v.color}` }),
                   borderRadius: 12,
                   cursor: "pointer",
                   opacity: g(v.id) ? 1 : 0.75,
@@ -21638,6 +21780,13 @@ function HomeScreen({
               ),
               React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#B8860B" } }, "\u203A"),
             ),
+          // a guest: what an account is good for
+          goAccount &&
+            guestCard(s) &&
+            (() => {
+              const [m, v, W] = GUEST_TX[dayNum() % GUEST_TX.length];
+              return React.createElement(AccountTip, { where: "menu", mood: m, title: v, text: W(s), onAccount: goAccount, onLater: () => guestSet({ off: dayNum() }) });
+            })(),
           React.createElement(DailyCard, { progress: s, fresh: dfr, onGo: dgo, onClaim: dClaim }),
           // practising and looking up, each under its heading (reviews that are due have their card further up)
           React.createElement(SectionLabel, null, _T("\xDCBEN")),
@@ -24183,8 +24332,7 @@ function ConceptLearn({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 
           style: {
             background: C.card,
             borderRadius: 20,
-            border: `1.5px solid ${C.line}`,
-            borderTop: `6px solid ${r.color}`,
+            ...sides(`1.5px solid ${C.line}`, { borderTop: `6px solid ${r.color}` }),
             padding: "18px 18px 20px",
             marginBottom: 14,
           },
@@ -25542,7 +25690,12 @@ function ResultScreen({
   level: lvl,
   onLevelSeen: lSeen,
   bonus: bo = 0,
+  // a guest's recommendation (mood, title, text), when one is due
+  tip: tp0,
+  onTip: tSeen,
+  onAccount: goAccount,
 }) {
+  const [tp] = useState(tp0);
   const d = starsFor(r),
     c = s !== "test" || e,
     [dl] = useState(dly),
@@ -25552,7 +25705,7 @@ function ResultScreen({
     // something to celebrate
     ok = !!lvn || (c && r >= 0.5);
   useEffect(() => {
-    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen());
+    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen(), tp && tSeen && tSeen());
     (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : sg ? "streak" : ok ? "win" : ""));
   }, []);
   return React.createElement(
@@ -25641,6 +25794,7 @@ function ResultScreen({
     lvn && React.createElement(LevelBanner, { n: lvn }),
     sg && React.createElement(StreakGiftBanner, { note: sg }),
     dl && React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim }),
+    tp && React.createElement(AccountTip, { where: "result", mood: tp[0], title: tp[1], text: tp[2], onAccount: goAccount }),
     React.createElement(WrongList, { items: wg, color: t }),
     React.createElement(
       "div",
@@ -26472,7 +26626,7 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
             {
               key: x,
               className: "ana-body",
-              style: { padding: "8px 11px", marginBottom: 6, borderRadius: 11, background: C.card, border: `1.5px solid ${C.line}`, borderLeft: `4px solid ${C.bad}` },
+              style: { padding: "8px 11px", marginBottom: 6, borderRadius: 11, background: C.card, ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${C.bad}` }) },
             },
             React.createElement("div", { className: "ana-display", style: { fontSize: 14.5, fontWeight: 700, color: C.ink } }, b.item.la),
             React.createElement("div", { style: { fontSize: 12.5, color: C.inkSoft } }, deOf(b.item) ? b.item.de + " \xB7 " : "", b.lesson.title),
@@ -26534,7 +26688,7 @@ function MnemonicCard({ m: s, color: r = "#F59F00", open: o = !1 }) {
     "div",
     {
       "data-mnemo": s.id,
-      style: { marginTop: 12, borderRadius: 14, background: C.card, border: `1.5px solid ${C.line}`, borderLeft: `5px solid ${r}`, padding: "10px 12px" },
+      style: { marginTop: 12, borderRadius: 14, background: C.card, ...sides(`1.5px solid ${C.line}`, { borderLeft: `5px solid ${r}` }), padding: "10px 12px" },
     },
     React.createElement(
       "button",
@@ -26793,6 +26947,16 @@ const   REM_TX = {
       ["Dein Ged\xE4chtnis klopft an \u{1F6AA}", "{3} Begriffe sind bereit zur Wiederholung. Nur ein paar Minuten!"],
       ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen."],
     ],
+    // a guest: an account keeps the progress ({0}: the XP)
+    k: [
+      ["Sicher ist sicher! \u{1F512}", "Dein Fortschritt ist nur auf diesem Ger\xE4t. Leg dir ein kostenloses Konto an!"],
+      ["Du oder deine Freunde? \u{1F3C6}", "Wer lernt mehr? Mit einem Konto siehst du es in der Rangliste!"],
+      ["Was, wenn dein Handy weg ist? \u{1F631}", "Dann sind auch deine {0} XP weg. Mit einem Konto bleiben sie dir!"],
+      ["Psst, kleiner Tipp \u{1F92B}", "Mit einem Konto lernst du auf all deinen Ger\xE4ten weiter. Es dauert nur eine Minute!"],
+      ["Noch ohne Konto? \u{1F914}", "L\xF6schst du die App, ist alles weg. Sichere deine {0} XP in einer Minute!"],
+      ["Dein Platz ist noch frei \u{1F3C5}", "In der Rangliste fehlst nur noch du. Leg ein Konto an und zeig, was du kannst!"],
+      ["Ich merk mir alles! \u{1F9E0}", "Aber nur mit Konto auch auf einem neuen Handy. Es ist kostenlos!"],
+    ],
   },
   // a day with the lesson open: about when (hour, minute), the texts, and how many minutes earlier and later it may
   // come (no fixed times: wide during the day, narrow before midnight, the last one never past 23:53)
@@ -26817,9 +26981,9 @@ const   REM_TX = {
     h ^= h >>> 16;
     return Math.round(((h >>> 0) / 4294967296) * (early + late)) - early;
   },
-  REM_LEVEL = { m: 0, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
+  REM_LEVEL = { m: 0, k: 1, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
   // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
-  REM_MOOD = { m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  REM_MOOD = { k: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
   REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
   // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
   REM_BACK = {
@@ -26873,8 +27037,11 @@ const   REM_TX = {
           body: _T(bo, ...a),
           mood: REM_MOOD[k],
           level: REM_LEVEL[k],
+          // (its own button, and a tap opens the form of a new account)
+          ...(k === "k" ? { kind: "account" } : {}),
         });
       };
+    const acc = cloudGuest() && !syFresh(s);
     let due = 0;
     try {
       due = dueCards(s, 999).length;
@@ -26887,6 +27054,8 @@ const   REM_TX = {
       back = n > 0 ? -1 : 0;
     for (let d = 0; d < 31 && items.length < 60; d++) {
       const dn = Math.floor(at(d, 12, 0) / 864e5);
+      // a guest: every third day in the early afternoon, also when the day's lesson is done; not to someone who stays away
+      acc && d < 9 && dn % 3 === 0 && push(d, 14, 15, "k", dn / 3, [fmtN(s.xp)], [50, 40, 40]);
       if (d === 0 && done) continue;
       if (n > 0) {
         // the lesson open on this day: the whole series (the morning after a Serien-Schutz, a milestone in the
@@ -26955,7 +27124,7 @@ const   REM_TX = {
       items,
       days,
       snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!") },
-      actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern") },
+      actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern"), account: _T("Konto anlegen") },
       example: { title: _T("So erinnere ich dich \u{1F44B}"), body: _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}") },
       activity: act,
       // the example from the settings: the countdown for a quarter of an hour
@@ -27455,7 +27624,7 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
           { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
           React.createElement(
             "div",
-            { style: { background: C.card, border: `1.5px solid ${C.line}`, borderTop: `4px solid ${C.good}`, borderRadius: 12, padding: "8px 10px 4px" } },
+            { style: { background: C.card, ...sides(`1.5px solid ${C.line}`, { borderTop: `4px solid ${C.good}` }), borderRadius: 12, padding: "8px 10px 4px" } },
             React.createElement("div", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.good, marginBottom: 1 } }, _T("\u{1F4AA} St\xE4rken")),
             d.length
               ? d.map((v, W) =>
@@ -27470,7 +27639,7 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
           ),
           React.createElement(
             "div",
-            { style: { background: C.card, border: `1.5px solid ${C.line}`, borderTop: `4px solid ${C.bad}`, borderRadius: 12, padding: "8px 10px 4px" } },
+            { style: { background: C.card, ...sides(`1.5px solid ${C.line}`, { borderTop: `4px solid ${C.bad}` }), borderRadius: 12, padding: "8px 10px 4px" } },
             React.createElement("div", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.bad, marginBottom: 1 } }, _T("\u{1F3AF} \xDCben")),
             c.length
               ? c.map((v, W) =>
@@ -27638,7 +27807,7 @@ function ResetScreen({ progress: s, onExit: r, onReset: o }) {
         ),
   );
 }
-// ---- the first steps of a new account: one learn card (Ulna - Elle), one question to tap and one to type, a few
+// ---- the first steps of a new account or guest: one learn card (Ulna - Elle), one question to tap and one to type, a few
 // words on how the app works at each, then what else there is. Plain and short ----
 const TUT_LESSON = "arm-knochen",
   // the tour's cards: the two forearm bones. The tap question asks for the first, the typed question for the second
@@ -27695,7 +27864,9 @@ function TutDone({ onDone }) {
     ["\u{1F5C2}️", _T("Karteikarten"), _T("Wiederhole, was f\xE4llig ist – jeden Tag ein paar Minuten.")],
     ["\u{1F5BC}️", _T("Bildatlas"), _T("Strukturen in echten Bildern entdecken.")],
     ["\u{1F6CD}️", _T("Shop"), _T("Taler gegen Avatar-Kleidung, Designs und Hilfen tauschen.")],
-    ["\u{1F3C6}", _T("Freunde"), _T("Vergleiche dich in der Rangliste.")],
+    cloudGuest()
+      ? ["\u{1F512}", _T("Freunde & Rangliste"), _T("Nur mit Konto. Anlegen kannst du es jederzeit in den Einstellungen.")]
+      : ["\u{1F3C6}", _T("Freunde"), _T("Vergleiche dich in der Rangliste.")],
   ];
   return React.createElement(
     "div",
@@ -27906,7 +28077,7 @@ function AnatomiaApp() {
       CLOUD.apply = (f) => r(f);
       const h = location.hash || "";
       /[#&]error_description=/.test(h)
-        ? ((CLOUD.notice = { bad: _T("Der Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir eine neue Mail schicken.") }), go({ name: "account" }))
+        ? ((CLOUD.notice = { bad: _T("Der Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir eine neue Mail schicken.") }), go({ name: "account", mode: "in" }))
         : /[#&]type=signup/.test(h) && ((CLOUD.notice = { good: _T("Deine E-Mail-Adresse ist best\xE4tigt. Willkommen bei Anatomia!") }), go({ name: "account" }));
       const rec = () => CLOUD.recovery && !CLOUD.recShown && ((CLOUD.recShown = !0), go({ name: "account" }));
       CLOUD.ls.add(rec);
@@ -27968,7 +28139,14 @@ function AnatomiaApp() {
     }),
     useEffect(() => {
       s && remPost(s);
-    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive]),
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, !!cl.user]),
+    // a tap on a guest's notification opens the form of a new account (the iPhone app calls this)
+    useEffect(() => {
+      window.__anaOpen = (k) => k === "account" && cloudGuest() && go({ name: "account", from: "home", mode: "up" });
+      return () => {
+        delete window.__anaOpen;
+      };
+    }, []),
     useEffect(() => {
       if (!remBridge()) return;
       const v = () => REM.s && remPost(REM.s, document.visibilityState === "hidden");
@@ -28015,9 +28193,10 @@ function AnatomiaApp() {
         (p && p.setAttribute("content", dk ? "#11161E" : "#1E2836"), (document.documentElement.style.colorScheme = dk ? "dark" : "light"));
       } catch {}
     }, [s && s.theme, s && s.pathSkin, !!s && schemeDark(s)]));
-  // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account
+  // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account; for a
+  // new guest at once
   useEffect(() => {
-    if (!s || !cl.user || cl.status !== "ok" || s.tut || o.name === "tut" || TEST_NO_FIRST()) return;
+    if (!s || s.tut || o.name === "tut" || TEST_NO_FIRST() || !(cl.user ? cl.status === "ok" : s.needAccount === 0 && cloudGuest())) return;
     if (syN(s.xp) > 0 || Object.keys(s.best || {}).length) return;
     go({ name: "tut", step: 0 });
   }, [!!s, s && s.tut, s && s.xp, cl.user && cl.user.id, cl.status, o.name]);
@@ -28179,6 +28358,13 @@ function AnatomiaApp() {
         return (saveProgress(f), f);
       });
     };
+  // a guest: when the last reminders of an account came, and the way to one
+  const guestSet = (u) =>
+      r((p) => {
+        const f = { ...p, guest: { ...guestOf(p), ...u } };
+        return (saveProgress(f), f);
+      }),
+    goAccount = (k) => e({ name: "account", from: "home", mode: k });
   const goExam = () => e({ name: "examsetup" }),
     goMnemo = () => e({ name: "mnemo" }),
     goStats = () => e({ name: "stats" }),
@@ -28339,16 +28525,31 @@ function AnatomiaApp() {
       e({ name: "result", kind: "test", pct: g, xpGain: M, boosted: bx > 1, passed: w, unitId: u, color: k.color, dark: k.dark, wrong: wr || [], bonus: bo * bx });
     };
   let A = null;
-  // new on this device and not signed in: the app starts with signing in (the privacy page can be read from there);
-  // just signed in, while the account's progress comes: a moment's wait before the tour or the menu
+  // new on this device and not signed in: the app starts with the welcome page (o.gate: from there to an account's form;
+  // the privacy page can be read from both); just signed in, while the account's progress comes: a moment's wait before
+  // the tour or the menu
   const gate = s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
     // (only in place of the menu: a page opened by a link, like the account's with its note, stays)
     first = s.needAccount && cl.user && !s.tut && cl.status === "sync" && !(syN(s.xp) > 0) && o.name === "home" && !TEST_NO_FIRST();
   if (gate)
     A =
       o.name === "privacy"
-        ? React.createElement(PrivacyScreen, { onExit: () => e({ name: "home" }) })
-        : React.createElement(AccountScreen, { gate: !0, onExit: () => {}, onPrivacy: () => e({ name: "privacy" }) });
+        ? React.createElement(PrivacyScreen, { onExit: () => e({ name: "home", gate: o.gate }) })
+        : o.gate || o.name === "account"
+          ? React.createElement(AccountScreen, { mode: o.gate || o.mode, onExit: () => e({ name: "home" }), onPrivacy: () => e({ name: "privacy", gate: o.gate || "up" }) })
+          : React.createElement(WelcomeScreen, {
+              been: !syFresh(s),
+              onAccount: (k) => e({ name: "home", gate: k }),
+              onPrivacy: () => e({ name: "privacy" }),
+              // on as a guest: kept, so that the page does not come again
+              onGuest: () => {
+                r((p) => {
+                  const f = { ...p, needAccount: 0, guest: { d: dayNum() } };
+                  return (saveProgress(f), f);
+                });
+                e(s.tut || !syFresh(s) ? { name: "home" } : { name: "tut", step: 0 });
+              },
+            });
   else if (first)
     A = React.createElement(
       "div",
@@ -28414,6 +28615,8 @@ function AnatomiaApp() {
       onXpLog: () => e({ name: "xplog" }),
       onDark: toggleDark,
       onFriends: () => e({ name: "friends" }),
+      onAccount: goAccount,
+      onGuest: guestSet,
       onSettings: () => e({ name: "settings" }),
       onSecOpen: setSecOpen,
       onVoice: setVoice,
@@ -28426,12 +28629,14 @@ function AnatomiaApp() {
     });
   else if (o.name === "account")
     A = React.createElement(AccountScreen, {
-      onExit: () => e({ name: o.from === "friends" ? "friends" : "settings" }),
+      mode: o.mode,
+      onSignedOut: () => e({ name: "home" }),
+      onExit: () => e({ name: o.from === "friends" || o.from === "home" ? o.from : "settings" }),
       onFriends: () => e({ name: "friends" }),
       onPrivacy: () => e({ name: "privacy", from: o.from }),
     });
   else if (o.name === "friends")
-    A = React.createElement(FriendsScreen, { look: avLook(s), onExit: () => e({ name: "home" }), onAccount: () => e({ name: "account", from: "friends" }) });
+    A = React.createElement(FriendsScreen, { look: avLook(s), onExit: () => e({ name: "home" }), onAccount: (k) => e({ name: "account", from: "friends", mode: k }) });
   else if (o.name === "privacy") A = React.createElement(PrivacyScreen, { onExit: () => e({ name: "account", from: o.from }) });
   else if (o.name === "settings")
     A = React.createElement(SettingsScreen, {
@@ -28452,7 +28657,7 @@ function AnatomiaApp() {
         try {
           window.speechSynthesis && window.speechSynthesis.cancel();
         } catch {}
-        const u = { ...DEFAULT_STATE, owned: [], claimed: [] };
+        const u = { ...DEFAULT_STATE, owned: [], claimed: [], ...(s.needAccount != null ? { needAccount: s.needAccount } : {}) };
         (r(u), saveProgress(u), e({ name: "home" }), window.scrollTo(0, 0));
       },
     });
@@ -28799,6 +29004,10 @@ function AnatomiaApp() {
       onStreakSeen: streakShown,
       level: s.levelNote,
       onLevelSeen: levelShown,
+      // a guest: why an account, after the first lesson and then every third
+      tip: guestBox(s) ? (guestDone(s) === 1 ? ["cheer", _T("Stark, deine erste Lektion!"), _T("Leg dir ein kostenloses Konto an, damit dein Fortschritt nicht verloren geht.")] : (([m, v, x]) => [m, v, x(s)])(GUEST_TX[syN(guestOf(s).k) % GUEST_TX.length])) : null,
+      onTip: () => guestSet({ res: guestDone(s), k: syN(guestOf(s).k) + (guestDone(s) > 1 ? 1 : 0) }),
+      onAccount: goAccount,
       fx: s.fx,
       boosted: !!o.boosted,
       onHome: () => e({ name: "home" }),

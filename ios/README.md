@@ -79,6 +79,10 @@ des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-
 sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
 „Jetzt lernen“ und „In 30 Min. erinnern“.
 
+Wer ohne Konto lernt, bekommt außerdem alle drei Tage am frühen Nachmittag den Hinweis, dass ein Konto
+den Fortschritt sichert. Er hat den Knopf „Konto anlegen“ und keinen roten Punkt; ein Tipp darauf öffnet
+in der App das Formular. Mit Konto kommt er nicht mehr.
+
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
 lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
 geöffnet wird und die Lektion noch fehlt. Ist die Lektion gemacht, zeigt sie 2 Minuten lang

@@ -21,6 +21,8 @@ struct ReminderMessage: Decodable {
 }
 
 /// One reminder: when (ms since 1970), what it says, the mascot's mood (for its picture), how pressing (0 ... 6).
+/// "kind": "account" for the word to someone who learns without an account that one keeps the progress: it has a button
+/// of its own and no badge, and a tap opens the form of a new account.
 struct ReminderItem: Decodable {
     var id: String
     var at: Double
@@ -28,6 +30,7 @@ struct ReminderItem: Decodable {
     var body: String
     var mood: String?
     var level: Int?
+    var kind: String?
 }
 
 struct ReminderText: Codable {
@@ -35,10 +38,11 @@ struct ReminderText: Codable {
     var body: String
 }
 
-/// The two buttons of a reminder: learn now, remind me in 30 minutes.
+/// The two buttons of a reminder: learn now, remind me in 30 minutes; and the one of the word on an account.
 struct ReminderActions: Codable {
     var learn: String
     var later: String
+    var account: String?
 }
 
 /// What "Countdown starten" needs when it runs without the app open: the switches and the page's countdown per day.
@@ -76,6 +80,8 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     static let category = "ana.streak"
     static let learnAction = "ana.learn"
     static let laterAction = "ana.later"
+    static let accountCategory = "ana.account"
+    static let accountAction = "ana.account.open"
     /// the planned reminders ("ana.r.<day>-<time>"), the ones of the 30-minute button and the example
     static let planPrefix = "ana.r."
     static let laterPrefix = "ana.s."
@@ -84,6 +90,8 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
     /// the page, to tell it what iOS allows
     weak var webView: WKWebView?
+    /// what a tap on a reminder asked the page to open, until the page is there
+    private var wish: String?
 
     /// At the app's start, also when iOS starts it in the background for a reminder's button.
     func start() {
@@ -101,6 +109,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         case "shortcuts": openURL("shortcuts://")
         default: reportStatus()
         }
+        tellWish()
     }
 
     // MARK: - the plan
@@ -177,6 +186,10 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         let content = Self.content(title: item.title, body: item.body, mood: item.mood)
         content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
         content.userInfo = ["at": item.at]
+        if item.kind == "account" {
+            content.categoryIdentifier = Self.accountCategory
+            content.badge = nil
+        }
         let date = Date(timeIntervalSince1970: item.at / 1000)
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
@@ -250,9 +263,27 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private func registerCategory(_ actions: ReminderActions) {
         let learn = UNNotificationAction(identifier: Self.learnAction, title: actions.learn, options: [.foreground])
         let later = UNNotificationAction(identifier: Self.laterAction, title: actions.later, options: [])
+        let account = UNNotificationAction(identifier: Self.accountAction, title: actions.account ?? "Konto anlegen", options: [.foreground])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [learn, later], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.accountCategory, actions: [account], intentIdentifiers: [], options: []),
         ])
+    }
+
+    /// A tap on the word on an account: the page opens the form of a new account, at once or, when the tap has only just
+    /// started the app, with the page's first message (handle).
+    private func open(_ page: String) {
+        DispatchQueue.main.async {
+            self.wish = page
+            self.tellWish()
+        }
+    }
+
+    private func tellWish() {
+        guard let page = wish, let view = webView else { return }
+        view.evaluateJavaScript("!!window.__anaOpen && (window.__anaOpen(\"\(page)\"), true)") { result, _ in
+            if (result as? Bool) == true { self.wish = nil }
+        }
     }
 
     /// The button "remind me in 30 minutes": one reminder more, not later than shortly before midnight.
@@ -347,6 +378,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         if response.actionIdentifier == Self.laterAction {
             remindLater()
+        } else if response.notification.request.content.categoryIdentifier == Self.accountCategory,
+                  response.actionIdentifier != UNNotificationDismissActionIdentifier {
+            open("account")
         }
         completionHandler()
     }
