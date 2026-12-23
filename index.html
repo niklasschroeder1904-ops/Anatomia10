@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v239";
+window.ANA_V = "anatomia-v240";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -9193,7 +9193,7 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
       { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 7, lineHeight: 1.35 } },
       x.cap,
       x.atlas && React.createElement("span", { "data-from-atlas": "1" }, " \xB7 ", _T("aus dem Bildatlas")),
-      q.mk && n.nt && React.createElement("span", { style: { color: C.ink } }, " \xB7 ", n.nt),
+      q.mk && n.nt && React.createElement("span", { style: { color: C.ink } }, " \xB7 ", factIn(UI_LANG, n.nt)),
       (A || zon || pk || zo) &&
         React.createElement(
           React.Fragment,
@@ -23709,7 +23709,11 @@ function SpeakBtn({ text: s, color: r = C.inkSoft, size: o = 30, lang: e = termV
 // T: the text block under the picture
 const PIC_MIN = 270;
 function usePicHeight(R, T, key, on, low = 0.42) {
-  const [ph, setPh] = useState(PIC_MIN);
+  const [ph, setPh] = useState(PIC_MIN),
+    // the steps of one fitting (k: the card and the screen, at: the last step): a picture made lower does not grow again in
+    // it. The height can change what the card shows (up close, or the whole picture when the name would be cut), and the
+    // two views could send each other on between two heights for ever. n: a limit to the steps, whatever the reason
+    tr = useRef({ k: "", at: 0, n: 0, low: !1 });
   useLayoutEffect(() => {
     if (!on) return;
     const fit = () => {
@@ -23727,8 +23731,15 @@ function usePicHeight(R, T, key, on, low = 0.42) {
         // the picture as shown: lower than allowed when its width sets its size
         hI = Math.min(ph, f.clientHeight - 8),
         lo = Math.min(PIC_MIN, Math.round(page * low)),
-        nx = Math.max(lo, Math.min(Math.round(page * 0.56), Math.round(hI + spare - over - 8)));
-      Math.abs(nx - ph) > 2 && setPh(nx);
+        nx = Math.max(lo, Math.min(Math.round(page * 0.56), Math.round(hI + spare - over - 8))),
+        k = key + "|" + Math.round(page),
+        now = Date.now(),
+        m = tr.current.k === k && now - tr.current.at < 400 ? tr.current : (tr.current = { k, at: now, n: 0, low: !1 });
+      if (Math.abs(nx - ph) <= 2 || (nx > ph && m.low) || m.n >= 12) return;
+      nx < ph && (m.low = !0);
+      m.n++;
+      m.at = now;
+      setPh(nx);
     };
     fit();
     const ro = typeof ResizeObserver < "u" ? new ResizeObserver(fit) : null,
@@ -24652,7 +24663,7 @@ function AnswerPicture({ q: s, color: r, chosen: ch }) {
           { className: "ana-body", style: { fontSize: 12.5, color: "#5B6B80", padding: "6px 4px 2px", textAlign: "center" } },
           s.num || s.kind === "multi" ? _T("Im Bild: ") : _T("Richtige Antwort im Bild: "),
           React.createElement("b", { style: { color: "#1E2836" } }, s.item.la),
-          o && o.nt && t && a && o.li != null ? " \xB7 " + o.nt : null,
+          o && o.nt && t && a && o.li != null ? " \xB7 " + factIn(UI_LANG, o.nt) : null,
         ),
       )
     : null;
