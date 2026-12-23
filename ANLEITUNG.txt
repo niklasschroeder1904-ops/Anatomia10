@@ -200,8 +200,10 @@ BILDNACHWEIS
 Abbildungen: OpenStax College, "Anatomy & Physiology", CC BY 4.0
 (openstax.org). Die englische Beschriftung wurde entfernt und durch
 lateinische und deutsche Begriffe ersetzt.
-3D-Modelle: BodyParts3D (CC BY-SA 2.1 JP) und Z-Anatomy (CC BY-SA),
-aufbereitet ueber das Projekt BodyExplorer.
+3D-Modelle: BodyParts3D (CC BY-SA 2.1 JP) und Z-Anatomy (CC BY-SA 4.0,
+z-anatomy.com), aufbereitet ueber das Projekt BodyExplorer. Fuer die genauen
+Stellen der Karten bearbeitet und mit Teilen aus Z-Anatomy ergaenzt; die
+bearbeiteten Modelle (*.glb) stehen unter derselben Lizenz (CC BY-SA 4.0).
 Schriften: Fredoka und Atkinson Hyperlegible (SIL Open Font License, siehe
 OFL-Fredoka.txt und OFL-Atkinson.txt).
 Schemazeichnungen sind eigene Darstellungen.
