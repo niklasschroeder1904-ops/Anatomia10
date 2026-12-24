@@ -9,6 +9,8 @@ struct ReminderMessage: Decodable {
     var type: String
     var on: Bool?
     var live: Bool?
+    /// false until the first lesson is done: only then iOS asks whether the app may send notifications
+    var ask: Bool?
     var done: Bool?
     var items: [ReminderItem]?
     var snooze: ReminderText?
@@ -138,7 +140,12 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         center.getNotificationSettings { settings in
             switch settings.authorizationStatus {
             case .notDetermined:
-                // the first plan: iOS asks whether the app may send notifications
+                // after the first lesson iOS asks whether the app may send notifications (who is new gets to know the
+                // app first)
+                guard plan.ask ?? true else {
+                    self.reportStatus()
+                    return
+                }
                 self.center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
                     if granted { self.schedule(plan) }
                     self.reportStatus()

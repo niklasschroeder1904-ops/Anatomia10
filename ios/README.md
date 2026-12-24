@@ -106,8 +106,8 @@ tut sie nichts. Wer will, wählt eine andere Uhrzeit: Ein Countdown, den die Aut
 bleibt bis Mitternacht.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
-ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
-Start fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erlauben“ wählen.
+ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Nach der ersten
+geschafften Lektion fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erlauben“ wählen.
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.

@@ -28233,6 +28233,8 @@ const   REM_TX = {
       type: "plan",
       on: s.remind !== !1,
       live: s.remindLive !== !1,
+      // iOS's question whether the app may send notifications comes after the first lesson, not at the first start
+      ask: ever,
       done,
       items,
       days,

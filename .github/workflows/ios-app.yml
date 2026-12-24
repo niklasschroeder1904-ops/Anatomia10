@@ -85,8 +85,10 @@ jobs:
                 try {
                   var y = new Date(Date.now() - 864e5);
                   REM.s = Object.assign({}, REM.s, { streak: 12, lastDay: y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0") });
-                  remAsk("test");
-                  d.textContent += " · Beispiel";
+                  // the second start: the plan of someone who learnt is enough for iOS's question about notifications
+                  // (in the first start, before any lesson, it does not come); after it the example
+                  if (n === 2) { remPost(REM.s, true); d.textContent += " · Plan"; }
+                  else { remAsk("test"); d.textContent += " · Beispiel"; }
                 } catch (e) { d.textContent += " · reminders Fehler " + e; }
               }, 3000);
             }, 12000);
