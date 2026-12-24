@@ -220,6 +220,11 @@ https://openstax.org/details/books/anatomy-and-physiology. Die englische
 Beschriftung wurde entfernt und durch lateinische und deutsche Begriffe
 ersetzt. Mikroskop-Aufnahmen darin: Regents of the University of Michigan
 Medical School (c) 2012.
+Vorlagen anderer Urheber darin: Dermatome nach Mikael Haeggstroem
+(1611_Dermatomes-02.jpg), Sehnenfaeden und Papillarmuskeln nach einem Foto von
+"PV KS", flickr.com (2010_Chordae_Tendinae_Papillary_Muscles.jpg).
+Geprueft: Alle 198 Bilder mit Nummer stehen in der Ausgabe von 2017 (CC BY 4.0).
+Ausnahme: 1321b_Brachial_Plexus_Scheme.jpg ist eine eigene Schemazeichnung.
 Beleg: In der Ausgabe von 2013 (Internet Archive, Col114961.6) steht
 "Creative Commons Attribution License 3.0", in der von 2017
 (AnatomyandPhysiology_201904) "CC BY 4.0". Neuere Fassungen auf openstax.org
@@ -238,3 +243,5 @@ bearbeiteten Modelle (*.glb) stehen unter derselben Lizenz (CC BY-SA 4.0).
 Schriften: Fredoka und Atkinson Hyperlegible (SIL Open Font License, siehe
 OFL-Fredoka.txt und OFL-Atkinson.txt).
 Schemazeichnungen sind eigene Darstellungen.
+Koerperfiguren, Maskottchen, Avatare und Symbole: mit KI-Bildprogrammen
+(ChatGPT, Kling AI) erstellt und bearbeitet.
