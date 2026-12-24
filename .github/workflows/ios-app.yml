@@ -26,8 +26,10 @@ concurrency:
 
 jobs:
   app:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    # an Intel Mac with the same macOS and Xcode as macos-latest (arm64): on 23 and 24 December 2026 GitHub had no arm64
+    # Mac free, five runs ended after 15 minutes of waiting without a single step. The Intel Macs are slower, so 60 minutes.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
