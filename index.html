@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v250";
+window.ANA_V = "anatomia-v251";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7008,6 +7008,8 @@ const BASIC_LESSONS = new Set([
   ]);
 // where the left-over cards of a lesson belong better than the rule finds
 const DEDUP_JOIN = { "Vom N. accessorius versorgte Muskeln": "Halsmuskeln & Dreiecke" };
+// the lessons of one big picture ("… · Teil 1", "… · Teil 2") by what they teach: put behind the picture's title
+const PART_TITLE = {"atl-602-1":"Gruben, Kämme & Höcker","atl-602-2":"Furchen, Rauigkeiten & Gelenkflächen","atl-602-3":"Höhlen, Löcher & Kanäle","atl-2101-1":"Lunge, Aorta & Hohlvene","atl-2101-2":"Leber, Darm & Nieren","atl-2201-1":"Mandeln & Lymphgefäße","atl-2201-2":"Milz, Knochenmark & Kapillaren","atl-1801-1":"Kopf & Hals","atl-1801-2":"Bauch & Becken","atl-701-1":"Schädel & Schultergürtel","atl-701-2":"Rumpf & Oberarm","atl-701-3":"Unterarm, Hand & Oberschenkel","atl-701-4":"Unterschenkel & Fuß","atl-1105-1":"Hals, Brust & Oberarm","atl-1105-2":"Bauch, Unterarm & Hüfte","atl-1105-3":"Oberschenkel vorn","atl-1105-4":"Unterschenkel, Nacken & Schulter","atl-1105-5":"Rücken & Arm hinten","atl-1105-6":"Gesäß & Oberschenkel hinten","atl-1105-7":"Wade","atl-2120-1":"Hals, Schulter & Aortenbogen","atl-2120-2":"Bauchorgane & Oberarm","atl-2120-3":"Unterarm, Becken & Oberschenkel","atl-2120-4":"Knie, Unterschenkel & Fuß","atl-2131-1":"Hals, Schulter & obere Hohlvene","atl-2131-2":"Oberarm & untere Hohlvene","atl-2131-3":"Unterarm & Becken","atl-2131-4":"Hand & Oberschenkel","atl-2131-5":"Unterschenkel & Fuß","atl-1321-1":"Hals & Arm","atl-1321-2":"Lende, Becken & Bein","atl-1611-1":"Gesicht, Schulter & Arm","atl-1611-2":"Leiste & Oberschenkel","atl-1611-3":"Knie & Unterschenkel","atl-704-1":"Stirn & Augenhöhlenrand","atl-704-2":"Augenhöhle & Nasenbein","atl-704-3":"Augenhöhlenboden & Nase","atl-704-4":"Nasenhöhle & Kiefer","atl-705-1":"Pterion & Schläfe","atl-705-2":"Schläfenbeinschuppe & Jochbogen","atl-705-3":"Kiefergelenk & Gehörgang","atl-705-4":"Warzenfortsatz & Kinn","atl-730-1":"Scheitel & Hinterhaupt","atl-730-2":"Nackenlinie & Hinterhauptsloch","atl-706-1":"Stirnhöhle & Siebbein","atl-706-2":"Keilbeinhöhle & innerer Gehörgang","atl-706-3":"Flügelplatten & Unterkieferloch","atl-706-4":"Unterkiefer & Zungenbein","atl-707-2":"Gaumen & Karotiskanal","atl-707-4":"Felsenbein & Griffelwarzenloch","atl-1110-1":"über dem Zungenbein","atl-1110-2":"unter dem Zungenbein","atl-1110-3":"Luftröhre & Brustbein","atl-1111-1":"Riemenmuskel & kurze Nackenmuskeln","atl-1111-2":"Kapuzen- & Halbdornmuskel","atl-2133-1":"Scheitel & Schläfe","atl-2133-2":"Blutleiter & Gesicht","atl-2133-3":"Hals & obere Hohlvene","atl-1413-1":"Häute & Glaskörperraum","atl-1413-2":"Pupille & Augenkammern","atl-1413-3":"Ziliarkörper & Sehnerv","atl-1404-1":"Vorhof & Nerven","atl-1404-2":"Außen-, Mittel- & Innenohr","atl-2302-1":"Nasenrücken & Nasenspitze","atl-2302-2":"Knochen & Knorpel","atl-2406-1":"Oberlippe & vorderer Gaumenbogen","atl-2406-2":"Zunge, Wange & Mahlzähne","atl-2406-3":"Vordere Zähne & Unterlippe","atl-2407-1":"Zungengrund & Zungenmandel","atl-2407-2":"Papillen","atl-2410-1":"Schneidezähne & Prämolaren","atl-2410-2":"Molaren","atl-2303~h-1":"Nasenrachen & Mandeln","atl-2303~h-2":"Schlundenge & Zungenbein","atl-2303~h-3":"Stimmlippe & Knorpel","atl-2209-1":"Nachbarn im Schädel","atl-2209-3":"Gaumenmandel & Feinbau","atl-2306-1":"Adamsapfel, Membran & Bänder","atl-2306-2":"Kleine Knorpel","atl-1811-1":"Lage & Nachbarn","atl-1811-2":"Nebenschilddrüsen & Follikel","atl-1307-1":"Bewegung & Tastsinn","atl-1307-2":"Sprechen, Hören & Sehen","atl-1302-1":"Vorderhirn","atl-1302-2":"Mittel- & Rautenhirn","atl-1316-1":"Knochen, Venen & Subduralraum","atl-1316-2":"Spinnwebenhaut & Hirnrinde","atl-1317-1":"Seitenventrikel & Adergeflecht","atl-1317-2":"Dritter & vierter Ventrikel","atl-1313-1":"Graue & weiße Substanz","atl-1313-2":"Seitenhorn & Zentralkanal","atl-718-1":"Fortsätze & Gelenkflächen","atl-718-2":"Wirbelbogen & Rückenmark","atl-723-1":"Zahn des Axis & Dornfortsatz","atl-723-2":"Atlasbögen & Querfortsatzloch","atl-720-1":"Rückseite & Kreuzbeinkanal","atl-720-2":"Vorderseite & Spitze","atl-1117-1":"Riemen- & Rautenmuskeln","atl-1117-2":"Rippenhalter & Halbdornmuskeln","atl-1117-3":"Rückenstrecker an Hals & Brust","atl-1117-4":"Kurze tiefe Muskeln & Lende","atl-721-1":"Drosselgrube & Schlüsselbein","atl-721-2":"Rippenknorpel & Schwertfortsatz","atl-1114-1":"Brust- & innere Zwischenrippenmuskeln","atl-1114-2":"Säge- & äußere Zwischenrippenmuskeln","atl-1113-1":"Hohlvene & Speiseröhre","atl-1113-2":"Aorta & Lendenmuskeln","atl-2124~thorax-1":"Zwischenrippen- & Bronchialäste","atl-2124~thorax-2":"Speiseröhre, Herzbeutel & Zwerchfell","atl-2132~h-1":"Hals & Schulter","atl-2132~h-2":"Mittelfell & Brustwand","atl-2008-1":"Große Gefäße & linker Vorhof","atl-2008-2":"Linke Kammer & Papillarmuskel","atl-2008-3":"Herzwand & Muskelbälkchen","atl-2001-1":"Herzbasis & Aorta","atl-2001-2":"Mittelfellraum & rechte Lunge","atl-2001-3":"Herzbeutel & Herzspitze","atl-2312-1":"Oberlappen & Bronchien","atl-2312-2":"Unterlappen & linke Lunge","atl-2308-1":"Knorpel & Bronchien","atl-2308-2":"Aufbau der Wand","atl-2206-1":"Kapsel, Mark & Mandeln","atl-2206-2":"Lage & Lymphknoten","atl-2206-3":"Zellen","atl-807-1":"Kreuzbein & Beckeneingang","atl-807-2":"Schambeinfuge & Sitzbeinhöcker","atl-808-1":"Darmbein","atl-808-2":"Bogenlinie & Sitzbein","atl-808-3":"Schambein","atl-1112-1":"Brust & Flanke","atl-1112-2":"Vordere & hintere Bauchwand","atl-1116-1":"Schwellkörpermuskeln","atl-1116-2":"Quere Muskeln & After","atl-2124~h-1":"Zwerchfell","atl-2124~h-2":"Nieren & Keimdrüsen","atl-2124~h-3":"Lende & Becken","atl-2132~abdomen-1":"Zwerchfell & Nieren","atl-2132~abdomen-2":"Lende & Becken","atl-2138-1":"Magen, Gallenblase & Pankreas","atl-2138-2":"Dünn- & Dickdarm","atl-817-1":"Kreuzbein, Darmbein & Schambein","atl-817-2":"Sitzbein & Hüftloch","atl-2401-1":"Mund, Speicheldrüsen & Rachen","atl-2401-2":"Oberbauch","atl-2401-3":"Pankreas & Darm","atl-2401-4":"Blinddarm & Analkanal","atl-2414-1":"Äußere Wandschichten","atl-2414-2":"Magenkörper & Kurvaturen","atl-2414-3":"Magenausgang","atl-2402-1":"Gekröse, Gefäße & Nerven","atl-2402-2":"Schleimhaut & Drüsen","atl-2422-1":"Leber & Lebergänge","atl-2422-2":"Gallenblasengang & Pankreasgang","atl-2208-1":"Gefäße & Trabekel","atl-2208-2":"Feinbau","atl-2610-1":"Gefäße & Hilus","atl-2610-2":"Kelche & Pyramiden","atl-2610-3":"Mark & Kapsel","atl-2611-1":"Bowman-Kapsel & Tubulus","atl-2611-2":"Kapillaren & Venen","atl-1818-1":"Rinde","atl-1818-2":"Mark","atl-2605-1":"Wand & Harnleitermündungen","atl-2605-2":"Schließmuskeln & Schleimhaut","atl-2602-1":"Harnblase & Mastdarm","atl-2602-2":"Äußere Geschlechtsorgane","atl-804-1":"Oberarmkopf & Höcker","atl-804-2":"Schaft & Gruben am Ellenbogen","atl-804-3":"Gelenkkörper am Ellenbogen","atl-805-1":"Oberes Ende","atl-805-2":"Unteres Ende","atl-806-1":"Mittelhand & Fingerglieder","atl-806-2":"Finger & Teile eines Knochens","atl-1118-1":"Brustseite","atl-1118-2":"Seite & Rücken","atl-1119-1":"Breiter Rückenmuskel","atl-1119-2":"Großer Rundmuskel & Trizeps","atl-1120-2":"Bizeps & Handstrecker","atl-1120-3":"Daumen- & Kleinfingerstrecker","atl-1120-4":"Tiefe Muskeln","atl-1121-1":"Daumen- & Kleinfingerballen","atl-1121-2":"Daumenanzieher & Zwischenknochenmuskeln","atl-2127-1":"Schulter & Oberarm","atl-2127-2":"Unterarm & Hohlhandbögen","atl-914-1":"Schulterhöhe & Supraspinatussehne","atl-914-3":"Kapsel & Bizepssehne","atl-915-1":"Kapsel & Gelenkhöhle","atl-915-2":"Knochen & Sehnen","atl-815-1":"Halteband, Sehnen & Nerv","atl-815-2":"Handwurzelknochen","atl-810-1":"Rollhügelkamm & Rollhügellinie","atl-810-2":"Rückseite des Schafts","atl-810-3":"Knorren am Knie","atl-811-1":"Oberes Ende","atl-811-2":"Knöchel & Zwischenknochenmembran","atl-812-1":"Fußwurzel & Ferse","atl-812-2":"Zehenglieder & Keilbeine","atl-812-3":"Sprungbein & 5. Mittelfußknochen","atl-1122-1":"Hüftbeuger & Anzieher","atl-1122-2":"Schlanker Muskel & Kniescheibenband","atl-1122-3":"Tiefe Hüftmuskeln","atl-1122-4":"Adduktoren","atl-1123-1":"Zehenstrecker & Wadenbeinmuskeln","atl-1123-2":"Haltebänder & Wade","atl-1123-3":"Tiefe Beuger","atl-2136ab~h-1":"Ober- & Unterschenkel","atl-2136ab~h-2":"Fuß","atl-916-1":"Knorpel & Kapsel","atl-916-2":"Bänder & großer Rollhügel","atl-917-1":"Kniescheibe & Schleimbeutel","atl-917-2":"Fettkörper & Gelenkknorpel","atl-917-3":"Seitenbänder & Haltebänder"};
 function dedupeTopics(T) {
   const W = typeof window < "u" ? window : {},
     P = W.ANATOMIA_PLATES || (W.ANATOMIA_PLATES = {}),
@@ -7097,7 +7099,8 @@ function dedupeTopics(T) {
       CUR_DEDUP.joined.push({ from: l.title, to: p.title, cards: cards.map((e) => e.v.la) });
       CUR_DEDUP.gone.push(l.id);
     });
-    // "Teil" numbers again: one left of its kind loses the number, several are counted 1, 2, ...
+    // "Teil" numbers again: one left of its kind loses the number, several get the name of their part ("Kniegelenk:
+    // Kniescheibe & Schleimbeutel"; fam: the picture's title, part: the part) or, without one, are counted 1, 2, ...
     const cnt = {},
       no = {};
     out.forEach((x) => /·\s*Teil\s+\d+\s*$/.test(x.title) && (cnt[famOf(x)] = (cnt[famOf(x)] || 0) + 1));
@@ -7105,7 +7108,9 @@ function dedupeTopics(T) {
       if (!/·\s*Teil\s+\d+\s*$/.test(x.title)) return;
       const f = famOf(x);
       no[f] = (no[f] || 0) + 1;
-      out[i] = { ...x, title: cnt[f] > 1 ? `${f} \xB7 Teil ${no[f]}` : f };
+      const g = f.replace(/\s*\((Bildatlas|Fortsätze, Gruben, Löcher)\)$/, ""),
+        p = PART_TITLE[x.id];
+      out[i] = { ...x, fam: f, ...(cnt[f] < 2 ? { title: f } : p ? { title: `${g}: ${p}`, part: [g, p] } : { title: `${f} \xB7 Teil ${no[f]}` }) };
     });
     t.lessons = out;
   });
@@ -7215,7 +7220,7 @@ const levelOf = (s) => s.level || (BASIC_LESSONS.has(s.id) ? 1 : 2),
   UNITS.forEach((u) => {
     u.titleDe == null && ((u.titleDe = u.title), (u.title = _T(u.title)));
     u.lessons.forEach((l) => {
-      l.titleDe == null && ((l.titleDe = l.title), (l.title = titleIn(l.title)));
+      l.titleDe == null && ((l.titleDe = l.title), (l.title = l.part ? `${_T(l.part[0])}: ${_T(l.part[1])}` : titleIn(l.title)));
       l.term && (l.term = _T(l.term));
       l.plateLabel && (l.plateLabel = _T(l.plateLabel));
       (l.items || []).forEach(item);
@@ -12165,7 +12170,7 @@ function makeIntruder(s) {
   const { meta, unit, byName, regNames, regOne } = oddInit(),
     M = (i) => meta.get(i),
     W = (i, l) => (" " + i + " ").includes(" " + l + " "),
-    base = (i) => (i.titleDe || i.title).replace(/\s*\xB7\s*Teil\s*\d+\s*$/, "").replace(/\s*\(Bildatlas\)/, ""),
+    base = (i) => (i.fam || i.titleDe || i.title).replace(/\s*\xB7\s*Teil\s*\d+\s*$/, "").replace(/\s*\(Bildatlas\)/, ""),
     own = s.items.map((i) => M(i).la),
     // the lesson's picture (its other parts) and lessons sharing a structure with it
     near = new Set([...own.flatMap((i) => [...(byName.get(i) || [])]), ...ALL_LESSONS.filter((i) => base(i) === base(s))]),
@@ -14359,7 +14364,7 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
         "span",
         {
           className: "ana-display",
-          style: { ...CLAMP2, fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: a ? C.inkSoft : C.ink },
+          style: { ...CLAMP2, ...(s.part ? { WebkitLineClamp: 3 } : {}), fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: a ? C.inkSoft : C.ink },
         },
         titleNb(s.title),
       ),
@@ -14893,7 +14898,7 @@ const BM_FULL = { x: -8, y: 4, w: 256, h: 414 },
         if ((s.region === "arm" && g === "bein") || (s.region === "bein" && g === "arm")) return;
         const h = bmRegionOk(s, g),
           // a lesson of the spot's own chapter always belongs, like one whose title names it
-          t = (s.units || []).includes(e.unitId) || (h && s.kw.test(e.titleDe || e.title)),
+          t = (s.units || []).includes(e.unitId) || (h && [e.titleDe || e.title, e.fam].some((x) => x && s.kw.test(x))),
           a = e.items.filter((n) => s.it.test(orLa(n)) || s.kw.test(orDe(n))).length,
           N = e.items.length;
         // in those regions a lesson counts by its title, or by two of its cards that make a fifth of it at least;
@@ -20161,7 +20166,7 @@ const CLOUD_GROUPS = [
 function GroupPicker({ value: v, onPick: f, busy: b }) {
   return React.createElement(
     "div",
-    { "data-group-picker": "1", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+    { "data-group-picker": "1", style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 } },
     CLOUD_GROUPS.map((x) =>
       React.createElement(
         "button",
@@ -20189,7 +20194,7 @@ function GroupPicker({ value: v, onPick: f, busy: b }) {
           },
         },
         React.createElement("span", { style: { fontSize: 18 } }, x.icon),
-        React.createElement("span", { style: { flex: 1, minWidth: 0 } }, x.label),
+        React.createElement("span", { style: { flex: 1, minWidth: 0, fontSize: "min(14px, 3.8vw)", overflowWrap: "anywhere", hyphens: "auto" } }, x.label),
       ),
     ),
   );
@@ -22275,10 +22280,10 @@ function HomeScreen({
                   "aria-pressed": lv === v.id ? "true" : "false",
                   style: {
                     flex: "1 1 auto",
-                    padding: "10px 6px",
+                    padding: "10px min(6px, 1.2vw)",
                     borderRadius: 12,
                     cursor: "pointer",
-                    fontSize: 13.5,
+                    fontSize: "min(13.5px, 3.8vw)",
                     fontWeight: 700,
                     border: `1.5px solid ${lv === v.id ? C.ink : C.line}`,
                     background: lv === v.id ? C.ink : C.card,
