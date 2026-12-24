@@ -288,7 +288,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     /// The button "remind me in 30 minutes": one reminder more, not later than shortly before midnight.
     private func remindLater() {
-        let text: ReminderText = Self.load("ana.remind.snooze") ?? ReminderText(title: "Anatomia ⏰", body: "🔥")
+        let text: ReminderText = Self.load("ana.remind.snooze") ?? ReminderText(title: "Anatomigo ⏰", body: "🔥")
         let now = Date()
         var when = now.addingTimeInterval(30 * 60)
         let today = Calendar.current.startOfDay(for: now)
@@ -307,7 +307,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         if #available(iOS 16.2, *), let demo = message.demo, message.live ?? true {
             StreakActivityController.demo(demo)
         }
-        let text = message.example ?? ReminderText(title: "Anatomia", body: "🔥")
+        let text = message.example ?? ReminderText(title: "Anatomigo", body: "🔥")
         let send = {
             let content = Self.content(title: text.title, body: text.body, mood: "happy")
             content.badge = nil

@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// The loading animation of the iPhone app, the same as the web app's (index.html, #ana-splash): the bone grows in,
-/// the heart pops out of one end and beats with the ECG line under the "Anatomia." wordmark, the star shoots out of the
+/// the heart pops out of one end and beats with the ECG line under the "Anatomigo." wordmark, the star shoots out of the
 /// other end and twinkles, Latin names drift in the background. The app draws it itself instead of the web view: the
 /// web view can only draw between the page's big scripts, so its animation would stand still while the page loads.
 /// AnatomiaApp lays it over the web view until the page reports that the app is on screen (SplashModel).
@@ -420,7 +420,7 @@ enum SplashScene {
         let wordY: Double = top + 176 + 14 + 23
         let font = Font.system(size: 42, weight: .bold, design: .rounded)
         let big = CGSize(width: 400, height: 100)
-        let letters = "Anatomia".map { ctx.resolve(Text(String($0)).font(font).foregroundColor(.white)) }
+        let letters = "Anatomigo".map { ctx.resolve(Text(String($0)).font(font).foregroundColor(.white)) }
         let dot = ctx.resolve(Text(".").font(font).foregroundColor(dotRed))
         let widths: [Double] = letters.map { Double($0.measure(in: big).width) }
         let dotWidth = Double(dot.measure(in: big).width)

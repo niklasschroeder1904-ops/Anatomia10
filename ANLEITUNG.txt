@@ -1,5 +1,5 @@
-ANATOMIA — OFFLINE-ANATOMIE-APP
-================================
+ANATOMIGO — OFFLINE-ANATOMIE-APP
+=================================
 9 Bereiche, 67 Themen, 594 Lektionen, rund 4100 Lernkarten, 108 klinische
 Faelle, 195 beschriftete Abbildungen im Bildatlas. Die App ist ganz auf
 Anatomie ausgerichtet.
@@ -78,7 +78,7 @@ FRUEHERE NEUERUNGEN
 - Statistik: Fortschritt je Region, Trefferquote, Staerken und Schwaechen,
   XP der letzten 14 Tage, Wiederholungsstufen, Pruefungsverlauf.
 - Dunkelmodus wie am Handy: Ist das Handy (z. B. abends) dunkel, ist es
-  die App auch. Der Mond-Knopf neben "Anatomia" stellt fuer jetzt um, bis
+  die App auch. Der Mond-Knopf neben "Anatomigo" stellt fuer jetzt um, bis
   das Handy das naechste Mal wechselt (spaetestens nach 12 Stunden).
   Dauerhaft: Einstellungen > Darstellung > Automatisch / Hell / Dunkel.
 - iPhone-App: Erinnerungen vom Maskottchen (der Figur von "Alle"), solange

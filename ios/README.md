@@ -1,4 +1,7 @@
-# Anatomia als iPhone-App (Xcode)
+# Anatomigo als iPhone-App (Xcode)
+
+Die App heißt **Anatomigo**. Projekt, Ordner und Bundle-ID tragen weiter den früheren Namen Anatomia. Das sieht
+niemand, der die App benutzt, und so bleiben Fortschritt und Einstellungen beim Aktualisieren erhalten.
 
 Das Xcode-Projekt verpackt die Web-App in eine echte iPhone/iPad-App. Beim Bauen werden
 `index.html`, die Übersetzungen, alle Bilder und 3D-Modelle aus dem Hauptordner des Repos
@@ -92,10 +95,10 @@ geöffnet wird und die Lektion noch fehlt. Ist die Lektion gemacht, zeigt sie 2 
 solange sie offen ist – oder über eine Aktion der App in der Kurzbefehle-App. Dafür gibt es die Aktion
 **„Countdown starten“** (ab iOS 17). Einmalig einrichten:
 
-1. Kurzbefehle-App öffnen (in Anatomia: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
+1. Kurzbefehle-App öffnen (in Anatomigo: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
 2. Unten „Automation“ → „+“ (bzw. „Neue Automation“) → **„Tageszeit“**: 22:00, „Täglich“,
    **„Sofort ausführen“** → „Weiter“.
-3. Als Aktion **„Countdown starten“** von Anatomia wählen → „Fertig“.
+3. Als Aktion **„Countdown starten“** von Anatomigo wählen → „Fertig“.
 
 Die Aktion zeigt den Countdown nur, solange die Lektion des Tages fehlt, mit der Serie und den Texten
 vom letzten Öffnen der App (die App plant sie für zwei Wochen im Voraus). Ist die Lektion schon gemacht,
@@ -104,7 +107,7 @@ bleibt bis Mitternacht.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
 ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Beim ersten
-Start fragt iOS, ob Anatomia Mitteilungen senden darf – „Erlauben“ wählen.
+Start fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erlauben“ wählen.
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.

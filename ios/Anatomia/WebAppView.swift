@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// Shows the bundled Anatomia web app. All files (HTML, images, 3D models, translations) ship inside the
+/// Shows the bundled Anatomigo web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
 /// The page talks to the app through five message handlers: "haptic" (vibration patterns, HapticBridge),
@@ -49,7 +49,7 @@ struct WebAppView: UIViewRepresentable {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             // no soft blur over the top of the page (iOS 26's scroll edge effect): the page draws its own ground under
-            // the status bar, and the blur reached into the "Anatomia." title at the top of the home screen
+            // the status bar, and the blur reached into the "Anatomigo." title at the top of the home screen
             webView.scrollView.topEdgeEffect.isHidden = true
         }
         #endif

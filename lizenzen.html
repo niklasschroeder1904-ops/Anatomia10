@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quellen und Lizenzen – Anatomia</title>
+<title>Quellen und Lizenzen – Anatomigo</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-180.png">
 <style>
@@ -25,7 +25,7 @@ details{margin:0 0 8px}summary{cursor:pointer;color:var(--blue);padding:6px 0}pr
 </style>
 </head>
 <body>
-<header><a class="logo" href="./">Anatomia<span>.</span></a><nav aria-label="Sprache"><a href="#de" lang="de">Deutsch</a> <a href="#en" lang="en">English</a> <a href="#es" lang="es">Español</a> <a href="#sv" lang="sv">Svenska</a> <a href="#nb" lang="nb">Norsk</a></nav></header>
+<header><a class="logo" href="./">Anatomigo<span>.</span></a><nav aria-label="Sprache"><a href="#de" lang="de">Deutsch</a> <a href="#en" lang="en">English</a> <a href="#es" lang="es">Español</a> <a href="#sv" lang="sv">Svenska</a> <a href="#nb" lang="nb">Norsk</a></nav></header>
 <main>
 <section lang="de" id="de" data-title="Quellen und Lizenzen">
 <h1>Quellen und Lizenzen</h1>
@@ -750,7 +750,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre></details>
 if(!n){try{n=JSON.parse(localStorage.getItem("ana:lang")||"{}").ui}catch(e){}}
 n=n||(navigator.language||"de").slice(0,2).toLowerCase();if(n==="no"||n==="nn")n="nb";if(L.indexOf(n)<0)n="en";
 document.documentElement.lang=n;
-document.querySelectorAll("main>section,footer>p").forEach(function(s){s.hidden=s.lang!==n;if(!s.hidden&&s.dataset.title)document.title=s.dataset.title+" – Anatomia"});
+document.querySelectorAll("main>section,footer>p").forEach(function(s){s.hidden=s.lang!==n;if(!s.hidden&&s.dataset.title)document.title=s.dataset.title+" – Anatomigo"});
 document.querySelectorAll("nav a").forEach(function(a){a.lang===n?a.setAttribute("aria-current","true"):0;a.href="?l="+a.lang});
 document.querySelectorAll("a[href$='.html']").forEach(function(a){a.setAttribute("href",a.getAttribute("href")+"?l="+n)})})();
 </script>

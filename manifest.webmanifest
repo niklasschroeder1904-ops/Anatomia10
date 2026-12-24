@@ -1,6 +1,6 @@
 {
-  "name": "Anatomia — Anatomie-Trainer",
-  "short_name": "Anatomia",
+  "name": "Anatomigo — Anatomie-Trainer",
+  "short_name": "Anatomigo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

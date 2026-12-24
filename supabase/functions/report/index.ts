@@ -1,5 +1,5 @@
 // Reports from the app ("Melden"): something wrong in a lesson, a question or elsewhere. Each report is stored
-// (table "reports") and sent as an e-mail to the Anatomia mailbox through Resend, once the secret RESEND_API_KEY is
+// (table "reports") and sent as an e-mail to the Anatomigo mailbox through Resend, once the secret RESEND_API_KEY is
 // set; reports from before that go out with the next one. A device may send 10 reports an hour; at most 90 e-mails a day.
 // A report may bring a picture of the view as the app showed it (shot: a JPEG); it goes with the report's own e-mail as
 // an inline picture (not stored: a report e-mailed later goes without it). Should the e-mail with it fail, it goes without.
@@ -62,7 +62,7 @@ ${c.reset
 <p><a href="${esc(url)}" style="display:inline-block;background:#C92A2A;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 18px">Namen durch „Anatomie-Fan“ ersetzen</a></p>
 <p style="color:#5B6B80">Ist er in Ordnung, musst du nichts tun.</p>`}
 </div>`;
-  return { subject: `Anatomia-Meldung #${r.id}: Spitzname „${str(c.name, 24)}“`, html };
+  return { subject: `Anatomigo-Meldung #${r.id}: Spitzname „${str(c.name, 24)}“`, html };
 }
 const NAME_MSG = "Spitzname gemeldet";
 
@@ -83,7 +83,7 @@ function mailOf(r: Record<string, any>, shot = false) {
   const pics = (Array.isArray(c.images) ? c.images : []).map(picture).filter(Boolean).slice(0, 3) as string[];
   const answered = q.answered ? (q.right ? "richtig" : "falsch") : "";
   const where = str(c.lesson?.title, 80) || str(c.figure, 80);
-  const subject = `Anatomia-Meldung #${r.id}: ${kind}${where ? " · " + where : ""}`;
+  const subject = `Anatomigo-Meldung #${r.id}: ${kind}${where ? " · " + where : ""}`;
   const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:640px;color:#1E2836">
 <h2 style="margin:0 0 4px">Meldung #${r.id}: ${esc(kind)}</h2>
 <div style="color:#5B6B80;margin-bottom:14px">${esc(new Date(r.created_at).toLocaleString("de-DE", { timeZone: "Europe/Berlin" }))}</div>
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
     const { data: open } = await db.from("reports").select("*").is("emailed_at", null).order("created_at", { ascending: true }).limit(Math.min(5, room));
     const send = async (r: Record<string, any>, withShot: boolean) => {
       const m = r.kind === "name" ? await nameMail(r) : mailOf(r, withShot);
-      const body: Record<string, unknown> = { from: "Anatomia <onboarding@resend.dev>", to: [TO], subject: m.subject, html: m.html };
+      const body: Record<string, unknown> = { from: "Anatomigo <onboarding@resend.dev>", to: [TO], subject: m.subject, html: m.html };
       if (withShot) body.attachments = [{ filename: "ansicht.jpg", content: shot, content_type: "image/jpeg", content_id: "ansicht" }];
       return fetch("https://api.resend.com/emails", {
         method: "POST",
