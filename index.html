@@ -8698,7 +8698,8 @@ const TXT_W = new Map(),
     return O;
   },
   // the lit names left out of a view up close (their lines are drawn in the lit colour instead, LabeledImage): those wholly
-  // outside it, and those that could only be moved into it onto the structure they name
+  // outside it, those cut by its edge (not by the picture's own) and those that could only be moved into it onto the
+  // structure they name
   litGone = (s, md, lit, r, v, shown) => {
     const O = new Set(
       lit.filter((j) => {
@@ -8706,7 +8707,13 @@ const TXT_W = new Map(),
         return A > v[0] + v[2] || A + p < v[0] || u > v[1] + v[3] || u + f < v[1];
       }),
     );
-    Object.entries(litNames(s, md, lit.filter((j) => !O.has(j)), r, v, shown)).forEach(([j, q]) => q.on && q.mv && O.add(+j));
+    const H = (r * s.h) / s.w;
+    Object.entries(litNames(s, md, lit.filter((j) => !O.has(j)), r, v, shown)).forEach(([j, q]) => {
+      const [x0, y0, x1, y1] = q.box,
+        cut =
+          (v[0] > 0 && x0 < v[0] * r - 3) || (v[1] > 0 && y0 < v[1] * H - 3) || (v[0] + v[2] < 0.999 && x1 > (v[0] + v[2]) * r + 3) || (v[1] + v[3] < 0.999 && y1 > (v[1] + v[3]) * H + 3);
+      ((q.on && q.mv) || cut) && O.add(+j);
+    });
     return O;
   };
 function LabelLayer({
@@ -17973,20 +17980,29 @@ const ATLAS_FACTS = { mark: null, name: null },
           (seen.has(v.it) ? 0.5 : 0);
       s > ws && ((ws = s), (w = v));
     });
-    return { fact: w.it.fact, s: ws };
+    return { fact: w.it.fact, s: ws - (seen.has(w.it) ? 0.5 : 0) };
+  },
+  // how long a structure (one of the labels idx of a picture; of two sides the larger) is in the search's preview with the
+  // picture shown whole, in px
+  ringLong = (L, g) => Math.max(...[0, 1].map((k) => (Math.max(...g.map((q) => q[k])) - Math.min(...g.map((q) => q[k]))) * (k ? L.h : L.w))),
+  hitSize = (src, idx) => {
+    const L = labelsFor(src),
+      A = areasFor(src);
+    return Math.max(0, ...idx.flatMap((i) => ((A && A.a[i]) || []).map((g) => ringLong(L, g)))) * Math.min(340 / L.w, 200 / L.h);
   },
   // the structure of the picture atlas a search means (shown first on the home screen, with what it is): a main organ or
   // structure with its own explanation (ATLAS_WHAT); else the label whose name fits best - the whole name, its
-  // beginning, the beginning of a word, anywhere in it; of those, in a picture about it (its title has the word too)
-  // if there is one, the one with the explanation most like a definition, with the shortest name, in the picture with
-  // the fewest labels
+  // beginning, the beginning of a word, anywhere in it; of those, in a picture about it (its title has the word or the
+  // name too) if there is one, the one with the explanation most like a definition, not tiny in its picture and whole
+  // (not "(durchtrennt)"), with the shortest name, in the picture with the fewest labels
   // -> { src, title, la, de, sel (the label's name in the picture), idx (its labels there), lab, fact } or null
   atlasHit = (q) => {
     const I = (q || "").trim().toLowerCase();
     if (I.length < 2) return null;
     const g = atlasWhat(I);
     if (g) return g;
-    const wr = new RegExp("(^|[\\s\\-/(.,])" + I.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    const ws = (t) => new RegExp("(^|[\\s\\-/(.,])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+      wr = ws(I),
       sc = (t) => {
         const n = (t || "").toLowerCase().replace(/:$/, "");
         return !n.includes(I) ? 0 : n === I || atlasNameKey(n) === I ? 4 : n.startsWith(I) ? 3 : wr.test(n) ? 2 : 1;
@@ -18008,17 +18024,27 @@ const ATLAS_FACTS = { mark: null, name: null },
     if (!C.length) return null;
     const top = Math.max(...C.map((v) => v.s)),
       len = (v) => Math.min(...[v.p.la, v.p.de].filter(Boolean).map((t) => t.length)),
+      own = (v) => [v.p.la, v.p.de].map(atlasNameKey).filter((t) => t.length > 3),
+      about = (v) => {
+        const T = v.f.title.toLowerCase();
+        return wr.test(T) || own(v).some((t) => ws(t).test(T));
+      },
       R = C.filter((v) => v.s === top)
-        .map((v) => ({ ...v, t: v.f.title.toLowerCase().includes(I) ? 1 : 0, len: len(v) }))
+        .map((v) => ({ ...v, t: about(v) ? 1 : 0, len: len(v) }))
         .sort((a, b) => b.t - a.t || a.len - b.len || a.n - b.n);
     let w = null;
     R.filter((v) => v.t === R[0].t)
       .slice(0, 40)
       .forEach((v) => {
         const d = atlasDef(v.f.src, v.idx, v.p),
-          s = d ? d.s : -1e9;
-        (!w || s > w.ds) && (w = { ...v, fact: d ? d.fact : null, ds: s });
+          z = hitSize(v.f.src, v.idx),
+          s = (d ? d.s : -1e9) + 2 * Math.min(1, z / 24) + 0.6 * Math.min(1, z / 60) - (!I.includes("(") && /\((?![IVX]+\))/.test(v.p.la) ? 1.2 : 0);
+        (!w || s > w.ds) && (w = { ...v, fact: d ? d.fact : null, ds: s, z });
       });
+    // the picture named like it shows it whole ("Magen", "Siebbein"), without a label of its own there
+    const nm = new Set([...own(w), ...[orLa(w.p), orDe(w.p)].map(atlasNameKey)]),
+      T = figuresData().figures.find((f) => [f.title, f.titleDe].some((t) => t && nm.has(atlasNameKey(t))));
+    if (T && T.src !== w.f.src) return { src: T.src, title: T.title, la: w.p.la.replace(/:$/, ""), de: (w.p.de || "").replace(/:$/, ""), sel: null, idx: null, lab: null, fact: w.fact };
     return {
       src: w.f.src,
       title: w.f.title,
@@ -18028,15 +18054,58 @@ const ATLAS_FACTS = { mark: null, name: null },
       idx: w.idx,
       lab: w.p,
       fact: w.fact,
+      // the whole picture is about it, its own label only on the small overview beside it ("Schulterblatt"); or a heading
+      // without a place of its own ("Sternum:")
+      whole: (w.z < 24 && own(w).includes(atlasNameKey(w.f.title))) || (!w.z && !(w.p.a || []).length),
     };
+  };
+// the picture of a search's first result: this high at most
+const HIT_H = 200,
+  // its part shown there (label j of the picture s in a frame fw x fh px, inside the panel cr if given): up close as on a
+  // lesson card; a structure still small there (under 30 px) closer, in the middle and 56 px long, as far as the picture
+  // stays sharp and what is around it can be told (5 times as large as whole); null: the picture as it is
+  hitRect = (s, j, cr, fw, fh) => {
+    const c = zoomRect(s, j, cr, fw, fh) || cr,
+      P = ((areasFor(s.__src || "") || { a: {} }).a[j] || []).slice().sort((a, b) => ringLong(s, b) - ringLong(s, a))[0];
+    if (!P) return c;
+    const [cx, cy, cw, ch] = c || [0, 0, 1, 1],
+      [bx, by, bw, bh] = cr || [0, 0, 1, 1],
+      k = Math.min(fw / (cw * s.w), fh / (ch * s.h)),
+      lg = ringLong(s, P) || 1,
+      g = Math.min(1.2, 56 / lg, 5 * Math.min(fw / (bw * s.w), fh / (bh * s.h))),
+      lim = (i) => [Math.min(...P.map((q) => q[i])), Math.max(...P.map((q) => q[i]))],
+      [x0, x1] = lim(0),
+      [y0, y1] = lim(1),
+      into = (x, a, b) => Math.min(Math.max(x, a), b);
+    let v = [cx, cy, cw, ch];
+    if (lg * k < 30 && g > 1.15 * k) {
+      const w = Math.min(fw / g / s.w, bw),
+        h = Math.min(fh / g / s.h, bh);
+      v = [into((x0 + x1) / 2 - w / 2, bx, bx + bw - w), into((y0 + y1) / 2 - h / 2, by, by + bh - h), w, h];
+    } else if (!c) return null;
+    // its name cut by the upper or lower edge: the view goes up or down that little bit, with the structure still in it
+    const e = s.labels[j],
+      hh = Math.max(e.b[3], (e.f || e.lh || e.b[3]) * 1.35) / 2 + 0.01 * v[3],
+      my = e.b[1] + e.b[3] / 2,
+      cut = my + hh > v[1] && my - hh < v[1] + v[3] ? Math.min(0, my - hh - v[1]) || Math.max(0, my + hh - v[1] - v[3]) : 0,
+      y = into(v[1] + cut, by, by + bh - v[3]);
+    cut && y0 >= y && y1 <= y + v[3] && (v[1] = y);
+    cr && cr.only && (v.only = cr.only);
+    cr && cr.members && (v.members = cr.members);
+    return v;
   };
 // the structure of the picture atlas a search found, as the first result: lit up in its picture (only its own label
 // shown), its names and what it is; a tap opens the picture with it marked
 function AtlasHitCard({ hit: s, onOpen: r }) {
   const L = labelsFor(s.src),
+    fr = useRef(null),
+    fb = useBoxSize(fr),
     pt = (s.lab && s.lab.a && s.lab.a[0]) || null,
-    cr = L && s.idx ? focusRect(L, s.idx[0], pt) : null,
-    ar = s.idx ? cardArea(s.src, s.idx) : null;
+    cr = L && s.idx && !s.whole ? focusRect(L, s.idx[0], pt) : null,
+    ar = s.idx ? cardArea(s.src, s.idx) : null,
+    vw = L && s.idx && !s.whole ? hitRect(L, s.idx[0], cr, Math.max(160, (fb.w || 338) - 8), HIT_H) : cr,
+    // of a name that stands more than once in the picture: only where its structure is in the view
+    hl = vw && s.idx.length > 1 ? s.idx.filter((j, k) => !k || (L.labels[j].a || []).some(([x, y]) => x > vw[0] && x < vw[0] + vw[2] && y > vw[1] && y < vw[1] + vw[3])) : s.idx;
   return React.createElement(
     "button",
     {
@@ -18059,8 +18128,8 @@ function AtlasHitCard({ hit: s, onOpen: r }) {
     },
     React.createElement(
       "div",
-      { style: { background: C.pic, padding: 4, pointerEvents: "none" } },
-      React.createElement(LabeledImage, { src: s.src, mode: "off", hl: s.idx, color: ATLAS_COLOR, maxHeight: 170, crop: cr, area: ar, dot: ar || !s.idx ? null : pt }),
+      { ref: fr, style: { background: C.pic, padding: 4, pointerEvents: "none" } },
+      React.createElement(LabeledImage, { src: s.src, mode: "off", hl, color: ATLAS_COLOR, maxHeight: HIT_H, crop: vw, area: ar, dot: ar || !s.idx ? null : pt }),
     ),
     React.createElement(
       "div",
@@ -18102,8 +18171,13 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
     [m, h] = useState(sl && n.some((p) => p.la === sl) ? sl : l ? l.la : null),
     [y, b] = useState(!1),
     x = useRef(null),
+    fb = useBoxSize(x),
     S = n.find((p) => p.la === m),
     B = S ? S.idx : null,
+    // up close at the marked structure: the way a search opens the picture; else by the magnifier
+    [zm, setZm] = useState(() => !!sl && CARD_ZOOM.on),
+    Z = B && a.w ? hitRect(a, B[0], null, Math.max(160, (fb.w || 338) - 8), 300) : null,
+    zon = zm && !!Z,
     // the explanation of the marked structure
     fx = S ? atlasFact(s, S.idx, S.lab) : null,
     A = (p) => {
@@ -18146,13 +18220,14 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
         mode: d,
         hl: B,
         color: ATLAS_COLOR,
-        maxHeight: 330,
+        maxHeight: zon ? 300 : 330,
         onClick: () => b(!0),
         onTapLabel: (k) => {
           const p = a.labels[k];
           p && p.k === "l" && A(p.la);
         },
         area: cardArea(s, B),
+        crop: zon ? Z : null,
       }),
     ),
     // the marked structure: its names and a short explanation, as on the lesson cards
@@ -18179,13 +18254,40 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
       "div",
       { style: { display: "flex", alignItems: "center", gap: 8, margin: "10px 0 12px", flexWrap: "wrap" } },
       React.createElement(ModeSwitch, { mode: d, setMode: c, color: ATLAS_COLOR }),
+      Z &&
+        React.createElement(
+          "button",
+          {
+            onClick: () => setZm(!zon),
+            className: "ana-body",
+            "data-zoom-btn": "1",
+            "aria-pressed": zon,
+            "aria-label": zon ? _T("Ganzes Bild zeigen") : _T("An die Struktur heranzoomen"),
+            title: zon ? _T("Ganzes Bild") : _T("Heranzoomen"),
+            style: {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginLeft: "auto",
+              minWidth: 42,
+              minHeight: 34,
+              padding: "5px 9px",
+              borderRadius: 999,
+              border: `1.5px solid ${zon ? ATLAS_COLOR : C.line}`,
+              background: zon ? ATLAS_COLOR : C.card,
+              color: zon ? "#fff" : C.inkSoft,
+              cursor: "pointer",
+            },
+          },
+          React.createElement(ZoomGlass, { out: zon }),
+        ),
       React.createElement(
         "button",
         {
           onClick: () => b(!0),
           className: "ana-body",
           style: {
-            marginLeft: "auto",
+            marginLeft: Z ? 0 : "auto",
             padding: "6px 11px",
             borderRadius: 999,
             border: `1.5px solid ${C.line}`,
