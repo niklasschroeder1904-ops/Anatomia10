@@ -5638,7 +5638,11 @@ html { touch-action: manipulation; }
 .ana-pop { animation: ana-pop 0.35s ease-out both; }
 /* the large parts of a wide page come up softly (grown from 0.6 they would jump, and reach over the window's edge for a moment) */
 @keyframes ana-rise { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@media (min-width: 700px) and (min-height: 480px) { [data-qbody], [data-piccard] { animation: ana-rise 0.22s ease-out both; } }
+@media (min-width: 700px) and (min-height: 480px) {
+  [data-qbody], [data-piccard] { animation: ana-rise 0.22s ease-out both; }
+  /* a computer's scrollbar has its room kept: the page does not move sideways when it comes or goes */
+  html { scrollbar-gutter: stable; }
+}
 .ana-slide-up { animation: ana-slide-up 0.25s ease-out both; }
 .ana-shake { animation: ana-shake 0.3s ease-in-out; }
 .ana-part-glow { animation: ana-pulse-part 1.6s ease-in-out infinite; }
