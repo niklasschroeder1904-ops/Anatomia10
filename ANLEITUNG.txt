@@ -208,6 +208,12 @@ BILDNACHWEIS
 Abbildungen: OpenStax College, "Anatomy & Physiology", CC BY 4.0
 (openstax.org). Die englische Beschriftung wurde entfernt und durch
 lateinische und deutsche Begriffe ersetzt.
+Tafeln sp*.jpg: Werner Spalteholz, "Handatlas der Anatomie des Menschen"
+(1903), gemeinfrei; Scan der Wellcome Library im Internet Archive
+(archive.org, Kennung b21906361). Alte Beschriftung und Linien entfernt,
+neu beschriftet.
+fuss_Quergewoelbe.jpg: eigene Ansicht aus den Knochen von BodyParts3D,
+(c) DBCLS, CC BY-SA 2.1 JP; das Bild steht unter derselben Lizenz.
 3D-Modelle: BodyParts3D (CC BY-SA 2.1 JP) und Z-Anatomy (CC BY-SA 4.0,
 z-anatomy.com), aufbereitet ueber das Projekt BodyExplorer. Fuer die genauen
 Stellen der Karten bearbeitet und mit Teilen aus Z-Anatomy ergaenzt; die
