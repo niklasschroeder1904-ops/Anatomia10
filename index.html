@@ -5640,8 +5640,8 @@ html { touch-action: manipulation; }
 @keyframes ana-rise { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (min-width: 700px) and (min-height: 480px) {
   [data-qbody], [data-piccard] { animation: ana-rise 0.22s ease-out both; }
-  /* a computer's scrollbar has its room kept: the page does not move sideways when it comes or goes */
-  html { scrollbar-gutter: stable; }
+  /* a computer's scrollbar is always there: the page does not move sideways when it would come or go */
+  html { overflow-y: scroll; }
 }
 .ana-slide-up { animation: ana-slide-up 0.25s ease-out both; }
 .ana-shake { animation: ana-shake 0.3s ease-in-out; }
