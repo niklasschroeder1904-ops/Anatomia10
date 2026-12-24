@@ -5623,6 +5623,10 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
   FONT_CSS = `
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; }
+/* a button lower or narrower than 42px takes a finger beyond its edges, so that the area to tap is that large */
+button { position: relative; }
+button::before { content: ""; position: absolute; top: min(0px, calc((100% - 42px) / 2)); bottom: min(0px, calc((100% - 42px) / 2)); left: min(0px, calc((100% - 42px) / 2)); right: min(0px, calc((100% - 42px) / 2)); }
+input::placeholder, textarea::placeholder { color: currentColor; opacity: 0.68; }
 html, body { overscroll-behavior-x: none; }
 html { touch-action: manipulation; }
 .ana-display { font-family: 'Fredoka', ui-rounded, system-ui, sans-serif; }
@@ -5693,11 +5697,16 @@ html { touch-action: manipulation; }
     // the ground of the atlas plates (white; in dark mode toned down to cream, dim: the tone laid over the picture)
     pic: "#FFFFFF",
     dim: null,
+    // gold and the streak's orange as text, a text on gold, the small arrows
+    goldInk: "#866200",
+    onGold: "#3B2C00",
+    flameInk: "#B84A00",
+    faint: "#7A8697",
     // the ground behind the 3D models, and behind the body of the error book
     stage: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)",
     stageBody: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)",
   },
-  LIGHT_TOKENS = { ink: "#1E2836", inkSoft: "#5B6B80", mute: "#E9EDF4", okBg: "#E4F6E9", badBg: "#FBE4E4", goldBg: "#FFF8E1", blueBg: "#EEF4FB", tealBg: "#EAF4F7", okText: "#1F7F3A", badText: "#A82525", okText2: "#245F36", badText2: "#7A2E2E", pic: "#FFFFFF", dim: null, stage: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)", stageBody: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)" },
+  LIGHT_TOKENS = { ink: "#1E2836", inkSoft: "#5B6B80", mute: "#E9EDF4", okBg: "#E4F6E9", badBg: "#FBE4E4", goldBg: "#FFF8E1", blueBg: "#EEF4FB", tealBg: "#EAF4F7", okText: "#1F7F3A", badText: "#A82525", okText2: "#245F36", badText2: "#7A2E2E", pic: "#FFFFFF", dim: null, goldInk: "#866200", flameInk: "#B84A00", faint: "#7A8697", stage: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)", stageBody: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)" },
   DARK_TOKENS = {
     paper: "#11161E",
     card: "#1B222D",
@@ -5716,9 +5725,40 @@ html { touch-action: manipulation; }
     badText2: "#F7C6C2",
     pic: "#E7E0D1",
     dim: "#E7E0D1",
+    goldInk: "#E9BF43",
+    flameInk: "#FF9350",
+    faint: "#8592A6",
     stage: "radial-gradient(ellipse at 50% 42%, #37455E 0%, #1C2431 100%)",
     stageBody: "radial-gradient(ellipse at 50% 40%, #37455E 0%, #1C2431 100%)",
   },
+  // ---- colours to be read: a text has at least the contrast 4.5 to its ground. shadeTo makes a colour darker on a light ground
+  // and lighter on a dark one until it has it (its hue stays); inkOf: as text on the page and on its cards; fillOf: as the ground of a text
+  // (textOn: white, on a light colour like gold a dark one) ----
+  SHADES = new Map(),
+  hexOf = (c) => /^#[0-9a-f]{6}$/i.test(c || ""),
+  rgbOf = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
+  lumOf = (c) => rgbOf(c).reduce((t, v, i) => t + [0.2126, 0.7152, 0.0722][i] * (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4), 0),
+  contrastOf = (a, b) => {
+    const x = lumOf(a),
+      y = lumOf(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  },
+  mixOf = (c, to, t) => "#" + rgbOf(c).map((v) => Math.round(v + (to - v) * t).toString(16).padStart(2, "0")).join(""),
+  shadeTo = (c, g, n = 4.5) => {
+    if (!hexOf(c) || !hexOf(g)) return c;
+    const k = c + g + n;
+    if (!SHADES.has(k)) {
+      const to = lumOf(g) < 0.18 ? 255 : 0;
+      let t = 0;
+      while (t < 1 && contrastOf(mixOf(c, to, t), g) < n) t += 0.02;
+      SHADES.set(k, t ? mixOf(c, to, Math.min(1, t)) : c);
+    }
+    return SHADES.get(k);
+  },
+  inkOf = (c, g) => (g ? shadeTo(c, g) : shadeTo(shadeTo(c, C.card), C.paper)),
+  lightFill = (c) => hexOf(c) && contrastOf(c, "#FFFFFF") < 2.5,
+  fillOf = (c) => (lightFill(c) ? c : shadeTo(c, "#FFFFFF")),
+  textOn = (c) => (lightFill(c) ? C.onGold : "#fff"),
   UNITS = [
     {
       id: "thorax",
@@ -7120,6 +7160,11 @@ function dedupeTopics(T) {
     console.error("curriculum", e);
   }
 })();
+// the topics' colours carry white text and are text themselves (on the page's ground too); the nerves' yellow stays, with dark text on it
+UNITS.forEach((u) => {
+  const c = lightFill(u.color) ? u.color : shadeTo(u.color, "#FFFFFF", 4.9);
+  c !== u.color && ((u.color = c), (u.dark = mixOf(c, 0, 0.24)));
+});
 const levelOf = (s) => s.level || (BASIC_LESSONS.has(s.id) ? 1 : 2),
   LEVELS = [
     { id: "einsteiger", label: _T("Einsteiger"), icon: "\u{1F331}", hint: _T("Nur das Grundwissen: Fachsprache, wichtigste Knochen, gro\xDFe Muskeln und Organe.") },
@@ -8776,7 +8821,7 @@ function LabelLayer({
         const H = B ? Math.max(3, k * 0.32) : Math.max(1.5, k * 0.25);
         Object.assign(F, {
           background: B && a.reveal === "bad" ? C.bad : n,
-          color: "#fff",
+          color: B && a.reveal === "bad" ? "#fff" : textOn(n),
           borderRadius: Math.max(4, k * 0.35),
           padding: B ? `${Math.max(1, k * 0.1)}px ${H}px` : `0 ${H}px`,
           fontWeight: 700,
@@ -9064,14 +9109,14 @@ function ModeSwitch({ mode: s, setMode: r, color: o, dark: e = !1 }) {
           },
           className: "ana-body",
           style: {
-            padding: "5px 9px",
+            padding: "7px 12px",
             borderRadius: 999,
             border: "none",
             fontSize: 12.5,
             fontWeight: 700,
             cursor: "pointer",
-            background: s === a ? o : "transparent",
-            color: s === a ? "#fff" : e ? "#D7DEE8" : C.inkSoft,
+            background: s === a ? fillOf(o) : "transparent",
+            color: s === a ? textOn(o) : e ? "#D7DEE8" : C.inkSoft,
           },
         },
         n,
@@ -9254,7 +9299,7 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
         React.createElement(ModeSwitch, { mode: i, setMode: l, color: a }),
         React.createElement(
           "span",
-          { className: "ana-body", style: { textAlign: "right", fontSize: 11, color: "#9AA3B2", lineHeight: 1.3 } },
+          { className: "ana-body", style: { textAlign: "right", fontSize: 11, color: C.inkSoft, lineHeight: 1.3 } },
           _T("Zwei Finger oder doppelt tippen"),
           React.createElement("br", null),
           _T("zum Zoomen, dann verschieben"),
@@ -9585,13 +9630,13 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
               onClick: (D) => (D.stopPropagation(), zon ? setPk(!0) : pk || zo ? setPk(!1) : b(!y)),
               className: "ana-body",
               "data-whole": zon ? "whole" : pk || zo ? "close" : y ? "panel" : "whole",
-              style: { padding: 0, border: "none", background: "none", color: e, fontSize: 12.5, fontWeight: 700, cursor: "pointer" },
+              style: { padding: 0, border: "none", background: "none", color: inkOf(e), fontSize: 13, fontWeight: 700, cursor: "pointer" },
             },
             zon ? _T("Ganzes Bild") : pk || zo ? _T("Heranzoomen") : y ? _T("Ausschnitt") : _T("Ganzes Bild"),
           ),
         ),
       G == null &&
-        React.createElement("span", { style: { color: "#9AA3B2" } }, _T(" \xB7 Diese Struktur ist auf dieser Abbildung nicht beschriftet.")),
+        React.createElement("span", { style: { color: C.inkSoft } }, _T(" \xB7 Diese Struktur ist auf dieser Abbildung nicht beschriftet.")),
     ),
     React.createElement(
       "div",
@@ -9610,7 +9655,7 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
             },
             "\u2039",
           ),
-          React.createElement("span", { className: "ana-body", style: { fontSize: 12, color: "#9AA3B2" } }, ix + 1, "/", s.length),
+          React.createElement("span", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft } }, ix + 1, "/", s.length),
           React.createElement(
             "button",
             {
@@ -9642,11 +9687,13 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                minWidth: 42,
+                minHeight: 34,
                 padding: "5px 9px",
                 borderRadius: 999,
                 border: `1.5px solid ${zon ? e : C.line}`,
-                background: zon ? e : C.card,
-                color: zon ? "#fff" : C.inkSoft,
+                background: zon ? fillOf(e) : C.card,
+                color: zon ? textOn(e) : C.inkSoft,
                 cursor: "pointer",
               },
             },
@@ -9660,6 +9707,8 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
             "aria-label": _T("Abbildung gro\xDF anzeigen"),
             title: _T("Gro\xDF"),
             style: {
+              minWidth: 42,
+              minHeight: 34,
               padding: "4px 10px",
               borderRadius: 999,
               border: `1.5px solid ${C.line}`,
@@ -9829,7 +9878,7 @@ function OldAtlasView({ plates: s, lesson: r, itemId: o, color: e, height: t = 2
       !n &&
         React.createElement(
           "span",
-          { style: { color: "#9AA3B2" } },
+          { style: { color: C.inkSoft } },
           _T(" \xB7 Diese Struktur ist auf der Tafel nicht beschriftet."),
         ),
     ),
@@ -9857,7 +9906,7 @@ function OldAtlasView({ plates: s, lesson: r, itemId: o, color: e, height: t = 2
             },
             "\u2039",
           ),
-          React.createElement("div", { className: "ana-body", style: { fontSize: 12, color: "#9AA3B2" } }, i + 1, "/", s.length),
+          React.createElement("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft } }, i + 1, "/", s.length),
           React.createElement(
             "button",
             {
@@ -9896,7 +9945,7 @@ function OldAtlasView({ plates: s, lesson: r, itemId: o, color: e, height: t = 2
       ),
       React.createElement(
         "div",
-        { className: "ana-body", style: { marginLeft: "auto", fontSize: 11, color: "#9AA3B2", textAlign: "right" } },
+        { className: "ana-body", style: { marginLeft: "auto", fontSize: 11, color: C.inkSoft, textAlign: "right" } },
         y.credit || _T("Anatomietafel"),
       ),
     ),
@@ -9983,7 +10032,7 @@ function FigureView({ figure: s, hl: r, accent: o, pulse: e = !0, height: t = 26
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#9AA3B2",
+          color: C.inkSoft,
           fontSize: 13.5,
           textAlign: "center",
           padding: 12,
@@ -10212,7 +10261,7 @@ function MuscleFacts({ m, color: c }) {
       },
     },
     rows.flatMap(([k, v]) => [
-      React.createElement("div", { key: k + "k", className: "ana-display", style: { color: c, fontWeight: 700, fontSize: 13.5, paddingTop: 1, whiteSpace: "nowrap" } }, capFirst(_T(k))),
+      React.createElement("div", { key: k + "k", className: "ana-display", style: { color: inkOf(c), fontWeight: 700, fontSize: 13.5, paddingTop: 1, whiteSpace: "nowrap" } }, capFirst(_T(k))),
       React.createElement("div", { key: k + "v", "data-muscle-row": k, style: { color: C.ink, whiteSpace: "pre-line", minWidth: 0, overflowWrap: "anywhere" } }, v.replace(/;\s*/g, "\n")),
     ]),
   );
@@ -10241,7 +10290,9 @@ const realModelFor = (s) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       return Math.min(...L.map((c) => Math.sqrt((2 + (r + c[0]) / 512) * (r - c[0]) ** 2 + 4 * (g - c[1]) ** 2 + (3 - (r + c[0]) / 512) * (b - c[2]) ** 2)));
     };
-    if (!L.length || far(o) >= 260) return o;
+    // (a dull one, the bones' brown, is no colour for a mark)
+    const q = [1, 3, 5].map((i) => parseInt(o.slice(i, i + 2), 16));
+    if (!L.length || (far(o) >= 260 && Math.max(...q) - Math.min(...q) >= 85)) return o;
     const T = vs ? ["#0FA36B", "#F2B90F", "#A63DD1"] : ["#DE3D3D", "#2F6BE8", "#0FA36B", "#F2B90F"];
     return T.find((h) => far(h) >= 300) || T.reduce((a, b) => (far(b) > far(a) ? b : a));
   },
@@ -10626,8 +10677,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
               maxWidth: "70%",
               padding: "4px 10px",
               borderRadius: 999,
-              background: h ? tn || o : onStage().background,
-              color: h ? (tn === "#F2B90F" ? "#1E2836" : "#fff") : C.inkSoft,
+              background: h ? fillOf(tn || o) : onStage().background,
+              color: h ? textOn(tn || o) : C.inkSoft,
               fontSize: 12.5,
               fontWeight: 700,
               pointerEvents: "none",
@@ -10656,7 +10707,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
                   width: "auto",
                   padding: "0 9px",
                   fontSize: 12,
-                  ...(c ? { background: o, color: "#fff", border: `1.5px solid ${o}` } : {}),
+                  ...(c ? { background: fillOf(o), color: textOn(o), border: `1.5px solid ${fillOf(o)}` } : {}),
                 },
                 onClick: () => m((p) => !p),
               },
@@ -13930,6 +13981,8 @@ const cloudMeta = () => {
     }
   };
 function Btn({ children: s, color: r = C.good, dark: o = C.goodDark, onClick: e, disabled: t, ghost: a, style: n, ...rest }) {
+  // with a frame only: its colour is a text on the page
+  const k = a ? inkOf(r) : r;
   return React.createElement(
     "button",
     {
@@ -13943,10 +13996,11 @@ function Btn({ children: s, color: r = C.good, dark: o = C.goodDark, onClick: e,
         fontSize: 17,
         fontWeight: 600,
         letterSpacing: 0.3,
-        color: a ? r : "#fff",
-        background: a ? "transparent" : t ? "#C6CEDB" : r,
-        border: a ? `2px solid ${r}` : "none",
-        borderBottom: a ? `2px solid ${r}` : `4px solid ${t ? "#A9B3C4" : o}`,
+        color: t && !a ? C.inkSoft : a ? k : textOn(r),
+        background: a ? "transparent" : t ? C.mute : fillOf(r),
+        border: a ? `2px solid ${k}` : "none",
+        borderBottom: a ? `2px solid ${k}` : `4px solid ${t ? C.line : fillOf(r) === r ? o : mixOf(fillOf(r), 0, 0.24)}`,
+        opacity: t && a ? 0.55 : 1,
         borderRadius: 16,
         cursor: t ? "default" : "pointer",
         transition: "transform 0.06s, filter 0.15s",
@@ -14004,7 +14058,7 @@ function StatPill({ icon: s, value: r, color: o, badge: bg, onClick: oc, label: 
         background: C.card,
         border: `1.5px solid ${C.line}`,
         borderRadius: 999,
-        padding: "5px 11px",
+        padding: "7px 11px",
         position: "relative",
         cursor: oc ? "pointer" : "default",
         font: "inherit",
@@ -14024,7 +14078,7 @@ function StatPill({ icon: s, value: r, color: o, badge: bg, onClick: oc, label: 
               right: -7,
               padding: "1px 5px",
               borderRadius: 999,
-              background: "#F26D1B",
+              background: "#B84A00",
               color: "#fff",
               fontSize: 10.5,
               fontWeight: 700,
@@ -14178,7 +14232,6 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
         padding: "10px 2px 10px 0",
         background: "none",
         cursor: a && !ol ? "default" : "pointer",
-        opacity: a ? 0.75 : 1,
         border: "none",
         borderRadius: 0,
       },
@@ -14196,15 +14249,15 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
           alignItems: "center",
           justifyContent: "center",
           background: n ? e : C.mute,
-          color: n ? "#fff" : C.inkSoft,
+          color: n ? textOn(e) : C.inkSoft,
           fontSize: 13,
           fontWeight: 700,
         },
       },
       n
-        ? React.createElement(Check, { size: 16, color: "#fff", strokeWidth: 3 })
+        ? React.createElement(Check, { size: 16, color: textOn(e), strokeWidth: 3 })
         : a
-          ? React.createElement(Lock, { size: 15, color: "#9AA3B2" })
+          ? React.createElement(Lock, { size: 15, color: C.inkSoft })
           : r + 1,
     ),
     React.createElement(
@@ -14214,14 +14267,14 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
         "span",
         {
           className: "ana-display",
-          style: { ...CLAMP2, fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: a ? "#8C97A7" : C.ink },
+          style: { ...CLAMP2, fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: a ? C.inkSoft : C.ink },
         },
         titleNb(s.title),
       ),
       // what the lesson holds: its structures by name (as many as fit on the line)
       React.createElement(
         "span",
-        { className: "ana-body", "data-lesson-sub": "1", style: { display: "block", fontSize: 12, color: "#9AA3B2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 1 } },
+        { className: "ana-body", "data-lesson-sub": "1", style: { display: "block", fontSize: 12, color: C.inkSoft, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 1 } },
         a ? _T("vorherige Lektion abschlie\xDFen") : s.items.map((l) => bareLabel(l.la)).join(", "),
       ),
     ),
@@ -14233,7 +14286,7 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
           React.createElement(Star, { key: l, size: 13, color: l < i ? C.gold : "#D7DDE8", fill: l < i ? C.gold : "#D7DDE8" }),
         ),
       ),
-    !a && React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+    !a && React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A"),
     // a token at hand: the key shows that this lesson can be opened now
     a && tk > 0 && React.createElement("span", { "aria-hidden": "true", style: { fontSize: 15 } }, "\u{1F511}"),
   );
@@ -14369,7 +14422,7 @@ function Ring({ value: s, color: r, size: o = 38 }) {
   return React.createElement(
     "svg",
     { width: o, height: o, style: { flex: `0 0 ${o}px` } },
-    React.createElement("circle", { cx: t, cy: t, r: e, fill: "none", stroke: "#E6EAF2", strokeWidth: 5 }),
+    React.createElement("circle", { cx: t, cy: t, r: e, fill: "none", stroke: C.mute, strokeWidth: 5 }),
     React.createElement("circle", {
       cx: t,
       cy: t,
@@ -17522,7 +17575,6 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
                 border: `1.5px solid ${E ? v.color : C.line}`,
                 background: W ? C.card : C.mute,
                 cursor: W || ul ? "pointer" : "default",
-                opacity: W ? 1 : 0.75,
               },
             },
             e(
@@ -17540,22 +17592,22 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
                 },
               },
               E
-                ? e(Check, { size: 13, color: "#fff", strokeWidth: 3 })
+                ? e(Check, { size: 13, color: textOn(v.color), strokeWidth: 3 })
                 : W
                   ? e("span", { style: { width: 6, height: 6, borderRadius: 3, background: v.color } })
-                  : e(Lock, { size: 12, color: "#9AA3B2" }),
+                  : e(Lock, { size: 12, color: C.inkSoft }),
             ),
             e(
               "span",
               { style: { flex: 1, minWidth: 0 } },
               e(
                 "span",
-                { className: "ana-display", style: { display: "block", fontSize: 14, fontWeight: 600, color: W ? C.ink : "#8C97A7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } },
+                { className: "ana-display", style: { display: "block", fontSize: 14, fontWeight: 600, color: W ? C.ink : C.inkSoft, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } },
                 v.title,
               ),
-              !W && e("span", { style: { fontSize: 11.5, color: "#9AA3B2" } }, _T("erst die Lektion dar\xFCber abschlie\xDFen")),
+              !W && e("span", { style: { fontSize: 11.5, color: C.inkSoft } }, _T("erst die Lektion dar\xFCber abschlie\xDFen")),
             ),
-            W && e("span", { className: "ana-display", style: { fontSize: 16, color: "#B6BECC" } }, "›"),
+            W && e("span", { className: "ana-display", style: { fontSize: 16, color: C.faint } }, "›"),
             !W && (s.tokens || 0) > 0 && e("span", { "aria-hidden": "true", style: { fontSize: 14 } }, "\u{1F511}"),
           );
         }),
@@ -17563,7 +17615,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
         (GR.length > 3 || GR.some((v) => v.items.length > 3)) &&
           e(
             "button",
-            { onClick: () => d(!l), className: "ana-body", style: { background: "none", border: "none", color: "#1C7ED6", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "4px 2px" } },
+            { onClick: () => d(!l), className: "ana-body", style: { background: "none", border: "none", color: inkOf("#1C7ED6"), fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "4px 2px" } },
             l ? _T("weniger anzeigen") : _T("alle {0} in {1} {2} anzeigen", F.length, GR.length, GR.length === 1 ? _T("Thema") : _T("Themen")),
           ),
         D && e("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, padding: "4px 2px 2px" } }, _T("Unten siehst du alle Lektionen der Region „"), D, "“."),
@@ -17662,7 +17714,7 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                 React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Eselsbr\xFCcken")),
                 React.createElement("span", { style: { fontSize: 12.5, color: C.inkSoft } }, _T("{0} Merkhilfen", MNEMONICS.length)),
               ),
-              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A"),
             ),
           React.createElement(
             "div",
@@ -17765,7 +17817,7 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                   })(),
                 ),
               ),
-              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A"),
             ),
           ),
         ),
@@ -18024,7 +18076,7 @@ function AtlasHitCard({ hit: s, onOpen: r }) {
             s.de !== s.la &&
             React.createElement("div", { className: "ana-display", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, s.de),
         ),
-        React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "›"),
+        React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "›"),
       ),
       s.fact &&
         React.createElement("div", { "data-atlas-fact": "1", className: "ana-body", style: { fontSize: 14, color: C.ink, lineHeight: 1.5, marginTop: 6 } }, s.fact),
@@ -18196,7 +18248,7 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
       ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 11.5, color: "#9AA3B2", marginTop: 10, lineHeight: 1.4 } },
+      { className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft, marginTop: 10, lineHeight: 1.4 } },
       _T("Abbildung: OpenStax Anatomy & Physiology (CC BY 4.0), englische Beschriftung entfernt und \xFCbersetzt."),
     ),
     y &&
@@ -18461,12 +18513,11 @@ function coinFx(el, taler, bonus) {
         fontFamily: "'Fredoka', ui-rounded, system-ui, sans-serif",
         fontWeight: "700",
         fontSize: "19px",
-        color: "#fff",
+        color: C.onGold,
         background: C.gold,
         borderRadius: "999px",
         padding: "4px 11px",
         whiteSpace: "nowrap",
-        textShadow: "0 1px 1px rgba(0,0,0,0.2)",
         boxShadow: "0 3px 10px rgba(0,0,0,0.18)",
       }),
       [
@@ -18512,16 +18563,16 @@ function StreakGiftBanner({ note: s }) {
         margin: "-8px 0 18px",
       },
     },
-    React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: "#D95A0B", marginBottom: 2 } }, "\u{1F525} ", s.days, s.days === 1 ? _T(" Tag gelernt") : _T(" Tage in Folge gelernt!")),
-    s.daily ? line(_T("+{0} 🪙 Taler für die Serie", s.daily), "#C29204") : null,
+    React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.flameInk, marginBottom: 2 } }, "\u{1F525} ", s.days, s.days === 1 ? _T(" Tag gelernt") : _T(" Tage in Folge gelernt!")),
+    s.daily ? line(_T("+{0} 🪙 Taler für die Serie", s.daily), C.goldInk) : null,
     // a package of today's day, or ones of days passed before streak Taler came (paid once now)
     s.pack
       ? line(
           s.packDay && s.packDay !== s.days ? _T("🎁 Nachgereichte Extra-Pakete: +{0} 🪙 Taler", s.pack) : _T("🎁 Extra-Paket für {0} Tage: +{1} 🪙 Taler", s.days, s.pack),
-          "#C29204",
+          C.goldInk,
         )
       : null,
-    s.tokens ? line(_T("+{0} 🔑 Freischalt-Token", s.tokens), "#C29204") : null,
+    s.tokens ? line(_T("+{0} 🔑 Freischalt-Token", s.tokens), C.goldInk) : null,
     line(
       _T("Morgen +{0} Taler, wenn du weiterlernst", streakDaily(s.days + 1)) + (nx ? _T(" · nächstes Paket bei {0} Tagen (+{1})", nx, streakGift(nx)) : "") + ".",
       null,
@@ -18561,7 +18612,7 @@ function DailyBanner({ fresh: s, onClaim: oc }) {
         },
         React.createElement(
           "div",
-          { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: "#C29204", marginBottom: 4 } },
+          { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.goldInk, marginBottom: 4 } },
           "\u{1F3AF} ",
           r.length > 1 ? _T("Tages-Challenges geschafft!") : _T("Tages-Challenge geschafft!"),
         ),
@@ -18585,8 +18636,7 @@ function DailyBanner({ fresh: s, onClaim: oc }) {
                   borderRadius: 12,
                   border: got ? `1.5px solid ${C.good}` : "1.5px solid transparent",
                   background: got ? C.okBg : C.gold,
-                  color: got ? C.okText : "#fff",
-                  textShadow: got ? "none" : "0 1px 1px rgba(0,0,0,0.18)",
+                  color: got ? C.okText : C.onGold,
                   fontSize: 15.5,
                   fontWeight: 700,
                   lineHeight: 1.2,
@@ -18657,9 +18707,8 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
             fontSize: 13,
             fontWeight: 700,
             lineHeight: 1.1,
-            color: st === "open" ? "#fff" : st === "got" ? C.okText : "#C29204",
+            color: st === "open" ? C.onGold : st === "got" ? C.okText : C.goldInk,
             background: st === "open" ? C.gold : st === "got" ? "transparent" : C.goldBg,
-            textShadow: st === "open" ? "0 1px 1px rgba(0,0,0,0.18)" : "none",
             borderRadius: st === "open" ? 12 : 999,
             padding: st === "open" ? "4px 10px 5px" : "3px 8px",
             whiteSpace: "nowrap",
@@ -18750,7 +18799,7 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
       React.createElement(InfoDot, { open: io, onToggle: () => setIo(!io), label: _T("So funktionieren die Challenges"), k: "daily" }),
       React.createElement(
         "div",
-        { className: "ana-body", style: { flex: "1 0 auto", textAlign: "right", whiteSpace: "nowrap", fontSize: 12, color: a || op ? "#C29204" : C.inkSoft, fontWeight: a || op ? 700 : 400 } },
+        { className: "ana-body", style: { flex: "1 0 auto", textAlign: "right", whiteSpace: "nowrap", fontSize: 12, color: a || op ? C.goldInk : C.inkSoft, fontWeight: a || op ? 700 : 400 } },
         op ? _T("\u{1FA99} abholen!") : a ? _T("alle geschafft \u{1F389}") : _T("neu in {0} Std.", i),
       ),
     ),
@@ -18786,7 +18835,7 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
         [m, h] = (DAILY_TIER[l.tier] || DAILY_TIER[0]).map((x, k) => (k ? x : _T(x))),
         // the bonus comes with the last one collected of three done
         bn = d && !g && a && e.got.length === t.length - 1,
-        tier = React.createElement("span", { style: { fontSize: 11, fontWeight: 700, color: h, letterSpacing: 0.4, textTransform: "uppercase" } }, m);
+        tier = React.createElement("span", { style: { fontSize: 11, fontWeight: 700, color: inkOf(h), letterSpacing: 0.4, textTransform: "uppercase" } }, m);
       return row({
         key: l.id,
         st: g ? "got" : d ? "open" : "todo",
@@ -18903,7 +18952,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
       !vl.length &&
         React.createElement(
           "div",
-          { "data-no-voice": "1", className: "ana-body", style: { marginTop: 10, fontSize: 13, color: C.bad } },
+          { "data-no-voice": "1", className: "ana-body", style: { marginTop: 10, fontSize: 13, color: C.badText } },
           vLang === "de" ? _T("Auf diesem Ger\xE4t ist keine deutsche Stimme installiert.") : _T("Auf diesem Ger\xE4t ist keine Stimme f\xFCr {0} installiert.", langName(vLang)),
         ),
       React.createElement(
@@ -18966,7 +19015,7 @@ function LevelCard({ xp: s }) {
     React.createElement(
       "div",
       { style: { flex: 1, minWidth: 0 } },
-      React.createElement("div", { className: "ana-display", style: { fontSize: 11.5, fontWeight: 700, color: "#B8860B", letterSpacing: 1 } }, _T("STUFE "), o.n),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 11.5, fontWeight: 700, color: C.goldInk, letterSpacing: 1 } }, _T("STUFE "), o.n),
       React.createElement("div", { className: "ana-display", style: { fontSize: 19, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, o.title),
       React.createElement(
         "div",
@@ -18995,16 +19044,16 @@ function LevelList({ xp: s }) {
         {
           key: t,
           className: "ana-body",
-          style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", marginBottom: 5, background: C.card, border: `1.5px solid ${n ? C.gold : C.line}`, borderRadius: 11, opacity: a ? 1 : 0.62 },
+          style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", marginBottom: 5, background: C.card, border: `1.5px solid ${n ? C.gold : C.line}`, borderRadius: 11 },
         },
-        React.createElement("span", { style: { fontSize: 19, width: 26, textAlign: "center" } }, e.icon),
+        React.createElement("span", { style: { fontSize: 19, width: 26, textAlign: "center", ...(a ? {} : { filter: "grayscale(1)", opacity: 0.55 }) } }, e.icon),
         React.createElement(
           "span",
           { style: { flex: 1, minWidth: 0 } },
-          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 14, fontWeight: 700, color: C.ink } }, e.title),
+          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 14, fontWeight: 700, color: a ? C.ink : C.inkSoft } }, e.title),
           React.createElement("span", { style: { fontSize: 12, color: C.inkSoft } }, _T("Stufe "), t + 1, _T(" \xB7 ab "), fmtNum(e.xp), _T(" XP")),
         ),
-        a ? React.createElement(Check, { size: 17, color: C.good, strokeWidth: 3 }) : React.createElement(Lock, { size: 14, color: "#9AA3B2" }),
+        a ? React.createElement(Check, { size: 17, color: C.good, strokeWidth: 3 }) : React.createElement(Lock, { size: 14, color: C.inkSoft }),
       );
     }),
   );
@@ -19022,7 +19071,7 @@ function LevelBanner({ n: s }) {
           style: { width: "100%", maxWidth: 340, boxSizing: "border-box", background: C.goldBg, border: `2px solid ${C.gold}`, borderRadius: 16, padding: "12px 14px", marginBottom: 12, textAlign: "center" },
         },
         React.createElement("div", { style: { fontSize: 36, lineHeight: 1.15 } }, o.icon),
-        React.createElement("div", { className: "ana-display", style: { fontSize: 12, fontWeight: 700, color: "#B8860B", letterSpacing: 1 } }, _T("NEUE STUFE ERREICHT")),
+        React.createElement("div", { className: "ana-display", style: { fontSize: 12, fontWeight: 700, color: C.goldInk, letterSpacing: 1 } }, _T("NEUE STUFE ERREICHT")),
         React.createElement("div", { className: "ana-display", style: { fontSize: 19, fontWeight: 700, color: C.ink } }, _T("Stufe "), s, " \xB7 ", o.title),
         e && React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 2 } }, _T("N\xE4chste Stufe: "), e.title, _T(" ab "), fmtNum(e.xp), _T(" XP")),
       )
@@ -19402,7 +19451,7 @@ function ProgressMove() {
   );
 }
 // ---- the account and the friends on screen ----
-const CLOUD_BLUE = "#1C7ED6",
+const CLOUD_BLUE = "#1971C2",
   fmtN = (n) => Number(n || 0).toLocaleString(UI_LOCALE),
   CLOUD_MEDAL = ["\u{1F947}", "\u{1F948}", "\u{1F949}"],
   // the friend code as it is shown: ABCD-EFGH
@@ -19588,7 +19637,7 @@ function AccountDialog({ progress: s, onAccount: ac, onClose: cl }) {
 const linkBtn = (p, t) =>
   React.createElement(
     "button",
-    { ...p, className: "ana-body", style: { display: "block", margin: "12px auto 0", padding: 4, background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14.5, cursor: "pointer", ...(p.style || {}) } },
+    { ...p, className: "ana-body", style: { display: "block", margin: "12px auto 0", padding: 4, background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14.5, cursor: "pointer", ...(p.style || {}) } },
     t,
   );
 // the first page of an app that is new on this device: an account, or first a look without one (cloudGuest). been: there
@@ -19696,7 +19745,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
     title = React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Konto")),
     privacy = React.createElement(
       "button",
-      { onClick: pv, "data-privacy": "1", className: "ana-body", style: { display: "block", margin: "6px auto 0", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } },
+      { onClick: pv, "data-privacy": "1", className: "ana-body", style: { display: "block", margin: "6px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } },
       _T("Datenschutz"),
     );
   if (!u)
@@ -19746,7 +19795,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
           React.createElement(
             "label",
             { className: "ana-body", style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: C.inkSoft, margin: "-2px 2px 12px" } },
-            React.createElement("input", { type: "checkbox", checked: show, onChange: (e) => setShow(e.target.checked) }),
+            React.createElement("input", { type: "checkbox", checked: show, onChange: (e) => setShow(e.target.checked), style: { width: 22, height: 22, margin: 0, accentColor: CLOUD_BLUE } }),
             _T("Passwort anzeigen"),
           ),
         React.createElement(CloudMsg, { good, bad }),
@@ -19758,7 +19807,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
               onClick: () => run(() => cloudResend(em), _T("Die Mail ist unterwegs. Schau auch im Spam-Ordner nach.")),
               "data-resend": "1",
               className: "ana-body",
-              style: { display: "block", margin: "-4px 0 12px", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14, textDecoration: "underline", cursor: "pointer", padding: 0 },
+              style: { display: "block", margin: "-4px 0 12px", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, textDecoration: "underline", cursor: "pointer", padding: 0 },
             },
             _T("Best\xE4tigungs-Mail noch einmal schicken"),
           ),
@@ -19771,13 +19820,13 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
       mode === "in" &&
         React.createElement(
           "button",
-          { onClick: () => (setMode("forgot"), setBad(null), setGood(null)), "data-forgot": "1", className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14, cursor: "pointer" } },
+          { onClick: () => (setMode("forgot"), setBad(null), setGood(null)), "data-forgot": "1", className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, cursor: "pointer" } },
           _T("Passwort vergessen?"),
         ),
       mode === "forgot" &&
         React.createElement(
           "button",
-          { onClick: () => (setMode("in"), setBad(null), setGood(null)), className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14, cursor: "pointer" } },
+          { onClick: () => (setMode("in"), setBad(null), setGood(null)), className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, cursor: "pointer" } },
           _T("Zur\xFCck zum Anmelden"),
         ),
       mode === "up" &&
@@ -19984,7 +20033,7 @@ function GroupsView({ gb, week, busy, loading, pick, setPick, setGrp, line, name
         my &&
           React.createElement(
             "button",
-            { onClick: () => setPick(!1), className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 14, cursor: "pointer" } },
+            { onClick: () => setPick(!1), className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, cursor: "pointer" } },
             _T("Abbrechen"),
           ),
       ),
@@ -20001,7 +20050,7 @@ function GroupsView({ gb, week, busy, loading, pick, setPick, setGrp, line, name
         ? React.createElement(
             React.Fragment,
             null,
-            React.createElement("div", { className: "ana-display", style: { fontSize: 30, fontWeight: 700, color: CLOUD_BLUE, margin: "2px 0" } }, _T("Platz {0}", mine.rank)),
+            React.createElement("div", { className: "ana-display", style: { fontSize: 30, fontWeight: 700, color: inkOf(CLOUD_BLUE), margin: "2px 0" } }, _T("Platz {0}", mine.rank)),
             React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.ink } }, _T("von {0} Gruppen", rows.length)),
           )
         : React.createElement(
@@ -20013,7 +20062,7 @@ function GroupsView({ gb, week, busy, loading, pick, setPick, setGrp, line, name
         React.createElement("div", { className: "ana-body", "data-group-place": gb.me.rank, style: { fontSize: 13.5, color: C.inkSoft, marginTop: 6 } }, _T("Du: Platz {0} von {1} in deiner Gruppe", gb.me.rank, gb.size)),
       React.createElement(
         "button",
-        { onClick: () => setPick(!0), "data-group-change": "1", className: "ana-body", style: { display: "block", margin: "8px auto 0", background: "none", border: "none", color: CLOUD_BLUE, fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } },
+        { onClick: () => setPick(!0), "data-group-change": "1", className: "ana-body", style: { display: "block", margin: "8px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } },
         _T("Gruppe \xE4ndern"),
       ),
     ),
@@ -20352,7 +20401,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
                   React.Fragment,
                   null,
                   React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft } }, week ? _T("Dein Platz diese Woche") : _T("Dein Platz insgesamt")),
-                  React.createElement("div", { className: "ana-display", style: { fontSize: 30, fontWeight: 700, color: CLOUD_BLUE, margin: "2px 0" } }, _T("Platz {0}", fmtN(g.me.rank))),
+                  React.createElement("div", { className: "ana-display", style: { fontSize: 30, fontWeight: 700, color: inkOf(CLOUD_BLUE), margin: "2px 0" } }, _T("Platz {0}", fmtN(g.me.rank))),
                   React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.ink } }, _T("von {0} \xB7 {1} XP", fmtN(g.total), fmtN(g.me.value))),
                 )
               : React.createElement(
@@ -20535,10 +20584,10 @@ function FriendsHomeCard({ onOpen: op }) {
       "span",
       { style: { flex: 1, minWidth: 0 } },
       React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, line),
-      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? CLOUD_BLUE : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: guest ? "normal" : "nowrap" } }, sub),
+      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? inkOf(CLOUD_BLUE) : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: guest ? "normal" : "nowrap" } }, sub),
     ),
-    val != null && React.createElement("span", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: CLOUD_BLUE, whiteSpace: "nowrap" } }, `${fmtN(val)} XP`),
-    React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: guest ? C.inkSoft : CLOUD_BLUE } }, "›"),
+    val != null && React.createElement("span", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: inkOf(CLOUD_BLUE), whiteSpace: "nowrap" } }, `${fmtN(val)} XP`),
+    React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: guest ? C.inkSoft : inkOf(CLOUD_BLUE) } }, "›"),
   );
 }
 // this device and the account both have progress: bring both together, or take the account's
@@ -20978,7 +21027,7 @@ function ReportDialog({ o }) {
             React.createElement(
               "div",
               { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 4 } },
-              React.createElement(Flag, { size: 19, color: CLOUD_BLUE }),
+              React.createElement(Flag, { size: 19, color: inkOf(CLOUD_BLUE) }),
               React.createElement("div", { id: "ana-report-t", className: "ana-display", style: { fontSize: 18, fontWeight: 700 } }, _T("Fehler melden")),
             ),
             o.what && React.createElement("div", { "data-report-what": "1", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.4 } }, o.what),
@@ -21126,7 +21175,7 @@ function RemindCard({ progress: s, onSet: o }) {
         React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } }, d),
       ),
     note = (t, k, bad) =>
-      React.createElement("div", { className: "ana-body", "data-remind-note": k, style: { fontSize: 12.5, color: bad ? C.bad : C.inkSoft, lineHeight: 1.35, marginTop: 8 } }, t),
+      React.createElement("div", { className: "ana-body", "data-remind-note": k, style: { fontSize: 12.5, color: bad ? C.badText : C.inkSoft, lineHeight: 1.35, marginTop: 8 } }, t),
     btn = (t, f, k) =>
       React.createElement(
         "button",
@@ -21135,7 +21184,7 @@ function RemindCard({ progress: s, onSet: o }) {
           onClick: f,
           "data-remind-btn": k,
           className: "ana-display",
-          style: { marginTop: 9, padding: "7px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: CLOUD_BLUE, fontSize: 14, fontWeight: 700, cursor: "pointer" },
+          style: { marginTop: 9, padding: "7px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, fontWeight: 700, cursor: "pointer" },
         },
         t,
       );
@@ -21230,7 +21279,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
           onClick: () => repOpen({ kind: "other", what: _T("Allgemeine Meldung"), screen: "", images: [] }),
           "data-report-general": "1",
           className: "ana-display",
-          style: { flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: CLOUD_BLUE, fontSize: 14, fontWeight: 700, cursor: "pointer" },
+          style: { flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, fontWeight: 700, cursor: "pointer" },
         },
         _T("Melden"),
       ),
@@ -21240,7 +21289,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
     React.createElement(Btn, { ghost: !0, color: C.bad, onClick: t, "data-reset": "1" }, _T("\u21BA App zur\xFCcksetzen")),
     React.createElement(
       "div",
-      { className: "ana-body", style: { color: "#9AA3B2", fontSize: 12, textAlign: "center", padding: "18px 4px 10px", lineHeight: 1.45 } },
+      { className: "ana-body", style: { color: C.inkSoft, fontSize: 12, textAlign: "center", padding: "18px 4px 10px", lineHeight: 1.45 } },
       cl.user
         ? _T("Abbildungen: OpenStax (CC BY 4.0) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet) \xB7 Fortschritt wird mit deinem Konto abgeglichen")
         : _T("Abbildungen: OpenStax (CC BY 4.0) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet) \xB7 Fortschritt bleibt auf diesem Ger\xE4t gespeichert"),
@@ -21387,14 +21436,14 @@ function HeadPills({ progress: s, onStreak, onXpLog, onShop }) {
     React.createElement(StatPill, {
       icon: React.createElement(Flame, { size: 16, color: "#F26D1B", fill: "#F26D1B" }),
       value: s.streak,
-      color: "#D95A0B",
+      color: C.flameInk,
       onClick: onStreak,
       label: _T("Serie: {0} Tage – Lerntage ansehen", s.streak || 0),
     }),
     React.createElement(StatPill, {
       icon: React.createElement(Zap, { size: 16, color: C.gold, fill: C.gold }),
       value: s.xp,
-      color: "#C29204",
+      color: C.goldInk,
       badge: xpLeft ? "\xD72" : null,
       onClick: onXpLog,
       label: _T("{0} XP – XP je Tag ansehen", s.xp || 0),
@@ -21412,11 +21461,11 @@ function HeadPills({ progress: s, onStreak, onXpLog, onShop }) {
           alignItems: "center",
           justifyContent: "center",
           gap: 1,
-          padding: "3px 10px 4px",
+          padding: "4px 11px 5px",
           borderRadius: 14,
           border: `1.5px solid ${C.gold}`,
           background: C.goldBg,
-          color: "#C29204",
+          color: C.goldInk,
           fontWeight: 700,
           lineHeight: 1.05,
           cursor: "pointer",
@@ -21447,7 +21496,7 @@ function AreaTile({ color: c, icon: I, title: t, sub: x, n, onClick }) {
     },
     React.createElement(
       "span",
-      { style: { width: 36, height: 36, borderRadius: 11, background: c, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 7 } },
+      { style: { width: 36, height: 36, borderRadius: 11, background: fillOf(c), display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 7 } },
       React.createElement(I, { size: 20, color: "#fff", strokeWidth: 2.3 }),
     ),
     React.createElement("span", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
@@ -21526,12 +21575,12 @@ function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: 
         React.createElement(
           "span",
           { style: { width: 40, height: 40, borderRadius: "50%", background: C.gold, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } },
-          React.createElement(RotateCcw, { size: 21, color: "#fff", strokeWidth: 2.6 }),
+          React.createElement(RotateCcw, { size: 21, color: C.onGold, strokeWidth: 2.6 }),
         ),
         React.createElement(
           "span",
           { style: { flex: 1, minWidth: 0 } },
-          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11.5, fontWeight: 700, color: "#B8860B", letterSpacing: 1 } }, _T("WIEDERHOLEN")),
+          React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11.5, fontWeight: 700, color: C.goldInk, letterSpacing: 1 } }, _T("WIEDERHOLEN")),
           React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 17, fontWeight: 700, color: C.ink } }, c, c === 1 ? _T(" Karte f\xE4llig") : _T(" Karten f\xE4llig")),
           React.createElement(
             "span",
@@ -21539,7 +21588,7 @@ function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: 
             c > 30 ? _T("30 davon jetzt auffrischen, bevor du sie vergisst") : _T("Jetzt auffrischen, bevor du sie vergisst"),
           ),
         ),
-        React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#B8860B" } }, "\u203A"),
+        React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: C.goldInk } }, "\u203A"),
       ),
     React.createElement(DailyCard, { progress: s, fresh: dfr, onGo: dgo, onClaim: dClaim }),
     React.createElement(SectionLabel, null, _T("FREI ÜBEN")),
@@ -21772,7 +21821,7 @@ function HomeScreen({
         React.createElement("span", { style: { flex: 1 } }, _T("Titel gibt es jetzt mit den XP-Stufen statt im Shop. Deine gekauften Titel wurden erstattet: +"), fmtNum(s.titleRefund), _T(" Taler.")),
         React.createElement(
           "button",
-          { onClick: () => sv && sv({ titleRefund: 0 }), className: "ana-display", style: { padding: "5px 12px", borderRadius: 999, border: "none", background: C.gold, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" } },
+          { onClick: () => sv && sv({ titleRefund: 0 }), className: "ana-display", style: { padding: "5px 12px", borderRadius: 999, border: "none", background: C.gold, color: C.onGold, fontSize: 13, fontWeight: 700, cursor: "pointer" } },
           _T("OK"),
         ),
       ),
@@ -21840,7 +21889,7 @@ function HomeScreen({
                 H === 1 ? _T("Abbildung") : _T("Abbildungen"),
                 _T(" im Bildatlas"),
               ),
-              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+              React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A"),
             ),
           F.length > 0 &&
             React.createElement(
@@ -21874,7 +21923,6 @@ function HomeScreen({
                   ...sides(`1.5px solid ${C.line}`, { borderLeft: `4px solid ${v.color}` }),
                   borderRadius: 12,
                   cursor: "pointer",
-                  opacity: g(v.id) ? 1 : 0.75,
                 },
               },
               React.createElement(
@@ -21884,15 +21932,15 @@ function HomeScreen({
                   "span",
                   {
                     className: "ana-display",
-                    style: { display: "block", fontSize: 14.5, fontWeight: 600, color: g(v.id) ? C.ink : "#8C97A7" },
+                    style: { display: "block", fontSize: 14.5, fontWeight: 600, color: g(v.id) ? C.ink : C.inkSoft },
                   },
                   v.title,
                 ),
                 W && React.createElement("span", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft } }, _T("enth\xE4lt "), W.la),
               ),
               g(v.id)
-                ? React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A")
-                : React.createElement(Lock, { size: 15, color: "#9AA3B2" }),
+                ? React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A")
+                : React.createElement(Lock, { size: 15, color: C.inkSoft }),
             ),
           ),
         )
@@ -21928,7 +21976,7 @@ function HomeScreen({
                   "span",
                   {
                     className: "ana-display",
-                    style: { display: "block", fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,0.85)", letterSpacing: 1 },
+                    style: { display: "block", fontSize: 11.5, fontWeight: 700, color: textOn(z.unit.color), letterSpacing: 1 },
                   },
                   _T("WEITERLERNEN"),
                 ),
@@ -21936,17 +21984,17 @@ function HomeScreen({
                   "span",
                   {
                     className: "ana-display",
-                    style: { ...CLAMP2, fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: "#fff" },
+                    style: { ...CLAMP2, fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: textOn(z.unit.color) },
                   },
                   titleNb(z.lesson.title),
                 ),
                 React.createElement(
                   "span",
-                  { className: "ana-body", style: { fontSize: 12.5, color: "rgba(255,255,255,0.85)" } },
+                  { className: "ana-body", style: { fontSize: 12.5, color: textOn(z.unit.color) } },
                   z.unit.title,
                 ),
               ),
-              React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: "#fff" } }, "\u203A"),
+              React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: textOn(z.unit.color) } }, "\u203A"),
             ),
           // what waits now, side by side: the cards due (a tap starts the review) and the day's challenges (both in full under "Üben")
           (c > 0 || !DR.over) &&
@@ -21961,7 +22009,7 @@ function HomeScreen({
                   icon: React.createElement(
                     "span",
                     { style: { width: 34, height: 34, flex: "0 0 34px", borderRadius: "50%", background: C.gold, display: "flex", alignItems: "center", justifyContent: "center" } },
-                    React.createElement(RotateCcw, { size: 18, color: "#fff", strokeWidth: 2.6 }),
+                    React.createElement(RotateCcw, { size: 18, color: C.onGold, strokeWidth: 2.6 }),
                   ),
                   head: _T("WIEDERHOLEN"),
                   text: `${c}${c === 1 ? _T(" Karte f\xE4llig") : _T(" Karten f\xE4llig")}`,
@@ -22006,7 +22054,7 @@ function HomeScreen({
                   alignItems: "center",
                   gap: 6,
                   marginLeft: "auto",
-                  padding: "4px 12px 4px 7px",
+                  padding: "6px 13px 6px 9px",
                   borderRadius: 999,
                   border: `1.5px solid ${mapOn ? C.ink : C.line}`,
                   background: mapOn ? C.ink : C.card,
@@ -22040,7 +22088,7 @@ function HomeScreen({
                   "aria-pressed": lv === v.id ? "true" : "false",
                   style: {
                     flex: "1 1 auto",
-                    padding: "8px 6px",
+                    padding: "10px 6px",
                     borderRadius: 12,
                     cursor: "pointer",
                     fontSize: 13.5,
@@ -22259,7 +22307,7 @@ function HomeScreen({
                   "span",
                   {
                     className: "ana-display",
-                    style: { fontSize: 17, color: "#B6BECC", transform: N ? "rotate(90deg)" : "none", transition: "transform .15s" },
+                    style: { fontSize: 17, color: C.faint, transform: N ? "rotate(90deg)" : "none", transition: "transform .15s" },
                   },
                   "\u203A",
                 ),
@@ -22282,7 +22330,7 @@ function HomeScreen({
                       React.createElement("span", { "aria-hidden": "true", style: { fontSize: 18, lineHeight: 1 } }, "\u{1F511}"),
                       React.createElement("span", { className: "ana-display", style: { flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Ganzes Thema freischalten")),
                       React.createElement("span", { className: "ana-body", style: { fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", color: C.ink } }, stockText.tokens(LK)),
-                      React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B8860B" } }, "\u203A"),
+                      React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.goldInk } }, "\u203A"),
                     ),
                   v.lessons.map((T, K) =>
                     React.createElement(
@@ -22343,7 +22391,7 @@ function HomeScreen({
                       React.createElement(
                         "span",
                         { style: { width: 28, height: 28, flex: "0 0 28px", borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", background: Z ? C.gold : C.mute } },
-                        React.createElement(Trophy, { size: 16, color: Z ? "#fff" : "#9AA3B2", fill: Z ? "#fff" : "none" }),
+                        React.createElement(Trophy, { size: 16, color: Z ? C.onGold : C.inkSoft, fill: "none" }),
                       ),
                       React.createElement(
                         "span",
@@ -22352,10 +22400,10 @@ function HomeScreen({
                       ),
                       React.createElement(
                         "span",
-                        { className: "ana-body", style: { fontSize: 12.5, whiteSpace: "nowrap", color: Z ? "#C29204" : C.inkSoft, fontWeight: Z ? 700 : 400 } },
+                        { className: "ana-body", style: { fontSize: 12.5, whiteSpace: "nowrap", color: Z ? C.goldInk : C.inkSoft, fontWeight: Z ? 700 : 400 } },
                         Z ? `${Math.round(s.tests[v.id] * 100)}${PCT}` : _T("{0} Fragen", testSizeOf(v.id, lv)),
                       ),
-                      React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC" } }, "\u203A"),
+                      React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint } }, "\u203A"),
                     ),
                   ),
                 ),
@@ -22573,7 +22621,7 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
           ? (PATH_SKINS[x.apply.pathSkin] || {}).color
           : null,
     pill = (x, b, f) => ({
-      padding: "7px 13px",
+      padding: "8px 14px",
       borderRadius: 999,
       border: `2px solid ${x}`,
       background: b,
@@ -22598,7 +22646,7 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
         onBack: r,
         right: React.createElement(
           "span",
-          { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: "#C99A04" } },
+          { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.goldInk } },
           "\u{1FA99} ",
           s.coins || 0,
         ),
@@ -22656,9 +22704,9 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
             className: "ana-display",
             style: {
               flex: "1 1 auto",
-              padding: "8px 4px",
+              padding: "10px 4px",
               borderRadius: 999,
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: 700,
               cursor: "pointer",
               whiteSpace: "nowrap",
@@ -22697,7 +22745,7 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
           {
             onClick: () => l(!i),
             className: "ana-body",
-            style: { background: "none", border: "none", color: ATLAS_COLOR, fontSize: 12.5, fontWeight: 700, cursor: "pointer", padding: 0 },
+            style: { background: "none", border: "none", color: inkOf(ATLAS_COLOR), fontSize: 12.5, fontWeight: 700, cursor: "pointer", padding: 0 },
           },
           i ? _T("weniger") : _T("alle zeigen"),
         ),
@@ -22734,10 +22782,10 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
               ),
           ),
           b.claimed
-            ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.good } }, "✓ +", x.reward)
+            ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.okText } }, "✓ +", x.reward)
             : b.done
-              ? React.createElement("button", { onClick: () => a(x), className: "ana-display", style: pill(C.gold, C.gold, "#fff") }, "+", x.reward, _T(" abholen"))
-              : React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: "#B6BECC", whiteSpace: "nowrap" } }, "\u{1FA99} ", x.reward),
+              ? React.createElement("button", { onClick: () => a(x), className: "ana-display", style: pill(C.gold, C.gold, C.onGold) }, "+", x.reward, _T(" abholen"))
+              : React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.faint, whiteSpace: "nowrap" } }, "\u{1FA99} ", x.reward),
         ),
       ),
     ),
@@ -22818,18 +22866,18 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
                 ? React.createElement(
                     "div",
                     { style: { display: "flex", alignItems: "center", gap: 6 } },
-                    React.createElement("span", { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: C.good } }, _T("✓ aktiv")),
-                    React.createElement("button", { onClick: () => t(b), className: "ana-display", style: pill(C.bad, "#fff", C.bad) }, _TC("shop", "aus")),
+                    React.createElement("span", { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: C.okText } }, _T("✓ aktiv")),
+                    React.createElement("button", { onClick: () => t(b), className: "ana-display", style: pill(C.bad, C.card, C.badText) }, _TC("shop", "aus")),
                   )
-                : React.createElement("button", { onClick: () => e(b), className: "ana-display", style: pill(C.good, "#fff", C.good) }, _T("einschalten"))
+                : React.createElement("button", { onClick: () => e(b), className: "ana-display", style: pill(C.good, C.card, C.okText) }, _T("einschalten"))
               : f && b.once
-                ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.good } }, _T("gekauft"))
+                ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.okText } }, _T("gekauft"))
                 : React.createElement(
                     "button",
                     {
                       onClick: () => g && o(b),
                       className: "ana-display",
-                      style: { ...pill(g ? C.gold : C.line, g ? C.gold : "#F2F4F9", g ? "#fff" : "#9AA3B2"), cursor: g ? "pointer" : "default" },
+                      style: { ...pill(g ? C.gold : C.line, g ? C.gold : C.mute, g ? C.onGold : C.inkSoft), cursor: g ? "pointer" : "default" },
                     },
                     "\u{1FA99} ",
                     b.price,
@@ -23347,7 +23395,7 @@ function ErrorBody3D({ errors: s, onOpenLesson: r }) {
               React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 14, fontWeight: 700, color: C.ink } }, v.item.la),
               React.createElement("span", { style: { fontSize: 12, color: C.inkSoft } }, deOf(v.item) ? v.item.de + " \xB7 " : "", v.n, _T("\xD7 falsch \xB7 "), v.lesson.title),
             ),
-            React.createElement("span", { className: "ana-display", style: { fontSize: 16, color: "#B6BECC" } }, "›"),
+            React.createElement("span", { className: "ana-display", style: { fontSize: 16, color: C.faint } }, "›"),
           ),
         ),
       ),
@@ -23430,7 +23478,7 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
               { style: { marginBottom: 14 } },
               React.createElement(
                 "div",
-                { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: CC, letterSpacing: 0.6, padding: "0 2px 4px" } },
+                { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: inkOf(CC), letterSpacing: 0.6, padding: "0 2px 4px" } },
                 _T("\u{1F500} VERWECHSLUNGEN \xB7 "),
                 cv.length,
               ),
@@ -23459,7 +23507,7 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
                   React.createElement(
                     "span",
                     { style: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 } },
-                    React.createElement("span", { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: CC } }, i.n, "\xD7"),
+                    React.createElement("span", { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: inkOf(CC) } }, i.n, "\xD7"),
                     React.createElement(
                       "span",
                       { "aria-label": _T("{0} von 3 richtig", i.ok), style: { display: "flex", gap: 3 } },
@@ -23477,7 +23525,7 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
                   {
                     onClick: () => setAll(!0),
                     className: "ana-display",
-                    style: { background: "none", border: "none", color: CC, fontSize: 14, fontWeight: 700, padding: "4px 2px", cursor: "pointer" },
+                    style: { background: "none", border: "none", color: inkOf(CC), fontSize: 14, fontWeight: 700, padding: "4px 2px", cursor: "pointer" },
                   },
                   _T("Alle "),
                   cv.length,
@@ -23492,7 +23540,7 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
                 "div",
                 {
                   className: "ana-display",
-                  style: { fontSize: 13, fontWeight: 700, color: i.unit.color, letterSpacing: 0.6, padding: "0 2px 6px" },
+                  style: { fontSize: 13, fontWeight: 700, color: inkOf(i.unit.color), letterSpacing: 0.6, padding: "0 2px 6px" },
                 },
                 (i.unit.icon || "") + " " + i.unit.title.toUpperCase(),
                 " \xB7 ",
@@ -23510,7 +23558,7 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
                   ),
                   React.createElement(
                     "span",
-                    { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: C.bad } },
+                    { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: C.badText } },
                     l.n,
                     "\xD7",
                   ),
@@ -23566,7 +23614,7 @@ function VignetteScreen({ cases: s, onExit: r, onFinish: o, onAnswer: e, onCase:
         { style: { background: C.tealBg, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: 14, margin: "6px 0 12px" } },
         React.createElement(
           "div",
-          { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: "#0B7285", letterSpacing: 1 } },
+          { className: "ana-display", style: { fontSize: 12.5, fontWeight: 700, color: inkOf("#0B7285", C.tealBg), letterSpacing: 1 } },
           _T("FALL"),
         ),
         React.createElement(
@@ -23589,7 +23637,7 @@ function VignetteScreen({ cases: s, onExit: r, onFinish: o, onAnswer: e, onCase:
               idle: { bg: C.card, bd: C.line, tx: C.ink },
               right: { bg: C.okBg, bd: C.good, tx: C.okText },
               wrong: { bg: C.badBg, bd: C.bad, tx: C.badText },
-              dim: { bg: C.mute, bd: C.line, tx: "#9AA3B2" },
+              dim: { bg: C.mute, bd: C.line, tx: C.inkSoft },
             }[B];
           return React.createElement(
             "button",
@@ -23787,7 +23835,7 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
           " ",
           x.label,
           " ",
-          React.createElement("span", { style: { opacity: 0.75, fontWeight: 500 } }, S),
+          React.createElement("span", { style: { fontWeight: 500 } }, S),
         );
       }),
     ),
@@ -23852,7 +23900,7 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
                   ),
                   React.createElement(
                     "span",
-                    { className: "ana-display", style: { fontSize: 17, color: "#B6BECC", transform: op ? "rotate(90deg)" : "none", transition: "transform .15s" } },
+                    { className: "ana-display", style: { fontSize: 17, color: C.faint, transform: op ? "rotate(90deg)" : "none", transition: "transform .15s" } },
                     "\u203A",
                   ),
                 ),
@@ -23937,7 +23985,7 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
               borderRadius: 999,
               border: `2px solid ${S ? C.gold : C.line}`,
               background: S ? C.gold : C.card,
-              color: S ? "#fff" : C.ink,
+              color: S ? C.onGold : C.ink,
               fontSize: 14,
               fontWeight: 700,
               cursor: "pointer",
@@ -24000,7 +24048,7 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
     ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 12.5, color: "#9AA3B2", textAlign: "center" } },
+      { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, textAlign: "center" } },
       h,
       _T(" Strukturen in dieser Auswahl verf\xFCgbar"),
     ),
@@ -24130,7 +24178,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
     ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 12.5, color: "#9AA3B2", marginBottom: 8 } },
+      { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginBottom: 8 } },
       r,
       B > 1 ? _T(" · Durchgang {0}", B) : "",
     ),
@@ -24227,7 +24275,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
             ),
             React.createElement(
               "div",
-              { className: "ana-body", style: { fontSize: 13.5, color: "#9AA3B2", textAlign: "center", marginTop: 6 } },
+              { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, textAlign: "center", marginTop: 6 } },
               H === "real" ? _T("Modell drehen \xB7 unten \u201EUmdrehen\u201C") : _T("Tippen zum Umdrehen"),
             ),
           )
@@ -24243,7 +24291,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
               ),
               React.createElement(
                 "div",
-                { className: "ana-display", style: { fontSize: 16, fontWeight: 600, color: o, margin: "3px 0 10px" } },
+                { className: "ana-display", style: { fontSize: 16, fontWeight: 600, color: inkOf(o), margin: "3px 0 10px" } },
                 deOf(k),
               ),
               React.createElement("div", { className: "ana-body", style: { fontSize: 15.5, color: C.ink, lineHeight: 1.5 } }, k.fact),
@@ -24256,7 +24304,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
               !(r || "").includes(g.title) &&
                 React.createElement(
                   "div",
-                  { className: "ana-body", style: { fontSize: 12.5, color: "#9AA3B2", marginTop: 10 } },
+                  { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 10 } },
                   _T("Aus: "),
                   g.title,
                 ),
@@ -24268,7 +24316,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
                 "div",
                 {
                   className: "ana-body",
-                  style: { fontSize: 12.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: o },
+                  style: { fontSize: 12.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: inkOf(o) },
                 },
                 g.term ? _T("Welcher Fachbegriff ist gemeint?") : _T("Wie lautet der {0}?", termNameWord()),
               ),
@@ -24288,7 +24336,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
                 ),
               React.createElement(
                 "div",
-                { className: "ana-body", style: { fontSize: 13.5, color: "#9AA3B2", marginTop: 18 } },
+                { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, marginTop: 18 } },
                 _T("Tippen zum Umdrehen"),
               ),
             ),
@@ -24301,10 +24349,10 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
       swN < 3 &&
       React.createElement(
         "div",
-        { className: "ana-body", "data-swipe-hint": "", style: { display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 600, color: "#9AA3B2", padding: "0 4px" } },
-        React.createElement("span", { style: { color: C.bad } }, _T("← Nochmal")),
+        { className: "ana-body", "data-swipe-hint": "", style: { display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 600, color: C.inkSoft, padding: "0 4px" } },
+        React.createElement("span", { style: { color: C.badText } }, _T("← Nochmal")),
         React.createElement("span", null, _T("Karte wischen")),
-        React.createElement("span", { style: { color: C.good } }, _T("Gewusst →")),
+        React.createElement("span", { style: { color: C.okText } }, _T("Gewusst →")),
       ),
       React.createElement(
         "div",
@@ -24492,7 +24540,7 @@ function SpeakBtn({ text: s, color: r = C.inkSoft, size: o = 30, lang: e = termV
             borderRadius: o / 2,
             border: `1.5px solid ${C.line}`,
             background: C.card,
-            color: r,
+            color: inkOf(r),
             cursor: "pointer",
             display: "inline-flex",
             alignItems: "center",
@@ -24621,7 +24669,7 @@ function ConceptLearn({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 
           "div",
           {
             className: "ana-body",
-            style: { fontSize: 12, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: r.color },
+            style: { fontSize: 12, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: inkOf(r.color) },
           },
           s.title,
         ),
@@ -24633,7 +24681,7 @@ function ConceptLearn({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 
         ),
         React.createElement(
           "div",
-          { className: "ana-display", style: { fontSize: 15.5, fontWeight: 600, color: r.dark || r.color, margin: "4px 0 14px" } },
+          { className: "ana-display", style: { fontSize: 15.5, fontWeight: 600, color: inkOf(r.color), margin: "4px 0 14px" } },
           deOf(i),
         ),
         React.createElement("div", { style: { height: 1.5, background: C.line, margin: "0 0 14px" } }),
@@ -24657,7 +24705,7 @@ function ConceptLearn({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1 
                 cursor: "pointer",
                 border: `1.5px solid ${c === a ? r.color : C.line}`,
                 background: c === a ? r.color : C.card,
-                color: c === a ? "#fff" : C.inkSoft,
+                color: c === a ? textOn(r.color) : C.inkSoft,
               },
             },
             d.la,
@@ -24687,7 +24735,7 @@ const quizChip = (r, e) =>
       onClick: e,
       "data-skipquiz": "1",
       className: "ana-display",
-      style: { padding: "6px 11px", borderRadius: 999, border: `2px solid ${r.color}`, background: C.card, color: r.color, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" },
+      style: { padding: "6px 11px", borderRadius: 999, border: `2px solid ${r.color}`, background: C.card, color: inkOf(r.color), fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" },
     },
     _T("Zum Quiz \u203A"),
   );
@@ -24780,7 +24828,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                       cursor: "pointer",
                       border: `2px solid ${hv === b.id ? r.color : C.line}`,
                       background: hv === b.id ? r.color : C.card,
-                      color: hv === b.id ? "#fff" : C.inkSoft,
+                      color: hv === b.id ? textOn(r.color) : C.inkSoft,
                     },
                   },
                   b.icon,
@@ -24795,7 +24843,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                 React.createElement(Model3D, { kind: s.model, height: 270 }),
                 React.createElement(
                   "div",
-                  { className: "ana-body", style: { fontSize: 12, color: "#9AA3B2", textAlign: "center" } },
+                  { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, textAlign: "center" } },
                   _T("Ziehen zum Drehen \xB7 vereinfachtes Modell der Region"),
                 ),
               )
@@ -24822,7 +24870,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
           ),
           React.createElement(
             "div",
-            { className: "ana-display", style: { fontSize: 15.5, fontWeight: 600, color: r.color, margin: "2px 0 8px" } },
+            { className: "ana-display", style: { fontSize: 15.5, fontWeight: 600, color: inkOf(r.color), margin: "2px 0 8px" } },
             deOf(i),
           ),
           React.createElement("div", { className: "ana-body", style: { fontSize: 15.5, color: C.ink, lineHeight: 1.5 } }, i.fact),
@@ -25031,7 +25079,7 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
       { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 6 } },
       React.createElement(
         "div",
-        { className: "ana-body", style: { flex: 1, minWidth: 0, fontSize: 11.5, color: "#5B6B80", lineHeight: 1.35 } },
+        { className: "ana-body", style: { flex: 1, minWidth: 0, fontSize: 11.5, color: "#4B586A", lineHeight: 1.35 } },
         e.s > 1.02
           ? _T("{0}× · mit einem Finger verschieben", e.s.toFixed(1).replace(".", ","))
           : !s
@@ -25354,7 +25402,7 @@ function MultiAnswer({ q: s, color: r, dark: dk, onResult: o, done: e }) {
             hit: { bg: C.okBg, bd: C.good, tx: C.okText, sx: C.okText2 },
             miss: { bg: C.okBg, bd: C.good, tx: C.okText, sx: C.okText2 },
             wrong: { bg: C.badBg, bd: C.bad, tx: C.badText, sx: C.badText2 },
-            dim: { bg: C.mute, bd: C.line, tx: "#9AA3B2", sx: "#9AA3B2" },
+            dim: { bg: C.mute, bd: C.line, tx: C.inkSoft, sx: C.inkSoft },
           }[c],
           b = c === "miss" ? "dashed" : "solid";
         return React.createElement(
@@ -25421,10 +25469,10 @@ function AnswerPicture({ q: s, color: r, chosen: ch }) {
         React.createElement(FigureView, { figure: s.lesson.figure, hl: it.hl, accent: r, height: 165, pulse: !1 }),
         React.createElement(
           "div",
-          { className: "ana-body", style: { fontSize: 12, color: "#5B6B80", padding: "4px 2px 2px", textAlign: "center", lineHeight: 1.3 } },
+          { className: "ana-body", style: { fontSize: 12, color: "#4B586A", padding: "4px 2px 2px", textAlign: "center", lineHeight: 1.3 } },
           cap,
           React.createElement("br", null),
-          React.createElement("b", { style: { color: ok ? C.okText : C.badText } }, it.la),
+          React.createElement("b", { style: { color: shadeTo(ok ? LIGHT_TOKENS.okText : LIGHT_TOKENS.badText, C.pic) } }, it.la),
         ),
       );
     return React.createElement(
@@ -25466,7 +25514,7 @@ function AnswerPicture({ q: s, color: r, chosen: ch }) {
         i,
         React.createElement(
           "div",
-          { className: "ana-body", style: { fontSize: 12.5, color: "#5B6B80", padding: "6px 4px 2px", textAlign: "center" } },
+          { className: "ana-body", style: { fontSize: 12.5, color: "#4B586A", padding: "6px 4px 2px", textAlign: "center" } },
           s.num || s.kind === "multi" ? _T("Im Bild: ") : _T("Richtige Antwort im Bild: "),
           React.createElement("b", { style: { color: "#1E2836" } }, s.item.la),
           o && o.nt && t && a && o.li != null ? " \xB7 " + factIn(UI_LANG, o.nt) : null,
@@ -25699,7 +25747,7 @@ function QuizScreen({
               idle: { bg: C.card, bd: C.line, tx: C.ink },
               right: { bg: C.okBg, bd: C.good, tx: C.okText },
               wrong: { bg: C.badBg, bd: C.bad, tx: C.badText },
-              dim: { bg: C.mute, bd: C.line, tx: "#9AA3B2" },
+              dim: { bg: C.mute, bd: C.line, tx: C.inkSoft },
             }[Z];
           return React.createElement(
             "button",
@@ -25926,7 +25974,7 @@ function WrongList({ items: s, color: r }) {
             React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 14.5, fontWeight: 700, color: C.ink, lineHeight: 1.25 } }, n.la),
             deOf(n) ? React.createElement("span", { className: "ana-body", style: { display: "block", fontSize: 12.5, color: C.inkSoft } }, n.de) : null,
           ),
-          React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: "#B6BECC", transform: l ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
+          React.createElement("span", { className: "ana-display", style: { fontSize: 17, color: C.faint, transform: l ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
         ),
         l &&
           React.createElement(
@@ -26058,7 +26106,7 @@ function ResultScreen({
     ),
     React.createElement(
       "div",
-      { className: "ana-display ana-pop", style: { fontSize: 21, fontWeight: 700, color: "#C29204", margin: bo > 0 ? "8px 0 2px" : "8px 0 22px" } },
+      { className: "ana-display ana-pop", style: { fontSize: 21, fontWeight: 700, color: C.goldInk, margin: bo > 0 ? "8px 0 2px" : "8px 0 22px" } },
       "+",
       o,
       _T(" XP"),
@@ -26091,7 +26139,7 @@ function ResultScreen({
           _T("N\xE4chste Lektion"),
           React.createElement(
             "div",
-            { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, opacity: 0.92, marginTop: 3, lineHeight: 1.3 } },
+            { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 3, lineHeight: 1.3 } },
             nx.topic ? _T("Neues Thema: {0} · ", nx.topic) : "",
             nx.title,
           ),
@@ -26105,7 +26153,7 @@ function ResultScreen({
           _T("Themen-Test starten"),
           React.createElement(
             "div",
-            { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, opacity: 0.92, marginTop: 3, lineHeight: 1.3 } },
+            { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 3, lineHeight: 1.3 } },
             ts.title,
             " \xB7 ",
             ts.n || 12,
@@ -26169,7 +26217,7 @@ function FailScreen({ color: s, dark: r, onLearn: lr, onRetry: o, onHome: e, xpG
         { "data-failxp": xg, style: { margin: "10px 0 10px" } },
         React.createElement(
           "div",
-          { className: "ana-display ana-pop", style: { fontSize: 21, fontWeight: 700, color: "#C29204" } },
+          { className: "ana-display ana-pop", style: { fontSize: 21, fontWeight: 700, color: C.goldInk } },
           "+",
           xg,
           _T(" XP"),
@@ -26182,7 +26230,7 @@ function FailScreen({ color: s, dark: r, onLearn: lr, onRetry: o, onHome: e, xpG
           bo > 0 ? " \xB7 " : "",
           bo > 0 ? React.createElement("span", { style: { color: C.okText, fontWeight: 700 } }, _T("\u2705 davon "), bo, _T(" XP Serien-Bonus")) : null,
         ),
-        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: "#9AA3B2", marginTop: 2 } }, _T("Z\xE4hlt nicht f\xFCr deine Tagesserie.")),
+        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 2 } }, _T("Z\xE4hlt nicht f\xFCr deine Tagesserie.")),
       ),
     lvn && React.createElement("div", { style: { marginTop: 12 } }, React.createElement(LevelBanner, { n: lvn })),
     React.createElement(
@@ -26323,14 +26371,14 @@ function ChipToggle({ on: s, onClick: r, children: o, color: e = EXAM_COLOR }) {
       "aria-pressed": s ? "true" : "false",
       className: "ana-body",
       style: {
-        padding: "7px 11px",
+        padding: "8px 12px",
         borderRadius: 999,
         cursor: "pointer",
         fontSize: 13.5,
         fontWeight: 600,
-        border: `1.5px solid ${s ? e : C.line}`,
-        background: s ? e : C.card,
-        color: s ? "#fff" : C.ink,
+        border: `1.5px solid ${s ? fillOf(e) : C.line}`,
+        background: s ? fillOf(e) : C.card,
+        color: s ? textOn(e) : C.ink,
       },
     },
     o,
@@ -26365,7 +26413,7 @@ function ExamSetupScreen({ progress: s, onExit: r, onStart: o }) {
         {
           onClick: () => W(v.length === E.length ? [] : E.map((N) => N.id)),
           className: "ana-body",
-          style: { background: "none", border: "none", color: EXAM_COLOR, fontSize: 12.5, fontWeight: 700, cursor: "pointer", padding: 0 },
+          style: { background: "none", border: "none", color: inkOf(EXAM_COLOR), fontSize: 12.5, fontWeight: 700, cursor: "pointer", padding: 0 },
         },
         v.length === E.length ? _T("keine") : _T("alle"),
       ),
@@ -26507,8 +26555,8 @@ function ExamQuiz({ questions: s, color: r, dark: dk, title: ti, timeUp: tu, onE
             height: 40,
             borderRadius: 11,
             border: `2px solid ${c ? C.ink : a ? r : C.line}`,
-            background: a ? r : C.mute,
-            color: a ? "#fff" : C.inkSoft,
+            background: a ? fillOf(r) : C.mute,
+            color: a ? textOn(r) : C.inkSoft,
             fontSize: 14,
             fontWeight: 700,
             cursor: "pointer",
@@ -26669,7 +26717,7 @@ function ExamQuiz({ questions: s, color: r, dark: dk, title: ti, timeUp: tu, onE
             },
           },
           _T("{0} von {1} beantwortet · ", nAns, s.length),
-          React.createElement("span", { style: { color: r, fontWeight: 700 } }, _T("\xDCbersicht & Abgeben")),
+          React.createElement("span", { style: { color: inkOf(r), fontWeight: 700 } }, _T("\xDCbersicht & Abgeben")),
         ),
       ),
     ),
@@ -26864,7 +26912,7 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
       ),
       React.createElement(
         "div",
-        { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: "#C29204", marginTop: 8 } },
+        { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } },
         "+",
         o,
         _T(" XP"),
@@ -26987,7 +27035,7 @@ function MnemonicCard({ m: s, color: r = "#F59F00", open: o = !1 }) {
       React.createElement(
         "div",
         { className: "ana-body" },
-        React.createElement("div", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700, color: r, margin: "8px 0 6px", lineHeight: 1.3 } }, "„", s.text, "“"),
+        React.createElement("div", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700, color: inkOf(r), margin: "8px 0 6px", lineHeight: 1.3 } }, "„", s.text, "“"),
         React.createElement("div", { style: { fontSize: 14, color: C.ink, lineHeight: 1.5 } }, s.explain),
       ),
   );
@@ -27575,9 +27623,9 @@ function StreakScreen({ progress: s, onExit: r }) {
                   fontSize: 13.5,
                   fontWeight: on || k === "today" || k === "ice" ? 700 : 600,
                   background: on ? FLAME : k === "ice" ? ICE : k === "off" ? C.mute : "transparent",
-                  color: on ? "#fff" : k === "ice" ? ICE_TEXT : k === "off" ? C.inkSoft : k === "today" ? C.ink : "#9AA3B2",
+                  color: on ? "#fff" : k === "ice" ? ICE_TEXT : k === "off" ? C.inkSoft : k === "today" ? C.ink : C.inkSoft,
                   boxShadow: k === "today" ? `inset 0 0 0 2px ${FLAME}` : d === sel ? `0 0 0 2px ${C.card}, 0 0 0 4px ${C.inkSoft}` : "none",
-                  opacity: k === "future" || k === "none" ? 0.55 : 1,
+                  opacity: 1,
                 },
               },
               num,
@@ -27622,7 +27670,7 @@ function StreakScreen({ progress: s, onExit: r }) {
     ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 12.5, color: "#9AA3B2", padding: "12px 4px 0", lineHeight: 1.45 } },
+      { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, padding: "12px 4px 0", lineHeight: 1.45 } },
       _T("Insgesamt an {0} {1} gelernt · aufgezeichnet seit {2}", keys.length, keys.length === 1 ? _T("Tag") : _T("Tagen"), calLong(first)),
     ),
   );
@@ -27649,7 +27697,7 @@ function XpScreen({ progress: s, onExit: r }) {
         { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "9px 8px", textAlign: "center" } },
         React.createElement("div", { className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft } }, lbl),
         React.createElement("div", { className: "ana-display", style: { fontSize: 19, fontWeight: 700, color: C.ink, lineHeight: 1.25 } }, val),
-        sub && React.createElement("div", { className: "ana-body", style: { fontSize: 11, color: "#9AA3B2" } }, sub),
+        sub && React.createElement("div", { className: "ana-body", style: { fontSize: 11, color: C.inkSoft } }, sub),
       ),
     list = keys.slice().reverse(),
     fmt = (v) => v.toLocaleString(UI_LOCALE);
@@ -27715,7 +27763,7 @@ function XpScreen({ progress: s, onExit: r }) {
         { style: { position: "relative", height: 150 } },
         // one recessive gridline at a clean value, and the baseline
         React.createElement("div", { style: { position: "absolute", left: 0, right: 0, top: 14, borderTop: `1px solid ${C.mute}` } }),
-        React.createElement("div", { className: "ana-body", style: { position: "absolute", right: 0, top: 0, fontSize: 10.5, color: "#9AA3B2" } }, fmt(step)),
+        React.createElement("div", { className: "ana-body", style: { position: "absolute", right: 0, top: 0, fontSize: 10.5, color: C.inkSoft } }, fmt(step)),
         React.createElement("div", { style: { position: "absolute", left: 0, right: 0, bottom: 0, borderTop: `1px solid ${C.line}` } }),
         React.createElement(
           "div",
@@ -28071,7 +28119,7 @@ function ResetScreen({ progress: s, onExit: r, onReset: o }) {
     ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 13.5, color: C.bad, padding: "12px 4px 18px", lineHeight: 1.45, fontWeight: 700 } },
+      { className: "ana-body", style: { fontSize: 13.5, color: C.badText, padding: "12px 4px 18px", lineHeight: 1.45, fontWeight: 700 } },
       _T("Das kann nicht r\xFCckg\xE4ngig gemacht werden."),
     ),
     e
