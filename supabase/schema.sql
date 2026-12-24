@@ -577,3 +577,213 @@ $$;
 
 revoke execute on function public.friend_requests(), public.answer_friend(uuid, boolean) from public, anon;
 grant execute on function public.friend_requests(), public.answer_friend(uuid, boolean) to authenticated;
+
+-- ---- 10. App Store and data protection: in the leaderboards only who joined, blocking someone, reporting a name, and
+-- how long things are kept ----
+
+-- in the leaderboards of everyone and of a group is only who chose to be (new accounts are not, until they join).
+-- public_at: when the account chose, for or against; empty: not asked yet (accounts from before)
+alter table public.profiles alter column public set default false;
+alter table public.profiles add column if not exists public_at timestamptz;
+grant update (public_at) on public.profiles to authenticated;
+
+-- a new account's profile: its nickname, its group and whether it joins the leaderboards (all chosen in the form)
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v text; g text := new.raw_user_meta_data ->> 'grp'; pub text := new.raw_user_meta_data ->> 'public';
+begin
+  v := btrim(coalesce(new.raw_user_meta_data ->> 'nickname',
+                      split_part(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''), ' ', 1)));
+  if char_length(v) < 2 or public.name_bad(v) then v := 'Anatomie-Fan'; end if;
+  if g is null or g not in ('medstud', 'doctor', 'dental', 'nursing', 'physio', 'ems', 'health', 'self') then g := null; end if;
+  insert into public.profiles (id, name, friend_code, grp, public, public_at)
+    values (new.id, left(v, 24), public.new_friend_code(), g, coalesce(pub, '') = 'true', case when pub in ('true', 'false') then now() end);
+  return new;
+end $$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- blocks: who blocked whom. Read and written only through the functions below
+create table if not exists public.blocks (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  blocked_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, blocked_id),
+  check (user_id <> blocked_id)
+);
+create index if not exists blocks_blocked on public.blocks (blocked_id);
+alter table public.blocks enable row level security;
+revoke all on public.blocks from anon, authenticated;
+
+-- is there a block between me and an account, whoever set it
+create or replace function public.blocked_with(other uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.blocks
+                  where (user_id = auth.uid() and blocked_id = other) or (user_id = other and blocked_id = auth.uid()));
+$$;
+
+-- block an account: friends no longer, requests gone; neither sees the other in the leaderboards nor can ask the other
+create or replace function public.block_user(person uuid) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); n text;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  if person = me then return json_build_object('ok', false, 'error', 'self'); end if;
+  select name into n from public.profiles where id = person;
+  if n is null then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if (select count(*) from public.blocks where user_id = me) >= 500 then return json_build_object('ok', false, 'error', 'full'); end if;
+  insert into public.blocks (user_id, blocked_id) values (me, person) on conflict do nothing;
+  perform public.remove_friend(person);
+  return json_build_object('ok', true, 'id', person, 'name', n);
+end $$;
+
+create or replace function public.unblock_user(person uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.blocks where user_id = auth.uid() and blocked_id = person;
+$$;
+
+-- the accounts I blocked, the newest first
+create or replace function public.blocked_users() returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select json_agg(json_build_object('id', b.blocked_id, 'name', p.name, 'at', b.created_at) order by b.created_at desc)
+                     from public.blocks b join public.profiles p on p.id = b.blocked_id where b.user_id = auth.uid()), '[]'::json);
+$$;
+
+revoke execute on function public.blocked_with(uuid), public.block_user(uuid), public.unblock_user(uuid), public.blocked_users() from public, anon, authenticated;
+grant execute on function public.block_user(uuid), public.unblock_user(uuid), public.blocked_users() to authenticated;
+
+-- the leaderboards again: each row with the account's id (to report or block it), without those blocked either way (the
+-- places stay as they are)
+create or replace function public.global_board(period text, lim integer default 50) returns json
+language sql stable security definer set search_path = '' as $$
+  with cur as (select date_trunc('week', public.berlin_today())::date ws, public.berlin_today() td),
+  v as (
+    select s.user_id, p.name, p.public, s.look,
+           case when period = 'week' then case when s.week_start = (select ws from cur) then s.week_xp else 0 end else s.xp end val,
+           case when s.last_day >= to_char((select td from cur) - 1, 'YYYY-MM-DD') then s.streak else 0 end streak
+      from public.stats s join public.profiles p on p.id = s.user_id
+  ),
+  shown as (select * from v where val > 0 and (public or user_id = auth.uid())),
+  ranked as (select user_id, name, val, streak, look, rank() over (order by val desc) rk from shown)
+  select json_build_object(
+    'total', (select count(*) from shown),
+    'me', (select json_build_object('rank', rk, 'value', val, 'streak', streak) from ranked where user_id = auth.uid()),
+    'top', coalesce((select json_agg(json_build_object('id', t.user_id, 'rank', t.rk, 'name', t.name, 'value', t.val, 'streak', t.streak, 'look', coalesce(t.look, '{}'::jsonb), 'me', t.user_id = auth.uid()) order by t.rk, t.name)
+                       from (select * from ranked where not public.blocked_with(user_id) order by rk, name limit greatest(1, least(coalesce(lim, 50), 100))) t), '[]'::json))
+  where auth.uid() is not null;
+$$;
+
+create or replace function public.group_board(period text) returns json
+language sql stable security definer set search_path = '' as $$
+  with cur as (select date_trunc('week', public.berlin_today())::date ws, public.berlin_today() td),
+  v as (
+    select s.user_id, p.name, p.public, p.grp, s.look,
+           case when period = 'week' then case when s.week_start = (select ws from cur) then s.week_xp else 0 end else s.xp end val,
+           case when s.last_day >= to_char((select td from cur) - 1, 'YYYY-MM-DD') then s.streak else 0 end streak
+      from public.stats s join public.profiles p on p.id = s.user_id
+     where p.grp is not null
+  ),
+  mine as (select grp from public.profiles where id = auth.uid()),
+  g as (select grp, count(*) n, sum(val) total, round(avg(val))::bigint per from v where val > 0 and public group by grp),
+  gr as (select grp, n, total, per, rank() over (order by per desc, total desc) rk from g),
+  mem as (select user_id, name, val, streak, look, rank() over (order by val desc) rk from v
+           where grp = (select grp from mine) and val > 0 and (public or user_id = auth.uid()))
+  select json_build_object(
+    'mine', (select grp from mine),
+    'groups', coalesce((select json_agg(json_build_object('grp', grp, 'n', n, 'total', total, 'per', per, 'rank', rk) order by rk, grp) from gr), '[]'::json),
+    'me', (select json_build_object('rank', rk, 'value', val) from mem where user_id = auth.uid()),
+    'size', (select count(*) from mem),
+    'top', coalesce((select json_agg(json_build_object('id', t.user_id, 'rank', t.rk, 'name', t.name, 'value', t.val, 'streak', t.streak, 'look', coalesce(t.look, '{}'::jsonb), 'me', t.user_id = auth.uid()) order by t.rk, t.name)
+                       from (select * from mem where not public.blocked_with(user_id) order by rk, name limit 10) t), '[]'::json))
+  where auth.uid() is not null;
+$$;
+revoke execute on function public.global_board(text, integer), public.group_board(text) from public, anon;
+grant execute on function public.global_board(text, integer), public.group_board(text) to authenticated;
+
+-- adding a friend by their code: with a block between us the code counts as unknown
+create or replace function public.add_friend(code text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); f record;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  select id, name into f from public.profiles
+   where friend_code = upper(regexp_replace(coalesce(code, ''), '[^A-Za-z0-9]', '', 'g'));
+  if f.id is null or public.blocked_with(f.id) then return json_build_object('ok', false, 'error', 'unknown'); end if;
+  if f.id = me then return json_build_object('ok', false, 'error', 'self'); end if;
+  if exists (select 1 from public.friends where user_id = me and friend_id = f.id) then
+    return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'friends');
+  end if;
+  if (select count(*) from public.friends where user_id = me) >= 200 then return json_build_object('ok', false, 'error', 'full'); end if;
+  if exists (select 1 from public.friend_requests where from_id = f.id and to_id = me) then
+    delete from public.friend_requests where (from_id = f.id and to_id = me) or (from_id = me and to_id = f.id);
+    insert into public.friends (user_id, friend_id) values (me, f.id), (f.id, me) on conflict do nothing;
+    return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'friends');
+  end if;
+  if (select count(*) from public.friend_requests where from_id = me) >= 50 then return json_build_object('ok', false, 'error', 'many'); end if;
+  insert into public.friend_requests (from_id, to_id) values (me, f.id) on conflict do nothing;
+  return json_build_object('ok', true, 'id', f.id, 'name', f.name, 'state', 'asked');
+end $$;
+
+-- the friend requests again, with the avatars
+create or replace function public.friend_requests() returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object(
+    'in', coalesce((select json_agg(json_build_object('id', r.from_id, 'name', p.name, 'at', r.created_at, 'look', coalesce(s.look, '{}'::jsonb)) order by r.created_at desc)
+                      from public.friend_requests r join public.profiles p on p.id = r.from_id left join public.stats s on s.user_id = r.from_id
+                     where r.to_id = auth.uid()), '[]'::json),
+    'out', coalesce((select json_agg(json_build_object('id', r.to_id, 'name', p.name, 'at', r.created_at) order by r.created_at desc)
+                       from public.friend_requests r join public.profiles p on p.id = r.to_id where r.from_id = auth.uid()), '[]'::json));
+$$;
+
+-- names reported by other accounts (each account once per name)
+create table if not exists public.name_reports (
+  reporter uuid not null references auth.users (id) on delete cascade,
+  person uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now(),
+  primary key (reporter, person, name)
+);
+create index if not exists name_reports_person on public.name_reports (person, name);
+alter table public.name_reports enable row level security;
+revoke all on public.name_reports from anon, authenticated;
+
+-- a name taken away: the neutral name stands in its place (the account can choose a new one)
+create or replace function public.reset_name(person uuid, old_name text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.profiles set name = 'Anatomie-Fan' where id = person and name = old_name and name <> 'Anatomie-Fan';
+  return found;
+end $$;
+
+-- an account reports a person's name; once three accounts reported it, it is taken away at once. n: how many so far
+create or replace function public.report_name(by_user uuid, person uuid) returns json
+language plpgsql security definer set search_path = '' as $$
+declare cur text; cnt integer; gone boolean := false;
+begin
+  select p.name into cur from public.profiles p where p.id = person;
+  if cur is null or by_user is null or by_user = person or not exists (select 1 from public.profiles p where p.id = by_user) then
+    return json_build_object('ok', false);
+  end if;
+  insert into public.name_reports (reporter, person, name) values (by_user, person, cur) on conflict do nothing;
+  select count(*) into cnt from public.name_reports r where r.person = report_name.person and r.name = cur;
+  if cnt >= 3 then gone := public.reset_name(person, cur); end if;
+  return json_build_object('ok', true, 'name', cur, 'n', cnt, 'reset', gone);
+end $$;
+-- (both only for the function "report", with the service key)
+revoke execute on function public.reset_name(uuid, text), public.report_name(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.reset_name(uuid, text), public.report_name(uuid, uuid) to service_role;
+
+-- reports carry no account any more: neither its id nor its nickname
+update public.reports set ctx = ctx - 'nick', user_id = null where user_id is not null or ctx ? 'nick';
+
+-- what is kept only for a time: the checksum of the address a day (it only counts the reports of an hour), reports a
+-- year, accounts whose e-mail address was never confirmed 30 days
+create or replace function public.tidy() returns void
+language sql security definer set search_path = '' as $$
+  update public.reports set ip_hash = null where ip_hash is not null and created_at < now() - interval '1 day';
+  delete from public.reports where created_at < now() - interval '1 year';
+  delete from public.name_reports where created_at < now() - interval '1 year';
+  delete from auth.users where email_confirmed_at is null and last_sign_in_at is null and created_at < now() - interval '30 days';
+$$;
+revoke execute on function public.tidy() from public, anon, authenticated;
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule('anatomia-tidy', '23 3 * * *', 'select public.tidy()');

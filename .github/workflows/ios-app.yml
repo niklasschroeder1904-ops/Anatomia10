@@ -48,6 +48,13 @@ jobs:
               d.style.cssText = "position:fixed;left:10px;right:10px;top:30%;z-index:2147483647;background:#ffe14d;color:#111;font:600 16px -apple-system,sans-serif;padding:12px;border-radius:12px;text-align:center;line-height:1.4";
               d.textContent = "CI · Start " + n + " · haptic " + !!(h && h.haptic) + " · share " + !!(h && h.share) + " · reminders " + !!(h && h.reminders) + " · " + navigator.language + " · " + (typeof _T == "function" ? _T("Einstellungen") : "?");
               document.body.appendChild(d);
+              // the sixth start: the Impressum, then the licences and a link on them that leads to another website
+              if (n === 6) {
+                setTimeout(function () { try { legalOpen("impressum"); } catch (e) { d.textContent += " · Impressum Fehler " + e; } }, 4000);
+                setTimeout(function () { try { legalOpen("lizenzen"); } catch (e) {} }, 14000);
+                setTimeout(function () { try { document.querySelector("[data-legal-text] a[href^=https]").click(); d.textContent += " · Link"; } catch (e) { d.textContent += " · Link Fehler " + e; } }, 18000);
+                return;
+              }
               try { h.haptic.postMessage(HAP_SETS.level.app); h.haptic.postMessage(HAP_SETS.fail.app); h.haptic.postMessage(HAP_SETS.coins.app); } catch (e) { d.textContent += " · haptic Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
@@ -98,6 +105,18 @@ jobs:
           grep -E ': (error|warning):' build.log || echo "keine Fehler, keine Warnungen"
           tail -n 2 build.log
 
+      # as for the App Store: the release build for a real iPhone (only without the signature)
+      - name: App bauen wie für den App Store (Release, ohne Signatur)
+        run: |
+          xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build-release" CODE_SIGNING_ALLOWED=NO build > build-release.log 2>&1 || { grep -E ': (error|warning):' build-release.log; tail -n 60 build-release.log; exit 1; }
+          grep -E ': (error|warning):' build-release.log || echo "keine Fehler, keine Warnungen"
+          APP=build-release/Release-iphoneos/Anatomia.app
+          for k in CFBundleShortVersionString CFBundleVersion CFBundleIconName MinimumOSVersion DTXcode DTPlatformVersion; do echo "$k: $(plutil -extract $k raw -o - "$APP/Info.plist" 2>&1)"; done
+          V=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Info.plist"); W=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/PlugIns/AnatomiaWidgets.appex/Info.plist")
+          test "$V" = "$W" || { echo "App $V und Live-Aktivität $W haben verschiedene Versionen"; exit 1; }
+          du -sh "$APP" | cut -f1
+
       # the action "Countdown starten" for the Shortcuts app (StartCountdownIntent): Xcode writes the app's actions into
       # Metadata.appintents, where the Shortcuts app finds them
       - name: Aktion „Countdown starten“ in der App
@@ -121,6 +140,11 @@ jobs:
           EP=$(plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - "$APP/PlugIns/AnatomiaWidgets.appex/Info.plist" 2>&1) || true
           echo "Erweiterung: $EP"
           test "$EP" = "com.apple.widgetkit-extension" || { echo "Widget-Erweiterung ohne NSExtension"; exit 1; }
+          # for the App Store: the privacy manifest, the answer about encryption, the legal pages
+          plutil -lint "$APP/PrivacyInfo.xcprivacy" || { echo "PrivacyInfo.xcprivacy fehlt in der App"; exit 1; }
+          EN=$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$APP/Info.plist" 2>&1) || true
+          test "$EN" = "false" || { echo "ITSAppUsesNonExemptEncryption fehlt in der Info.plist"; exit 1; }
+          for f in impressum datenschutz nutzung lizenzen hilfe; do test -f "$APP/Web/$f.html" || { echo "$f.html fehlt in der App"; exit 1; }; done
           # the launch screen: the blue of the loading animation (color LaunchBackground from the asset catalog)
           LS=$(plutil -extract UILaunchScreen.UIColorName raw -o - "$APP/Info.plist" 2>&1) || true
           echo "Startbildschirm-Farbe: $LS"
@@ -173,6 +197,17 @@ jobs:
           xcrun simctl launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
           sleep 5
           xcrun simctl io "$UDID" screenshot shots/6-live-activity.png > /dev/null 2>&1 || echo "kein Foto der Live-Aktivität"
+          # the legal pages: the Impressum in the app; a link to another website opens Safari, the app stays as it was
+          xcrun simctl terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
+          sleep 2
+          xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          sleep 14
+          xcrun simctl io "$UDID" screenshot shots/7-impressum.png > /dev/null 2>&1 || echo "kein Foto des Impressums"
+          sleep 14
+          xcrun simctl io "$UDID" screenshot shots/8-link-in-safari.png > /dev/null 2>&1 || echo "kein Foto des Links"
+          xcrun simctl launch "$UDID" de.anatomia.app || echo "App nicht wieder geöffnet"
+          sleep 4
+          xcrun simctl io "$UDID" screenshot shots/9-wieder-in-der-app.png > /dev/null 2>&1 || echo "kein Foto danach"
           ls shots
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here

@@ -109,6 +109,12 @@ Start fragt iOS, ob Anatomia Mitteilungen senden darf – „Erlauben“ wählen
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.
 
+## In den App Store
+
+Alles dafür steht in [APPSTORE.md](APPSTORE.md): die Schritte, die Antworten auf Apples Fragen und fertige Texte in allen
+fünf Sprachen. Die rechtlichen Seiten (Impressum, Datenschutz, Nutzungsbedingungen, Quellen, Hilfe) liegen im Hauptordner
+als eigene Dateien (`impressum.html` …). Die App zeigt sie selbst an, und unter der Adresse der Webversion sind sie öffentlich.
+
 ## Fortschritt aus Safari in die App holen
 
 Die App speichert getrennt von Safari. So kommt der Fortschritt hinüber:

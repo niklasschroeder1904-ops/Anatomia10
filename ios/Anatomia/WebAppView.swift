@@ -40,10 +40,12 @@ struct WebAppView: UIViewRepresentable {
         webView.backgroundColor = Coordinator.startColor
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = false
+        #if DEBUG
         if #available(iOS 16.4, *) {
-            // lets Safari's Web Inspector attach while debugging
+            // lets Safari's Web Inspector attach while debugging (not in the App Store)
             webView.isInspectable = true
         }
+        #endif
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             // no soft blur over the top of the page (iOS 26's scroll edge effect): the page draws its own ground under
@@ -77,6 +79,16 @@ struct WebAppView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             paint(webView, ground ?? Self.pageColor)
+        }
+
+        /// A tapped link that leaves the app (an e-mail address, another website: the legal pages have them) opens in Mail
+        /// or Safari. The app's window only ever shows its own page.
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            guard let url = navigationAction.request.url,
+                  ["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? ""),
+                  navigationAction.targetFrame?.isMainFrame ?? true else { return .allow }
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            return .cancel
         }
 
         /// The page's ground behind it: where it is pulled past its top or bottom.

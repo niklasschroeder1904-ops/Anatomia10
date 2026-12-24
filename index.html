@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v255";
+window.ANA_V = "anatomia-v256";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -13676,15 +13676,18 @@ const cloudLoad = () =>
         cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u) });
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
-        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, status: "off" });
+        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, status: "off" });
       });
       return c;
     })().catch((e) => ((CLOUD.started = null), Promise.reject(e)))),
+  // what the app reads of the account's profile (public: in the leaderboards of everyone and of its group; public_at: when it
+  // chose that, for or against)
+  PROFILE_COLS = "name,friend_code,public,public_at,grp",
   cloudProfile = async () => {
     if (!CLOUD.user) return;
     try {
       const c = await cloudClient(),
-        { data: d } = await c.from("profiles").select("name,friend_code,public,grp").eq("id", CLOUD.user.id).maybeSingle();
+        { data: d } = await c.from("profiles").select(PROFILE_COLS).eq("id", CLOUD.user.id).maybeSingle();
       d && cloudSet({ profile: d });
     } catch {}
   },
@@ -13734,9 +13737,10 @@ const cloudLoad = () =>
                   ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.")
                   : _T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
   },
-  cloudSignUp = async (email, pw, nick, grp) => {
+  // grp: the group, or null; pub: joins the leaderboards
+  cloudSignUp = async (email, pw, nick, grp, pub) => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: UI_LANG, grp }, emailRedirectTo: CLOUD_SITE } });
+      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
     if (e) throw e;
     // an address that already has an account comes back without a session (the service does not tell more)
     if (!d.session && d.user && !(d.user.identities || []).length) throw { code: "user_already_exists" };
@@ -13758,7 +13762,7 @@ const cloudLoad = () =>
       await cloudSync();
     } catch {}
     const c = await cloudClient();
-    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, status: "off" }));
+    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, status: "off" }));
   },
   cloudForgot = async (email) => {
     const c = await cloudClient(),
@@ -13774,7 +13778,7 @@ const cloudLoad = () =>
   cloudRename = async (name) => {
     if (nameBad(name)) throw { code: "name_not_allowed" };
     const c = await cloudClient(),
-      { data: d, error: e } = await c.from("profiles").update({ name }).eq("id", CLOUD.user.id).select("name,friend_code,public,grp").single();
+      { data: d, error: e } = await c.from("profiles").update({ name }).eq("id", CLOUD.user.id).select(PROFILE_COLS).single();
     if (e) throw e;
     cloudSet({ profile: d, boardAt: 0 });
   },
@@ -13786,7 +13790,7 @@ const cloudLoad = () =>
     try {
       localStorage.removeItem(CLOUD_META);
     } catch {}
-    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, status: "off" }));
+    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, status: "off" }));
   },
   // a date as the app writes it (2026-11-25), and this week's Monday
   ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
@@ -13828,15 +13832,16 @@ const cloudLoad = () =>
   },
   cloudSetGroup = async (grp) => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.from("profiles").update({ grp }).eq("id", CLOUD.user.id).select("name,friend_code,public,grp").single();
+      { data: d, error: e } = await c.from("profiles").update({ grp }).eq("id", CLOUD.user.id).select(PROFILE_COLS).single();
     if (e) throw e;
     cloudSet({ profile: d, groups: null });
   },
+  // in the leaderboards of everyone and of the group, or not
   cloudShow = async (on) => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.from("profiles").update({ public: on }).eq("id", CLOUD.user.id).select("name,friend_code,public,grp").single();
+      { data: d, error: e } = await c.from("profiles").update({ public: on, public_at: new Date().toISOString() }).eq("id", CLOUD.user.id).select(PROFILE_COLS).single();
     if (e) throw e;
-    cloudSet({ profile: d, global: null });
+    cloudSet({ profile: d, global: null, groups: null });
   },
   // adding someone by their code asks them (state "asked"); when they had asked me already we are friends ("friends")
   cloudAddFriend = async (code) => {
@@ -13868,6 +13873,26 @@ const cloudLoad = () =>
       { data: d, error: e } = await c.rpc("answer_friend", { friend: id, yes });
     if (e) throw e;
     return ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0), d || {});
+  },
+  // blocking someone: friends no longer, neither sees the other in the leaderboards nor can ask the other
+  cloudBlock = async (id) => {
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc("block_user", { person: id });
+    if (e || !d || !d.ok) throw e || { code: (d && d.error) || "block" };
+    ((CLOUD.boardAt = 0), (CLOUD.reqsAt = 0), cloudSet({ global: null, groups: null, blocked: null }));
+  },
+  cloudUnblock = async (id) => {
+    const c = await cloudClient(),
+      { error: e } = await c.rpc("unblock_user", { person: id });
+    if (e) throw e;
+    cloudSet({ global: null, groups: null, blocked: (CLOUD.blocked || []).filter((x) => x.id !== id) });
+  },
+  // the people I blocked, each { id, name, at }
+  cloudBlocked = async () => {
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc("blocked_users");
+    if (e) throw e;
+    cloudSet({ blocked: Array.isArray(d) ? d : [] });
   };
 // ---- light or dark: like the phone (scheme "auto", the default: dark in the evening when the phone is), or "light" or
 // "dark" fixed in the settings. In "auto" the moon button switches for now (schemeOver: the look it set and the
@@ -16488,7 +16513,8 @@ function AvatarCard({ who, onClose, extra, pal }) {
       { onClick: (v) => v.stopPropagation(), className: "ana-body", style: { background: C.card, color: C.ink, borderRadius: 20, padding: "14px 16px 14px", width: "100%", maxWidth: 320, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.3)" } },
       e("div", { style: { display: "flex", justifyContent: "center", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 16, padding: "12px 0 6px" } }, pal ? e(AvatarDuo, { me: pal, friend: who.look, size: 250, title: _T("Du und {0}", who.name) }) : e(AvatarArt, { look: who.look, size: 300, title: _T("Avatar von {0}", who.name) })),
       e("div", { className: "ana-display", style: { fontSize: 20, fontWeight: 700, marginTop: 8 } }, who.name, who.me ? e("span", { style: { fontSize: 14, color: C.inkSoft, fontWeight: 600 } }, " \xB7 ", _T("du")) : null),
-      e(
+      who.value != null &&
+        e(
         "div",
         { style: { fontSize: 14, color: C.inkSoft, marginTop: 2 } },
         `${fmtN(who.value || 0)} XP`,
@@ -19974,7 +20000,7 @@ const linkBtn = (p, t) =>
   );
 // the first page of an app that is new on this device: an account, or first a look without one (cloudGuest). been: there
 // is progress on this device already (signed out)
-function WelcomeScreen({ been, onAccount: ac, onGuest: gu, onPrivacy: pv }) {
+function WelcomeScreen({ been, onAccount: ac, onGuest: gu }) {
   return React.createElement(
     "div",
     { "data-gate": "1", style: { minHeight: PAGE_H, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", padding: "14px 4px 16px" } },
@@ -19984,7 +20010,7 @@ function WelcomeScreen({ been, onAccount: ac, onGuest: gu, onPrivacy: pv }) {
       _T("Anatomia"),
       React.createElement("span", { style: { color: C.artery } }, "."),
     ),
-    React.createElement("img", { src: "remind-mascot.jpg", alt: "", width: 720, height: 720, style: { display: "block", height: "clamp(96px, calc(44vh - 120px), 300px)", width: "auto", borderRadius: 28, margin: "14px auto 14px" } }),
+    React.createElement("img", { src: "remind-mascot.jpg", alt: "", width: 720, height: 720, style: { display: "block", height: "clamp(96px, calc(58vh - 222px), 300px)", width: "auto", borderRadius: 28, margin: "14px auto 14px" } }),
     React.createElement("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, _T("Willkommen!")),
     React.createElement(
       "div",
@@ -20001,11 +20027,11 @@ function WelcomeScreen({ been, onAccount: ac, onGuest: gu, onPrivacy: pv }) {
       _T("Ohne Konto gibt es keine Rangliste und keine Freunde. Dein Fortschritt bleibt nur auf diesem Ger\xE4t."),
     ),
     linkBtn({ onClick: () => ac("in"), "data-welcome": "in", style: { fontWeight: 700 } }, _T("Ich habe schon ein Konto")),
-    linkBtn({ onClick: pv, "data-privacy": "1", style: { fontSize: 13.5, textDecoration: "underline", marginTop: 4 } }, _T("Datenschutz")),
+    React.createElement(LegalLinks, { style: { fontSize: 13, margin: "10px auto 0" } }),
   );
 }
 // m0: the form to begin with, "up" (a new account) or "in" (signing in)
-function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: so, mode: m0 }) {
+function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) {
   const cl = useCloud(),
     u = cl.user,
     [mode, setMode] = useState(m0 || "up"),
@@ -20023,6 +20049,8 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
     [good, setGood] = useState(note.good || null),
     [unconf, setUnconf] = useState(!1),
     [grp, setGrp] = useState(null),
+    // joins the leaderboards of everyone and of the group (asked, not ticked beforehand)
+    [pub, setPub] = useState(!1),
     [name, setName] = useState(""),
     [pw2, setPw2] = useState("");
   useEffect(() => {
@@ -20031,6 +20059,10 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
   useEffect(() => {
     cl.profile && setName(cl.profile.name);
   }, [cl.profile && cl.profile.name]);
+  // the people blocked, for their list
+  useEffect(() => {
+    u && !cl.blocked && cloudBlocked().catch(() => {});
+  }, [u && u.id, cl.blocked]);
   const run = async (f, ok) => {
       (setBusy(!0), setBad(null), setGood(null), setUnconf(!1));
       try {
@@ -20049,11 +20081,10 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
       if (mode === "forgot") return run(() => cloudForgot(em), _T("Wenn es zu dieser E-Mail ein Konto gibt, kommt gleich eine Mail mit einem Link zum Zur\xFCcksetzen."));
       if (mode === "up" && nick.trim().length < 2) return setBad(_T("Der Spitzname braucht mindestens 2 Zeichen."));
       if (mode === "up" && nameBad(nick)) return setBad(_T("Dieser Name ist nicht erlaubt. Bitte w\xE4hle einen anderen."));
-      if (mode === "up" && !grp) return setBad(_T("Bitte w\xE4hle, zu welcher Gruppe du geh\xF6rst."));
       if (pw.length < 8) return setBad(_T("Das Passwort braucht mindestens 8 Zeichen."));
       return mode === "up"
         ? run(
-            () => cloudSignUp(em, pw, nick.trim().slice(0, 24), grp),
+            () => cloudSignUp(em, pw, nick.trim().slice(0, 24), grp, pub),
             // the account waits for its confirmation: on to signing in, the address stays
             (d) =>
               d && !d.session
@@ -20075,11 +20106,14 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
         t,
       ),
     title = React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Konto")),
-    privacy = React.createElement(
-      "button",
-      { onClick: pv, "data-privacy": "1", className: "ana-body", style: { display: "block", margin: "6px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } },
-      _T("Datenschutz"),
-    );
+    // a box to tick with its text beside it
+    tick = (v, set, t, a) =>
+      React.createElement(
+        "label",
+        { ...(a || {}), className: "ana-body", style: { display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13.5, lineHeight: 1.4, color: C.inkSoft, margin: "-2px 2px 12px" } },
+        React.createElement("input", { type: "checkbox", checked: v, onChange: (e) => set(e.target.checked), style: { width: 22, height: 22, flex: "0 0 22px", margin: 0, accentColor: CLOUD_BLUE } }),
+        React.createElement("span", { style: { paddingTop: 1 } }, t),
+      );
   if (!u)
     return React.createElement(
       "div",
@@ -20103,13 +20137,14 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
             { className: "ana-display", style: { fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 8 } },
             _T("Passwort vergessen"),
           ),
-        mode === "up" && React.createElement(CloudField, { label: _T("Spitzname"), hint: _T("So sehen dich deine Freunde in der Rangliste."), value: nick, onChange: (e) => setNick(e.target.value), maxLength: 24, autoComplete: "nickname", name: "nickname" }),
+        mode === "up" && React.createElement(CloudField, { label: _T("Spitzname"), hint: _T("So sehen dich andere. Nimm am besten nicht deinen vollen Namen."), value: nick, onChange: (e) => setNick(e.target.value), maxLength: 24, autoComplete: "nickname", name: "nickname" }),
         mode === "up" &&
           React.createElement(
             "div",
             { style: { marginBottom: 12 } },
-            React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 12.5, fontWeight: 700, color: C.inkSoft, marginBottom: 4 } }, _T("Ich geh\xF6re zu …")),
-            React.createElement(GroupPicker, { value: grp, onPick: setGrp }),
+            React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 12.5, fontWeight: 700, color: C.inkSoft, marginBottom: 4 } }, _T("Ich geh\xF6re zu … (freiwillig)")),
+            // (tapped again: none)
+            React.createElement(GroupPicker, { value: grp, onPick: (k) => setGrp(k === grp ? null : k) }),
             React.createElement("span", { className: "ana-body", style: { display: "block", fontSize: 12, color: C.inkSoft, marginTop: 4 } }, _T("F\xFCr die Gruppen-Rangliste. \xC4ndern kannst du das jederzeit.")),
           ),
         React.createElement(CloudField, { label: _T("E-Mail"), type: "email", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email", autoCapitalize: "none", inputMode: "email", name: "email" }),
@@ -20123,12 +20158,19 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
             name: "password",
             hint: mode === "up" ? _T("Mindestens 8 Zeichen.") : null,
           }),
-        mode !== "forgot" &&
-          React.createElement(
-            "label",
-            { className: "ana-body", style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: C.inkSoft, margin: "-2px 2px 12px" } },
-            React.createElement("input", { type: "checkbox", checked: show, onChange: (e) => setShow(e.target.checked), style: { width: 22, height: 22, margin: 0, accentColor: CLOUD_BLUE } }),
-            _T("Passwort anzeigen"),
+        mode !== "forgot" && tick(show, setShow, _T("Passwort anzeigen")),
+        mode === "up" &&
+          tick(
+            pub,
+            setPub,
+            React.createElement(
+              React.Fragment,
+              null,
+              React.createElement("b", { style: { color: C.ink } }, _T("In den Ranglisten mitmachen")),
+              React.createElement("br"),
+              _T("Alle mit Konto sehen dann deinen Spitznamen, deinen Avatar, deine XP und deine Serie. \xC4ndern kannst du das jederzeit."),
+            ),
+            { "data-join-tick": pub ? "on" : "off" },
           ),
         React.createElement(CloudMsg, { good, bad }),
         unconf &&
@@ -20142,6 +20184,16 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
               style: { display: "block", margin: "-4px 0 12px", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, textDecoration: "underline", cursor: "pointer", padding: 0 },
             },
             _T("Best\xE4tigungs-Mail noch einmal schicken"),
+          ),
+        mode === "up" &&
+          React.createElement(
+            "div",
+            { className: "ana-body", "data-terms": "1", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45, margin: "2px 2px 12px" } },
+            withEls(
+              _T("Mit „Konto anlegen“ stimmst du den {0} zu und best\xE4tigst, dass du mindestens 16 Jahre alt bist oder deine Eltern einverstanden sind. Was mit deinen Daten passiert, steht in der {1}."),
+              legalLink("nutzung", _TC("text", "Nutzungsbedingungen")),
+              legalLink("datenschutz", _TC("text", "Datenschutzerkl\xE4rung")),
+            ),
           ),
         React.createElement(
           Btn,
@@ -20161,13 +20213,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
           { onClick: () => (setMode("in"), setBad(null), setGood(null)), className: "ana-body", style: { display: "block", margin: "12px auto 0", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, cursor: "pointer" } },
           _T("Zur\xFCck zum Anmelden"),
         ),
-      mode === "up" &&
-        React.createElement(
-          "div",
-          { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45, margin: "14px 2px 0", textAlign: "center" } },
-          _T("Gespeichert werden E-Mail, Spitzname, Freundesliste und dein Lernfortschritt, auf Servern in Frankfurt."),
-        ),
-      privacy,
+      React.createElement(LegalLinks, null),
     );
   const nm = (cl.profile && cl.profile.name) || "",
     code = cl.profile && cl.profile.friend_code;
@@ -20220,13 +20266,13 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
       React.createElement(
         "div",
         { style: { flex: 1, minWidth: 0 } },
-        React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, _T("In der weltweiten Rangliste zeigen")),
-        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } }, _T("Alle sehen dann deinen Spitznamen, deine XP und deine Serie. Deinen eigenen Platz siehst du immer.")),
+        React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, _T("In den Ranglisten zeigen")),
+        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } }, _T("Unter „Weltweit“ und „Gruppen“ sehen dann alle mit Konto deinen Spitznamen, deinen Avatar, deine XP und deine Serie. Deinen eigenen Platz siehst du immer.")),
       ),
       React.createElement(Switch, {
         on: !(cl.profile && cl.profile.public === !1),
         onChange: (n) => !busy && cl.profile && run(() => cloudShow(n)),
-        label: _T("In der weltweiten Rangliste zeigen"),
+        label: _T("In den Ranglisten zeigen"),
       }),
     ),
     React.createElement(SectionLabel, null, _T("SPITZNAME")),
@@ -20246,6 +20292,23 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
         _T("Spitzname speichern"),
       ),
     ),
+    (cl.blocked || []).length > 0 && React.createElement(SectionLabel, null, _T("BLOCKIERTE PERSONEN")),
+    (cl.blocked || []).length > 0 &&
+      cloudBox(
+        { "data-blocked": cl.blocked.length, style: { padding: "4px 10px 4px 14px" } },
+        cl.blocked.map((f, i) =>
+          React.createElement(
+            "div",
+            { key: f.id, "data-blocked-name": f.name, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: i === cl.blocked.length - 1 ? "none" : `1px solid ${C.line}` } },
+            React.createElement("span", { className: "ana-display", style: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: C.ink, overflow: "hidden", textOverflow: "ellipsis" } }, f.name),
+            React.createElement(
+              "button",
+              { onClick: () => run(() => cloudUnblock(f.id), _T("{0} ist nicht mehr blockiert.", f.name)), disabled: busy, "data-unblock": "1", className: "ana-body", style: { padding: "7px 11px", borderRadius: 10, border: `1.5px solid ${C.line}`, background: "none", color: C.inkSoft, fontSize: 13.5, fontWeight: 600, cursor: "pointer" } },
+              _T("Aufheben"),
+            ),
+          ),
+        ),
+      ),
     React.createElement(SectionLabel, null, _T("FORTSCHRITT")),
     cloudBox(
       { "data-sync": cl.status },
@@ -20287,7 +20350,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onPrivacy: pv, onSignedOut: s
         _T("Konto l\xF6schen"),
       ),
     ),
-    privacy,
+    React.createElement(LegalLinks, null),
   );
 }
 // the groups people belong to (the account's "grp")
@@ -20589,6 +20652,25 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         setBusy(!1);
       }
     },
+    act = async (f) => {
+      (setBusy(!0), setBad(null), setGood(null));
+      try {
+        await f();
+      } catch (e) {
+        setBad(e && e.code === "rate_limit" ? _T("Du hast gerade viele Meldungen geschickt. Bitte versuche es sp\xE4ter noch einmal.") : cloudErr(e));
+      } finally {
+        setBusy(!1);
+      }
+    },
+    // in the leaderboards of everyone and of the group, or not
+    join = (on) => act(async () => (await cloudShow(on), await load(!0), setGood(on ? _T("Du bist jetzt in den Ranglisten dabei.") : _T("Du bist in den Ranglisten ausgeblendet.")))),
+    // a nickname that does not belong here, and a person not to be seen any more
+    repName = (f) =>
+      window.confirm(_T("Den Namen „{0}“ melden? Wir pr\xFCfen dann, ob er gegen die Regeln verst\xF6\xDFt. Die Person erf\xE4hrt nicht, dass du es warst.", f.name)) &&
+      act(async () => (await repPost({ kind: "name", person: f.id, lang: UI_LANG }), setGood(_T("Danke! Wir pr\xFCfen den Namen.")))),
+    block = (f) =>
+      window.confirm(_T("{0} blockieren? Ihr seht euch dann nicht mehr in den Ranglisten und k\xF6nnt euch keine Anfragen schicken. Aufheben kannst du das in deinem Konto.", f.name)) &&
+      act(async () => (await cloudBlock(f.id), await load(!0), setGood(_T("{0} ist blockiert.", f.name)))),
     title = React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Freunde & Rangliste")),
     // a two-way switch (friends / everyone, this week / all time)
     seg = (k, opts, set, attr) =>
@@ -20667,7 +20749,9 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
     rout = rq.out || [],
     top = (g && g.top) || [],
     meIn = top.some((x) => x.me),
-    hidden = cl.profile && cl.profile.public === !1;
+    hidden = cl.profile && cl.profile.public === !1,
+    // not asked yet whether to stand in them (accounts from before the question)
+    ask = (world || groups) && cl.profile && !cl.profile.public_at;
   return React.createElement(
     "div",
     { style: { minHeight: PAGE_H, paddingBottom: 30 } },
@@ -20676,13 +20760,28 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         who: { name: card.name, me: card.me, value: card.value, streak: card.streak, look: card.me ? myLook || AV_DEFAULT : avLook(card.look, !0) },
         onClose: () => setCard(null),
         pal: card.friend ? myLook || AV_DEFAULT : null,
-        extra: card.friend
-          ? React.createElement(
+        extra: React.createElement(
+          React.Fragment,
+          null,
+          card.friend &&
+            React.createElement(
               "button",
               { onClick: () => (setCard(null), drop(card)), disabled: busy, "data-drop-friend": "1", className: "ana-body", style: { marginTop: 10, background: "none", border: `1.5px solid ${C.bad}`, color: C.bad, borderRadius: 10, padding: "7px 12px", fontSize: 13.5, cursor: "pointer" } },
               _T("Aus der Freundesliste entfernen"),
-            )
-          : null,
+            ),
+          !card.me &&
+            card.id &&
+            React.createElement(
+              "div",
+              { style: { display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "2px 18px", marginTop: 8 } },
+              [
+                ["data-report-name", _T("Namen melden"), repName],
+                ["data-block", _T("Blockieren"), block],
+              ].map(([a, t, f]) =>
+                React.createElement("button", { key: a, [a]: "1", disabled: busy, onClick: () => (setCard(null), f(card)), className: "ana-body", style: { background: "none", border: "none", padding: "7px 2px", color: C.inkSoft, fontSize: 13.5, textDecoration: "underline", cursor: "pointer" } }, t),
+              ),
+            ),
+        ),
       }),
     React.createElement(
       TopBar,
@@ -20720,6 +20819,22 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       setWeek,
       "data-board-tab",
     ),
+    ask &&
+      cloudBox(
+        { "data-join": hidden ? "out" : "in" },
+        React.createElement("div", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700, color: C.ink, marginBottom: 4 } }, _T("Willst du in den Ranglisten stehen?")),
+        React.createElement(
+          "div",
+          { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.45, marginBottom: 12 } },
+          _T("Unter „Weltweit“ und „Gruppen“ sehen dann alle mit Konto deinen Spitznamen, deinen Avatar, deine XP, deine Serie und deinen Platz. \xC4ndern kannst du das jederzeit in deinem Konto."),
+        ),
+        React.createElement(
+          "div",
+          { style: { display: "flex", gap: 10 } },
+          React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", disabled: busy, onClick: () => join(!0), "data-join-yes": "1", style: { flex: 1, padding: "11px 8px", fontSize: 15 } }, _T("Ja, mitmachen")),
+          React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, disabled: busy, onClick: () => join(!1), "data-join-no": "1", style: { flex: 1, padding: "11px 8px", fontSize: 15 } }, _T("Nein")),
+        ),
+      ),
     groups
       ? React.createElement(GroupsView, { gb, week, busy, loading, pick, setPick, setGrp, line, name: (cl.profile && cl.profile.name) || "", good, bad })
       : world
@@ -20762,8 +20877,14 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
             "div",
             { className: "ana-body", "data-world-note": hidden ? "hidden" : "shown", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45, margin: "-4px 4px 12px" } },
             hidden
-              ? _T("Du bist ausgeblendet: Deinen Platz siehst nur du. Einblenden kannst du dich in deinem Konto.")
-              : _T("Hier sehen alle Spitznamen, XP und Serie. In deinem Konto kannst du dich ausblenden."),
+              ? React.createElement(
+                  React.Fragment,
+                  null,
+                  _T("Du bist ausgeblendet: Deinen Platz siehst nur du."),
+                  " ",
+                  !ask && React.createElement("button", { onClick: () => join(!0), disabled: busy, "data-join-late": "1", className: "ana-body", style: { display: "inline", padding: 0, background: "none", border: "none", font: "inherit", color: inkOf(CLOUD_BLUE), textDecoration: "underline", cursor: "pointer" } }, _T("Jetzt mitmachen")),
+                )
+              : _T("Hier sehen alle mit Konto Spitznamen, Avatar, XP und Serie. In deinem Konto kannst du dich ausblenden."),
             week ? " " + _T("Die Woche beginnt am Montag.") : "",
           ),
           React.createElement(CloudMsg, { good, bad }),
@@ -20780,8 +20901,8 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
                   "div",
                   { key: f.id, "data-req-from": f.name, style: { display: "flex", alignItems: "center", gap: 10, padding: "9px 2px", borderBottom: i === rin.length - 1 ? "none" : `1px solid ${C.line}` } },
                   React.createElement(
-                    "span",
-                    { className: "ana-body", style: { flex: 1, minWidth: 0 } },
+                    "button",
+                    { onClick: () => setCard({ ...f, value: null, streak: 0 }), "data-req-card": "1", className: "ana-body", style: { flex: 1, minWidth: 0, padding: 0, background: "none", border: "none", textAlign: "left", cursor: "pointer" } },
                     React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, color: C.ink, overflow: "hidden", textOverflow: "ellipsis" } }, f.name),
                     React.createElement("span", { style: { display: "block", fontSize: 12.5, color: C.inkSoft } }, _T("m\xF6chte mit dir befreundet sein")),
                   ),
@@ -21190,13 +21311,13 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
   },
   repPost = async (b) => {
     const h = { apikey: CLOUD_KEY, "Content-Type": "application/json" };
-    // signed in: the account goes with it (its nickname is in the e-mail)
-    if (CLOUD.user)
+    // nothing about who reports goes with it; only a reported nickname needs an account (each counts once)
+    if (b.kind === "name" && CLOUD.user)
       try {
         const { data: d } = await (await cloudClient()).auth.getSession();
         d && d.session && (h.Authorization = "Bearer " + d.session.access_token);
       } catch {}
-    const r = await fetch(CLOUD_URL + "/functions/v1/report", { method: "POST", headers: h, body: JSON.stringify(b) });
+    const r = await fetch(CLOUD_URL + "/functions/v1/report?forceFunctionRegion=eu-central-1", { method: "POST", headers: h, body: JSON.stringify(b) });
     if (r.status === 429) throw { code: "rate_limit", status: 429 };
     if (!r.ok) throw { code: "http_" + r.status, status: r.status };
     return r.json();
@@ -21393,34 +21514,162 @@ function ReportDialog({ o }) {
     ),
   );
 }
-// what the app keeps about an account, and why
-function PrivacyScreen({ onExit: r }) {
-  const h = (t) => React.createElement("div", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, color: C.ink, margin: "16px 0 4px" } }, t),
-    p = (t) => React.createElement("p", { className: "ana-body", style: { fontSize: 14, color: C.ink, lineHeight: 1.55, margin: "0 0 8px" } }, t);
+// ---- the legal pages: files of their own (impressum.html … hilfe.html, each in all five languages: also pages of the
+// website, with addresses for the App Store). In the app the part in its language opens as a layer over what is on show,
+// so that a form under it keeps what was typed ----
+const LEGAL = { stack: [], ls: new Set() },
+  LEGAL_NAME = {
+    impressum: _T("Impressum"),
+    datenschutz: _T("Datenschutz"),
+    nutzung: _T("Nutzungsbedingungen"),
+    lizenzen: _T("Quellen und Lizenzen"),
+    hilfe: _T("Hilfe und Kontakt"),
+  },
+  legalSet = (a) => ((LEGAL.stack = a), LEGAL.ls.forEach((f) => f())),
+  // a page over the one that is open: back leads to that one again
+  legalOpen = (p) => legalSet([...LEGAL.stack.filter((x) => x !== p), p]),
+  legalText = async (p) => {
+    const r = await fetch(`./${p}.html?v=${window.ANA_V || ""}`);
+    if (!r.ok) throw { code: "offline" };
+    const d = new DOMParser().parseFromString(await r.text(), "text/html"),
+      s = d.querySelector(`main > section[lang="${UI_LANG}"]`);
+    if (!s) throw { code: "offline" };
+    return s.innerHTML;
+  },
+  // a text with elements in it: {0}, {1} … stand for them
+  withEls = (t, ...els) =>
+    String(t)
+      .split(/(\{\d+\})/)
+      .map((x, i) => {
+        const m = /^\{(\d+)\}$/.exec(x);
+        return m ? React.createElement(React.Fragment, { key: i }, els[+m[1]]) : x;
+      }),
+  legalLink = (p, t) =>
+    React.createElement(
+      "button",
+      {
+        key: p,
+        type: "button",
+        onClick: () => legalOpen(p),
+        "data-legal-link": p,
+        "data-privacy": p === "datenschutz" ? "1" : void 0,
+        className: "ana-body",
+        style: { display: "inline", padding: 0, margin: 0, background: "none", border: "none", color: inkOf(CLOUD_BLUE), font: "inherit", textDecoration: "underline", cursor: "pointer" },
+      },
+      t || LEGAL_NAME[p],
+    );
+// the small links to them: on the first page, under the account's forms, at the end of "Profil"
+function LegalLinks({ style: st }) {
   return React.createElement(
     "div",
-    { "data-privacy-screen": "1", style: { minHeight: PAGE_H, paddingBottom: 30 } },
-    React.createElement(TopBar, { onBack: r }, React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Datenschutz"))),
-    h(_T("Ohne Konto")),
-    p(_T("Ohne Konto bleibt alles auf deinem Ger\xE4t. Die App schickt dann nichts \xFCber dich ins Internet \u2013 au\xDFer einer Meldung, die du selbst abschickst.")),
-    h(_T("Mit Konto: was gespeichert wird")),
-    p(_T("Deine E-Mail-Adresse und dein Passwort (nur verschl\xFCsselt), dein Spitzname, deine Gruppe (z. B. Medizinstudium), dein Freundescode, deine Freundesliste und dein Lernfortschritt: XP, Taler, Serie, Lektionen, Wiederholungen und Fehlerbuch.")),
-    h(_T("Wof\xFCr")),
-    p(_T("Damit du dich anmelden kannst, dein Fortschritt auf all deinen Ger\xE4ten gleich ist und du dich mit Freunden vergleichen kannst. Keine Werbung, kein Verkauf von Daten, keine Analyse deines Verhaltens.")),
-    h(_T("Wer was sieht")),
-    p(_T("Deine Freunde sehen deinen Spitznamen, deine XP (gesamt und diese Woche) und deine Serie. In der weltweiten Rangliste und in der Rangliste deiner Gruppe sehen das alle Nutzer \u2013 ausblenden kannst du dich in deinem Konto. Deine E-Mail-Adresse und deinen Lernfortschritt im Einzelnen sieht niemand au\xDFer dir.")),
-    h(_T("Wo die Daten liegen")),
-    p(_T("Bei Supabase, einem Anbieter f\xFCr Datenbanken, auf Servern in Frankfurt am Main (EU). Supabase verarbeitet die Daten nur f\xFCr diese App.")),
-    h(_T("Meldungen")),
-    p(
-      _T(
-        "Meldest du einen Fehler, gehen dein Text und was gerade auf dem Bildschirm stand (Lektion, Karte oder Frage, Bild) mit App-Version, Sprache und Ger\xE4tetyp an Supabase und von dort per E-Mail an das Postfach von Anatomia (Versand \xFCber den Dienst Resend, USA). Bist du angemeldet, steht dein Spitzname dabei. Von deiner IP-Adresse wird nur eine Pr\xFCfsumme gespeichert, damit niemand die App mit Meldungen \xFCberflutet.",
+    { "data-legal-links": "1", className: "ana-body", style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "10px 16px", fontSize: 13.5, lineHeight: 1.3, margin: "14px 0 0", ...(st || {}) } },
+    ["impressum", "datenschutz", "nutzung"].map((p) => legalLink(p)),
+  );
+}
+// a list of them as rows (the settings)
+function LegalRows({ pages: ps }) {
+  return React.createElement(
+    "div",
+    { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, marginBottom: 12, overflow: "hidden" } },
+    ps.map((p, i) =>
+      React.createElement(
+        "button",
+        {
+          key: p,
+          onClick: () => legalOpen(p),
+          "data-legal-row": p,
+          className: "ana-display",
+          style: { display: "flex", alignItems: "center", width: "100%", textAlign: "left", padding: "12px 12px 12px 14px", background: "none", border: "none", borderTop: i ? `1px solid ${C.line}` : "none", fontSize: 15, fontWeight: 700, color: C.ink, cursor: "pointer" },
+        },
+        React.createElement("span", { style: { flex: 1 } }, LEGAL_NAME[p]),
+        React.createElement("span", { "aria-hidden": "true", style: { fontSize: 22, lineHeight: "18px", color: C.inkSoft } }, "›"),
       ),
     ),
-    h(_T("L\xF6schen")),
-    p(_T("Unter Konto → „Konto l\xF6schen“ wird dein Konto mit allem darin sofort gel\xF6scht.")),
-    h(_T("Deine Rechte")),
-    p(_T("Du kannst Auskunft \xFCber deine Daten verlangen und sie berichtigen oder l\xF6schen lassen. Au\xDFerdem kannst du dich bei einer Datenschutz-Aufsichtsbeh\xF6rde beschweren.")),
+  );
+}
+function LegalHost() {
+  const [, f] = useState(0);
+  useEffect(() => {
+    const g = () => f((x) => x + 1);
+    return (LEGAL.ls.add(g), () => LEGAL.ls.delete(g));
+  }, []);
+  const p = LEGAL.stack[LEGAL.stack.length - 1];
+  return p ? React.createElement(LegalScreen, { page: p, onBack: () => legalSet(LEGAL.stack.slice(0, -1)) }) : null;
+}
+function LegalScreen({ page: p, onBack: bk }) {
+  const box = useRef(null),
+    [h, setH] = useState(null),
+    [n, setN] = useState(0);
+  useSwipeBack(bk, box);
+  // (the page before stays until the new one is there; tried again: n)
+  useEffect(() => {
+    let on = !0;
+    legalText(p).then(
+      (t) => on && (setH({ p, t }), box.current && (box.current.scrollTop = 0)),
+      () => on && setH({ p, bad: !0 }),
+    );
+    return () => {
+      on = !1;
+    };
+  }, [p, n]);
+  useEffect(() => {
+    const k = (v) => v.key === "Escape" && bk();
+    document.addEventListener("keydown", k);
+    box.current && box.current.focus({ preventScroll: !0 });
+    return () => document.removeEventListener("keydown", k);
+  }, [p]);
+  const link = inkOf(CLOUD_BLUE);
+  return React.createElement(
+    "div",
+    {
+      ref: box,
+      tabIndex: -1,
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": LEGAL_NAME[p],
+      "data-legal": p,
+      style: { position: "fixed", inset: 0, zIndex: 320, background: C.paper, color: C.ink, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", outline: "none" },
+    },
+    React.createElement(
+      "style",
+      null,
+      `.ana-legal h1{display:none}.ana-legal h2{font-family:'Fredoka',ui-rounded,system-ui,sans-serif;font-size:16.5px;font-weight:700;line-height:1.3;margin:20px 0 5px}.ana-legal p{margin:0 0 9px}.ana-legal ul{margin:0 0 9px;padding-left:20px}.ana-legal li{margin:0 0 5px}.ana-legal a,.ana-legal summary{color:${link}}.ana-legal .sub{color:${C.inkSoft};font-size:13.5px}.ana-legal .box{background:${C.blueBg};border-radius:12px;padding:11px 13px;margin:11px 0}.ana-legal .box>:last-child{margin-bottom:0}.ana-legal summary{cursor:pointer;padding:6px 0}.ana-legal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:${C.mute};border-radius:10px;padding:11px;margin:4px 0 9px}.ana-legal .files a{display:inline-block;margin:2px 10px 2px 0;padding:3px 0}`,
+    ),
+    React.createElement(
+      "div",
+      { style: { position: "sticky", top: 0, zIndex: 1, background: C.paper, borderBottom: `1px solid ${C.line}`, paddingTop: "env(safe-area-inset-top)" } },
+      React.createElement(
+        "div",
+        { style: { display: "flex", alignItems: "center", gap: 10, maxWidth: 720, margin: "0 auto", padding: "10px 14px 10px 10px" } },
+        React.createElement("button", { onClick: bk, "aria-label": _T("Zur\xFCck"), "data-legal-back": "1", style: { background: "none", border: "none", padding: 6, cursor: "pointer", color: C.inkSoft } }, React.createElement(ChevronLeft, { size: 26 })),
+        React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700 } }, LEGAL_NAME[p]),
+      ),
+    ),
+    React.createElement(
+      "div",
+      { style: { maxWidth: 720, boxSizing: "border-box", margin: "0 auto", padding: "14px 18px calc(30px + env(safe-area-inset-bottom))" } },
+      !h
+        ? React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, _T("wird geladen …"))
+        : h.bad
+          ? React.createElement(
+              React.Fragment,
+              null,
+              React.createElement(CloudMsg, { bad: _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.") }),
+              React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: () => setN((x) => x + 1), "data-legal-again": "1", style: { padding: "11px 8px", fontSize: 15 } }, _T("Neu laden")),
+            )
+          : React.createElement("div", {
+              className: "ana-body ana-legal",
+              "data-legal-text": h.p,
+              // a link to another of these pages opens it here; the others (e-mail, other websites) leave the app
+              onClick: (v) => {
+                const a = v.target.closest && v.target.closest("a"),
+                  m = a && /^(\w+)\.html/.exec(a.getAttribute("href") || "");
+                m && LEGAL_NAME[m[1]] && (v.preventDefault(), legalOpen(m[1]));
+              },
+              style: { fontSize: 14.5, lineHeight: 1.55, overflowWrap: "break-word" },
+              dangerouslySetInnerHTML: { __html: h.t },
+            }),
+    ),
   );
 }
 // light or dark (settings): like the phone ("auto"), or always light or dark; a switch made with the moon button for
@@ -21616,6 +21865,9 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
         _T("Melden"),
       ),
     ),
+    React.createElement(LegalRows, { pages: ["hilfe"] }),
+    React.createElement(SectionLabel, null, _T("RECHTLICHES")),
+    React.createElement(LegalRows, { pages: ["impressum", "datenschutz", "nutzung", "lizenzen"] }),
     React.createElement(SectionLabel, null, _T("FORTSCHRITT")),
     React.createElement(ProgressMove, null),
     React.createElement(Btn, { ghost: !0, color: C.bad, onClick: t, "data-reset": "1" }, _T("\u21BA App zur\xFCcksetzen")),
@@ -22037,6 +22289,7 @@ function ProfileTab({ progress: s, onAvatar, onXpLog, onStreak, onStats, onShop,
         ),
       ),
     ),
+    React.createElement(LegalLinks, { style: { fontSize: 13, margin: "18px 0 2px" } }),
   );
 }
 // "Lernen", the first area: the search, the next lesson, what waits now, and the lessons - as a list of regions with their
@@ -24120,6 +24373,7 @@ function VignetteScreen({ cases: s, onExit: r, onFinish: o, onAnswer: e, onCase:
             );
           }),
         ),
+        React.createElement("div", { className: "ana-body", "data-case-note": "1", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.4, padding: "12px 4px 0" } }, _T("Erfundener Fall zum Lernen, kein \xE4rztlicher Rat. Frag bei Beschwerden immer eine \xC4rztin oder einen Arzt.")),
       ],
     ),
     m &&
@@ -29435,31 +29689,28 @@ function AnatomiaApp() {
       e({ name: "result", kind: "test", pct: g, xpGain: M, boosted: bx > 1, passed: w, unitId: u, color: k.color, dark: k.dark, wrong: wr || [], bonus: bo * bx });
     };
   let A = null;
-  // new on this device and not signed in: the app starts with the welcome page (o.gate: from there to an account's form;
-  // the privacy page can be read from both); just signed in, while the account's progress comes: a moment's wait before
+  // new on this device and not signed in: the app starts with the welcome page (o.gate: from there to an account's form);
+  // just signed in, while the account's progress comes: a moment's wait before
   // the tour or the menu
   const gate = s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
     // (only in place of the menu: a page opened by a link, like the account's with its note, stays)
     first = s.needAccount && cl.user && !s.tut && cl.status === "sync" && !(syN(s.xp) > 0) && o.name === "home" && !TEST_NO_FIRST();
   if (gate)
     A =
-      o.name === "privacy"
-        ? React.createElement(PrivacyScreen, { onExit: () => e({ name: "home", gate: o.gate }) })
-        : o.gate || o.name === "account"
-          ? React.createElement(AccountScreen, { mode: o.gate || o.mode, onExit: () => e({ name: "home" }), onPrivacy: () => e({ name: "privacy", gate: o.gate || "up" }) })
-          : React.createElement(WelcomeScreen, {
-              been: !syFresh(s),
-              onAccount: (k) => e({ name: "home", gate: k }),
-              onPrivacy: () => e({ name: "privacy" }),
-              // on as a guest: kept, so that the page does not come again
-              onGuest: () => {
-                r((p) => {
-                  const f = { ...p, needAccount: 0, guest: { d: dayNum() } };
-                  return (saveProgress(f), f);
-                });
-                e(s.tut || !syFresh(s) ? { name: "home", tab: "learn" } : { name: "tut", step: 0 });
-              },
-            });
+      o.gate || o.name === "account"
+        ? React.createElement(AccountScreen, { mode: o.gate || o.mode, onExit: () => e({ name: "home" }) })
+        : React.createElement(WelcomeScreen, {
+            been: !syFresh(s),
+            onAccount: (k) => e({ name: "home", gate: k }),
+            // on as a guest: kept, so that the page does not come again
+            onGuest: () => {
+              r((p) => {
+                const f = { ...p, needAccount: 0, guest: { d: dayNum() } };
+                return (saveProgress(f), f);
+              });
+              e(s.tut || !syFresh(s) ? { name: "home", tab: "learn" } : { name: "tut", step: 0 });
+            },
+          });
   else if (first)
     A = React.createElement(
       "div",
@@ -29574,11 +29825,9 @@ function AnatomiaApp() {
       onSignedOut: () => e({ name: "home", tab: "learn" }),
       onExit: () => e({ name: o.from === "friends" || o.from === "home" ? o.from : "settings" }),
       onFriends: () => e({ name: "friends" }),
-      onPrivacy: () => e({ name: "privacy", from: o.from }),
     });
   else if (o.name === "friends")
     A = React.createElement(FriendsScreen, { look: avLook(s), onExit: () => e({ name: "home" }), onAccount: (k) => e({ name: "account", from: "friends", mode: k }) });
-  else if (o.name === "privacy") A = React.createElement(PrivacyScreen, { onExit: () => e({ name: "account", from: o.from }) });
   else if (o.name === "settings")
     A = React.createElement(SettingsScreen, {
       progress: s,
@@ -29991,6 +30240,7 @@ function AnatomiaApp() {
       }),
     React.createElement(SyncAskDialog, null),
     React.createElement(ReportHost, null),
+    React.createElement(LegalHost, null),
   );
 }
 function AortaFig({ hl: s = [], accent: r = "#DE3D3D", pulse: o = !0 }) {

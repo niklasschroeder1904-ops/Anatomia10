@@ -14,6 +14,9 @@
 	<!-- the streak's countdown on the lock screen and in the Dynamic Island (the widget extension AnatomiaWidgets) -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- only the encryption of iOS itself (https): App Store Connect does not ask at each upload -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>de</string>

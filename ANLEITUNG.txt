@@ -204,18 +204,35 @@ XP, Sterne, Wiederholungsplan und Fehlerbuch liegen lokal auf dem Geraet.
 Sie gehen verloren, wenn die App vom Home-Bildschirm geloescht oder die
 Safari-Websitedaten geleert werden. Ein Cloud-Backup gibt es nicht.
 
+RECHTLICHES
+Impressum, Datenschutzerklaerung, Nutzungsbedingungen, Quellen und Lizenzen
+sowie Hilfe und Kontakt sind eigene Seiten (impressum.html, datenschutz.html,
+nutzung.html, lizenzen.html, hilfe.html), jede mit allen fuenf Sprachen. Die
+App zeigt sie unter Profil, in den Einstellungen und beim Anmelden. Aendert
+sich Name, Anschrift oder E-Mail, muss es in den ersten drei Seiten und in
+hilfe.html geaendert werden, in jeder Sprache.
+
 BILDNACHWEIS
-Abbildungen: OpenStax College, "Anatomy & Physiology", CC BY 4.0
-(openstax.org). Die englische Beschriftung wurde entfernt und durch
-lateinische und deutsche Begriffe ersetzt.
+(Ausfuehrlich, mit den Lizenztexten: lizenzen.html)
+Abbildungen: OpenStax, "Anatomy & Physiology" (J. Gordon Betts u. a., Rice
+University), CC BY 4.0, kostenlos unter
+https://openstax.org/details/books/anatomy-and-physiology. Die englische
+Beschriftung wurde entfernt und durch lateinische und deutsche Begriffe
+ersetzt. Mikroskop-Aufnahmen darin: Regents of the University of Michigan
+Medical School (c) 2012.
+Beleg: In der Ausgabe von 2013 (Internet Archive, Col114961.6) steht
+"Creative Commons Attribution License 3.0", in der von 2017
+(AnatomyandPhysiology_201904) "CC BY 4.0". Neuere Fassungen auf openstax.org
+sind strenger (CC BY-NC-SA): keine Bilder von dort nachladen.
 Tafeln sp*.jpg: Werner Spalteholz, "Handatlas der Anatomie des Menschen"
-(1903), gemeinfrei; Scan der Wellcome Library im Internet Archive
-(archive.org, Kennung b21906361). Alte Beschriftung und Linien entfernt,
+(1903), gemeinfrei; Scan des Royal College of Physicians of Edinburgh im
+Internet Archive (archive.org, Kennung b21906361). Alte Beschriftung und Linien entfernt,
 neu beschriftet.
-fuss_Quergewoelbe.jpg: eigene Ansicht aus den Knochen von BodyParts3D,
-(c) DBCLS, CC BY-SA 2.1 JP; das Bild steht unter derselben Lizenz.
-3D-Modelle: BodyParts3D (CC BY-SA 2.1 JP) und Z-Anatomy (CC BY-SA 4.0,
-z-anatomy.com), aufbereitet ueber das Projekt BodyExplorer. Fuer die genauen
+fuss_Quergewoelbe.jpg: eigene Ansicht aus den Knochen der 3D-Modelle,
+CC BY-SA 4.0 wie sie.
+3D-Modelle: BodyParts3D, (c) The Database Center for Life Science licensed
+under CC Attribution 4.0 International (vor 2025: CC BY-SA 2.1 JP), und
+Z-Anatomy (CC BY-SA 4.0, z-anatomy.com), aufbereitet ueber das Projekt BodyExplorer. Fuer die genauen
 Stellen der Karten bearbeitet und mit Teilen aus Z-Anatomy ergaenzt; die
 bearbeiteten Modelle (*.glb) stehen unter derselben Lizenz (CC BY-SA 4.0).
 Schriften: Fredoka und Atkinson Hyperlegible (SIL Open Font License, siehe

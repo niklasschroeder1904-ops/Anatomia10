@@ -1,0 +1,340 @@
+# Anatomia in den App Store bringen
+
+Schritt für Schritt, mit den fertigen Texten und Antworten für **App Store Connect** (appstoreconnect.apple.com).
+Stand der Regeln: Dezember 2026.
+
+## 1. Apple-Entwicklerkonto
+
+- Beim **Apple Developer Program** anmelden: developer.apple.com/programs/enroll, 99 € im Jahr, als Einzelperson
+  („Individual“). Nötig sind ein Apple-Account mit Zwei-Faktor-Anmeldung und **Volljährigkeit** (sonst meldet ein
+  Elternteil sich an). Der echte Name steht später als Anbieter im App Store.
+- In App Store Connect unter **Geschäftliches** den Vertrag für kostenlose Apps annehmen.
+- **Händlerstatus (EU, DSA):** „Dies ist kein Händlerkonto“ passt, solange die App ein Hobby ist: kostenlos, ohne
+  Werbung, ohne Käufe. Soll sie Geld verdienen, muss es „Händler“ sein; dann zeigt Apple Anschrift, Telefonnummer und
+  E-Mail auf der App-Store-Seite.
+
+## 2. App hochladen (am Mac, Xcode 26 oder neuer)
+
+1. `ios/Aktualisieren.command` doppelklicken und in Xcode unter Settings → Accounts das bezahlte Team wählen.
+2. Oben als Ziel **Any iOS Device (arm64)** wählen, dann **Product → Archive**.
+3. **Distribute App → App Store Connect → Upload.** Die Frage nach Verschlüsselung kommt nicht (steht in der Info.plist:
+   nur die Verschlüsselung von iOS). Die Datenschutz-Datei (`PrivacyInfo.xcprivacy`) ist dabei.
+4. Für jede weitere Version im App Store vorher in `ios/Signing.xcconfig` die Zahl bei `MARKETING_VERSION` erhöhen (gilt
+   für die App und die Live-Aktivität). Die Build-Nummer zählt Xcode beim Hochladen selbst weiter („Manage Version and
+   Build Number“ angehakt lassen).
+
+## 3. App in App Store Connect anlegen
+
+Apps → **+** → Neue App: iOS, Name, Hauptsprache Deutsch, Bundle-ID wie in `ios/Local.xcconfig`, SKU z. B. `anatomia-1`.
+
+| Feld | Eintrag |
+| --- | --- |
+| Kategorie | Bildung |
+| Preis | kostenlos |
+| Verfügbarkeit | alle Länder außer China (Festland; dort ist eine Registrierung nötig) |
+| Datenschutz-URL | https://niklasschroeder1904-ops.github.io/Anatomia10/datenschutz.html |
+| Support-URL | https://niklasschroeder1904-ops.github.io/Anatomia10/hilfe.html |
+| Marketing-URL | https://niklasschroeder1904-ops.github.io/Anatomia10/ |
+| Lizenzvertrag | Apples Standard (nichts ändern) |
+| Rechte an Inhalten | „Ja, enthält Inhalte Dritter“ und „Ja, ich habe die Rechte“ (freie Lizenzen, siehe lizenzen.html) |
+| Medizinprodukt | Nein, in keinem Land |
+| Copyright | Jahr und dein Name |
+
+**Bildschirmfotos:** mindestens eins für iPhone 6,9 Zoll (1320 × 2868 oder 1290 × 2796) und eins für iPad 13 Zoll
+(2064 × 2752). Nur echte Bilder aus der App, mit erfundenen Namen.
+
+## 4. App-Datenschutz (Fragebogen)
+
+„Ja, wir erfassen Daten.“ Für jede Zeile: Zweck **App-Funktionalität**, **nicht** zum Tracking.
+
+| Datenart | mit der Person verknüpft? | was es ist |
+| --- | --- | --- |
+| Kontaktinformationen → E-Mail-Adresse | ja |  |
+| Kontakte → Kontakte | ja | die Freundesliste in der App; dein Telefonbuch wird nicht gelesen |
+| Benutzerinhalte → Gameplay-Inhalte | ja | der Lernfortschritt |
+| Kennungen → Benutzer-ID | ja | Spitzname und Kontonummer |
+| Benutzerinhalte → Kundensupport | nein | Fehlermeldungen |
+
+Dasselbe steht in `PrivacyInfo.xcprivacy` und in `datenschutz.html`. Ändert sich etwas, alle drei anpassen.
+
+## 5. Altersfreigabe (Fragebogen)
+
+Ergebnis: **13+**.
+
+| Frage | Antwort | Warum |
+| --- | --- | --- |
+| Elternkontrollen (Parental Controls) | Nein |  |
+| Altersprüfung (Age Assurance) | Nein |  |
+| Uneingeschränkter Webzugriff (Unrestricted Web Access) | Nein |  |
+| Nutzergenerierte Inhalte (User-Generated Content) | Ja | nur die Spitznamen in den Ranglisten |
+| Soziale Medien (Social Media) | Nein |  |
+| Nachrichten und Chat (Messaging and Chat) | Nein |  |
+| Standort teilen (Shared Location) | Nein |  |
+| Werbung (Advertising) | Nein |  |
+| Vulgäre Sprache oder derber Humor | Nie |  |
+| Horror- oder Gruselthemen | Nie |  |
+| Alkohol, Tabak oder Drogen | Selten | kommen in ein paar klinischen Fällen vor |
+| Dating und Beziehungen | Nein |  |
+| Medizinische oder Behandlungsinformationen | Selten | klinische Fälle zum Üben |
+| Gesundheits- oder Wellnessthemen | Nein |  |
+| Anzügliche Themen | Nie |  |
+| Sexuelle Inhalte oder Nacktheit | Selten | anatomische Zeichnungen, auch der Geschlechtsorgane |
+| Explizite sexuelle Inhalte | Nie |  |
+| Gewalt (alle Arten) und Waffen | Nie |  |
+| Glücksspiel und simuliertes Glücksspiel | Nein / Nie |  |
+| Wettbewerbe (Contests) | Häufig | die Ranglisten |
+| Lootboxen | Nein |  |
+
+## 6. Für die Prüfung durch Apple
+
+Unter „App-Prüfungsinformationen“: dein Name, deine Telefonnummer, deine E-Mail (sieht nur Apple) und ein **Testkonto**.
+Das Testkonto vorher in der App anlegen und bestätigen, zum Beispiel mit `…+apple@gmail.com` am eigenen Postfach. Das
+Passwort gehört nur in App Store Connect, nicht in dieses Repo. In das Feld „Anmerkungen“:
+
+```
+Anatomia is an education app for learning anatomy. It is not a medical device: it gives no diagnoses and no treatment advice (see Terms of use in the app and the note under every clinical case).
+
+No account is needed: on the first screen tap "Try it without an account" ("Ohne Konto ausprobieren"). All lessons work offline, the content is part of the app.
+
+An account is only needed to sync progress and for friends and leaderboards. Test account: see the sign-in information above. Account deletion: Profile > Settings > Account > Delete account.
+
+The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
+
+Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
+
+Pictures and 3D models are used under free licences (OpenStax CC BY 4.0, BodyParts3D CC BY 4.0, Z-Anatomy CC BY-SA 4.0, W. Spalteholz 1903 public domain): Profile > Settings > Sources and licences.
+```
+
+## 7. Texte
+
+### Deutsch
+
+Untertitel (30 von 30 Zeichen):
+
+```
+Muskeln, Knochen & Nerven üben
+```
+
+Schlüsselwörter (99 von 100 Zeichen):
+
+```
+medizin,studium,pflege,physiotherapie,latein,skelett,organe,herz,gehirn,quiz,atlas,3d,physikum,arzt
+```
+
+Beschreibung:
+
+```
+Anatomia hilft dir, Anatomie Schritt für Schritt zu lernen: mit beschrifteten Bildern, 3D-Modellen und kurzen Fragen.
+
+WAS DICH ERWARTET
+• 491 Lektionen mit rund 2.500 Strukturen: Knochen, Gelenke, Muskeln, Gefäße, Nerven, Organe und Gehirn
+• Über 200 Abbildungen im Bildatlas, mit Suche und Selbsttest
+• 3D-Modelle zum Drehen und Vergrößern
+• 209 erfundene klinische Fälle zum Üben
+• Karteikarten, die wiederkommen, bevor du sie vergisst
+• Eselsbrücken, Prüfungsmodus und ein Fehlerbuch für alles, was noch nicht sitzt
+
+SO BLEIBST DU DRAN
+• Serie, Taler und Erfolge
+• Erinnerungen mit dem Maskottchen und ein Countdown auf dem Sperrbildschirm
+• Dein eigener Avatar
+• Mit Konto: Freunde, Gruppen und Ranglisten. Ob du mitmachst, entscheidest du.
+
+IN DEINER SPRACHE
+App und Begriffe auf Deutsch, Englisch, Spanisch, Schwedisch und Norwegisch, dazu die lateinischen Namen.
+
+SOFORT LOSLEGEN
+Du brauchst kein Konto, und nach dem Laden geht das Lernen auch ohne Internet. Keine Werbung, kein Tracking, keine Käufe.
+
+Für Studium, Ausbildung und alle, die wissen wollen, wie der Körper aufgebaut ist.
+
+Anatomia ist nur zum Lernen da und ersetzt keinen ärztlichen Rat. Frag bei Beschwerden immer eine Ärztin oder einen Arzt.
+```
+
+### Englisch
+
+Untertitel (29 von 30 Zeichen):
+
+```
+Muscles, bones & nerves daily
+```
+
+Schlüsselwörter (100 von 100 Zeichen):
+
+```
+medicine,student,nursing,physio,latin,skeleton,organs,heart,brain,quiz,atlas,3d,flashcards,body,exam
+```
+
+Beschreibung:
+
+```
+Anatomia helps you learn anatomy step by step: with labelled pictures, 3D models and short questions.
+
+WHAT YOU GET
+• 491 lessons with around 2,500 structures: bones, joints, muscles, vessels, nerves, organs and the brain
+• More than 200 pictures in the picture atlas, with search and self-test
+• 3D models to turn and zoom
+• 209 made-up clinical cases for practice
+• Flashcards that come back before you forget them
+• Memory aids, exam mode and an error log for everything that does not stick yet
+
+HOW YOU KEEP GOING
+• Streak, coins and achievements
+• Reminders from the mascot and a countdown on the lock screen
+• Your own avatar
+• With an account: friends, groups and leaderboards. You decide whether to join.
+
+IN YOUR LANGUAGE
+App and terms in English, German, Spanish, Swedish and Norwegian, plus the Latin names.
+
+START RIGHT AWAY
+You do not need an account, and once downloaded, learning also works without internet. No ads, no tracking, no purchases.
+
+For students, trainees and everyone who wants to know how the body is built.
+
+Anatomia is for learning only and does not replace medical advice. If you have symptoms, always ask a doctor.
+```
+
+### Spanisch
+
+Untertitel (26 von 30 Zeichen):
+
+```
+Músculos, huesos y nervios
+```
+
+Schlüsselwörter (97 von 100 Zeichen):
+
+```
+medicina,estudiante,enfermería,fisioterapia,latín,esqueleto,órganos,corazón,cerebro,quiz,atlas,3d
+```
+
+Beschreibung:
+
+```
+Anatomia te ayuda a aprender anatomía paso a paso: con imágenes rotuladas, modelos 3D y preguntas cortas.
+
+QUÉ TE ESPERA
+• 491 lecciones con unas 2.500 estructuras: huesos, articulaciones, músculos, vasos, nervios, órganos y cerebro
+• Más de 200 imágenes en el atlas, con búsqueda y autoevaluación
+• Modelos 3D para girar y ampliar
+• 209 casos clínicos inventados para practicar
+• Tarjetas que vuelven antes de que las olvides
+• Trucos para memorizar, modo examen y un registro de errores para lo que aún no dominas
+
+ASÍ NO TE RINDES
+• Racha, monedas y logros
+• Recordatorios de la mascota y una cuenta atrás en la pantalla de bloqueo
+• Tu propio avatar
+• Con cuenta: amigos, grupos y clasificaciones. Tú decides si participas.
+
+EN TU IDIOMA
+App y términos en español, alemán, inglés, sueco y noruego, además de los nombres en latín.
+
+EMPIEZA ENSEGUIDA
+No necesitas cuenta y, una vez descargada, también puedes aprender sin internet. Sin publicidad, sin seguimiento, sin compras.
+
+Para estudiantes y para todas las personas que quieren saber cómo está hecho el cuerpo.
+
+Anatomia sirve solo para aprender y no sustituye el consejo médico. Si tienes molestias, consulta siempre a un médico.
+```
+
+### Schwedisch
+
+Untertitel (27 von 30 Zeichen):
+
+```
+Muskler, skelett och nerver
+```
+
+Schlüsselwörter (94 von 100 Zeichen):
+
+```
+medicin,läkarstudent,sjuksköterska,fysioterapi,latin,organ,hjärta,hjärna,quiz,atlas,3d,kroppen
+```
+
+Beschreibung:
+
+```
+Anatomia hjälper dig att lära dig anatomi steg för steg: med bilder med namn, 3D-modeller och korta frågor.
+
+DET HÄR FÅR DU
+• 491 lektioner med omkring 2 500 strukturer: skelett, leder, muskler, kärl, nerver, organ och hjärna
+• Mer än 200 bilder i bildatlasen, med sökning och självtest
+• 3D-modeller att vrida och zooma
+• 209 påhittade kliniska fall att öva på
+• Kort som kommer tillbaka innan du glömmer dem
+• Minnesregler, provläge och en fellogg för allt som inte sitter än
+
+SÅ HÅLLER DU I GÅNG
+• Svit, mynt och prestationer
+• Påminnelser från maskoten och en nedräkning på låsskärmen
+• Din egen avatar
+• Med konto: vänner, grupper och topplistor. Du bestämmer om du är med.
+
+PÅ DITT SPRÅK
+App och begrepp på svenska, tyska, engelska, spanska och norska, plus de latinska namnen.
+
+BÖRJA DIREKT
+Du behöver inget konto, och när appen är nedladdad kan du lära dig även utan internet. Ingen reklam, ingen spårning, inga köp.
+
+För studenter och alla som vill veta hur kroppen är uppbyggd.
+
+Anatomia är bara till för att lära sig och ersätter inte råd från läkare. Fråga alltid en läkare om du har besvär.
+```
+
+### Norwegisch
+
+Untertitel (26 von 30 Zeichen):
+
+```
+Muskler, knokler og nerver
+```
+
+Schlüsselwörter (96 von 100 Zeichen):
+
+```
+medisin,student,sykepleie,fysioterapi,latin,skjelett,organer,hjerte,hjerne,quiz,atlas,3d,kroppen
+```
+
+Beschreibung:
+
+```
+Anatomia hjelper deg med å lære anatomi steg for steg: med bilder med navn, 3D-modeller og korte spørsmål.
+
+DETTE FÅR DU
+• 491 leksjoner med rundt 2500 strukturer: knokler, ledd, muskler, kar, nerver, organer og hjernen
+• Mer enn 200 bilder i bildeatlaset, med søk og selvtest
+• 3D-modeller du kan snu og forstørre
+• 209 oppdiktede kliniske kasus å øve på
+• Kort som kommer tilbake før du glemmer dem
+• Huskeregler, eksamensmodus og en feilbok for alt som ikke sitter ennå
+
+SLIK HOLDER DU DET GÅENDE
+• Dager på rad, mynter og prestasjoner
+• Påminnelser fra maskoten og en nedtelling på låseskjermen
+• Din egen avatar
+• Med konto: venner, grupper og topplister. Du bestemmer om du blir med.
+
+PÅ DITT SPRÅK
+App og begreper på norsk, tysk, engelsk, spansk og svensk, i tillegg til de latinske navnene.
+
+BEGYNN MED EN GANG
+Du trenger ingen konto, og når appen er lastet ned, kan du lære også uten internett. Ingen reklame, ingen sporing, ingen kjøp.
+
+For studenter og alle som vil vite hvordan kroppen er bygd opp.
+
+Anatomia er bare til for å lære og erstatter ikke råd fra lege. Spør alltid en lege hvis du har plager.
+```
+
+## 8. Danach: deine Pflichten
+
+- **Meldungen zu Spitznamen** zügig ansehen (kommen per E-Mail, ein Knopf ersetzt den Namen).
+- **Anfragen zu Daten** (Auskunft, Löschung) innerhalb eines Monats beantworten.
+- **E-Mails mit Meldungen** im Postfach spätestens nach einem Jahr löschen.
+- Zieht die Anschrift um oder ändert sich die E-Mail: `impressum.html`, `datenschutz.html`, `nutzung.html` und
+  `hilfe.html` anpassen (je fünf Sprachen).
+- Kommen Werbung, Käufe oder neue Dienste dazu: Datenschutzerklärung, Datenschutz-Fragebogen, Altersfreigabe und
+  Händlerstatus neu prüfen.
+
+Diese Anleitung ist sorgfältig recherchiert, aber keine Rechtsberatung.

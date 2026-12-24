@@ -19,6 +19,8 @@ Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).
 | `progress` | der ganze Lernfortschritt als JSON, mit Revision | nur man selbst |
 | `friends` | Freundschaften (in beide Richtungen) | nur man selbst |
 | `friend_requests` | Freundschaftsanfragen (von, an, wann), bis sie angenommen, abgelehnt oder zurückgezogen sind | niemand direkt, nur über die Funktionen |
+| `blocks` | wer wen blockiert hat | niemand direkt, nur über die Funktionen |
+| `name_reports` | gemeldete Spitznamen (wer, wen, welchen Namen, wann) | niemand |
 | `stats` | XP gesamt, XP der Woche, Serie, Avatar (`look`: Aussehen und Kleidung) – bei jedem Abgleich aus dem Fortschritt berechnet | niemand direkt, nur über die Ranglisten |
 
 Funktionen: `add_friend(code)` (schickt eine Freundschaftsanfrage; hat die andere Person mich schon angefragt, gilt das als Ja), `friend_requests()` (die Anfragen an mich und von mir), `answer_friend(id, yes)` (annehmen: beide werden Freunde; ablehnen: die Anfrage verschwindet), `remove_friend(id)` (Freund entfernen, auch eine offene Anfrage in beide Richtungen zurückziehen), `leaderboard(week_start, today)`
@@ -27,8 +29,14 @@ Funktionen: `add_friend(code)` (schickt eine Freundschaftsanfrage; hat die ander
 Woche ab Montag nach deutscher Zeit), `group_board(period)` (die Gruppen – Medizinstudium,
 Ärztinnen & Ärzte, Zahnmedizin, Pflege, Physiotherapie, Rettungsdienst, andere Gesundheitsberufe,
 Selbststudium – nach XP pro Person, die gelernt hat; dazu mein Platz in meiner Gruppe),
-`delete_account()`. Wer `profiles.public` ausschaltet, steht
-nicht in der Liste der anderen, sieht aber den eigenen Platz.
+`delete_account()`, `block_user(id)`, `unblock_user(id)`, `blocked_users()`.
+
+In den Ranglisten „Weltweit“ und „Gruppen“ steht nur, wer mitmacht (`profiles.public`, bei neuen Konten aus, bis man es
+ankreuzt; `public_at`: wann man sich entschieden hat, leer: noch nicht gefragt, dann fragt die App dort einmal). Wer nicht
+mitmacht, sieht aber den eigenen Platz.
+
+Blockieren: Beide sind keine Freunde mehr, sehen sich nicht mehr in den Ranglisten und können sich keine Anfrage schicken
+(der Code der anderen Person gilt dann als unbekannt). Die Plätze der anderen ändern sich dadurch nicht.
 
 Der Avatar: Die App speichert die Figur (männlich/weiblich), die Pose (stehen, winken, Daumen hoch, Hände in
 den Hüften: `avPose`), Hautfarbe, Augen, Frisur, Haarfarbe, Bart
@@ -93,6 +101,20 @@ Secrets der Schlüssel `RESEND_API_KEY` eingetragen ist; Meldungen von vorher ge
 nächsten raus. Grenzen: 10 Meldungen pro Stunde und Gerät (gezählt über eine Prüfsumme der
 IP-Adresse), höchstens 90 E-Mails am Tag. Bereitstellen:
 `supabase functions deploy report --no-verify-jwt`.
+
+Wer etwas meldet, wird weder gespeichert noch gemailt (kein Konto, kein Spitzname). Die App ruft die Funktion in
+Frankfurt auf (`forceFunctionRegion=eu-central-1`).
+
+**Spitznamen melden** (in der Rangliste auf eine Person tippen, nur mit Konto): Die Meldung (`kind: "name"`) zählt je Konto
+einmal (`report_name`). Ab drei Konten ersetzt der Server den Namen sofort durch „Anatomie-Fan“. Vorher kommt eine E-Mail
+mit einem Knopf, der den Namen ersetzt (ein Link mit einem Schlüssel, den nur die Funktion erzeugen kann). Ein Konto ganz
+löschen: im Supabase-Dashboard unter Authentication → Users.
+
+## Wie lange etwas bleibt
+
+Jede Nacht räumt `tidy()` auf (pg_cron, Auftrag `anatomia-tidy`): Prüfsummen der IP-Adresse nach einem Tag, Meldungen nach
+einem Jahr, Konten mit nie bestätigter E-Mail-Adresse nach 30 Tagen. So steht es auch in der Datenschutzerklärung
+(`datenschutz.html`). Die E-Mails im Postfach löscht niemand von selbst: spätestens nach einem Jahr von Hand löschen.
 
 ## Noch offen
 
