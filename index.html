@@ -21644,7 +21644,7 @@ function LegalScreen({ page: p, onBack: bk }) {
         "div",
         { style: { display: "flex", alignItems: "center", gap: 10, maxWidth: 720, margin: "0 auto", padding: "10px 14px 10px 10px" } },
         React.createElement("button", { onClick: bk, "aria-label": _T("Zur\xFCck"), "data-legal-back": "1", style: { background: "none", border: "none", padding: 6, cursor: "pointer", color: C.inkSoft } }, React.createElement(ChevronLeft, { size: 26 })),
-        React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700 } }, LEGAL_NAME[p]),
+        React.createElement("div", { "data-legal-title": "1", className: "ana-display", style: { fontSize: 17, fontWeight: 700 } }, LEGAL_NAME[h ? h.p : p]),
       ),
     ),
     React.createElement(
