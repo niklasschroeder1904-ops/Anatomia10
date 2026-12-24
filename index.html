@@ -5693,8 +5693,11 @@ html { touch-action: manipulation; }
     // the ground of the atlas plates (white; in dark mode toned down to cream, dim: the tone laid over the picture)
     pic: "#FFFFFF",
     dim: null,
+    // the ground behind the 3D models, and behind the body of the error book
+    stage: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)",
+    stageBody: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)",
   },
-  LIGHT_TOKENS = { ink: "#1E2836", inkSoft: "#5B6B80", mute: "#E9EDF4", okBg: "#E4F6E9", badBg: "#FBE4E4", goldBg: "#FFF8E1", blueBg: "#EEF4FB", tealBg: "#EAF4F7", okText: "#1F7F3A", badText: "#A82525", okText2: "#245F36", badText2: "#7A2E2E", pic: "#FFFFFF", dim: null },
+  LIGHT_TOKENS = { ink: "#1E2836", inkSoft: "#5B6B80", mute: "#E9EDF4", okBg: "#E4F6E9", badBg: "#FBE4E4", goldBg: "#FFF8E1", blueBg: "#EEF4FB", tealBg: "#EAF4F7", okText: "#1F7F3A", badText: "#A82525", okText2: "#245F36", badText2: "#7A2E2E", pic: "#FFFFFF", dim: null, stage: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)", stageBody: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)" },
   DARK_TOKENS = {
     paper: "#11161E",
     card: "#1B222D",
@@ -5713,6 +5716,8 @@ html { touch-action: manipulation; }
     badText2: "#F7C6C2",
     pic: "#E7E0D1",
     dim: "#E7E0D1",
+    stage: "radial-gradient(ellipse at 50% 42%, #37455E 0%, #1C2431 100%)",
+    stageBody: "radial-gradient(ellipse at 50% 40%, #37455E 0%, #1C2431 100%)",
   },
   UNITS = [
     {
@@ -9991,8 +9996,9 @@ function FigureView({ figure: s, hl: r, accent: o, pulse: e = !0, height: t = 26
   return a
     ? React.createElement(
         "div",
-        { style: { height: t, display: "flex", justifyContent: "center", background: "#fff", borderRadius: 12 } },
+        { "data-drawing": "1", style: { position: "relative", height: t, display: "flex", justifyContent: "center", background: "#fff", borderRadius: 12, overflow: "hidden" } },
         React.createElement(a, { hl: r, accent: o, pulse: e }),
+        picDim(),
       )
     : null;
 }
@@ -10241,6 +10247,8 @@ const realModelFor = (s) => {
   },
   // names of bones in the models (for the caption: a structure lies on a bone, it is not part of an organ)
   BONE_MESH = /bone|ethmoid|vomer|maxilla|mandible|vertebra|\brib\b|stern|manubrium|xiphoid|sacrum|coccyx|clavicle|scapula|humerus|radius|ulna|femur|tibia|fibula|patella|carpal|phalan|tars|calcane|talus|atlas|axis/i;
+// what lies on the ground of a 3D model (its buttons, its notes)
+const onStage = () => ({ border: `1.5px solid ${C.line}`, background: C.dim ? "rgba(27,34,45,0.9)" : "rgba(255,255,255,0.92)", color: C.ink });
 function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", height: e = 300, fallback: t = null, label: a = "" }) {
   const r = marks3d(r0),
     n = useRef(null),
@@ -10559,14 +10567,11 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
       f.anim = { t0: performance.now(), dur: 260, p0: f.camera.position.clone(), p1: k.clone().add(g), q0: k.clone(), q1: k.clone() };
     };
   if (l === "error" && t) return t;
-  // the buttons on the model: the ground behind it stays light in dark mode, so they keep the light mode's colours
   const u = {
+    ...onStage(),
     width: 34,
     height: 34,
     borderRadius: 10,
-    border: "1.5px solid #DDE3EE",
-    background: "rgba(255,255,255,0.92)",
-    color: "#1E2836",
     fontSize: 16,
     fontWeight: 700,
     cursor: "pointer",
@@ -10586,7 +10591,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
           height: e,
           borderRadius: 14,
           overflow: "hidden",
-          background: "linear-gradient(180deg,#F4F7FC 0%,#E3E9F3 100%)",
+          background: C.stage,
           border: `1.5px solid ${C.line}`,
         },
       },
@@ -10602,7 +10607,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#5B6B80",
+              color: C.inkSoft,
               fontSize: 13,
             },
           },
@@ -10621,8 +10626,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
               maxWidth: "70%",
               padding: "4px 10px",
               borderRadius: 999,
-              background: h ? tn || o : "rgba(255,255,255,0.92)",
-              color: h ? (tn === "#F2B90F" ? "#1E2836" : "#fff") : "#5B6B80",
+              background: h ? tn || o : onStage().background,
+              color: h ? (tn === "#F2B90F" ? "#1E2836" : "#fff") : C.inkSoft,
               fontSize: 12.5,
               fontWeight: 700,
               pointerEvents: "none",
@@ -10651,9 +10656,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
                   width: "auto",
                   padding: "0 9px",
                   fontSize: 12,
-                  background: c ? o : "rgba(255,255,255,0.92)",
-                  color: c ? "#fff" : "#1E2836",
-                  borderColor: c ? o : "#DDE3EE",
+                  ...(c ? { background: o, color: "#fff", border: `1.5px solid ${o}` } : {}),
                 },
                 onClick: () => m((p) => !p),
               },
@@ -10665,7 +10668,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
     ),
     React.createElement(
       "div",
-      { className: "ana-body", style: { fontSize: 11.5, color: "#9AA3B2", marginTop: 6, textAlign: "center", lineHeight: 1.4 } },
+      { className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft, marginTop: 6, textAlign: "center", lineHeight: 1.4 } },
       b && h
         ? r.every((p) => BONE_MESH.test(p))
           ? r.length > 1
@@ -17733,7 +17736,8 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                   height: 58,
                   flex: "0 0 74px",
                   borderRadius: 9,
-                  background: `#fff url(${h.src}) center / contain no-repeat`,
+                  background: `${C.pic} url(${h.src}) center / contain no-repeat`,
+                  backgroundBlendMode: "multiply",
                   border: `1px solid ${C.line}`,
                 },
               }),
@@ -23273,14 +23277,14 @@ function ErrorBody3D({ errors: s, onOpenLesson: r }) {
     ),
     React.createElement(
       "div",
-      { style: { position: "relative", borderRadius: 14, overflow: "hidden", background: "radial-gradient(ellipse at 50% 40%, #FFFFFF 0%, #E9EEF5 100%)" } },
+      { style: { position: "relative", borderRadius: 14, overflow: "hidden", background: C.stageBody } },
       React.createElement("div", { ref: o, style: { width: "100%", height: 460 } }),
       t.phase !== "ok" || t.done < t.total
         ? React.createElement(
             "div",
             {
               className: "ana-body",
-              style: { position: "absolute", left: 10, top: 10, fontSize: 12, color: "#5B6B80", background: "rgba(255,255,255,0.9)", borderRadius: 8, padding: "4px 8px" },
+              style: { position: "absolute", left: 10, top: 10, fontSize: 12, borderRadius: 8, padding: "4px 8px", ...onStage() },
             },
             t.phase === "error" ? _T("3D wird auf diesem Ger\xE4t nicht unterst\xFCtzt.") : _T("Lade 3D-Körper … {0}/{1}", t.done, t.total || "?"),
           )
@@ -23289,7 +23293,7 @@ function ErrorBody3D({ errors: s, onOpenLesson: r }) {
         "div",
         { style: { position: "absolute", right: 8, top: 8, display: "flex", flexDirection: "column", gap: 6 } },
         [["front", _T("Vorne")], ["side", _T("Seite")], ["back", _T("Hinten")], ["top", _T("Oben")]].map(([v, W]) =>
-          React.createElement("button", { key: v, onClick: () => b(v), className: "ana-body", style: { ...B, background: "rgba(255,255,255,0.92)", color: "#1E2836", border: "1.5px solid #DDE3EE" } }, W),
+          React.createElement("button", { key: v, onClick: () => b(v), className: "ana-body", style: { ...B, ...onStage() } }, W),
         ),
       ),
     ),
@@ -24980,9 +24984,9 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
           height: 34,
           flexShrink: 0,
           borderRadius: 10,
-          border: "1.5px solid #DDE3EE",
-          background: "#fff",
-          color: M ? "#C3CAD5" : "#1E2836",
+          border: `1.5px solid ${C.dim ? "#CDC4B0" : "#DDE3EE"}`,
+          background: C.dim ? "#F4EFE4" : "#fff",
+          color: M ? "#A9AFBA" : "#1E2836",
           fontSize: 16,
           fontWeight: 700,
           cursor: M ? "default" : "pointer",
