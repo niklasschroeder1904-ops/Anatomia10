@@ -5656,6 +5656,8 @@ html { touch-action: manipulation; }
 .ana-slide-up { animation: ana-slide-up 0.25s ease-out both; }
 .ana-shake { animation: ana-shake 0.3s ease-in-out; }
 .ana-part-glow { animation: ana-pulse-part 1.6s ease-in-out infinite; }
+/* a picture made larger with the fingers: its mark rests (pulsing it would be a layer of its own, and those can get unsharp) */
+[data-larger] .ana-part-glow { animation: none; }
 @keyframes ana-wait { from { opacity: 0; } to { opacity: 1; } }
 .ana-wait { animation: ana-wait 0.3s 0.25s ease-out both, ana-pulse-part 1.6s 0.55s ease-in-out infinite; }
 @keyframes ana-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0.35); } 70% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 12px rgba(30,40,54,0); } 100% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0); } }
@@ -9098,7 +9100,8 @@ function LabeledImage({
           wayLines(lineWays(y.labels[e.idx]), y, e.reveal === "bad" ? C.bad : t, 0.9),
         ),
       React.createElement(LabelLayer, { data: y, w: S.w, h: S.h, mode: r, hl: o, quiz: e, color: t, onTap: l, view: x ? m : null, gone, zs: zz }),
-      // a whole structure lit up (wholeArea)
+      // a whole structure lit up (wholeArea). The svg pulses, not a group in it: so it is a layer of its own and nothing is
+      // painted anew. A group is, 60 times a second, and Safari then leaves a hairline around the place now and then
       ar &&
         ar.length > 0 &&
         React.createElement(
@@ -9107,11 +9110,12 @@ function LabeledImage({
             viewBox: "0 0 1 1",
             preserveAspectRatio: "none",
             "data-area": "1",
+            className: "ana-part-glow",
             style: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none", zIndex: 1 },
           },
           React.createElement(
             "g",
-            { className: "ana-part-glow" },
+            null,
             // (with a light line around the outline, for the dark parts of a picture)
             [
               { stroke: "#fff", strokeOpacity: 0.85, strokeWidth: 5, fill: "none" },
@@ -9369,6 +9373,7 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
         "div",
         {
           ref: b,
+          "data-larger": d.s > 1.02 ? "1" : void 0,
           onPointerDown: u,
           onPointerMove: p,
           onPointerUp: f,
@@ -9622,6 +9627,7 @@ function PinchPic({ reset: rs, children: o }) {
       ref: box,
       "data-pinch": "1",
       "data-pinch-s": z.s.toFixed(2),
+      "data-larger": on ? "1" : void 0,
       // the click that ends a zoom or a move does not open the picture (the button to show it whole always works)
       onClickCapture: (e) => {
         Date.now() < quiet.current && !(e.target.closest && e.target.closest("[data-pinch-reset]")) && (e.stopPropagation(), e.preventDefault());
@@ -26441,6 +26447,7 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
       "div",
       {
         ref: a,
+        "data-larger": e.s > 1.02 ? "1" : void 0,
         onPointerDown: y,
         onPointerMove: b,
         onPointerUp: x,
