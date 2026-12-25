@@ -6,11 +6,11 @@ import WebKit
 /// Shows the bundled Anatomigo web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
-/// The page talks to the app through five message handlers: "haptic" (the vibrations, HapticBridge),
+/// The page talks to the app through six message handlers: "haptic" (the vibrations, HapticBridge),
 /// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
 /// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
-/// its Live Activity, RemindersBridge) and "theme" (the page's ground colour, shown where the page is pulled past its
-/// top or bottom: dark in dark mode, ThemeBridge). Its alert() and confirm() dialogs are shown as native
+/// its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore) and "theme" (the page's ground
+/// colour, shown where the page is pulled past its top or bottom: dark in dark mode, ThemeBridge). Its alert() and confirm() dialogs are shown as native
 /// alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
 struct WebAppView: UIViewRepresentable {
@@ -35,6 +35,7 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
         config.userContentController.add(ThemeBridge(coordinator: context.coordinator), name: ThemeBridge.name)
+        config.userContentController.add(TalerStore.shared, name: TalerStore.name)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
@@ -57,6 +58,7 @@ struct WebAppView: UIViewRepresentable {
         }
         #endif
         Reminders.shared.webView = webView
+        TalerStore.shared.webView = webView
         webView.load(URLRequest(url: Self.startURL))
         return webView
     }

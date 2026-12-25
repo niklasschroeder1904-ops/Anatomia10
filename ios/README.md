@@ -183,6 +183,8 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   aus dem Ordner „Web“ in der App (Adresse `anatomia://app/`). Dazu:
   - `HapticBridge` („haptic“) und `Haptics`: spielen die Vibrationen der Seite mit Core Haptics.
   - `ShareBridge` („share“): gibt die Sicherungsdatei an das Teilen-Menü.
+  - `TalerStore` („store“, eigene Datei): Taler für echtes Geld über den App Store. Ausgeschaltet, siehe `APPSTORE.md`,
+    Abschnitt 8. `AnatomiaTests` prüft die Käufe ohne Geld („Taler-Kasse prüfen“ bei GitHub, in Xcode Product → Test).
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).

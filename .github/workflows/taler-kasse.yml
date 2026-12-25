@@ -1,0 +1,59 @@
+name: Taler-Kasse prüfen
+# Buys Taler in the iPhone simulator on a Mac at GitHub, against Apple's stand-in for the App Store (StoreKitTest with
+# ios/Taler.storekit: no money, no App Store Connect): the packages and prices, a purchase that is handed over until the
+# page has kept it, two purchases in a row, one that fails, one that parents allow later. Runs only when one of these files
+# changes, or by hand ("Run workflow").
+on:
+  push:
+    branches: [main]
+    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/**", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
+  pull_request:
+    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/**", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taler-kasse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kauf:
+    name: Käufe im Simulator
+    # (an Intel Mac: see iPhone-App prüfen)
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Simulator starten
+        timeout-minutes: 20
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+
+      - name: Käufe prüfen
+        timeout-minutes: 35
+        run: |
+          set -o pipefail
+          xcodebuild test -project ios/Anatomia.xcodeproj -scheme Anatomia -destination "id=$UDID" -derivedDataPath dd \
+            -resultBundlePath kauf.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || E=$?
+          grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
+          [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
+          grep -q "Executed 5 tests, with 0 failures" test.log || { echo "nicht alle fünf Prüfungen gelaufen"; exit 1; }
+
+      - name: Protokoll aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taler-kasse
+          path: test.log
+          retention-days: 14

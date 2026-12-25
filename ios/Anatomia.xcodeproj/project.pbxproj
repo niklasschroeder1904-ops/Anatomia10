@@ -20,6 +20,9 @@
 		A10000000000000000000113 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
 		A10000000000000000000116 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000216 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000114 /* AnatomiaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000214 /* AnatomiaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000109 /* TalerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000217 /* TalerStore.swift */; };
+		A10000000000000000000121 /* TalerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000219 /* TalerStoreTests.swift */; };
+		A10000000000000000000122 /* Taler.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000218 /* Taler.storekit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -29,6 +32,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000502;
 			remoteInfo = AnatomiaWidgets;
+		};
+		A10000000000000000000B02 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000701 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000501;
+			remoteInfo = Anatomia;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -63,6 +73,10 @@
 		A10000000000000000000213 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000214 /* AnatomiaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnatomiaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000215 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000217 /* TalerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStore.swift; sourceTree = "<group>"; };
+		A10000000000000000000218 /* Taler.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Taler.storekit; sourceTree = "<group>"; };
+		A10000000000000000000219 /* TalerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStoreTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000220 /* AnatomiaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AnatomiaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +94,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000303 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -89,6 +110,8 @@
 				A10000000000000000000402 /* Anatomia */,
 				A10000000000000000000405 /* AnatomiaWidgets */,
 				A10000000000000000000404 /* Shared */,
+				A10000000000000000000406 /* AnatomiaTests */,
+				A10000000000000000000218 /* Taler.storekit */,
 				A10000000000000000000215 /* Signing.xcconfig */,
 				A10000000000000000000403 /* Products */,
 			);
@@ -103,6 +126,7 @@
 				A10000000000000000000207 /* Reminders.swift */,
 				A10000000000000000000208 /* StreakActivityController.swift */,
 				A10000000000000000000210 /* CountdownIntent.swift */,
+				A10000000000000000000217 /* TalerStore.swift */,
 				A10000000000000000000203 /* Assets.xcassets */,
 				A10000000000000000000216 /* PrivacyInfo.xcprivacy */,
 				A10000000000000000000205 /* Info.plist */,
@@ -115,6 +139,7 @@
 			children = (
 				A10000000000000000000204 /* Anatomia.app */,
 				A10000000000000000000214 /* AnatomiaWidgets.appex */,
+				A10000000000000000000220 /* AnatomiaTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -135,6 +160,14 @@
 				A10000000000000000000212 /* Info.plist */,
 			);
 			path = AnatomiaWidgets;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000406 /* AnatomiaTests */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000219 /* TalerStoreTests.swift */,
+			);
+			path = AnatomiaTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -177,6 +210,24 @@
 			productReference = A10000000000000000000214 /* AnatomiaWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A10000000000000000000503 /* AnatomiaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000804 /* Build configuration list for PBXNativeTarget "AnatomiaTests" */;
+			buildPhases = (
+				A10000000000000000000621 /* Sources */,
+				A10000000000000000000303 /* Frameworks */,
+				A10000000000000000000622 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000A02 /* PBXTargetDependency */,
+			);
+			name = AnatomiaTests;
+			productName = AnatomiaTests;
+			productReference = A10000000000000000000220 /* AnatomiaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -189,6 +240,10 @@
 				TargetAttributes = {
 					A10000000000000000000501 = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					A10000000000000000000503 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = A10000000000000000000501;
 					};
 				};
 			};
@@ -211,6 +266,7 @@
 			targets = (
 				A10000000000000000000501 /* Anatomia */,
 				A10000000000000000000502 /* AnatomiaWidgets */,
+				A10000000000000000000503 /* AnatomiaTests */,
 			);
 		};
 /* End PBXProject section */
@@ -230,6 +286,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000113 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000622 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000122 /* Taler.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,6 +332,7 @@
 				A10000000000000000000105 /* Reminders.swift in Sources */,
 				A10000000000000000000106 /* StreakActivityController.swift in Sources */,
 				A10000000000000000000108 /* CountdownIntent.swift in Sources */,
+				A10000000000000000000109 /* TalerStore.swift in Sources */,
 				A10000000000000000000107 /* StreakAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -281,6 +346,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000621 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000121 /* TalerStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -288,6 +361,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000502 /* AnatomiaWidgets */;
 			targetProxy = A10000000000000000000B01 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000A02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000501 /* Anatomia */;
+			targetProxy = A10000000000000000000B02 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -463,6 +541,42 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000907 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000215 /* Signing.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ANATOMIA_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Anatomia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Anatomia";
+			};
+			name = Debug;
+		};
+		A10000000000000000000908 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000215 /* Signing.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ANATOMIA_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Anatomia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Anatomia";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -489,6 +603,15 @@
 			buildConfigurations = (
 				A10000000000000000000905 /* Debug */,
 				A10000000000000000000906 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000804 /* Build configuration list for PBXNativeTarget "AnatomiaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000907 /* Debug */,
+				A10000000000000000000908 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

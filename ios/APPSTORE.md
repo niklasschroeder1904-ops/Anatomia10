@@ -331,7 +331,58 @@ For studenter og alle som vil vite hvordan kroppen er bygd opp.
 Anatomigo er bare til for å lære og erstatter ikke råd fra lege. Spør alltid en lege hvis du har plager.
 ```
 
-## 8. Danach: deine Pflichten
+## 8. Taler verkaufen (nur, wenn du möchtest)
+
+Die Kasse ist eingebaut, aber **ausgeschaltet**. Solange sie aus ist, erscheint sie nur, wenn du die App aus Xcode
+startest: mit Testpaketen aus `ios/Taler.storekit`, ohne echtes Geld.
+
+**Ausprobieren:** die App wie immer aus Xcode auf dem iPhone starten, dann Shop → oben rechts auf das **+**. Fehlt das +:
+in Xcode Product → Scheme → Edit Scheme → Run → Options → StoreKit Configuration → `Taler.storekit` wählen.
+
+**Vorher zu entscheiden und zu erledigen:**
+
+1. **Händlerstatus.** Mit Käufen bist du nach EU-Recht in der Regel „Händler“. Dann zeigt Apple in den 27 EU-Ländern
+   **Anschrift** (oder Postfach), **Telefonnummer** und **E-Mail** öffentlich auf der App-Store-Seite. Ohne geprüfte Angaben nimmt
+   Apple die App in der EU nicht an. App Store Connect → Geschäftliches → Vereinbarungen → Compliance.
+2. **Gewerbe und Steuern.** Wer dauerhaft und mit Gewinnabsicht verkauft, muss in der Regel ein **Gewerbe anmelden** und
+   die Einnahmen beim Finanzamt angeben. Frag vorher bei Gewerbeamt oder Steuerberatung nach, auch zur
+   Kleinunternehmerregelung und zu Leistungen an Apple in Irland.
+3. **Vertrag für bezahlte Apps** (Paid Apps Agreement): App Store Connect → Geschäftliches → Vereinbarungen. Danach
+   Bankkonto und Steuerformular (für Deutschland meist W-8BEN) ausfüllen. Der Vertrag lässt sich nicht zurücknehmen.
+4. **Small Business Program:** einmal anmelden (developer.apple.com/app-store/small-business-program), dann behält Apple
+   15 % statt 30 %.
+
+In der EU verkauft **Apple** im eigenen Namen: Apple nimmt das Geld ein, führt die Mehrwertsteuer ab und kümmert sich um
+Widerruf und Erstattung. Einen eigenen Widerrufsknopf braucht die App deshalb nicht.
+
+**Pakete anlegen:** Apps → Anatomigo → Monetarisierung → In-App-Käufe → **+** → **Verbrauchbar**. Die Produkt-IDs müssen genau so
+heißen, die Preise bestimmst du. Die App zeigt immer den Preis aus dem App Store.
+
+| Produkt-ID | Referenzname | Preis (Vorschlag) |
+| --- | --- | --- |
+| `anatomigo.taler.200` | 200 Taler | 0,49 € |
+| `anatomigo.taler.500` | 500 Taler | 0,99 € |
+| `anatomigo.taler.1200` | 1200 Taler | 1,99 € |
+| `anatomigo.taler.3500` | 3500 Taler | 4,99 € |
+
+Anzeigename und Beschreibung je Sprache (Zahl anpassen):
+
+| Sprache | Anzeigename | Beschreibung |
+| --- | --- | --- |
+| Deutsch | 200 Taler | Für den Shop in der App |
+| Englisch | 200 coins | For the shop in the app |
+| Spanisch | 200 monedas | Para la tienda de la app |
+| Schwedisch | 200 mynt | För butiken i appen |
+| Norwegisch | 200 mynter | Til butikken i appen |
+
+Für die Prüfung verlangt Apple zu jedem Paket ein Bildschirmfoto der Kasse (aus dem Test in Xcode). Die ersten Pakete
+reichst du zusammen mit einer neuen App-Version ein: auf der Seite der Version unter „In-App-Käufe“ auswählen.
+
+**Einschalten:** in einem Schritt zusammen mit Nutzungsbedingungen, Datenschutzerklärung, Impressum und den Texten für den
+App Store, die bis dahin sagen, dass es nichts zu kaufen gibt. Das liegt fertig in einem eigenen Pull Request („Taler-Kasse
+einschalten“).
+
+## 9. Danach: deine Pflichten
 
 - **Meldungen zu Spitznamen** zügig ansehen (kommen per E-Mail, ein Knopf ersetzt den Namen).
 - **Anfragen zu Daten** (Auskunft, Löschung) innerhalb eines Monats beantworten.

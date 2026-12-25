@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v263";
+window.ANA_V = "anatomia-v264";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -14149,7 +14149,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -14271,8 +14271,8 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     });
     return (SYNC_LOCAL.forEach((k) => (L[k] != null ? (o[k] = L[k]) : delete o[k])), o);
   },
-  // a device that has learnt nothing yet takes the account's progress without asking
-  syFresh = (s) => !s || (!(syN(s.xp) > 0) && !Object.keys(s.best || {}).length && !Object.keys(s.srs || {}).length);
+  // a device that has learnt nothing yet (and bought no Taler) takes the account's progress without asking
+  syFresh = (s) => !s || (!(syN(s.xp) > 0) && !(syN(s.paid) > 0) && !Object.keys(s.best || {}).length && !Object.keys(s.srs || {}).length);
 let syncT = 0;
 const cloudMeta = () => {
     try {
@@ -14341,13 +14341,15 @@ const cloudMeta = () => {
         // (asked only when both have some: a guest's progress goes into a new account by itself)
         mine || (how = syFresh(cloudLocal()) ? "take" : syFresh(row.data) ? "merge" : await cloudAsk(cloudLocal(), row.data));
         const R = isObj(row.data) ? row.data : {},
-          m = await cloudApply((p) => (how === "take" ? { ...syncPick(R), ...Object.fromEntries(SYNC_LOCAL.filter((k) => p && p[k] != null).map((k) => [k, p[k]])) } : syncMerge(mine ? meta.base : {}, p, R))),
+          m = await cloudApply((p) => (how === "take" ? kasseKeep({ ...syncPick(R), ...Object.fromEntries(SYNC_LOCAL.filter((k) => p && p[k] != null).map((k) => [k, p[k]])) }, p, syN(p && p.paidNew)) : syncMerge(mine ? meta.base : {}, p, R))),
           up = syncPick(m);
         syEq(up, R) ? cloudMetaSet({ uid, rev: row.rev, base: up }) : await put(up, row.rev);
       } else {
         const up = syncPick(cloudLocal() || {});
         row ? syEq(up, meta.base) || (await put(up, meta.rev)) : await put(up, 0);
       }
+      // the Taler bought here before there was an account are in it now
+      syN((cloudLocal() || {}).paidNew) && (await cloudApply((p) => ({ ...p, paidNew: 0 })));
       cloudSet({ status: "ok", at: Date.now() });
     } catch (e) {
       cloudSet({ status: navigator.onLine === !1 || /fetch|network|offline/i.test(String((e && e.message) || "")) ? "offline" : "error" });
@@ -14355,6 +14357,87 @@ const cloudMeta = () => {
       ((CLOUD.busy = !1), CLOUD.again && ((CLOUD.again = !1), setTimeout(cloudSync, 600)));
     }
   };
+// ---- Taler for real money ----
+// Only in the iPhone and iPad app (TalerStore.swift), and only when the App Store knows the packages: everywhere else
+// nothing of it is to be seen. The App Store sets the prices, asks before the purchase and is the seller. Each purchase is
+// handed over with a number (credit): the Taler are added once, kept (paidTx), and only then the App Store hears that it is
+// done; what did not get that far comes again at the next start. paid: Taler bought on this device, paidNew: those bought
+// without an account. They stay when the app is reset, and when an account's progress takes the place of this one. What was
+// bought stays on the device (SYNC_LOCAL): the account only gets the number of Taler
+// KASSE_LIVE: the switch. While it is off, the till only shows in the app run from Xcode (trial: made-up packages from
+// ios/Taler.storekit, no money). It goes on together with the terms of use, the privacy policy and the texts in the App
+// Store, which until then say that there is nothing to buy
+const KASSE_LIVE = !1,
+  TALER_PACKS = [200, 500, 1200, 3500].map((n) => ({ id: "anatomigo.taler." + n, n })),
+  // items: the packages on sale, the smallest first; busy: the one being bought; note: what came of it
+  KASSE = { items: [], busy: null, note: null, trial: !1, ls: new Set() },
+  kasseSet = (o) => (Object.assign(KASSE, o), KASSE.ls.forEach((f) => f())),
+  useKasse = () => {
+    const [, f] = useState(0);
+    useEffect(() => {
+      const g = () => f((x) => x + 1);
+      return (KASSE.ls.add(g), () => KASSE.ls.delete(g));
+    }, []);
+    return KASSE;
+  },
+  kasseSend = (m) => {
+    try {
+      const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store;
+      return !!w && (w.postMessage(m), !0);
+    } catch {
+      return !1;
+    }
+  },
+  // money as this language writes it
+  kasseFmt = (v, c) => {
+    try {
+      return v.toLocaleString(UI_LOCALE, { style: "currency", currency: c });
+    } catch {
+      return v.toFixed(2) + " " + c;
+    }
+  },
+  // what something that costs n Taler comes to in real money, by the smallest package (the larger ones are cheaper): it
+  // stands beside the price in Taler wherever Taler can be bought
+  talerMoney = (n) => {
+    const p = KASSE.items[0];
+    return p && n > 0 ? "\u2248 " + kasseFmt((p.value / p.n) * n, p.currency) : null;
+  },
+  // Taler that were paid for stay (n of them) when the progress o takes the place of p
+  kasseKeep = (o, p, n) => (n > 0 ? { ...o, coins: syN(o.coins) + Math.min(n, syN(p && p.coins)) } : o),
+  // one purchase: added to the progress, once
+  kasseAdd = (p, tx, n) =>
+    (p.paidTx || []).includes(tx)
+      ? p
+      : { ...p, coins: syN(p.coins) + n, paid: syN(p.paid) + n, paidNew: CLOUD.user ? 0 : syN(p.paidNew) + n, paidTx: [...(p.paidTx || []), tx].slice(-300) },
+  kasseBuy = (id) => {
+    if (KASSE.busy) return;
+    kasseSet({ busy: id, note: null });
+    kasseSend({ type: "buy", id }) || kasseSet({ busy: null, note: { bad: 1 } });
+  };
+// what the iPhone app reports: { items, trial } the packages on sale, { credit, id, n } a paid purchase (n times the package),
+// { state, id } how a purchase went that brought nothing: "cancelled", "pending" (parents have to allow it), "failed"
+typeof window < "u" &&
+  (window.__anaStore = (m) => {
+    if (!m) return;
+    if (m.items)
+      kasseSet({
+        trial: !!m.trial,
+        items: (KASSE_LIVE || m.trial ? TALER_PACKS : []).map((k) => ({ ...k, ...(m.items.find((x) => x && x.id === k.id) || { value: 0 }) })).filter((k) => k.value > 0 && k.price && k.currency),
+      });
+    if (m.state) kasseSet({ busy: null, note: m.state === "cancelled" ? null : { [m.state === "pending" ? "wait" : "bad"]: 1 } });
+    if (m.credit && m.id) {
+      // (a package that is no longer on sale: its number of Taler stands at the end of its name)
+      const n = (+(/(\d+)$/.exec(m.id) || [0, 0])[1] || 0) * Math.max(1, syN(m.n));
+      let was = !1;
+      cloudApply((p) => ((was = (p.paidTx || []).includes(m.credit)), kasseAdd(p, m.credit, n))).then(() => {
+        // done only when it is kept on this device
+        const kept = ((cloudLocal() || {}).paidTx || []).includes(m.credit);
+        kept && (kasseSend({ type: "done", tx: m.credit }), cloudDirty());
+        kasseSet({ busy: null, note: was ? KASSE.note : kept ? { good: n, at: Date.now() } : { bad: 1 } });
+        kept && !was && haptic("coins");
+      });
+    }
+  });
 // the light tick under a choice, for all of them in one place: switches, tabs, chips, colours, boxes to tick. (React has
 // answered the click before it comes here: a choice with a vibration of its own gets no tick on top)
 typeof document < "u" &&
@@ -24138,6 +24221,8 @@ function UnlockSheet({ lesson: s, unit: un, next: r, direct: o, topic: tp = [], 
                 ? _T("Ein Token \xF6ffnet die Lektion sofort, danach bleibt sie offen. Du hast {0} Token.", e)
                 : _T("Du hast noch keinen Token. Im Shop gibt es 1 Token f\xFCr 200 Taler oder 3 Token f\xFCr 500 Taler \u2013 du hast {0} Taler.", t),
             ),
+        // where Taler can be bought: what a token comes to in real money
+        !all && !(e > 0) && talerMoney(200) && par("m", `${stockText.tokens(1)} = ${_T("{0} Taler", 200)} ${talerMoney(200)}`),
         !all &&
           r &&
           React.createElement(
@@ -24159,7 +24244,7 @@ function UnlockSheet({ lesson: s, unit: un, next: r, direct: o, topic: tp = [], 
                   React.createElement(
                     "div",
                     { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 2, lineHeight: 1.3 } },
-                    [N - miss > 0 && stockText.tokens(N - miss), miss > 0 && _T("{0} Taler", fmtNum(price))].filter(Boolean).join(" + "),
+                    [N - miss > 0 && stockText.tokens(N - miss), miss > 0 && _T("{0} Taler", fmtNum(price)) + (talerMoney(price) ? ` (${talerMoney(price)})` : "")].filter(Boolean).join(" + "),
                   ),
                 )
               : React.createElement(Btn, { color: C.gold, dark: "#C99A04", onClick: os, style: gold }, _T("Zum Shop"))
@@ -24176,7 +24261,147 @@ function UnlockSheet({ lesson: s, unit: un, next: r, direct: o, topic: tp = [], 
     ),
   );
 }
-function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t, onClaim: a, focus: fc, onLook: lk, tab: tb }) {
+// the till: the packages of Taler with the App Store's prices, and what came of a purchase. need: how many are missing for
+// what was tapped (name); then the smallest package that is enough is marked, not a larger one
+function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: r }) {
+  const k = useKasse(),
+    g = k.note && k.note.good,
+    fit = nd > 0 ? k.items.find((x) => x.n >= nd) : null,
+    shut = () => KASSE.busy || r();
+  useEffect(() => {
+    (kasseSet({ note: null }), (KASSE.open = !0));
+    const f = (d) => d.key === "Escape" && shut();
+    return (window.addEventListener("keydown", f), () => ((KASSE.open = !1), window.removeEventListener("keydown", f)));
+  }, []);
+  const small = { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45 },
+    link = { background: "none", border: "none", padding: "2px 0", font: "inherit", fontWeight: 700, color: inkOf(ATLAS_COLOR), textDecoration: "underline", cursor: "pointer" },
+    say = (kind, x) => React.createElement("div", { role: "status", "data-till-note": kind, className: "ana-body", style: { fontSize: 14, lineHeight: 1.4, color: kind === "bad" ? C.badText : C.ink, background: kind === "bad" ? C.badBg : C.goldBg, borderRadius: 12, padding: "9px 12px", marginBottom: 10 } }, x);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement("div", { onClick: shut, "aria-hidden": "true", style: { position: "fixed", inset: 0, zIndex: 55, background: "rgba(20,26,36,0.45)", touchAction: "none" } }),
+    React.createElement(
+      "div",
+      {
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "ana-till-t",
+        "data-till": g ? "good" : "1",
+        className: "ana-slide-up",
+        style: {
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          maxWidth: 560,
+          maxHeight: "92vh",
+          overflowY: "auto",
+          margin: "0 auto",
+          boxSizing: "border-box",
+          zIndex: 56,
+          background: C.card,
+          borderRadius: "20px 20px 0 0",
+          padding: "18px 16px calc(16px + env(safe-area-inset-bottom))",
+          boxShadow: "0 -8px 28px rgba(20,26,36,0.22)",
+        },
+      },
+      g
+        ? React.createElement(
+            "div",
+            { style: { maxWidth: 480, margin: "0 auto", textAlign: "center" } },
+            React.createElement("div", { className: "ana-pop", "aria-hidden": "true", style: { fontSize: 54, lineHeight: 1.2 } }, "\u{1FA99}"),
+            React.createElement("div", { id: "ana-till-t", role: "status", className: "ana-display", style: { fontSize: 20, fontWeight: 700, color: C.ink, margin: "4px 0" } }, _T("Danke! +{0} Taler", fmtNum(g))),
+            React.createElement("div", { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginBottom: 14 } }, _T("Du hast jetzt {0} Taler.", fmtNum(s))),
+            React.createElement(Btn, { color: C.good, dark: C.goodDark, onClick: r }, _T("Weiter")),
+          )
+        : React.createElement(
+            "div",
+            { style: { maxWidth: 480, margin: "0 auto" } },
+            React.createElement(
+              "div",
+              { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10 } },
+              React.createElement("div", { "aria-hidden": "true", style: { width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: C.goldBg, border: `1.5px solid ${C.gold}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 } }, "\u{1FA99}"),
+              React.createElement(
+                "div",
+                { style: { flex: 1, minWidth: 0 } },
+                React.createElement("div", { id: "ana-till-t", className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink } }, _T("Taler kaufen")),
+                React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.3 } }, _T("Du hast {0} Taler.", fmtNum(s))),
+              ),
+            ),
+            k.trial && say("trial", _T("Testkauf aus Xcode: Es wird kein Geld abgebucht.")),
+            nd > 0 && React.createElement("div", { "data-till-need": nd, className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.45, marginBottom: 8 } }, _T("Für „{0}“ fehlen dir noch {1} Taler.", nm, fmtNum(nd))),
+            React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.ink, lineHeight: 1.45, marginBottom: 12 } }, _T("Taler bekommst du auch fürs Lernen. Kaufen musst du nie etwas.")),
+            k.note && k.note.wait && say("wait", _T("Der Kauf wartet noch auf eine Freigabe, zum Beispiel von deinen Eltern. Danach kommen die Taler von allein.")),
+            k.note && k.note.bad && say("bad", _T("Das hat nicht geklappt. Versuch es später noch einmal.")),
+            k.items.map((x, i) =>
+              React.createElement(
+                "div",
+                { key: x.id, "data-till-pack": x.n, style: { display: "flex", alignItems: "center", gap: 11, padding: "9px 12px", marginBottom: 8, background: x === fit ? C.goldBg : C.card, border: `1.5px solid ${x === fit ? C.gold : C.line}`, borderRadius: 14 } },
+                // a pile that grows with the package
+                React.createElement(
+                  "div",
+                  { "aria-hidden": "true", style: { position: "relative", width: 44, height: 36, flex: "0 0 44px" } },
+                  [[14, 10], [4, 14], [24, 14], [14, 2], [24, 4], [4, 4], [14, -6]].slice(0, [1, 3, 5, 7][Math.min(i, 3)]).map(([l, t], j) => React.createElement("span", { key: j, style: { position: "absolute", left: l, top: t, fontSize: 18, lineHeight: 1 } }, "\u{1FA99}")),
+                ),
+                React.createElement(
+                  "div",
+                  { style: { flex: 1, minWidth: 0 } },
+                  React.createElement("div", { className: "ana-display", style: { fontSize: 16, fontWeight: 700, color: C.ink } }, _T("{0} Taler", fmtNum(x.n))),
+                  x === fit && React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.goldInk, fontWeight: 700 } }, _T("reicht dafür")),
+                ),
+                React.createElement(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => (kasseBuy(x.id), hapTap()),
+                    disabled: !!k.busy,
+                    "aria-label": _T("{0} Taler für {1} kaufen", fmtNum(x.n), x.price),
+                    className: "ana-display",
+                    style: { minWidth: 86, padding: "10px 14px", borderRadius: 999, border: `2px solid ${k.busy && k.busy !== x.id ? C.line : C.gold}`, background: k.busy && k.busy !== x.id ? C.mute : C.gold, color: k.busy && k.busy !== x.id ? C.inkSoft : C.onGold, fontSize: 15, fontWeight: 700, cursor: k.busy ? "default" : "pointer", whiteSpace: "nowrap" },
+                  },
+                  k.busy === x.id ? "\u2026" : x.price,
+                ),
+              ),
+            ),
+            cloudGuest() &&
+              oa &&
+              React.createElement(
+                "div",
+                { className: "ana-body", "data-till-guest": "1", style: { fontSize: 13.5, color: C.ink, lineHeight: 1.45, background: C.blueBg, borderRadius: 12, padding: "9px 12px", margin: "4px 0 10px" } },
+                _T("Ohne Konto sind gekaufte Taler nur auf diesem Gerät. "),
+                React.createElement("button", { type: "button", onClick: () => shut() !== !0 && oa(), style: link }, _T("Konto anlegen")),
+              ),
+            React.createElement("div", { className: "ana-body", style: small }, _T("Du kaufst über deinen Apple Account, Verkäufer ist Apple. Auch Widerruf und Erstattung laufen über Apple. Gekaufte Taler verfallen nicht. Du kannst sie nicht auszahlen lassen oder verkaufen. Bist du noch nicht 18, frag vorher deine Eltern.")),
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { ...small, display: "flex", flexWrap: "wrap", gap: "2px 16px", margin: "6px 0 12px" } },
+              React.createElement("button", { type: "button", onClick: () => legalOpen("nutzung"), style: link }, _T("Nutzungsbedingungen")),
+              React.createElement("a", { href: "https://reportaproblem.apple.com", target: "_blank", rel: "noopener", style: { ...link, display: "inline-block" } }, _T("Kauf widerrufen oder erstatten lassen")),
+            ),
+            React.createElement(Btn, { ghost: !0, color: C.inkSoft, onClick: shut, disabled: !!k.busy }, _T("Schließen")),
+          ),
+    ),
+  );
+}
+// Taler that arrive while the till is closed (parents allowed the purchase later, the app was closed too early)
+function TalerNote() {
+  const k = useKasse(),
+    g = k.note && k.note.good && !k.open ? k.note : null;
+  useEffect(() => {
+    if (!g) return;
+    const id = setTimeout(() => kasseSet({ note: null }), 5e3);
+    return () => clearTimeout(id);
+  }, [g]);
+  return g
+    ? React.createElement(
+        "div",
+        { role: "status", "data-till-late": g.good, className: "ana-display ana-pop", style: { position: "fixed", top: "calc(12px + env(safe-area-inset-top))", left: "50%", marginLeft: -130, width: 260, boxSizing: "border-box", textAlign: "center", zIndex: 80, background: C.gold, color: C.onGold, borderRadius: 999, padding: "9px 14px", fontSize: 15, fontWeight: 700, boxShadow: "0 4px 14px rgba(20,26,36,0.25)" } },
+        "\u{1FA99} ",
+        _T("Danke! +{0} Taler", fmtNum(g.good)),
+      )
+    : null;
+}
+function ShopScreen({ progress: s, onAccount: oac, onExit: r, onBuy: o, onEquip: e, onUnequip: t, onClaim: a, focus: fc, onLook: lk, tab: tb }) {
   const n = s.owned || [],
     [i, l] = useState(!1),
     d = ACHIEVEMENTS.map((x) => ({ a: x, st: achState(s, x) })),
@@ -24196,6 +24421,9 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
     myLook = avLook(s),
     fem = myLook.body === "f",
     h = useBoostLeft(s),
+    // Taler for real money, where they can be bought: the till ({ need, name })
+    till = useKasse().items.length > 0,
+    [buy, setBuy] = useState(null),
     // a tablet or a computer: the goods on more columns, on the page of the avatar beside it
     wd = useWide(),
     av = tab === "Avatar" && !!lk,
@@ -24230,15 +24458,24 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
       TopBar,
       {
         onBack: r,
-        right: React.createElement(
-          "span",
-          { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.goldInk } },
-          "\u{1FA99} ",
-          s.coins || 0,
-        ),
+        right: till
+          ? React.createElement(
+              "button",
+              { type: "button", onClick: () => (setBuy({}), hapTap()), "data-till-open": "1", "aria-label": _T("{0} Taler, Taler kaufen", s.coins || 0), className: "ana-display", style: { display: "flex", alignItems: "center", gap: 6, minHeight: 36, padding: "4px 5px 4px 11px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: C.goldBg, color: C.goldInk, fontSize: 15, fontWeight: 700, cursor: "pointer" } },
+              "\u{1FA99} ",
+              s.coins || 0,
+              React.createElement("span", { "aria-hidden": "true", style: { display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 12, background: C.gold, color: C.onGold, fontSize: 18, lineHeight: 1 } }, "+"),
+            )
+          : React.createElement(
+              "span",
+              { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.goldInk } },
+              "\u{1FA99} ",
+              s.coins || 0,
+            ),
       },
       React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Belohnungen")),
     ),
+    buy && React.createElement(TalerSheet, { coins: s.coins || 0, need: buy.need, name: buy.name, onAccount: oac, onClose: () => setBuy(null) }),
     React.createElement(
       InfoFold,
       { label: _T("So verdienst du Taler"), k: "shop", style: { padding: "0 2px 8px" } },
@@ -24485,14 +24722,20 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
                     : f && b.once
                       ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.okText } }, _T("gekauft"))
                       : React.createElement(
-                          "button",
-                          {
-                            onClick: (ev) => (g ? o(b) : hapNo(ev.currentTarget)),
-                            className: "ana-display",
-                            style: { ...pill(g ? C.gold : C.line, g ? C.gold : C.mute, g ? C.onGold : C.inkSoft), cursor: g ? "pointer" : "default" },
-                          },
-                          "\u{1FA99} ",
-                          b.price,
+                          "div",
+                          { style: { textAlign: "center" } },
+                          React.createElement(
+                            "button",
+                            {
+                              // too dear: the price shakes its head; where Taler can be bought, the till opens
+                              onClick: (ev) => (g ? o(b) : (hapNo(ev.currentTarget), till && setTimeout(() => setBuy({ need: b.price - (s.coins || 0), name: b.name }), 340))),
+                              className: "ana-display",
+                              style: { ...pill(g ? C.gold : C.line, g ? C.gold : C.mute, g ? C.onGold : C.inkSoft), cursor: g || till ? "pointer" : "default" },
+                            },
+                            "\u{1FA99} ",
+                            b.price,
+                          ),
+                          till && React.createElement("div", { "data-money": "1", className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft, marginTop: 2, whiteSpace: "nowrap" } }, talerMoney(b.price)),
                         )),
                 );
                 return M
@@ -29865,6 +30108,7 @@ function ResetScreen({ progress: s, onExit: r, onReset: o }) {
       React.createElement("br"),
       _T("• Einstellungen wie Lernstufe und Dunkelmodus"),
     ),
+    syN(s.paid) > 0 && React.createElement("div", { "data-paid-stay": "1", className: "ana-body", style: { fontSize: 13.5, color: C.ink, padding: "12px 4px 0", lineHeight: 1.45 } }, _T("Taler, die du gekauft und noch nicht ausgegeben hast, bleiben dir erhalten.")),
     React.createElement(
       "div",
       { className: "ana-body", style: { fontSize: 13.5, color: C.badText, padding: "12px 4px 18px", lineHeight: 1.45, fontWeight: 700 } },
@@ -30390,6 +30634,10 @@ function AnatomiaApp() {
   useEffect(() => {
     s && hapTell(HAP.on);
   }, [!!s, HAP.on]);
+  // Taler for real money: which packages are on sale (and purchases that were not handed over yet)
+  useEffect(() => {
+    s && kasseSend({ type: "load", ids: TALER_PACKS.map((k) => k.id) });
+  }, [!!s]);
   if (!s)
     return React.createElement(
       "div",
@@ -30810,7 +31058,8 @@ function AnatomiaApp() {
         try {
           window.speechSynthesis && window.speechSynthesis.cancel();
         } catch {}
-        const u = { ...DEFAULT_STATE, owned: [], claimed: [], ...(s.needAccount != null ? { needAccount: s.needAccount } : {}) };
+        // (Taler that were paid for and not spent yet stay)
+        const u = kasseKeep({ ...DEFAULT_STATE, owned: [], claimed: [], ...(s.needAccount != null ? { needAccount: s.needAccount } : {}), ...(s.paidTx ? { paid: s.paid, paidTx: s.paidTx, paidNew: s.paidNew } : {}) }, s, syN(s.paid));
         (r(u), saveProgress(u), e({ name: "home", tab: "learn" }), (pg.current.y = {}), (area.current = { learn: {}, atlas: {} }));
       },
     });
@@ -31048,6 +31297,7 @@ function AnatomiaApp() {
   } else if (o.name === "shop")
     A = React.createElement(ShopScreen, {
       progress: s,
+      onAccount: () => e({ name: "account" }),
       focus: o.focus,
       // came from a locked lesson: back on the menu it is offered again
       onExit: () => e(o.pend ? { name: "home", unlock: o.pend } : { name: "home" }),
@@ -31204,6 +31454,7 @@ function AnatomiaApp() {
     React.createElement(SyncAskDialog, null),
     React.createElement(ReportHost, null),
     React.createElement(LegalHost, null),
+    React.createElement(TalerNote, null),
   );
 }
 function AortaFig({ hl: s = [], accent: r = "#DE3D3D", pulse: o = !0 }) {
