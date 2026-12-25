@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v264";
+window.ANA_V = "anatomia-v265";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -16482,6 +16482,7 @@ const av3Plan = (L, pose, flip) => {
     if (!p) {
       p = new Promise((ok, no) => {
         const i = new Image();
+        i.av = url;
         i.onload = () => ok(i);
         i.onerror = () => (av3Img.delete(url), no(new Error("avatar layer " + url)));
         i.src = url;
@@ -16520,24 +16521,34 @@ const av3Plan = (L, pose, flip) => {
     P.hand && add("hand", g + "-hand-" + P.hand.n, F.hand[P.hand.n]);
     return o;
   };
+// no pixel at all? Every layer has some: a phone short of time or memory now and then leaves out a picture that it should draw into a
+// canvas (a face was missing that way). Such a figure is not shown but drawn again, see av3Get; the last time it stays as it is
+const av3Empty = (d) => {
+    for (let i = 3; i < d.length; i += 4) if (d[i]) return !1;
+    return !0;
+  },
+  av3Lost = (im) => Object.assign(new Error("avatar layer left out " + im.av), { lost: im.av });
 // one layer as a canvas in its own size, in the look's colours. hi: the map of the skin, lo: of the piece's own colour (lo2 below the
 // row by: the head's iris under the brows); hair: everything in the hair's colour but the bands. m: the shares
-function av3Paint(im, e, { hi, lo, lo2, by, hair } = {}) {
+function av3Paint(im, e, { hi, lo, lo2, by, hair } = {}, asIs) {
   const [, , y0, w, h, two] = e,
     c = av3Canvas(w, h),
     x = c.getContext("2d", { willReadFrequently: !0 });
   x.drawImage(im, 0, 0, w, h, 0, 0, w, h);
-  let m = null;
+  const id = x.getImageData(0, 0, w, h),
+    d = id.data;
+  let m = null,
+    empty = av3Empty(d);
   if (two) {
     const t = av3Canvas(w, h),
       q = t.getContext("2d", { willReadFrequently: !0 });
     q.drawImage(im, 0, h, w, h, 0, 0, w, h);
     m = q.getImageData(0, 0, w, h).data;
+    empty = empty || av3Empty(m);
   }
-  if (hair ? !hair.map : !(two && (hi || lo || lo2))) return { c, m };
-  const id = x.getImageData(0, 0, w, h),
-    d = id.data,
-    full = (i, M) => {
+  if (empty && !asIs) throw av3Lost(im);
+  if (empty || (hair ? !hair.map : !(two && (hi || lo || lo2)))) return { c, m };
+  const full = (i, M) => {
       const r = d[i],
         g = d[i + 1],
         b = d[i + 2],
@@ -16703,8 +16714,8 @@ const AV_PRINTS = {
   },
 };
 // the figure of a look in a pose, a canvas of AV3.w x AV3.h px; flip: it will be shown mirrored (what can be read on it is
-// drawn the other way round)
-async function av3Compose(L, pose, flip) {
+// drawn the other way round); asIs: a layer that was left out is no reason to begin anew
+async function av3Compose(L, pose, flip, asIs) {
   const P = av3Plan(L, pose, flip),
     F = P.F,
     q = F.p[pose],
@@ -16727,7 +16738,7 @@ async function av3Compose(L, pose, flip) {
     hm = av3Map(AV3.src.hair, AV_HAIR_TO[L.hairColor]),
     im3 = av3Map(AV3.src.iris, AV_EYE_TO[L.eyes]),
     own = (g, p) => av3Map(P.col(g, p.n), p.hex),
-    paint = (k, o) => (im[k] ? Object.assign(av3Paint(im[k], en[k], o), { x: en[k][1], y: en[k][2], w: en[k][3], h: en[k][4] }) : null),
+    paint = (k, o) => (im[k] ? Object.assign(av3Paint(im[k], en[k], o, asIs), { x: en[k][1], y: en[k][2], w: en[k][3], h: en[k][4] }) : null),
     put = (x, l, dx = 0, dy = 0) => l && x.drawImage(l.c, l.x + dx, l.y + dy),
     out = av3Canvas(W, H),
     ctx = out.getContext("2d"),
@@ -16828,8 +16839,8 @@ async function av3Compose(L, pose, flip) {
   last && put(ctx, shoe);
   // the body with the arms
   const top = paint("top", { hi, lo: own("top", P.top) }),
-    front = im.front && { c: im.front, x: en.front[1], y: en.front[2] };
-  if (top && P.top.pr && AV_PRINTS[P.top.pr]) av3Print(P, pose, top, im.top, front, flip);
+    front = paint("front");
+  if (top && P.top.pr && AV_PRINTS[P.top.pr]) av3Print(P, pose, top, im.top, front, flip, asIs);
   // a thing that brings its own fingers takes the hanging hand's place; "over": it lies over the hand
   if (im.hand && top.m && P.hand.pr !== "over") {
     // the skin below the wrist (F.wr: [x, y, w, h] in the standing pose)
@@ -16941,7 +16952,7 @@ async function av3Compose(L, pose, flip) {
   return out;
 }
 // a print on the chest: its colours take over the cloth's folds; hands before the chest cover it
-function av3Print(P, pose, top, im, front, flip) {
+function av3Print(P, pose, top, im, front, flip, asIs) {
   const [cx, cy, a, s] = P.F.ch[pose],
     { x: x0, y: y0, w, h, c, m } = top,
     p = av3Canvas(w, h),
@@ -16964,6 +16975,10 @@ function av3Print(P, pose, top, im, front, flip) {
     q = px.getImageData(0, 0, w, h).data,
     r = ox.getImageData(0, 0, w, h).data,
     Sy = avLum(P.col("top", "tshirt"));
+  if (av3Empty(d.data) || av3Empty(r)) {
+    if (asIs) return;
+    throw av3Lost(im);
+  }
   for (let i = 0; i < q.length; i += 4) {
     if (!q[i + 3] || !m) continue;
     const t = ((q[i + 3] / 255) * (m[i + 3] & 15)) / 15,
@@ -16986,13 +17001,20 @@ const av3Key = (L, pose) => (L.body === "f" ? "f" : "m") + "|" + pose + "|" + Ob
     return v;
   };
 let av3Line = Promise.resolve();
-// one figure after the other, with a pause between them, so a long list stays smooth; its files load at once
-const av3Get = (L, pose, flip) => {
+// one figure after the other, with a pause between them, so a long list stays smooth; its files load at once. Was a layer left out
+// (see av3Empty), the figure is drawn again after a moment, with that file loaded anew
+const av3Try = (L, pose, flip, n = 0) =>
+    av3Compose(L, pose, flip, n > 3).catch((err) => {
+      if (!err || !err.lost) throw err;
+      av3Img.delete(err.lost);
+      return new Promise((ok) => setTimeout(ok, 200 << n)).then(() => av3Try(L, pose, flip, n + 1));
+    }),
+  av3Get = (L, pose, flip) => {
     const k = av3Key(L, pose) + (flip ? "|x" : ""),
       p = av3Done.get(k);
     if (p) return av3Keep(av3Done, k, p, 8);
     av3Files(av3Plan(L, pose, flip), L, pose).forEach(([, n, e]) => av3Load(n, e).catch(() => {}));
-    const q = av3Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av3Compose(L, pose, flip));
+    const q = av3Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av3Try(L, pose, flip));
     av3Line = q.catch(() => {});
     q.catch(() => av3Done.delete(k));
     return av3Keep(av3Done, k, q, 8);
@@ -36088,6 +36110,1398 @@ const CASES = [
     options: [{ label: _T("Os metacarpale V"), correct: !0 }, { label: _T("Os scaphoideum") }, { label: _T("Os hamatum") }, { label: _T("Radius") }],
     explain: _T("Boxerfraktur: subkapitale Fraktur des 5. Mittelhandknochens; das Köpfchen kippt zur Hohlhand, der Knöchel „verschwindet“."),
     ref: { lessonId: "atl-806-1", itemId: "ossa-metacarpi" },
+  },
+  {
+    text: _T("Nach einem Motorradunfall hat ein Mann Bluterg\xFCsse um beide Augen, und aus der Nase tropft klare Fl\xFCssigkeit, die beim Vorbeugen mehr wird."),
+    question: _T("Welcher Knochenteil ist am wahrscheinlichsten gebrochen?"),
+    options: [
+      { label: _T("Lamina cribrosa (Os ethmoidale)"), correct: !0 },
+      { label: _T("Pars petrosa (Os temporale)") },
+      { label: _T("Arcus zygomaticus") },
+      { label: _T("Corpus mandibulae") },
+    ],
+    explain: _T("Brillenh\xE4matom und Liquor aus der Nase sprechen f\xFCr einen Bruch der vorderen Sch\xE4delgrube. Die Lamina cribrosa ist dort die d\xFCnnste Stelle; die Dura dar\xFCber rei\xDFt leicht mit ein."),
+    ref: { lessonId: "atl-706-1", itemId: "lamina-cribrosa" },
+  },
+  {
+    text: _T("Nach einem Sturz vom Balkon blutet eine Frau aus dem rechten Ohr, hinter der Ohrmuschel ist ein Bluterguss, und die rechte Gesichtsh\xE4lfte h\xE4ngt."),
+    question: _T("Wo verl\xE4uft der Bruch?"),
+    options: [
+      { label: _T("Pars petrosa (Os temporale)"), correct: !0 },
+      { label: _T("Lamina cribrosa (Os ethmoidale)") },
+      { label: _T("Os zygomaticum") },
+      { label: _T("Squama frontalis") },
+    ],
+    explain: _T("Bluterguss hinter dem Ohr und Blut aus dem Geh\xF6rgang zeigen einen Felsenbeinbruch. Durch das Felsenbein zieht der N. facialis, deshalb kann das Gesicht gel\xE4hmt sein."),
+    ref: { lessonId: "atl-707-4", itemId: "pars-petrosa" },
+  },
+  {
+    text: _T("Nach einem Faustschlag gegen die Wange kann ein Mann den Mund nur noch halb \xF6ffnen; seitlich vor dem Ohr tastet man eine Delle."),
+    question: _T("Welcher Knochen ist eingedr\xFCckt?"),
+    options: [
+      { label: _T("Arcus zygomaticus"), correct: !0 },
+      { label: _T("Os nasale") },
+      { label: _T("Angulus mandibulae") },
+      { label: _T("Processus mastoideus") },
+    ],
+    explain: _T("Unter dem Jochbogen l\xE4uft der M. temporalis zum Processus coronoideus des Unterkiefers. Ein eingedr\xFCckter Jochbogen dr\xFCckt auf beide und bremst die Mund\xF6ffnung."),
+    ref: { lessonId: "atl-705-2", itemId: "arcus-zygomaticus" },
+  },
+  {
+    text: _T("Der Kopf eines vier Monate alten S\xE4uglings ist auffallend lang und schmal; auf dem Scheitel tastet man eine harte Knochenleiste."),
+    question: _T("Welche Sch\xE4delnaht ist zu fr\xFCh verkn\xF6chert?"),
+    options: [
+      { label: _T("Sutura sagittalis"), correct: !0 },
+      { label: _T("Sutura coronalis") },
+      { label: _T("Sutura lambdoidea") },
+      { label: _T("Sutura squamosa") },
+    ],
+    explain: _T("Ist die Pfeilnaht verschlossen, kann der Sch\xE4del nicht mehr in die Breite wachsen, nur noch nach vorn und hinten: ein Kahnsch\xE4del (Skaphozephalus), die h\xE4ufigste Form."),
+    ref: { lessonId: "atl-730-1", itemId: "sutura-sagittalis" },
+  },
+  {
+    text: _T("Ein Neugeborenes hat nach der Geburt mit der Saugglocke eine prall-elastische Beule \xFCber einem Scheitelbein. Sie h\xF6rt genau an den Sch\xE4deln\xE4hten auf."),
+    question: _T("Wo liegt das Blut?"),
+    options: [
+      { label: _T("Zwischen Knochenhaut und Knochen"), correct: !0 },
+      { label: _T("Zwischen Haut und Galea") },
+      { label: _T("Zwischen Knochen und Dura") },
+      { label: _T("Im Subarachnoidalraum") },
+    ],
+    explain: _T("Die Knochenhaut ist an den N\xE4hten fest angewachsen, deshalb bleibt ein Kephalh\xE4matom auf einen Knochen begrenzt. Die Geburtsgeschwulst (Caput succedaneum) liegt dar\xFCber und \xFCberschreitet die N\xE4hte."),
+    ref: { lessonId: "schaedel", itemId: "parietale" },
+  },
+  {
+    text: _T("Eine Studentin hat nach einer Mandelentz\xFCndung starke Halsschmerzen links, eine klo\xDFige Sprache und bekommt den Mund kaum noch auf; das Z\xE4pfchen ist nach rechts gedr\xE4ngt."),
+    question: _T("Welcher Kaumuskel ist gereizt und verkrampft?"),
+    options: [
+      { label: _T("M. pterygoideus medialis"), correct: !0 },
+      { label: _T("M. masseter") },
+      { label: _T("M. temporalis") },
+      { label: _T("M. pterygoideus lateralis") },
+    ],
+    explain: _T("Ein Peritonsillarabszess liegt direkt neben dem M. pterygoideus medialis, der innen am Unterkieferast sitzt. Er verkrampft und h\xE4lt den Kiefer zu: Kieferklemme."),
+    ref: { lessonId: "mimik-kau", itemId: "m-pterygoideus-medialis" },
+  },
+  {
+    text: _T("Ein Bewusstloser liegt auf dem R\xFCcken und schnarcht, dann h\xF6rt man keinen Atem mehr. Als die Helferin den Unterkiefer nach vorn schiebt, atmet er wieder frei."),
+    question: _T("Welcher Muskel zieht dabei die Zunge mit nach vorn?"),
+    options: [
+      { label: _T("M. genioglossus"), correct: !0 },
+      { label: _T("M. hyoglossus") },
+      { label: _T("M. styloglossus") },
+      { label: _T("M. palatoglossus") },
+    ],
+    explain: _T("Der M. genioglossus entspringt innen am Kinn und strahlt in die Zunge ein. Wird der Unterkiefer vorgeschoben (Esmarch-Handgriff), kommt die Zunge mit und gibt den Rachen frei."),
+    ref: { lessonId: "zunge-zungenbein", itemId: "zz-genio" },
+  },
+  {
+    text: _T("Eine Woche nach einer Botulinumtoxin-Spritze gegen Stirnfalten h\xE4ngt bei einer Frau das rechte Oberlid; die Pupillen sind gleich weit, Doppelbilder hat sie nicht."),
+    question: _T("Welchen Muskel hat das Gift versehentlich erreicht?"),
+    options: [
+      { label: _T("M. levator palpebrae superioris"), correct: !0 },
+      { label: _T("M. orbicularis oculi") },
+      { label: _T("M. corrugator supercilii") },
+      { label: _T("M. rectus superior") },
+    ],
+    explain: _T("Der M. levator palpebrae superioris hebt das Oberlid. Gelangt das Gift unter dem Augenh\xF6hlenrand zu ihm, sinkt das Lid f\xFCr einige Wochen ab."),
+    ref: { lessonId: "augenmuskeln", itemId: "am-lev" },
+  },
+  {
+    text: _T("Seit einer Gesichtsl\xE4hmung links sammelt sich bei einem Mann das Essen zwischen den Z\xE4hnen und der linken Wange; er schiebt es mit dem Finger zur\xFCck."),
+    question: _T("Welcher Muskel arbeitet nicht?"),
+    options: [
+      { label: _T("M. buccinator"), correct: !0 },
+      { label: _T("M. masseter") },
+      { label: _T("M. temporalis") },
+      { label: _T("M. mylohyoideus") },
+    ],
+    explain: _T("Der M. buccinator dr\xFCckt die Wange an die Z\xE4hne und h\xE4lt die Nahrung zwischen den Kaufl\xE4chen. Er liegt in der Wange, wird aber vom N. facialis versorgt, nicht vom Kaunerv."),
+    ref: { lessonId: "mimik-kau", itemId: "buccin" },
+  },
+  {
+    text: _T("Eine 82-J\xE4hrige kann nicht mehr lesen: In der Mitte sieht sie einen grauen Fleck, gerade Linien wirken verbogen. In der Wohnung findet sie sich noch gut zurecht."),
+    question: _T("Welche Stelle im Auge ist erkrankt?"),
+    options: [
+      { label: _T("Macula lutea"), correct: !0 },
+      { label: _T("Discus nervi optici") },
+      { label: _T("Corpus ciliare") },
+      { label: _T("Ora serrata") },
+    ],
+    explain: _T("In der Makula sitzen die meisten Zapfen, dort ist das Sehen am sch\xE4rfsten. Bei der altersbedingten Makuladegeneration f\xE4llt die Mitte aus, der Rand des Gesichtsfelds bleibt."),
+    ref: { lessonId: "auge", itemId: "macula" },
+  },
+  {
+    text: _T("Ein junger Mann hat mit Kontaktlinsen geschlafen. Das Auge ist rot, tr\xE4nt und schmerzt stark, Licht ist unertr\xE4glich; mit einem Farbstoff leuchtet ein Fleck mitten vor der Pupille auf."),
+    question: _T("Welche Struktur ist entz\xFCndet?"),
+    options: [
+      { label: _T("Cornea"), correct: !0 },
+      { label: _T("Iris") },
+      { label: _T("Lens") },
+      { label: _T("Retina") },
+    ],
+    explain: _T("Der Farbstoff (Fluoreszein) haftet, wo das Epithel der Hornhaut fehlt. Sie ist sehr dicht mit Schmerzfasern des N. ophthalmicus versorgt, deshalb tut schon ein kleiner Defekt stark weh."),
+    ref: { lessonId: "auge", itemId: "cornea" },
+  },
+  {
+    text: _T("Ein Mann mit einer frischen Gesichtsl\xE4hmung rechts klagt, dass ihm auf dem rechten Ohr Geschirrklappern und Stimmen unangenehm laut vorkommen."),
+    question: _T("Welcher Muskel d\xE4mpft den Schall nicht mehr?"),
+    options: [
+      { label: _T("M. stapedius"), correct: !0 },
+      { label: _T("M. tensor tympani") },
+      { label: _T("M. tensor veli palatini") },
+      { label: _T("M. auricularis superior") },
+    ],
+    explain: _T("Der M. stapedius kippt den Steigb\xFCgel und d\xE4mpft laute T\xF6ne. Ihn versorgt der N. facialis; f\xE4llt er aus, klingt alles zu laut (Hyperakusis). Den M. tensor tympani versorgt der N. mandibularis."),
+    ref: { lessonId: "x-kh-ohr-1", itemId: "x-m-stapedius" },
+  },
+  {
+    text: _T("Ein 76-J\xE4hriger h\xF6rt Vogelgezwitscher nicht mehr und versteht in lauter Umgebung schlecht. Tiefe Stimmen h\xF6rt er gut; das Trommelfell ist unauff\xE4llig."),
+    question: _T("Wo sind die Haarzellen untergegangen?"),
+    options: [
+      { label: _T("An der Basis der H\xF6rschnecke"), correct: !0 },
+      { label: _T("An der Spitze der H\xF6rschnecke") },
+      { label: _T("In den Bogeng\xE4ngen") },
+      { label: _T("Im Vorhof (Utriculus)") },
+    ],
+    explain: _T("Hohe T\xF6ne werden an der Basis der Schnecke geh\xF6rt, tiefe an der Spitze. Bei der Altersschwerh\xF6rigkeit gehen zuerst die Haarzellen an der Basis zugrunde."),
+    ref: { lessonId: "ohr", itemId: "cochlea" },
+  },
+  {
+    text: _T("Eine 48-J\xE4hrige hat Anf\xE4lle von Drehschwindel mit Erbrechen, die Stunden dauern. Dabei rauscht es im linken Ohr, und sie h\xF6rt dort tiefe T\xF6ne schlechter."),
+    question: _T("Wo hat sich Fl\xFCssigkeit gestaut?"),
+    options: [
+      { label: _T("Im h\xE4utigen Labyrinth"), correct: !0 },
+      { label: _T("In der Paukenh\xF6hle") },
+      { label: _T("In den Warzenfortsatzzellen") },
+      { label: _T("Im \xE4u\xDFeren Geh\xF6rgang") },
+    ],
+    explain: _T("Bei der Meni\xE8re-Krankheit staut sich die Endolymphe im h\xE4utigen Labyrinth. Weil Schnecke und Gleichgewichtsorgan zusammenh\xE4ngen, kommen Schwindel, Ohrger\xE4usch und H\xF6rverlust gemeinsam."),
+    ref: { lessonId: "cochlea", itemId: "co-dc" },
+  },
+  {
+    text: _T("Ein 71-J\xE4hriger mit hohem Blutdruck blutet stark aus der Nase. Das Blut l\xE4uft vor allem in den Rachen; Zudr\xFCcken der Nasenfl\xFCgel und eine vordere Tamponade helfen nicht."),
+    question: _T("Aus welchem Gef\xE4\xDF blutet es am ehesten?"),
+    options: [
+      { label: _T("A. sphenopalatina"), correct: !0 },
+      { label: _T("A. facialis") },
+      { label: _T("A. temporalis superficialis") },
+      { label: _T("A. alveolaris inferior") },
+    ],
+    explain: _T("Hintere Nasenblutungen kommen meist aus der A. sphenopalatina, einem Endast der A. maxillaris. Sie tritt hinten oben in die Nasenh\xF6hle und l\xE4sst sich von vorn nicht abdr\xFCcken."),
+    ref: { lessonId: "x-kh-arterien-2", itemId: "x-a-sphenopalatina" },
+  },
+  {
+    text: _T("Eine Woche nach einem Schnupfen hat ein Mann Druckschmerz \xFCber den Augenbrauen, der beim B\xFCcken st\xE4rker wird. Auf Klopfen gegen die Stirn zuckt er zusammen."),
+    question: _T("Welche Nasennebenh\xF6hle ist entz\xFCndet?"),
+    options: [
+      { label: _T("Sinus frontalis"), correct: !0 },
+      { label: _T("Sinus maxillaris") },
+      { label: _T("Sinus sphenoidalis") },
+      { label: _T("Cellulae ethmoidales posteriores") },
+    ],
+    explain: _T("Die Stirnh\xF6hlen liegen direkt \xFCber den Augenbrauen. Ihr Ausgang f\xFChrt nach unten in den mittleren Nasengang; schwillt er zu, staut sich das Sekret."),
+    ref: { lessonId: "nase-nnh~h", itemId: "nn-front" },
+  },
+  {
+    text: _T("Bei einer Frau soll ein Tumor der Hirnanhangdr\xFCse entfernt werden, ohne den Sch\xE4del zu \xF6ffnen. Der Chirurg geht mit dem Endoskop durch die Nase."),
+    question: _T("Durch welche H\xF6hle f\xFChrt der letzte Teil des Wegs?"),
+    options: [
+      { label: _T("Sinus sphenoidalis"), correct: !0 },
+      { label: _T("Sinus maxillaris") },
+      { label: _T("Sinus frontalis") },
+      { label: _T("Cavitas tympani") },
+    ],
+    explain: _T("Die Hypophyse sitzt in der Sella turcica, und deren Boden ist das Dach der Keilbeinh\xF6hle. So kommt man durch die Nase und die Keilbeinh\xF6hle direkt an die Dr\xFCse."),
+    ref: { lessonId: "nase-nnh~h", itemId: "nn-sphen" },
+  },
+  {
+    text: _T("Vor einer Behandlung an den unteren Backenz\xE4hnen spritzt die Zahn\xE4rztin ein Bet\xE4ubungsmittel innen an den Unterkieferast. Bald darauf ist auch die Unterlippe derselben Seite taub."),
+    question: _T("Welcher Nerv ist bet\xE4ubt?"),
+    options: [
+      { label: _T("N. alveolaris inferior"), correct: !0 },
+      { label: _T("N. infraorbitalis") },
+      { label: _T("N. buccalis") },
+      { label: _T("N. hypoglossus") },
+    ],
+    explain: _T("Der N. alveolaris inferior tritt innen am Unterkieferast in den Knochenkanal ein und versorgt die unteren Z\xE4hne. Sein Endast, der N. mentalis, versorgt Kinn und Unterlippe."),
+    ref: { lessonId: "x-kh-nerven-2", itemId: "x-n-alveolaris-inferior" },
+  },
+  {
+    text: _T("Ein Mann hat nachts pochende Zahnschmerzen; Warmes macht sie schlimmer, Kaltes lindert sie. Im R\xF6ntgen reicht die Karies tief in den Zahn hinein."),
+    question: _T("Welcher Teil des Zahns ist entz\xFCndet?"),
+    options: [
+      { label: _T("Pulpa dentis"), correct: !0 },
+      { label: _T("Enamelum") },
+      { label: _T("Cementum") },
+      { label: _T("Periodontium") },
+    ],
+    explain: _T("In der Pulpa liegen die Nerven und Gef\xE4\xDFe des Zahns, umschlossen von hartem Zahnbein. Schwillt sie an, kann sie sich nicht ausdehnen: Der Druck klopft und schmerzt."),
+    ref: { lessonId: "x-kh-mund-2", itemId: "x-pulpa-dentis" },
+  },
+  {
+    text: _T("Ein 7-J\xE4hriger hat Fieber und eine teigige Schwellung vor und unter dem linken Ohr, die das Ohrl\xE4ppchen abhebt. Kauen und Saures tun weh; zwei Tage sp\xE4ter schwillt auch die rechte Seite an."),
+    question: _T("Welche Dr\xFCse ist entz\xFCndet?"),
+    options: [
+      { label: _T("Glandula parotidea"), correct: !0 },
+      { label: _T("Glandula submandibularis") },
+      { label: _T("Glandula sublingualis") },
+      { label: _T("Glandula thyroidea") },
+    ],
+    explain: _T("Mumps bef\xE4llt vor allem die Ohrspeicheldr\xFCse. Sie steckt in einer straffen Kapsel zwischen Unterkieferast und Ohr; Kauen und saurer Reiz erh\xF6hen den Druck darin."),
+    ref: { lessonId: "mundhoehle", itemId: "gl-par" },
+  },
+  {
+    text: _T("Ein zwei Wochen altes Baby rutscht beim Stillen immer wieder ab. Es kann die Zunge nicht \xFCber die untere Zahnleiste schieben; die Spitze wirkt beim Weinen herzf\xF6rmig eingezogen."),
+    question: _T("Welche Struktur ist zu kurz?"),
+    options: [
+      { label: _T("Frenulum linguae"), correct: !0 },
+      { label: _T("Frenulum labii inferioris") },
+      { label: _T("Raphe palati") },
+      { label: _T("Arcus palatoglossus") },
+    ],
+    explain: _T("Das Zungenb\xE4ndchen verbindet die Unterseite der Zunge mit dem Mundboden. Ist es zu kurz, bleibt die Spitze angebunden, und das Baby kann die Brust nicht gut umfassen."),
+    ref: { lessonId: "atl-2406-2", itemId: "frenulum-linguae" },
+  },
+  {
+    text: _T("Nach einer Mandeloperation schmeckt eine Patientin Bitteres kaum noch, und hinten rechts auf der Zunge sp\xFCrt sie nichts. Vorn ist alles normal, und die Zunge bewegt sie gerade."),
+    question: _T("Welcher Nerv ist gesch\xE4digt?"),
+    options: [
+      { label: _T("N. glossopharyngeus (IX)"), correct: !0 },
+      { label: _T("N. lingualis") },
+      { label: _T("Chorda tympani") },
+      { label: _T("N. hypoglossus (XII)") },
+    ],
+    explain: _T("Der N. glossopharyngeus l\xE4uft unter dem Mandelbett zum hinteren Drittel der Zunge und versorgt es mit Gef\xFChl und Geschmack. Vorn sind daf\xFCr N. lingualis und Chorda tympani zust\xE4ndig."),
+    ref: { lessonId: "hirnnerven", itemId: "cn9" },
+  },
+  {
+    text: _T("Ein 4-j\xE4hriges Kind hat pl\xF6tzlich hohes Fieber, speichelt stark und will nicht schlucken. Es sitzt nach vorn gebeugt, die Stimme klingt klo\xDFig, und beim Einatmen pfeift es."),
+    question: _T("Welche Struktur ist lebensbedrohlich geschwollen?"),
+    options: [
+      { label: _T("Epiglottis"), correct: !0 },
+      { label: _T("Tonsilla palatina") },
+      { label: _T("Uvula palatina") },
+      { label: _T("Trachea") },
+    ],
+    explain: _T("Bei der Epiglottitis schwillt der Kehldeckel an und kann den Kehlkopfeingang verschlie\xDFen. Nicht in den Rachen schauen, das Kind sitzen lassen und sofort den Notruf w\xE4hlen."),
+    ref: { lessonId: "atl-2305-1", itemId: "epiglottis" },
+  },
+  {
+    text: _T("Beim Fischessen bleibt einer Frau eine Gr\xE4te stecken. Es sticht bei jedem Schlucken rechts neben dem Kehlkopf; Mandeln und Zungengrund sind frei, und sie atmet normal."),
+    question: _T("Wo steckt sie am ehesten?"),
+    options: [
+      { label: _T("Recessus piriformis"), correct: !0 },
+      { label: _T("Ventriculus laryngis") },
+      { label: _T("Rima glottidis") },
+      { label: _T("Choana") },
+    ],
+    explain: _T("Der Recessus piriformis ist eine Tasche seitlich neben dem Kehlkopfeingang, durch die Speisen in die Speiser\xF6hre gleiten. Spitze Fremdk\xF6rper bleiben dort leicht h\xE4ngen."),
+    ref: { lessonId: "atl-2303~h-3", itemId: "recessus-piriformis" },
+  },
+  {
+    text: _T("Nach der Entfernung der ganzen Schilddr\xFCse ringt eine Patientin nach Luft und atmet pfeifend ein. Beide Stimmlippen stehen fast geschlossen in der Mitte."),
+    question: _T("Welcher Muskel \xF6ffnet normalerweise als einziger die Stimmritze?"),
+    options: [
+      { label: _T("M. cricoarytenoideus posterior"), correct: !0 },
+      { label: _T("M. cricoarytenoideus lateralis") },
+      { label: _T("M. cricothyroideus") },
+      { label: _T("M. vocalis") },
+    ],
+    explain: _T("Fallen beide Nn. laryngei recurrentes aus, sind auch beide Mm. cricoarytenoidei posteriores gel\xE4hmt. Ohne diese einzigen \xD6ffner bleibt die Stimmritze eng: ein Notfall."),
+    ref: { lessonId: "x-kh-muskeln-6", itemId: "x-m-cricoarytenoideus-posterior" },
+  },
+  {
+    text: _T("Ein Patient auf der Intensivstation bekommt einen Luftr\xF6hrenschnitt zwischen dem zweiten und vierten Trachealknorpel. Davor liegt ein gut durchblutetes Gewebe, das die Chirurgin erst beiseiteschieben muss."),
+    question: _T("Welches Gewebe ist das?"),
+    options: [
+      { label: _T("Isthmus glandulae thyroideae"), correct: !0 },
+      { label: latIn("Thymus") },
+      { label: _T("Glandula parathyroidea superior") },
+      { label: _T("M. cricothyroideus") },
+    ],
+    explain: _T("Der Isthmus verbindet die beiden Schilddr\xFCsenlappen und liegt vor dem zweiten bis vierten Trachealknorpel. Verletzt man ihn, blutet es stark."),
+    ref: { lessonId: "atl-1811-1", itemId: "isthmus-glandulae-thyroideae" },
+  },
+  {
+    text: _T("Immer wenn eine Frau mit dem linken Arm Fenster putzt, wird ihr schwindelig und sie sieht doppelt. Der Blutdruck ist links 40 mmHg niedriger als rechts."),
+    question: _T("In welchem Gef\xE4\xDF flie\xDFt das Blut r\xFCckw\xE4rts?"),
+    options: [
+      { label: _T("A. vertebralis links"), correct: !0 },
+      { label: _T("A. carotis interna links") },
+      { label: _T("A. axillaris links") },
+      { label: _T("A. facialis links") },
+    ],
+    explain: _T("Die A. subclavia ist vor dem Abgang der A. vertebralis verengt. Arbeitet der Arm, holt er sich Blut \xFCber die A. vertebralis aus dem Hirnstamm: Subclavian-Steal-Syndrom."),
+    ref: { lessonId: "atl-2122-2", itemId: "a-vertebralis" },
+  },
+  {
+    text: _T("Ein 74-J\xE4hriger wird beim Rasieren und bei engem Hemdkragen immer wieder kurz ohnm\xE4chtig. Als der Arzt seitlich am Hals neben dem Kehlkopf dr\xFCckt, setzt der Puls f\xFCr vier Sekunden aus."),
+    question: _T("Welche Stelle ist \xFCberempfindlich?"),
+    options: [
+      { label: _T("Sinus caroticus"), correct: !0 },
+      { label: _T("Bulbus superior venae jugularis") },
+      { label: _T("Ganglion cervicale superius") },
+      { label: _T("Glandula thyroidea") },
+    ],
+    explain: _T("Im Sinus caroticus an der Teilung der A. carotis messen Druckf\xFChler den Blutdruck und melden ihn \xFCber den N. glossopharyngeus. Zu starke Reizung bremst Herz und Kreislauf."),
+    ref: { lessonId: "hals-gefaesse", itemId: "sinus-car" },
+  },
+  {
+    text: _T("F\xFCr einen zentralen Zugang am Hals sucht die \xC4rztin mit dem Ultraschall unter dem M. sternocleidomastoideus. Neben dem pulsierenden runden Gef\xE4\xDF liegt au\xDFen ein gr\xF6\xDFeres, das sich leicht zusammendr\xFCcken l\xE4sst."),
+    question: _T("Welches Gef\xE4\xDF wird punktiert?"),
+    options: [
+      { label: _T("V. jugularis interna"), correct: !0 },
+      { label: _T("V. jugularis externa") },
+      { label: _T("V. facialis") },
+      { label: _T("V. vertebralis") },
+    ],
+    explain: _T("Die V. jugularis interna l\xE4uft mit A. carotis und N. vagus in einer gemeinsamen H\xFClle unter dem M. sternocleidomastoideus, meist au\xDFen neben der Arterie. Venen lassen sich zusammendr\xFCcken, Arterien kaum."),
+    ref: { lessonId: "hirnsinus", itemId: "hs-ijv" },
+  },
+  {
+    text: _T("Seit einem Autounfall mit Aufprall der Stirn ist ein fr\xFCher zur\xFCckhaltender Mann enthemmt, taktlos und plant nichts mehr. Kraft, Sprache und Sehen sind normal."),
+    question: _T("Welcher Hirnlappen ist verletzt?"),
+    options: [
+      { label: _T("Lobus frontalis"), correct: !0 },
+      { label: _T("Lobus parietalis") },
+      { label: _T("Lobus occipitalis") },
+      { label: _T("Lobus temporalis") },
+    ],
+    explain: _T("Der vordere Teil des Stirnlappens (pr\xE4frontaler Cortex) steuert Antrieb, Planung und Verhalten. Er liegt direkt hinter der Stirn und prallt bei einem Unfall gegen den Knochen."),
+    ref: { lessonId: "hirnlappen", itemId: "frontal-l" },
+  },
+  {
+    text: _T("Nach einem Schlaganfall isst eine Rechtsh\xE4nderin nur die rechte H\xE4lfte des Tellers leer und zieht nur den rechten \xC4rmel an. Sie sagt, ihr fehle nichts."),
+    question: _T("Wo liegt die Sch\xE4digung?"),
+    options: [
+      { label: _T("Rechter Lobus parietalis"), correct: !0 },
+      { label: _T("Linker Lobus parietalis") },
+      { label: _T("Linker Lobus frontalis") },
+      { label: _T("Kleinhirn rechts") },
+    ],
+    explain: _T("Der rechte Scheitellappen richtet die Aufmerksamkeit auf beide Seiten des Raums, der linke nur auf die rechte. F\xE4llt der rechte aus, wird links nicht beachtet: Neglect."),
+    ref: { lessonId: "hirnlappen", itemId: "parietal-l" },
+  },
+  {
+    text: _T("Bei einer Frau beginnt pl\xF6tzlich der rechte Daumen zu zucken. Das Zucken wandert \xFCber die Hand und den Arm ins Gesicht; sie ist die ganze Zeit wach."),
+    question: _T("Wo beginnt der Anfall?"),
+    options: [
+      { label: _T("Gyrus precentralis links"), correct: !0 },
+      { label: _T("Gyrus precentralis rechts") },
+      { label: _T("Gyrus postcentralis links") },
+      { label: _T("Gyrus temporalis superior links") },
+    ],
+    explain: _T("In der motorischen Rinde liegen Hand, Arm und Gesicht nebeneinander. Breitet sich die Erregung dort aus, wandert das Zucken \xFCber den K\xF6rper (Jackson-Anfall), auf der Gegenseite."),
+    ref: { lessonId: "hirnlappen", itemId: "gyrus-prae" },
+  },
+  {
+    text: _T("Wegen schwerer Epilepsie wurden bei einem Mann die Fasern zwischen den Hirnh\xE4lften durchtrennt. Einen Schl\xFCssel in der linken Hand erkennt er beim Tasten, kann ihn aber nicht benennen."),
+    question: _T("Welche Struktur wurde durchtrennt?"),
+    options: [
+      { label: _T("Corpus callosum"), correct: !0 },
+      { label: _T("Fornix") },
+      { label: _T("Capsula interna") },
+      { label: _T("Chiasma opticum") },
+    ],
+    explain: _T("Was die linke Hand f\xFChlt, kommt in der rechten Hirnh\xE4lfte an; die Sprache sitzt meist links. Ohne den Balken erreicht die Information das Sprachzentrum nicht."),
+    ref: { lessonId: "atl-1305", itemId: "corpus-callosum" },
+  },
+  {
+    text: _T("Nach einer Sch\xE4delverletzung trinkt eine Frau acht Liter am Tag und scheidet fast ebenso viel wasserhellen Urin aus. Der Blutzucker ist normal."),
+    question: _T("Wo wird das fehlende Hormon gebildet?"),
+    options: [
+      { label: _T("Hypothalamus"), correct: !0 },
+      { label: _T("Adenohypophysis") },
+      { label: _T("Glandula pinealis") },
+      { label: _T("Cortex glandulae suprarenalis") },
+    ],
+    explain: _T("ADH wird im Hypothalamus gebildet, \xFCber den Hypophysenstiel in die Neurohypophyse geleitet und dort nur gespeichert. Fehlt es, h\xE4lt die Niere kein Wasser zur\xFCck: Diabetes insipidus."),
+    ref: { lessonId: "atl-1308-1310", itemId: "hypothalamus" },
+  },
+  {
+    text: _T("Nach einem kleinen Schlaganfall ist bei einem Mann die ganze linke K\xF6rperh\xE4lfte taub, bewegen kann er sie normal. Monate sp\xE4ter brennt die taube Seite qu\xE4lend."),
+    question: _T("Wo liegt der Infarkt?"),
+    options: [
+      { label: _T("Thalamus rechts"), correct: !0 },
+      { label: _T("Thalamus links") },
+      { label: _T("Nucleus caudatus rechts") },
+      { label: _T("Kleinhirn links") },
+    ],
+    explain: _T("Im Thalamus werden fast alle Gef\xFChlsbahnen der Gegenseite umgeschaltet. Ein kleiner Infarkt kann eine ganze K\xF6rperh\xE4lfte taub machen; sp\xE4ter drohen Thalamusschmerzen."),
+    ref: { lessonId: "limbisch-hypophyse", itemId: "lh-thal" },
+  },
+  {
+    text: _T("Ein 14-J\xE4hriger hat seit Wochen Kopfschmerzen und kann nicht mehr nach oben schauen. Im MRT dr\xFCckt ein Tumor hinter dem dritten Ventrikel auf das Mittelhirndach."),
+    question: _T("Von welcher Struktur geht der Tumor am ehesten aus?"),
+    options: [
+      { label: _T("Corpus pineale"), correct: !0 },
+      { label: _T("Hypophysis") },
+      { label: _T("Corpora mamillaria") },
+      { label: _T("Plexus choroideus") },
+    ],
+    explain: _T("Die Zirbeldr\xFCse liegt \xFCber den oberen H\xFCgeln des Mittelhirndachs. Druck darauf l\xE4hmt den Blick nach oben (Parinaud-Syndrom) und kann den Aqu\xE4dukt verschlie\xDFen."),
+    ref: { lessonId: "x-zns-zwischenhirn-1", itemId: "x-corpus-pineale" },
+  },
+  {
+    text: _T("Bei einer 26-J\xE4hrigen mit multipler Sklerose bewegt sich beim Blick nach rechts das linke Auge nicht nach innen, das rechte zuckt. Schaut sie auf eine nahe Fingerspitze, gehen beide Augen nach innen."),
+    question: _T("Welche Struktur ist gesch\xE4digt?"),
+    options: [
+      { label: _T("Fasciculus longitudinalis medialis"), correct: !0 },
+      { label: _T("Lemniscus medialis") },
+      { label: _T("Tractus corticospinalis") },
+      { label: _T("N. oculomotorius (III)") },
+    ],
+    explain: _T("Der Fasciculus longitudinalis medialis verbindet den Abduzenskern mit dem Okulomotoriuskern der Gegenseite. Weil das Naheinstellen gelingt, sind Nerv und Muskel gesund: internukle\xE4re Ophthalmoplegie."),
+    ref: { lessonId: "x-zns-hirnstamm-2", itemId: "x-nucleus-n-oculomotorii" },
+  },
+  {
+    text: _T("Nach einem Verschluss der A. basilaris kann eine Frau weder Arme und Beine bewegen noch sprechen. Sie ist wach und versteht alles; mit Auf- und Abblicken antwortet sie auf Fragen."),
+    question: _T("Welcher Hirnabschnitt ist betroffen?"),
+    options: [
+      { label: _T("Pons"), correct: !0 },
+      { label: _T("Thalamus") },
+      { label: _T("Cerebellum") },
+      { label: _T("Medulla spinalis") },
+    ],
+    explain: _T("Vorn in der Br\xFCcke laufen alle Bahnen f\xFCr Arme, Beine, Gesicht und Zunge. Bewusstsein und senkrechte Augenbewegungen werden weiter oben und hinten gesteuert und bleiben erhalten: Locked-in-Syndrom."),
+    ref: { lessonId: "atl-1311-1312", itemId: "pons" },
+  },
+  {
+    text: _T("Ein 19-J\xE4hriger hat hohes Fieber, starke Kopfschmerzen und Lichtscheu. Beugt man seinen Kopf nach vorn, zieht er die Knie an. Der Liquor ist tr\xFCb und voller Eiter."),
+    question: _T("Welche Hirnh\xE4ute sind entz\xFCndet?"),
+    options: [
+      { label: _T("Arachnoidea und Pia mater"), correct: !0 },
+      { label: _T("Nur die Dura mater") },
+      { label: _T("Dura mater und Periost") },
+      { label: _T("Das Ependym der Ventrikel") },
+    ],
+    explain: _T("Bei der eitrigen Meningitis sind die weichen Hirnh\xE4ute entz\xFCndet, zwischen denen der Liquor flie\xDFt. Beugt man den Kopf, werden sie gedehnt; das Anziehen der Knie entlastet (Brudzinski-Zeichen)."),
+    ref: { lessonId: "hirnhaeute", itemId: "arachn" },
+  },
+  {
+    text: _T("Ein 73-J\xE4hriger geht kleinschrittig, wie am Boden festgeklebt, verliert Urin und wird vergesslich. Im MRT sind die Ventrikel weit, der Liquordruck ist fast normal."),
+    question: _T("Wo wird Liquor normalerweise ins Blut aufgenommen?"),
+    options: [
+      { label: _T("Granulationes arachnoideae"), correct: !0 },
+      { label: _T("Plexus choroideus") },
+      { label: _T("Aqueductus mesencephali") },
+      { label: _T("Foramen interventriculare") },
+    ],
+    explain: _T("Beim Normaldruckhydrozephalus wird zu wenig Liquor abgebaut. Gebildet wird er im Plexus choroideus, aufgenommen vor allem an den Arachnoidalzotten der gro\xDFen Blutleiter."),
+    ref: { lessonId: "atl-1316-1", itemId: "granulationes-arachnoideae" },
+  },
+  {
+    text: _T("Ein Koch hat an beiden H\xE4nden alte Brandnarben, weil er Hitze und Schmerz nicht sp\xFCrt. Ber\xFChrungen und die Stellung der Finger nimmt er normal wahr. Im MRT ist ein Hohlraum mitten im Halsmark."),
+    question: _T("Welche Fasern sind zerst\xF6rt?"),
+    options: [
+      { label: _T("Kreuzende Fasern der Commissura alba"), correct: !0 },
+      { label: _T("Hinterstr\xE4nge (Funiculus posterior)") },
+      { label: _T("Tractus corticospinalis lateralis") },
+      { label: _T("Vordere Wurzeln der Spinalnerven") },
+    ],
+    explain: _T("Bei der Syringomyelie w\xE4chst ein Hohlraum am Zentralkanal. Er trifft zuerst die Fasern f\xFCr Schmerz und Temperatur, die dort zur Gegenseite kreuzen; die Hinterstr\xE4nge f\xFCr Ber\xFChrung bleiben frei."),
+    ref: { lessonId: "atl-1417-1", itemId: "tractus-spinothalamicus-lateralis" },
+  },
+  {
+    text: _T("Bei einem 58-J\xE4hrigen werden die Handmuskeln d\xFCnn und schwach, unter der Haut zucken einzelne Muskelfasern. F\xFChlen kann er alles; Augenbewegungen und Blase sind normal."),
+    question: _T("Wo im R\xFCckenmark gehen Nervenzellen zugrunde?"),
+    options: [
+      { label: _T("Cornu anterius"), correct: !0 },
+      { label: _T("Cornu posterius") },
+      { label: _T("Cornu laterale") },
+      { label: _T("Ganglion spinale") },
+    ],
+    explain: _T("Im Vorderhorn liegen die Motoneurone, deren Fasern direkt zu den Muskeln ziehen. Sterben sie ab, schwindet der Muskel und zuckt, das Gef\xFChl bleibt. So beginnt oft die ALS."),
+    ref: { lessonId: "rueckenmark", itemId: "cornu-ant" },
+  },
+  {
+    text: _T("Ein Mann springt kopf\xFCber in einen flachen See und hat starke Nackenschmerzen. Das R\xF6ntgenbild durch den offenen Mund zeigt, dass die Gelenkfl\xE4chen des obersten Halswirbels seitlich \xFCberstehen."),
+    question: _T("Welcher Knochen ist gesprengt?"),
+    options: [
+      { label: _T("Atlas (C1)"), correct: !0 },
+      { label: _T("Axis (C2)") },
+      { label: _T("Vertebra prominens (C7)") },
+      { label: _T("Os occipitale") },
+    ],
+    explain: _T("Der Atlas ist ein Ring ohne Wirbelk\xF6rper. Kommt die Kraft senkrecht auf den Kopf, dr\xFCcken ihn die Gelenkh\xF6cker des Hinterhaupts auseinander: Jefferson-Fraktur."),
+    ref: { lessonId: "wirbelsaeule", itemId: "atlas" },
+  },
+  {
+    text: _T("Eine 84-J\xE4hrige st\xFCrzt im Bad auf die Stirn und kann den Kopf vor Schmerzen kaum drehen. Im CT ist der Knochenzapfen gebrochen, um den sich der Atlas dreht."),
+    question: _T("Welche Struktur ist gebrochen?"),
+    options: [
+      { label: _T("Dens axis"), correct: !0 },
+      { label: _T("Arcus posterior atlantis") },
+      { label: _T("Processus transversus") },
+      { label: _T("Processus uncinatus") },
+    ],
+    explain: _T("Um den Dens des zweiten Halswirbels dreht sich der Kopf. Bei alten Menschen reicht schon ein Sturz aus dem Stand; verschiebt er sich, dr\xFCckt er auf das R\xFCckenmark."),
+    ref: { lessonId: "atl-723-1", itemId: "dens-axis" },
+  },
+  {
+    text: _T("Bei einer 13-J\xE4hrigen steht eine Schulter h\xF6her. Beugt sie sich nach vorn, w\xF6lbt sich rechts neben der Wirbels\xE4ule ein Rippenbuckel vor."),
+    question: _T("Wie hei\xDFt diese Verkr\xFCmmung der Wirbels\xE4ule?"),
+    options: [
+      { label: _T("Skoliose"), correct: !0 },
+      { label: _T("Hyperkyphose") },
+      { label: _T("Hyperlordose") },
+      { label: _T("Spondylolisthesis") },
+    ],
+    explain: _T("Bei der Skoliose ist die Wirbels\xE4ule zur Seite gebogen und zugleich verdreht. Die Drehung nimmt die Rippen mit, deshalb sieht man den Buckel beim Vorbeugen (Adams-Test)."),
+    ref: { lessonId: "x-rue-knochen-1", itemId: "x-skoliose" },
+  },
+  {
+    text: _T("Eine Frau hat Nackenschmerzen, die \xFCber den Arm bis in den Mittelfinger ziehen. Der Trizepssehnenreflex fehlt, und das Strecken des Ellenbogens ist schwach."),
+    question: _T("Welche Wurzel dr\xFCckt der Bandscheibenvorfall?"),
+    options: [
+      { label: _T("C7"), correct: !0 },
+      { label: _T("C5") },
+      { label: _T("C6") },
+      { label: _T("Th1") },
+    ],
+    explain: _T("C7 versorgt den M. triceps brachii und die Haut des Mittelfingers. Der Vorfall liegt meist zwischen C6 und C7: Am Hals tritt die Wurzel \xFCber dem gleichnamigen Wirbel aus."),
+    ref: { lessonId: "atl-732-2", itemId: "discus-intervertebralis" },
+  },
+  {
+    text: _T("Ein G\xE4rtner schaufelt den ganzen Tag schwere Erde. Pl\xF6tzlich knackt es unten im Nacken, und genau auf dem tastbaren Knochen in der Mitte tut jeder Druck weh. Taubheit oder Schw\xE4che hat er nicht."),
+    question: _T("Welcher Teil des Wirbels ist abgerissen?"),
+    options: [
+      { label: _T("Processus spinosus"), correct: !0 },
+      { label: _T("Dens axis") },
+      { label: _T("Lamina arcus vertebrae") },
+      { label: _T("Processus articularis superior") },
+    ],
+    explain: _T("An den Dornforts\xE4tzen von C7 und Th1 ziehen kr\xE4ftige Schultermuskeln. Ruckartiges Schaufeln kann die Spitze abrei\xDFen (Schipperfraktur); das R\xFCckenmark ist nicht in Gefahr."),
+    ref: { lessonId: "wirbel-aufbau", itemId: "proc-spin" },
+  },
+  {
+    text: _T("Ein Mann mit einem Bandscheibenvorfall zwischen L3 und L4 hat Schmerzen vorn am Oberschenkel bis zur Innenseite des Unterschenkels. Beim Treppensteigen gibt das Knie nach."),
+    question: _T("Welcher Reflex ist abgeschw\xE4cht?"),
+    options: [
+      { label: _T("Patellarsehnenreflex"), correct: !0 },
+      { label: _T("Achillessehnenreflex") },
+      { label: _T("Bizepssehnenreflex") },
+      { label: _T("Analreflex") },
+    ],
+    explain: _T("Der Vorfall dr\xFCckt auf die Wurzel L4. Sie versorgt den M. quadriceps mit und ist der Hauptteil des Patellarsehnenreflexes; Achillessehnenreflex: S1."),
+    ref: { lessonId: "wirbelsaeule", itemId: "lws" },
+  },
+  {
+    text: _T("Nach einem Unfall mit dem Lenkrad vor der Brust zieht sich bei einem Mann ein St\xFCck der Brustwand beim Einatmen ein und w\xF6lbt sich beim Ausatmen vor."),
+    question: _T("Was ist die Ursache?"),
+    options: [
+      { label: _T("Mehrere Rippen sind je zweimal gebrochen"), correct: !0 },
+      { label: _T("Das Zwerchfell ist gel\xE4hmt") },
+      { label: _T("Die Luftr\xF6hre ist eingeengt") },
+      { label: _T("In der Pleurah\xF6hle ist Fl\xFCssigkeit") },
+    ],
+    explain: _T("Brechen mehrere Rippen nebeneinander an zwei Stellen, h\xE4ngt das St\xFCck dazwischen lose. Der Unterdruck beim Einatmen zieht es nach innen: instabiler Thorax."),
+    ref: { lessonId: "thorax-knochen", itemId: "verae" },
+  },
+  {
+    text: _T("Ein Mann bricht im Zug zusammen, reagiert nicht und atmet nicht. Eine Mitreisende ruft den Notruf und beginnt mit der Herzdruckmassage."),
+    question: _T("Wo soll sie dr\xFCcken?"),
+    options: [
+      { label: _T("Auf der unteren H\xE4lfte des Brustbeins"), correct: !0 },
+      { label: _T("Auf dem Schwertfortsatz") },
+      { label: _T("Links neben dem Brustbein") },
+      { label: _T("Auf dem oberen Ende des Brustbeins") },
+    ],
+    explain: _T("Das Herz liegt hinter der unteren H\xE4lfte des Brustbeins. Bei Erwachsenen 5 bis 6 cm tief und 100- bis 120-mal pro Minute dr\xFCcken; am Schwertfortsatz droht eine Leberverletzung."),
+    ref: { lessonId: "thorax-knochen", itemId: "corpus-sterni" },
+  },
+  {
+    text: _T("Bei einer Patientin mit Herzschw\xE4che h\xF6rt man im Sitzen \xFCber den unteren Lungenabschnitten kein Atemger\xE4usch, und das Klopfen klingt dumpf. Im R\xF6ntgen ist der Winkel zwischen Zwerchfell und Rippen verschattet."),
+    question: _T("Wo hat sich Fl\xFCssigkeit gesammelt?"),
+    options: [
+      { label: _T("Recessus costodiaphragmaticus"), correct: !0 },
+      { label: _T("Recessus costomediastinalis") },
+      { label: _T("Cavitas pericardialis") },
+      { label: _T("Fissura horizontalis") },
+    ],
+    explain: _T("Der Recessus costodiaphragmaticus ist der tiefste Punkt der Pleurah\xF6hle; im Sitzen flie\xDFt ein Erguss dorthin. Die Lunge f\xFCllt ihn selbst beim tiefen Einatmen nicht ganz aus."),
+    ref: { lessonId: "thoraxwand", itemId: "rec-costdia" },
+  },
+  {
+    text: _T("Zehn Tage nach einer Knieoperation ist die Wade einer Frau geschwollen. Beim Aufstehen bekommt sie pl\xF6tzlich Luftnot, das Herz rast, und das Atmen sticht."),
+    question: _T("Wo steckt das Blutgerinnsel jetzt?"),
+    options: [
+      { label: _T("A. pulmonalis"), correct: !0 },
+      { label: _T("V. pulmonalis") },
+      { label: _T("A. coronaria dextra") },
+      { label: _T("Aorta thoracica") },
+    ],
+    explain: _T("Aus den tiefen Beinvenen schwimmt das Gerinnsel \xFCber die V. cava inferior und das rechte Herz in die Lungenarterie: Lungenembolie. Sofort den Notruf w\xE4hlen."),
+    ref: { lessonId: "atl-2014ab~h-2", itemId: "truncus-pulmonalis" },
+  },
+  {
+    text: _T("Ein 78-J\xE4hriger wird beim Treppensteigen ohnm\xE4chtig. Im zweiten Zwischenrippenraum rechts neben dem Brustbein h\xF6rt man ein raues Ger\xE4usch, das bis in die Halsschlagadern zieht."),
+    question: _T("Welche Herzklappe ist verengt?"),
+    options: [
+      { label: _T("Valva aortae"), correct: !0 },
+      { label: _T("Valva mitralis") },
+      { label: _T("Valva tricuspidalis") },
+      { label: _T("Valva trunci pulmonalis") },
+    ],
+    explain: _T("Bei der Aortenstenose muss die linke Kammer das Blut durch eine enge Klappe pressen. Unter Belastung kommt zu wenig im Gehirn an. Das Ger\xE4usch folgt dem Blutstrom in die Halsarterien."),
+    ref: { lessonId: "herz-kammern", itemId: "aortenklappe" },
+  },
+  {
+    text: _T("Einer 80-J\xE4hrigen wird immer wieder schwarz vor Augen. Im Langzeit-EKG steht das Herz bis zu f\xFCnf Sekunden still; vor den Pausen fehlen die P-Wellen."),
+    question: _T("Welche Struktur gibt den Takt nicht mehr zuverl\xE4ssig vor?"),
+    options: [
+      { label: _T("Nodus sinuatrialis"), correct: !0 },
+      { label: _T("Nodus atrioventricularis") },
+      { label: _T("Fasciculus atrioventricularis") },
+      { label: _T("Crus sinistrum") },
+    ],
+    explain: _T("Der Sinusknoten liegt an der M\xFCndung der V. cava superior im rechten Vorhof und startet jeden Herzschlag. Bleibt sein Signal aus, fehlt die P-Welle; oft hilft ein Schrittmacher."),
+    ref: { lessonId: "reizleitung", itemId: "sa" },
+  },
+  {
+    text: _T("Bei einem sechs Wochen alten S\xE4ugling h\xF6rt man links am unteren Brustbeinrand ein lautes, raues Ger\xE4usch. Er schwitzt beim Trinken und nimmt schlecht zu; die Haut ist rosig."),
+    question: _T("Wo ist das Loch im Herzen?"),
+    options: [
+      { label: _T("Septum interventriculare"), correct: !0 },
+      { label: _T("Septum interatriale") },
+      { label: _T("Valva trunci pulmonalis") },
+      { label: _T("Ductus arteriosus") },
+    ],
+    explain: _T("Der Ventrikelseptumdefekt ist einer der h\xE4ufigsten angeborenen Herzfehler. Blut flie\xDFt von der linken in die rechte Kammer und \xFCberlastet die Lunge; weil es sauerstoffreich ist, bleibt das Kind rosig."),
+    ref: { lessonId: "herz-kammern", itemId: "septum" },
+  },
+  {
+    text: _T("Eine 72-J\xE4hrige mit Vorhofflimmern hat ihre Blutverd\xFCnner abgesetzt. Drei Wochen sp\xE4ter erleidet sie einen Schlaganfall durch ein Gerinnsel aus dem Herzen."),
+    question: _T("Wo ist das Gerinnsel am ehesten entstanden?"),
+    options: [
+      { label: _T("Auricula sinistra"), correct: !0 },
+      { label: _T("Auricula dextra") },
+      { label: _T("Ventriculus dexter") },
+      { label: _T("Sinus coronarius") },
+    ],
+    explain: _T("Beim Flimmern zieht sich der Vorhof nicht mehr zusammen, und im engen linken Herzohr steht das Blut. Von dort gelangt ein Gerinnsel in die linke Kammer, die Aorta und das Gehirn."),
+    ref: { lessonId: "atl-2001-2", itemId: "auricula" },
+  },
+  {
+    text: _T("Ein 24-J\xE4hriger hat nach einer Grippe stechende Schmerzen hinter dem Brustbein. Im Liegen und beim Einatmen sind sie st\xE4rker, vorgebeugt im Sitzen lassen sie nach. Man h\xF6rt ein Reiben im Takt des Herzens."),
+    question: _T("Welche Struktur ist entz\xFCndet?"),
+    options: [
+      { label: _T("Pericardium"), correct: !0 },
+      { label: _T("Endocardium") },
+      { label: _T("Diaphragma") },
+      { label: _T("Pleura parietalis") },
+    ],
+    explain: _T("Bei einer Perikarditis reiben die entz\xFCndeten Bl\xE4tter des Herzbeutels bei jedem Schlag aneinander. Im Vorbeugen liegt das Herz lockerer, der Schmerz l\xE4sst nach."),
+    ref: { lessonId: "atl-2004-2006", itemId: "lamina-parietalis-pericardii-serosi" },
+  },
+  {
+    text: _T("Bei einer Bypassoperation l\xF6st die Chirurgin eine Arterie, die neben dem Brustbein an der Innenseite der Brustwand nach unten l\xE4uft, und n\xE4ht ihr Ende an das Herzkranzgef\xE4\xDF."),
+    question: _T("Welche Arterie ist das?"),
+    options: [
+      { label: _T("A. thoracica interna"), correct: !0 },
+      { label: _T("A. intercostalis posterior") },
+      { label: _T("A. thoracica lateralis") },
+      { label: _T("A. epigastrica inferior") },
+    ],
+    explain: _T("Die A. thoracica interna entspringt aus der A. subclavia. Sie verkalkt selten und bleibt als Bypass oft l\xE4nger offen als eine Beinvene."),
+    ref: { lessonId: "aortenbogen", itemId: "thor-int" },
+  },
+  {
+    text: _T("Nach einer Operation am offenen Herzen bekommt ein Mann schlecht Luft. Im R\xF6ntgen steht das Zwerchfell links hoch; beim Schn\xFCffeln wandert es links nach oben statt nach unten."),
+    question: _T("Welcher Nerv ist gesch\xE4digt?"),
+    options: [
+      { label: _T("N. phrenicus links"), correct: !0 },
+      { label: _T("N. vagus links") },
+      { label: _T("N. thoracicus longus links") },
+      { label: _T("N. laryngeus recurrens links") },
+    ],
+    explain: _T("Der N. phrenicus zieht au\xDFen am Herzbeutel zum Zwerchfell und kann bei der Operation durch K\xE4lte oder Zug leiden. Das gel\xE4hmte Zwerchfell wird beim Einatmen nach oben gesaugt."),
+    ref: { lessonId: "x-th-nerven-1", itemId: "x-n-phrenicus-thorax" },
+  },
+  {
+    text: _T("Eine stillende Mutter hat seit gestern Fieber. An einer Brust ist ein keilf\xF6rmiger Bereich rot, hart und sehr druckschmerzhaft."),
+    question: _T("Welche Struktur ist verstopft?"),
+    options: [
+      { label: _T("Ein Milchgang"), correct: !0 },
+      { label: _T("Eine Schwei\xDFdr\xFCse") },
+      { label: _T("Eine Vene der Brustwand") },
+      { label: _T("Ein Achsellymphknoten") },
+    ],
+    explain: _T("Jeder der 15 bis 20 Dr\xFCsenlappen leitet seine Milch \xFCber einen eigenen Gang zur Brustwarze. Staut sie sich, entz\xFCndet sich genau dieser keilf\xF6rmige Lappen; Weiterstillen hilft."),
+    ref: { lessonId: "x-th-mamma-1", itemId: "x-ductus-lactiferi" },
+  },
+  {
+    text: _T("Ein 52-J\xE4hriger hat nach fettem Essen und im Liegen brennende Schmerzen hinter dem Brustbein. In der Magenspiegelung ist die Schleimhaut direkt \xFCber dem Mageneingang ger\xF6tet."),
+    question: _T("Welcher Verschluss h\xE4lt nicht dicht?"),
+    options: [
+      { label: _T("Unterer \xD6sophagussphinkter"), correct: !0 },
+      { label: _T("Oberer \xD6sophagussphinkter") },
+      { label: _T("Pylorus") },
+      { label: _T("Valva ileocaecalis") },
+    ],
+    explain: _T("An der Cardia h\xE4lt der untere Schlie\xDFmuskel der Speiser\xF6hre den Magensaft zur\xFCck. Ist er zu schlaff, steigt S\xE4ure auf (Reflux). Der Speiser\xF6hre fehlt der Schleimschutz des Magens."),
+    ref: { lessonId: "magen-darm", itemId: "cardia" },
+  },
+  {
+    text: _T("Eine 60-J\xE4hrige ist blass und m\xFCde, ihre Zunge ist glatt und rot, die F\xFC\xDFe kribbeln. Vitamin B12 ist niedrig; im Blut finden sich Antik\xF6rper gegen Belegzellen."),
+    question: _T("Wo sitzen diese Zellen?"),
+    options: [
+      { label: _T("In Fundus und Corpus des Magens"), correct: !0 },
+      { label: _T("Im Antrum pyloricum") },
+      { label: _T("Im terminalen Ileum") },
+      { label: _T("In den Langerhans-Inseln") },
+    ],
+    explain: _T("Belegzellen bilden Magens\xE4ure und den Intrinsic-Faktor. Ohne ihn kann das terminale Ileum Vitamin B12 nicht aufnehmen: pernizi\xF6se An\xE4mie. Vitamin B12 wird dann gespritzt."),
+    ref: { lessonId: "atl-2414-2", itemId: "corpus-gastricum" },
+  },
+  {
+    text: _T("Eine 24-J\xE4hrige hat seit Monaten Kr\xE4mpfe im rechten Unterbauch und Durchfall und hat 8 kg verloren. In der Darmspiegelung wechseln sich entz\xFCndete und gesunde Abschnitte ab."),
+    question: _T("Welcher Darmabschnitt ist bei dieser Krankheit am h\xE4ufigsten befallen?"),
+    options: [
+      { label: _T("Terminales Ileum"), correct: !0 },
+      { label: _T("Duodenum") },
+      { label: _T("Colon descendens") },
+      { label: _T("Rectum") },
+    ],
+    explain: _T("Der Morbus Crohn bef\xE4llt den Darm in Abst\xE4nden und durch alle Wandschichten, am h\xE4ufigsten das Ende des D\xFCnndarms. Die Colitis ulcerosa beginnt dagegen im Rektum und breitet sich l\xFCckenlos aus."),
+    ref: { lessonId: "atl-2401-3", itemId: "ileum" },
+  },
+  {
+    text: _T("Ein Kleinkind nimmt kaum noch zu, seit es Getreidebrei bekommt. Der Bauch ist vorgew\xF6lbt, der Stuhl fettig und massig. Antik\xF6rper gegen Transglutaminase sind stark erh\xF6ht."),
+    question: _T("Welche Struktur des D\xFCnndarms ist abgeflacht?"),
+    options: [
+      { label: _T("Villi intestinales"), correct: !0 },
+      { label: _T("Haustra coli") },
+      { label: _T("Taeniae coli") },
+      { label: _T("Appendices epiploicae") },
+    ],
+    explain: _T("Bei der Z\xF6liakie f\xFChrt Gluten zu einer Entz\xFCndung, und die Zotten schwinden. Damit fehlt die gro\xDFe Oberfl\xE4che f\xFCr die Aufnahme von N\xE4hrstoffen. Ohne Gluten wachsen die Zotten wieder nach."),
+    ref: { lessonId: "x-ab-verdauung-2", itemId: "x-villi-intestinales" },
+  },
+  {
+    text: _T("Ein Neugeborenes hat in den ersten zwei Tagen keinen Stuhl, der Bauch ist gebl\xE4ht. In einer Gewebeprobe aus der Wand des Enddarms fehlen die Nervenzellen."),
+    question: _T("Welches Nervengeflecht ist nicht angelegt?"),
+    options: [
+      { label: _T("Plexus myentericus"), correct: !0 },
+      { label: _T("Plexus coeliacus") },
+      { label: _T("Plexus sacralis") },
+      { label: _T("Plexus lumbalis") },
+    ],
+    explain: _T("Beim Morbus Hirschsprung sind die Nervenzellen der Darmwand nicht bis ins Rektum eingewandert. Ohne sie erschlafft der Abschnitt nicht, und der Stuhl staut sich davor."),
+    ref: { lessonId: "darmwand", itemId: "dw-auer" },
+  },
+  {
+    text: _T("Eine 76-J\xE4hrige mit Herzschw\xE4che hatte einen starken Blutdruckabfall. Stunden sp\xE4ter hat sie Schmerzen im linken Oberbauch und blutigen Durchfall."),
+    question: _T("Welcher Darmabschnitt ist am ehesten schlecht durchblutet?"),
+    options: [
+      { label: _T("Flexura coli sinistra"), correct: !0 },
+      { label: _T("Caecum") },
+      { label: _T("Duodenum") },
+      { label: _T("Flexura coli dextra") },
+    ],
+    explain: _T("An der linken Kolonflexur treffen sich die Gebiete der A. mesenterica superior und inferior. F\xE4llt der Blutdruck, kommt an dieser Grenze zuerst zu wenig Blut an: isch\xE4mische Kolitis."),
+    ref: { lessonId: "x-ab-verdauung-2", itemId: "x-flexura-coli-sinistra" },
+  },
+  {
+    text: _T("Eine 45-J\xE4hrige mit Gallensteinen hat Schmerzen im rechten Oberbauch, gelbe Augen und hohes Fieber mit Sch\xFCttelfrost."),
+    question: _T("Welcher Gang ist verlegt?"),
+    options: [
+      { label: _T("Ductus choledochus"), correct: !0 },
+      { label: _T("Ductus cysticus") },
+      { label: _T("Ductus pancreaticus accessorius") },
+      { label: _T("Ductus thoracicus") },
+    ],
+    explain: _T("Ein Stein im Ductus cysticus staut nur die Gallenblase. Erst im Ductus choledochus staut sich die Galle bis in die Leber: Gelbsucht. Schmerz, Gelbsucht und Fieber bedeuten eine Cholangitis – ein Notfall."),
+    ref: { lessonId: "leber-galle-pankreas", itemId: "choled" },
+  },
+  {
+    text: _T("Eine Frau mit vielen kleinen Gallensteinen hat pl\xF6tzlich g\xFCrtelf\xF6rmige Oberbauchschmerzen. Bilirubin und Lipase im Blut sind beide stark erh\xF6ht."),
+    question: _T("Wo steckt ein Stein, der Galle und Pankreassaft zugleich staut?"),
+    options: [
+      { label: _T("Papilla duodeni major"), correct: !0 },
+      { label: _T("Papilla duodeni minor") },
+      { label: _T("Ductus cysticus") },
+      { label: _T("Ductus hepaticus communis") },
+    ],
+    explain: _T("An der Papilla duodeni major m\xFCnden Ductus choledochus und Ductus pancreaticus meist gemeinsam. Klemmt dort ein Stein, entstehen Gelbsucht und eine bili\xE4re Pankreatitis."),
+    ref: { lessonId: "x-ab-verdauung-1", itemId: "x-papilla-duodeni-major-vater" },
+  },
+  {
+    text: _T("Ein Neunj\xE4hriger trinkt seit zwei Wochen st\xE4ndig, muss nachts oft zur Toilette, ist m\xFCde und hat abgenommen. Sein Atem riecht nach Aceton, der Blutzucker ist sehr hoch."),
+    question: _T("Welche Zellen sind zerst\xF6rt?"),
+    options: [
+      { label: _T("Betazellen der Langerhans-Inseln"), correct: !0 },
+      { label: _T("Alphazellen der Langerhans-Inseln") },
+      { label: _T("Dr\xFCsenzellen des Pankreas (Azini)") },
+      { label: _T("Leberzellen") },
+    ],
+    explain: _T("Beim Typ-1-Diabetes zerst\xF6rt das Immunsystem die Betazellen, die Insulin bilden. Ohne Insulin bleibt der Zucker im Blut, und der K\xF6rper verbrennt Fett zu Ketonen – das Kind braucht sofort Insulin."),
+    ref: { lessonId: "endokrin", itemId: "inseln" },
+  },
+  {
+    text: _T("Ein F\xFCnfj\xE4hriger hat morgens geschwollene Augenlider und abends dicke Beine. Sein Urin sch\xE4umt und enth\xE4lt sehr viel Eiwei\xDF, das Albumin im Blut ist niedrig."),
+    question: _T("Welche Struktur der Niere ist undicht?"),
+    options: [
+      { label: latIn("Glomerulus"), correct: !0 },
+      { label: _T("Pelvis renalis") },
+      { label: _T("Ductus colligens") },
+      { label: _T("Ureter") },
+    ],
+    explain: _T("Der Filter im Glomerulus h\xE4lt Eiwei\xDF normalerweise zur\xFCck. L\xE4sst er es durch, fehlt Albumin im Blut, und Wasser tritt ins Gewebe: nephrotisches Syndrom."),
+    ref: { lessonId: "nierengefaesse", itemId: "ng-glom" },
+  },
+  {
+    text: _T("Vor drei Tagen brannte es einer 30-J\xE4hrigen beim Wasserlassen. Jetzt hat sie 39,5 \xB0C Fieber und Sch\xFCttelfrost, und das Beklopfen der rechten Flanke tut sehr weh."),
+    question: _T("Wohin sind die Bakterien aufgestiegen?"),
+    options: [
+      { label: _T("Pelvis renalis und Niere"), correct: !0 },
+      { label: _T("Glandula suprarenalis") },
+      { label: _T("Vesica biliaris") },
+      { label: _T("Tuba uterina") },
+    ],
+    explain: _T("Aus einer Blasenentz\xFCndung kann eine Nierenbeckenentz\xFCndung werden, wenn die Bakterien durch den Harnleiter aufsteigen. Fieber und Klopfschmerz \xFCber der Niere zeigen es an."),
+    ref: { lessonId: "niere-harnwege", itemId: "pelvis-r" },
+  },
+  {
+    text: _T("Ein 66-j\xE4hriger Raucher hat ohne Schmerzen roten Urin. In der Blasenspiegelung sitzt der Tumor in dem glatten Feld zwischen den beiden Harnleiterm\xFCndungen und dem Harnr\xF6hrenabgang."),
+    question: _T("Wie hei\xDFt dieses Feld?"),
+    options: [
+      { label: _T("Trigonum vesicae"), correct: !0 },
+      { label: _T("Apex vesicae") },
+      { label: _T("Trigonum femorale") },
+      { label: _T("Colliculus seminalis") },
+    ],
+    explain: _T("Im Blasendreieck ist die Schleimhaut fest verwachsen und immer glatt. Ein Tumor kann hier die Harnleiter verschlie\xDFen. Schmerzloses Blut im Urin muss immer untersucht werden."),
+    ref: { lessonId: "x-ab-niere-1", itemId: "x-trigonum-vesicae" },
+  },
+  {
+    text: _T("Eine 38-J\xE4hrige ist st\xE4ndig m\xFCde, hat niedrigen Blutdruck und gro\xDFes Verlangen nach Salz. Ihre Haut und die Handlinien sind dunkel, obwohl sie nicht in der Sonne war."),
+    question: _T("Welches Gewebe ist zerst\xF6rt?"),
+    options: [
+      { label: _T("Cortex glandulae suprarenalis"), correct: !0 },
+      { label: _T("Medulla glandulae suprarenalis") },
+      { label: _T("Adenohypophysis") },
+      { label: _T("Glandula thyroidea") },
+    ],
+    explain: _T("Beim Morbus Addison fehlen Cortisol und Aldosteron. Die Hypophyse sch\xFCttet deshalb viel ACTH aus, das auch die Pigmentzellen der Haut anregt. Ein Ausfall der Hypophyse macht dagegen blass."),
+    ref: { lessonId: "atl-1818-1", itemId: "cortex-glandulae-suprarenalis" },
+  },
+  {
+    text: _T("Bei der Vorsorge eines 68-J\xE4hrigen tastet die \xC4rztin mit dem Finger im Enddarm. Durch die vordere Wand sp\xFCrt sie einen harten, h\xF6ckerigen Knoten."),
+    question: _T("Welches Organ tastet sie?"),
+    options: [
+      { label: _T("Prostata"), correct: !0 },
+      { label: _T("Vesica urinaria") },
+      { label: _T("Os sacrum") },
+      { label: _T("Testis") },
+    ],
+    explain: _T("Die Prostata liegt direkt vor dem Rektum. Krebs entsteht meist in ihrer hinteren, \xE4u\xDFeren Zone und ist deshalb tastbar; die gutartige Vergr\xF6\xDFerung sitzt innen an der Harnr\xF6hre."),
+    ref: { lessonId: "uro-mann", itemId: "prostata" },
+  },
+  {
+    text: _T("Bei einem S\xE4ugling ist eine H\xE4lfte des Hodensacks prall, aber schmerzlos geschwollen. H\xE4lt der Arzt eine Lampe daran, scheint das Licht hell hindurch."),
+    question: _T("Wo hat sich Fl\xFCssigkeit gesammelt?"),
+    options: [
+      { label: _T("Tunica vaginalis testis"), correct: !0 },
+      { label: _T("Epididymis") },
+      { label: _T("Ductus deferens") },
+      { label: _T("Vesica urinaria") },
+    ],
+    explain: _T("Die Tunica vaginalis ist ein Rest des Bauchfells, den der Hoden beim Abstieg mitnimmt. Sammelt sich darin Fl\xFCssigkeit, nennt man das Hydrozele; im ersten Lebensjahr geht sie oft von selbst zur\xFCck."),
+    ref: { lessonId: "x-ab-becken-1", itemId: "x-tunica-vaginalis-testis" },
+  },
+  {
+    text: _T("Bei der Vorsorge tastet die Kinder\xE4rztin bei einem sieben Monate alten Jungen nur auf einer Seite einen Hoden im Hodensack. Den anderen f\xFChlt sie als kleinen Knoten in der Leiste."),
+    question: _T("Wo ist der Hoden beim Abstieg stecken geblieben?"),
+    options: [
+      { label: _T("Canalis inguinalis"), correct: !0 },
+      { label: _T("Canalis obturatorius") },
+      { label: _T("Canalis sacralis") },
+      { label: _T("Canalis adductorius") },
+    ],
+    explain: _T("Der Hoden entsteht an der hinteren Bauchwand und wandert durch den Leistenkanal in den Hodensack. Bleibt er liegen, wird er bis zum ersten Geburtstag heruntergeholt, um die Fruchtbarkeit zu sch\xFCtzen."),
+    ref: { lessonId: "bauchwand", itemId: "canalis-i" },
+  },
+  {
+    text: _T("Bei der Krebsvorsorge nimmt die Frauen\xE4rztin mit einem kleinen B\xFCrstchen Zellen ab. Das Labor sucht darin nach ver\xE4nderten Zellen und nach HP-Viren."),
+    question: _T("Wo nimmt sie die Zellen ab?"),
+    options: [
+      { label: _T("Cervix uteri"), correct: !0 },
+      { label: _T("Tuba uterina") },
+      { label: _T("Ovarium") },
+      { label: _T("Vesica urinaria") },
+    ],
+    explain: _T("Am Muttermund sto\xDFen zwei Arten von Epithel aneinander. In dieser Zone entsteht durch HP-Viren fast jeder Geb\xE4rmutterhalskrebs. Die Impfung sch\xFCtzt am besten vor dem ersten Kontakt mit dem Virus."),
+    ref: { lessonId: "uro-frau", itemId: "cervix" },
+  },
+  {
+    text: _T("Eine 22-J\xE4hrige hat etwa zwei Wochen vor der Regel f\xFCr einen Tag ein Ziehen im Unterbauch, mal links, mal rechts. Danach steigt ihre K\xF6rpertemperatur leicht an."),
+    question: _T("Was geschieht an diesem Tag?"),
+    options: [
+      { label: _T("Ein Follikel im Eierstock springt"), correct: !0 },
+      { label: _T("Die Geb\xE4rmutterschleimhaut l\xF6st sich ab") },
+      { label: _T("Der Gelbk\xF6rper bildet sich zur\xFCck") },
+      { label: _T("Ein Ei nistet sich in der Geb\xE4rmutter ein") },
+    ],
+    explain: _T("Der Eisprung kann als Mittelschmerz sp\xFCrbar sein, mal am linken, mal am rechten Eierstock. Danach bildet der Gelbk\xF6rper Progesteron, das die Temperatur um etwa 0,3 bis 0,5 \xB0C hebt."),
+    ref: { lessonId: "x-ab-becken-2", itemId: "x-folliculus-ovaricus-und-corpus-luteum" },
+  },
+  {
+    text: _T("Nach einer Geburt mit tiefem Dammriss kann eine Frau den Stuhl nicht mehr zur\xFCckhalten, auch wenn sie bewusst zukneift."),
+    question: _T("Welcher willk\xFCrliche Schlie\xDFmuskel ist gerissen?"),
+    options: [
+      { label: _T("M. sphincter ani externus"), correct: !0 },
+      { label: _T("M. sphincter ani internus") },
+      { label: _T("M. sphincter urethrae externus") },
+      { label: _T("M. obturatorius internus") },
+    ],
+    explain: _T("Der \xE4u\xDFere Schlie\xDFmuskel besteht aus Skelettmuskulatur und gehorcht dem Willen (N. pudendus). Der innere ist glatte Muskulatur und h\xE4lt ohne unser Zutun den Ruhedruck."),
+    ref: { lessonId: "beckenboden", itemId: "sph-ani" },
+  },
+  {
+    text: _T("Eine schlanke 75-J\xE4hrige erbricht seit gestern. Unterhalb des Leistenbandes, innen neben dem Leistenpuls, tastet man einen kleinen, harten, schmerzhaften Knoten."),
+    question: _T("Wodurch ist der Darm ausgetreten?"),
+    options: [
+      { label: _T("Canalis femoralis"), correct: !0 },
+      { label: _T("Canalis inguinalis") },
+      { label: _T("Canalis obturatorius") },
+      { label: _T("Anulus umbilicalis") },
+    ],
+    explain: _T("Der Schenkelkanal liegt innen neben der V. femoralis unter dem Leistenband. Er ist eng und hat harte R\xE4nder, deshalb klemmt der Darm leicht ein: ein Notfall, der operiert werden muss."),
+    ref: { lessonId: "x-ab-muskeln-1", itemId: "x-lig-inguinale-bauchwand" },
+  },
+  {
+    text: _T("Ein Mann mit einer eitrigen Wirbelentz\xFCndung liegt mit angezogenem rechtem Bein im Bett. Streckt man die H\xFCfte, schreit er auf; in der Leiste w\xF6lbt sich eine weiche Schwellung vor."),
+    question: _T("Entlang welches Muskels hat sich der Eiter gesenkt?"),
+    options: [
+      { label: _T("M. psoas major"), correct: !0 },
+      { label: _T("M. quadratus lumborum") },
+      { label: _T("M. rectus abdominis") },
+      { label: _T("M. piriformis") },
+    ],
+    explain: _T("Der M. psoas major entspringt seitlich an der Lendenwirbels\xE4ule und zieht unter dem Leistenband zum Oberschenkel. In seiner Faszie kann Eiter bis in die Leiste wandern (Senkungsabszess)."),
+    ref: { lessonId: "atl-1112-2", itemId: "m-psoas-major" },
+  },
+  {
+    text: _T("Vor einer Geburt mit der Saugglocke bet\xE4ubt die \xC4rztin den Damm. Sie tastet seitlich im Becken einen spitzen Knochenvorsprung und spritzt das Mittel direkt daneben."),
+    question: _T("Welcher Knochenvorsprung ist das?"),
+    options: [
+      { label: _T("Spina ischiadica"), correct: !0 },
+      { label: _T("Tuber ischiadicum") },
+      { label: _T("Spina iliaca anterior inferior") },
+      { label: _T("Promontorium") },
+    ],
+    explain: _T("Der N. pudendus verl\xE4sst das Becken, windet sich um die Spina ischiadica und zieht zum Damm. An diesem tastbaren Punkt l\xE4sst er sich gezielt bet\xE4uben (Pudendusblock)."),
+    ref: { lessonId: "atl-808-2", itemId: "spina-ischiadica" },
+  },
+  {
+    text: _T("Ein Mann hat Krebs im untersten Teil des Rektums. Die Leber ist frei, aber in der Lunge finden sich mehrere Metastasen."),
+    question: _T("\xDCber welche Vene umgehen die Krebszellen die Leber?"),
+    options: [
+      { label: _T("V. iliaca interna"), correct: !0 },
+      { label: _T("V. mesenterica inferior") },
+      { label: _T("V. splenica") },
+      { label: _T("V. gastrica sinistra") },
+    ],
+    explain: _T("Aus dem oberen Rektum flie\xDFt das Blut \xFCber die V. mesenterica inferior und die Pfortader in die Leber, aus dem unteren \xFCber die V. iliaca interna in die V. cava und damit zuerst in die Lunge."),
+    ref: { lessonId: "x-ab-venen-1", itemId: "x-plexus-venosus-rectalis" },
+  },
+  {
+    text: _T("Eine 45-J\xE4hrige hat seit Monaten morgens l\xE4nger als eine Stunde steife Finger. An beiden H\xE4nden sind die Fingergrundgelenke warm, geschwollen und f\xFChlen sich teigig an."),
+    question: _T("Welche Struktur ist entz\xFCndet?"),
+    options: [
+      { label: _T("Membrana synovialis"), correct: !0 },
+      { label: _T("Cartilago articularis") },
+      { label: _T("Periosteum") },
+      { label: _T("Medulla ossium flava") },
+    ],
+    explain: _T("Bei der rheumatoiden Arthritis wuchert die entz\xFCndete Gelenkinnenhaut und zerst\xF6rt nach und nach Knorpel und Knochen. Typisch sind beide H\xE4nde und lange Morgensteifigkeit; Arthrose schmerzt eher bei Belastung."),
+    ref: { lessonId: "atl-621-907", itemId: "membrana-synovialis" },
+  },
+  {
+    text: _T("Ein sechsj\xE4hriges M\xE4dchen f\xE4llt vom Roller auf den Arm. Im R\xF6ntgen ist die Speiche verbogen und nur auf einer Seite gebrochen, wie ein frischer Zweig."),
+    question: _T("Welche feste H\xFClle h\xE4lt den kindlichen Knochen zusammen?"),
+    options: [
+      { label: _T("Periosteum"), correct: !0 },
+      { label: _T("Endosteum") },
+      { label: _T("Cartilago articularis") },
+      { label: _T("Membrana synovialis") },
+    ],
+    explain: _T("Bei Kindern ist die Knochenhaut dick und z\xE4h. Der Knochen knickt ein, statt durchzubrechen (Gr\xFCnholzfraktur), und heilt schnell, weil das Periost neuen Knochen bildet."),
+    ref: { lessonId: "roehrenknochen", itemId: "rk-peri" },
+  },
+  {
+    text: _T("Zwei Tage nach einem Schnitt in den Finger zieht ein roter Streifen den Unterarm hinauf. In der Achsel schmerzt ein Knoten, der Mann hat Fieber."),
+    question: _T("Welche Gef\xE4\xDFe sind entz\xFCndet?"),
+    options: [
+      { label: _T("Lymphgef\xE4\xDFe"), correct: !0 },
+      { label: _T("Tiefe Venen") },
+      { label: _T("Arterien des Unterarms") },
+      { label: _T("Kapillaren der Haut") },
+    ],
+    explain: _T("Bakterien aus der Wunde wandern in den Lymphgef\xE4\xDFen zu den Lymphknoten der Achsel (Lymphangitis). Umgangssprachlich hei\xDFt das „Blutvergiftung“; es muss noch am selben Tag behandelt werden."),
+    ref: { lessonId: "atl-2201-1", itemId: "vas-lymphaticum" },
+  },
+  {
+    text: _T("Ein 29-J\xE4hriger, der oft mit dem Presslufthammer arbeitet, hat Schmerzen mitten im Handgelenk. Im MRT stirbt der Handwurzelknochen zwischen Kahnbein und Dreiecksbein ab."),
+    question: _T("Welcher Knochen ist das?"),
+    options: [
+      { label: _T("Os lunatum"), correct: !0 },
+      { label: _T("Os capitatum") },
+      { label: _T("Os trapezium") },
+      { label: _T("Os pisiforme") },
+    ],
+    explain: _T("Das Mondbein liegt in der Mitte der ersten Handwurzelreihe und tr\xE4gt viel Druck, wird aber nur von wenigen kleinen Gef\xE4\xDFen versorgt: Lunatumnekrose (Morbus Kienb\xF6ck)."),
+    ref: { lessonId: "handwurzel", itemId: "lunat" },
+  },
+  {
+    text: _T("Eine 78-J\xE4hrige stolpert \xFCber den Teppich und f\xE4llt auf den Arm. Der Oberarm ist dicht unterhalb der beiden H\xF6cker gebrochen, die Haut au\xDFen an der Schulter ist taub."),
+    question: _T("Wie hei\xDFt diese Stelle am Knochen?"),
+    options: [
+      { label: _T("Collum chirurgicum"), correct: !0 },
+      { label: _T("Collum anatomicum") },
+      { label: _T("Tuberositas deltoidea") },
+      { label: _T("Fossa olecrani") },
+    ],
+    explain: _T("Am chirurgischen Hals ist der Oberarmknochen d\xFCnn und bricht bei Osteoporose leicht. Der N. axillaris windet sich genau hier um den Knochen; f\xE4llt er aus, ist die Haut \xFCber dem Deltamuskel taub."),
+    ref: { lessonId: "atl-804-1", itemId: "collum-chirurgicum" },
+  },
+  {
+    text: _T("Ein Kletterer hat Schmerzen an der Innenseite des Ellenbogens. Sie werden st\xE4rker, wenn er das Handgelenk gegen Widerstand beugt."),
+    question: _T("Welcher Sehnenansatz ist gereizt?"),
+    options: [
+      { label: _T("Epicondylus medialis"), correct: !0 },
+      { label: _T("Epicondylus lateralis") },
+      { label: _T("Olecranon") },
+      { label: _T("Tuberositas radii") },
+    ],
+    explain: _T("Am inneren Epikondylus entspringen die Beuger von Hand und Fingern („Golferellenbogen“). Die Strecker sitzen au\xDFen; dort entsteht der Tennisellenbogen."),
+    ref: { lessonId: "atl-804-3", itemId: "epicondylus-medialis" },
+  },
+  {
+    text: _T("Beim Volleyball prallt der Ball auf die gestreckte Fingerspitze. Seitdem h\xE4ngt das Endglied herab; mit der anderen Hand l\xE4sst es sich strecken, aus eigener Kraft nicht."),
+    question: _T("Welche Struktur ist gerissen?"),
+    options: [
+      { label: _T("Strecksehne des Fingers"), correct: !0 },
+      { label: _T("Tiefe Beugesehne") },
+      { label: _T("Oberfl\xE4chliche Beugesehne") },
+      { label: _T("Seitenband am Mittelgelenk") },
+    ],
+    explain: _T("Die Strecksehne setzt flach am Endglied an und rei\xDFt dort leicht ab („Hammerfinger“). Mit einer Schiene, die das Endglied sechs bis acht Wochen lang st\xE4ndig streckt, heilt sie meist ohne Operation."),
+    ref: { lessonId: "unterarmmuskeln", itemId: "edc" },
+  },
+  {
+    text: _T("Ein Rugbyspieler h\xE4lt sich am Trikot des Gegners fest und sp\xFCrt einen Ruck im Ringfinger. Seitdem kann er das Mittelglied beugen, das Endglied aber nicht mehr."),
+    question: _T("Welche Sehne ist gerissen?"),
+    options: [
+      { label: _T("M. flexor digitorum profundus"), correct: !0 },
+      { label: _T("M. flexor digitorum superficialis") },
+      { label: _T("M. extensor digitorum") },
+      { label: _T("M. flexor carpi ulnaris") },
+    ],
+    explain: _T("Nur der tiefe Fingerbeuger reicht bis zum Endglied; der oberfl\xE4chliche endet am Mittelglied. Die abgerissene Sehne zieht sich zur\xFCck und muss bald gen\xE4ht werden („Jersey-Finger“)."),
+    ref: { lessonId: "unterarmmuskeln", itemId: "fdp" },
+  },
+  {
+    text: _T("Bei einer 58-J\xE4hrigen bleibt der Ringfinger morgens gebeugt h\xE4ngen und schnellt dann mit einem Klick in die Streckung. In der Handfl\xE4che tastet man an seiner Wurzel einen Knoten."),
+    question: _T("Wo klemmt die Beugesehne?"),
+    options: [
+      { label: _T("Am ersten Ringband der Sehnenscheide (A1)"), correct: !0 },
+      { label: _T("Am Retinaculum flexorum") },
+      { label: _T("Am Retinaculum extensorum") },
+      { label: _T("Am Epicondylus medialis") },
+    ],
+    explain: _T("Ringb\xE4nder halten die Beugesehne am Knochen. Ist die Sehne verdickt, passt sie kaum noch durch das erste Band („schnellender Finger“). Ein kleiner Schnitt durch das Band befreit sie."),
+    ref: { lessonId: "x-oe-muskeln-2", itemId: "x-vaginae-tendinum-digitorum-manus" },
+  },
+  {
+    text: _T("Ein 63-J\xE4hriger hat seit Jahren harte Str\xE4nge in der Handfl\xE4che. Ring- und Kleinfinger werden langsam in die Beugung gezogen, weh tut es nicht."),
+    question: _T("Welche Struktur ist verh\xE4rtet und geschrumpft?"),
+    options: [
+      { label: _T("Aponeurosis palmaris"), correct: !0 },
+      { label: _T("Retinaculum flexorum") },
+      { label: _T("M. flexor digitorum superficialis") },
+      { label: _T("Lig. metacarpale transversum profundum") },
+    ],
+    explain: _T("Beim Morbus Dupuytren wuchert das Bindegewebe der Palmaraponeurose und zieht die Finger krumm. Sehnen und Muskeln sind gesund. L\xE4sst sich die Hand nicht mehr flach auf den Tisch legen, wird behandelt."),
+    ref: { lessonId: "x-oe-muskeln-2", itemId: "x-aponeurosis-palmaris" },
+  },
+  {
+    text: _T("Nach einem Sturz legt ein Mann den Handr\xFCcken auf den unteren R\xFCcken. Links kann er die Hand vom R\xFCcken abheben, rechts gelingt es ihm nicht."),
+    question: _T("Welcher Muskel der Rotatorenmanschette ist gerissen?"),
+    options: [
+      { label: _T("M. subscapularis"), correct: !0 },
+      { label: _T("M. supraspinatus") },
+      { label: _T("M. infraspinatus") },
+      { label: _T("M. teres minor") },
+    ],
+    explain: _T("Der M. subscapularis dreht den Arm nach innen; das pr\xFCft der Lift-off-Test. M. infraspinatus und M. teres minor drehen nach au\xDFen, der M. supraspinatus spreizt ab."),
+    ref: { lessonId: "rotatorenmanschette", itemId: "subscap" },
+  },
+  {
+    text: _T("Eine 54-J\xE4hrige mit Diabetes kann den rechten Arm seit Monaten kaum nach au\xDFen drehen und abspreizen. Auch wenn die \xC4rztin den Arm bewegt, ist sofort Schluss. Das R\xF6ntgenbild ist normal."),
+    question: _T("Welche Struktur ist geschrumpft?"),
+    options: [
+      { label: _T("Capsula articularis"), correct: !0 },
+      { label: _T("Bursa subacromialis") },
+      { label: _T("Labrum glenoidale") },
+      { label: _T("Lig. coracoacromiale") },
+    ],
+    explain: _T("Bei der „eingefrorenen Schulter“ entz\xFCndet sich die Gelenkkapsel, verdickt und schrumpft. Deshalb ist auch die gef\xFChrte Bewegung gesperrt; bei einem Sehnenriss w\xE4re sie frei. Sie l\xF6st sich oft erst nach ein bis drei Jahren."),
+    ref: { lessonId: "schultergelenk", itemId: "caps-sh" },
+  },
+  {
+    text: _T("Eine Skifahrerin st\xFCrzt mit dem Stock in der Hand, dabei wird der Daumen weit abgespreizt. Einen Schl\xFCssel kann sie nicht mehr fest zwischen Daumen und Zeigefinger halten."),
+    question: _T("Welches Band am Daumengrundgelenk ist gerissen?"),
+    options: [
+      { label: _T("Ulnares Seitenband"), correct: !0 },
+      { label: _T("Radiales Seitenband") },
+      { label: _T("Palmare Platte") },
+      { label: _T("Erstes Ringband") },
+    ],
+    explain: _T("Das ulnare Seitenband liegt auf der Seite des Zeigefingers und gibt dem Daumen beim Greifen Halt („Skidaumen“). Klappt das Gelenk weit auf, wird es gen\xE4ht."),
+    ref: { lessonId: "x-oe-gelenke-2", itemId: "x-ligg-collateralia-fingergelenke" },
+  },
+  {
+    text: _T("Nach einer schweren Geburt, bei der die Schulter h\xE4ngen blieb, liegt der rechte Arm des Neugeborenen schlaff und nach innen gedreht. Die Finger greifen normal zu."),
+    question: _T("Welcher Teil des Plexus brachialis ist gesch\xE4digt?"),
+    options: [
+      { label: _T("Truncus superior (C5, C6)"), correct: !0 },
+      { label: _T("Truncus medius (C7)") },
+      { label: _T("Truncus inferior (C8, Th1)") },
+      { label: _T("Fasciculus medialis") },
+    ],
+    explain: _T("Wird der Kopf stark von der Schulter weggezogen, leiden die Wurzeln C5 und C6. Dann fehlen Abspreizen, Au\xDFendrehung und Beugung im Ellenbogen (Erb-L\xE4hmung). Die Hand geh\xF6rt zu C8 und Th1."),
+    ref: { lessonId: "plexus-brachialis", itemId: "trunc-sup" },
+  },
+  {
+    text: _T("Nach einer Schulteroperation kann ein Mann den Ellenbogen nur noch schwach beugen, wenn die Handfl\xE4che nach oben zeigt. Die Haut au\xDFen am Unterarm ist taub."),
+    question: _T("Welcher Nerv ist gesch\xE4digt?"),
+    options: [
+      { label: _T("N. musculocutaneus"), correct: !0 },
+      { label: _T("N. axillaris") },
+      { label: _T("N. radialis") },
+      { label: _T("N. medianus") },
+    ],
+    explain: _T("Der N. musculocutaneus versorgt M. biceps, M. brachialis und M. coracobrachialis und endet als Hautnerv am \xE4u\xDFeren Unterarm. Der M. brachioradialis (N. radialis) kann noch etwas beugen."),
+    ref: { lessonId: "arm-nerven", itemId: "n-musc" },
+  },
+  {
+    text: _T("Ein Volleyballspieler schl\xE4gt seit Monaten schw\xE4cher auf. Ober- und unterhalb der Schulterblattgr\xE4te sind die Muskeln d\xFCnn geworden, das Gef\xFChl der Haut ist \xFCberall normal."),
+    question: _T("Welcher Nerv ist eingeengt?"),
+    options: [
+      { label: _T("N. suprascapularis"), correct: !0 },
+      { label: _T("N. axillaris") },
+      { label: _T("N. thoracodorsalis") },
+      { label: _T("N. dorsalis scapulae") },
+    ],
+    explain: _T("Der N. suprascapularis versorgt M. supraspinatus und M. infraspinatus. Er l\xE4uft durch eine Kerbe am Oberrand des Schulterblatts, wo er bei \xDCberkopfsport gereizt werden kann."),
+    ref: { lessonId: "x-oe-nerven-1", itemId: "x-n-suprascapularis" },
+  },
+  {
+    text: _T("Nach einer langen Radtour sind bei einer Frau Kleinfinger und halber Ringfinger auf der Handfl\xE4chenseite taub, das Spreizen der Finger ist schwach. Der Handr\xFCcken f\xFChlt sich normal an."),
+    question: _T("Wo ist der N. ulnaris eingeengt?"),
+    options: [
+      { label: _T("Canalis ulnaris (Guyon)"), correct: !0 },
+      { label: _T("Sulcus n. ulnaris") },
+      { label: _T("Canalis carpi") },
+      { label: _T("Fossa axillaris") },
+    ],
+    explain: _T("Der Lenker dr\xFCckt auf den Kanal neben dem Erbsenbein. Der Ast f\xFCr den Handr\xFCcken zweigt schon am Unterarm ab: Ist der Handr\xFCcken normal, liegt der Schaden am Handgelenk, nicht am Ellenbogen."),
+    ref: { lessonId: "handmuskeln", itemId: "guyon" },
+  },
+  {
+    text: _T("F\xFCr die Dialyse verbindet eine Gef\xE4\xDFchirurgin am Handgelenk die Arterie auf der Daumenseite mit der Hautvene daneben. Nach einigen Wochen ist die Vene dick und gut zu punktieren."),
+    question: _T("Welche beiden Gef\xE4\xDFe verbindet sie?"),
+    options: [
+      { label: _T("A. radialis und V. cephalica"), correct: !0 },
+      { label: _T("A. ulnaris und V. basilica") },
+      { label: _T("A. brachialis und V. axillaris") },
+      { label: _T("A. interossea communis und V. mediana cubiti") },
+    ],
+    explain: _T("Durch den Shunt str\xF6mt arterielles Blut mit hohem Druck in die V. cephalica, ihre Wand wird kr\xE4ftig. An diesem Arm darf man keinen Blutdruck messen und kein Blut abnehmen."),
+    ref: { lessonId: "arm-arterien", itemId: "a-rad" },
+  },
+  {
+    text: _T("Ein sechsj\xE4hriger Junge hinkt seit Wochen und klagt \xFCber Knieschmerzen. Das Knie ist gesund, aber die H\xFCfte l\xE4sst sich kaum abspreizen. Im MRT ist ein Teil des Knochens nicht durchblutet."),
+    question: _T("Welcher Knochenteil ist betroffen?"),
+    options: [
+      { label: _T("Caput femoris"), correct: !0 },
+      { label: _T("Trochanter major") },
+      { label: _T("Acetabulum") },
+      { label: _T("Patella") },
+    ],
+    explain: _T("Beim Morbus Perthes wird der H\xFCftkopf eine Zeit lang schlecht durchblutet, meist bei Jungen von vier bis acht Jahren. H\xFCftschmerz strahlt oft ins Knie aus – deshalb immer auch die H\xFCfte untersuchen."),
+    ref: { lessonId: "bein-knochen", itemId: "caput-fem" },
+  },
+  {
+    text: _T("Eine Rekrutin hat nach langen M\xE4rschen Schmerzen im Vorfu\xDF, gest\xFCrzt ist sie nicht. Das erste R\xF6ntgenbild ist normal, nach drei Wochen sieht man einen feinen Bruch."),
+    question: _T("Welcher Knochen bricht dabei besonders oft?"),
+    options: [
+      { label: _T("Os metatarsale II"), correct: !0 },
+      { label: _T("Os metatarsale I") },
+      { label: _T("Os cuboideum") },
+      { label: _T("Talus") },
+    ],
+    explain: _T("Der zweite Mittelfu\xDFknochen ist der l\xE4ngste und zwischen den Keilbeinen fest eingeklemmt. Er kann nicht ausweichen und bricht durch st\xE4ndige \xDCberlastung (Marschfraktur)."),
+    ref: { lessonId: "fusswurzel", itemId: "metat" },
+  },
+  {
+    text: _T("Stunden nach einem Schienbeinbruch hat ein Mann unertr\xE4gliche Schmerzen, besonders wenn man seine Zehen nach unten biegt. Die Haut zwischen erster und zweiter Zehe ist taub, der Fu\xDFpuls ist noch tastbar."),
+    question: _T("Welche Muskelloge steht unter Druck?"),
+    options: [
+      { label: _T("Vordere Unterschenkelloge"), correct: !0 },
+      { label: _T("Seitliche Unterschenkelloge") },
+      { label: _T("Oberfl\xE4chliche hintere Loge") },
+      { label: _T("Tiefe hintere Loge") },
+    ],
+    explain: _T("In der vorderen Loge liegen die Fu\xDF- und Zehenheber und der N. fibularis profundus, der die Haut zwischen den ersten zwei Zehen versorgt. Die Faszie muss sofort gespalten werden – auch bei tastbarem Puls."),
+    ref: { lessonId: "unterschenkel", itemId: "tibant" },
+  },
+  {
+    text: _T("Ein Fu\xDFballer sprintet los und fasst sich pl\xF6tzlich an die R\xFCckseite des Oberschenkels. Das Beugen des Knies gegen Widerstand tut weh, ebenso das Strecken des Beins nach vorn."),
+    question: _T("Welche Muskelgruppe ist verletzt?"),
+    options: [
+      { label: _T("Ischiokrurale Muskeln"), correct: !0 },
+      { label: _T("M. quadriceps femoris") },
+      { label: _T("Adduktoren") },
+      { label: _T("M. triceps surae") },
+    ],
+    explain: _T("M. biceps femoris, M. semitendinosus und M. semimembranosus ziehen vom Sitzbeinh\xF6cker \xFCber H\xFCfte und Knie. Beim Sprint bremsen sie das vorschwingende Bein und rei\xDFen dabei leicht, am h\xE4ufigsten der M. biceps femoris."),
+    ref: { lessonId: "oberschenkel-hinten", itemId: "bicfem" },
+  },
+  {
+    text: _T("Eine 57-J\xE4hrige hat seit Monaten Schmerzen hinter dem Innenkn\xF6chel. Ihr Fu\xDFgew\xF6lbe ist eingesunken, und auf dem linken Bein kommt sie nicht mehr auf die Zehenspitzen."),
+    question: _T("Welche Sehne ist gesch\xE4digt?"),
+    options: [
+      { label: _T("M. tibialis posterior"), correct: !0 },
+      { label: _T("M. tibialis anterior") },
+      { label: _T("M. fibularis longus") },
+      { label: _T("M. extensor hallucis longus") },
+    ],
+    explain: _T("Die Sehne des M. tibialis posterior l\xE4uft hinter dem Innenkn\xF6chel zum Kahnbein und hebt das L\xE4ngsgew\xF6lbe. Verschlei\xDFt sie, entsteht im Erwachsenenalter ein Knick-Senkfu\xDF."),
+    ref: { lessonId: "atl-1105-7", itemId: "m-tibialis-posterior" },
+  },
+  {
+    text: _T("Nach einer Operation im kleinen Becken kann eine Frau das rechte Bein nicht mehr zum anderen heranziehen. Innen \xFCber dem Knie ist ein handgro\xDFer Fleck taub."),
+    question: _T("Welcher Nerv ist gesch\xE4digt?"),
+    options: [
+      { label: _T("N. obturatorius"), correct: !0 },
+      { label: _T("N. femoralis") },
+      { label: _T("N. ischiadicus") },
+      { label: _T("N. gluteus superior") },
+    ],
+    explain: _T("Der N. obturatorius l\xE4uft an der Seitenwand des kleinen Beckens und durch den Canalis obturatorius zu den Adduktoren. Sein Hautast versorgt ein kleines Feld innen am Oberschenkel."),
+    ref: { lessonId: "bein-nerven", itemId: "n-obt" },
+  },
+  {
+    text: _T("Bei einer Spritze in den Po schie\xDFt einem Mann ein Schmerz bis in den Fu\xDF. Danach kann er den Fu\xDF weder heben noch senken, und die R\xFCckseite des Unterschenkels ist taub."),
+    question: _T("Welcher Nerv wurde getroffen?"),
+    options: [
+      { label: _T("N. ischiadicus"), correct: !0 },
+      { label: _T("N. gluteus inferior") },
+      { label: _T("N. femoralis") },
+      { label: _T("N. pudendus") },
+    ],
+    explain: _T("Der N. ischiadicus tritt unterhalb des M. piriformis aus und l\xE4uft tief durch das Ges\xE4\xDF. Er versorgt Fu\xDFheber und Fu\xDFsenker. Sicher spritzt man seitlich an der H\xFCfte in den M. gluteus medius."),
+    ref: { lessonId: "bein-nerven", itemId: "n-isch" },
+  },
+  {
+    text: _T("Eine Frau hat in engen Schuhen brennende Schmerzen im Vorfu\xDF, als liefe sie auf einem Kieselstein. Der Schmerz strahlt in die dritte und vierte Zehe; barfu\xDF ist es besser."),
+    question: _T("Welche Struktur ist verdickt?"),
+    options: [
+      { label: _T("N. digitalis plantaris communis"), correct: !0 },
+      { label: _T("Aponeurosis plantaris") },
+      { label: _T("Lig. plantare longum") },
+      { label: _T("Tendo m. fibularis longi") },
+    ],
+    explain: _T("Zwischen den K\xF6pfchen des dritten und vierten Mittelfu\xDFknochens wird der Zehennerv gequetscht und vernarbt (Morton-Neuralgie). Weite Schuhe und eine Einlage helfen oft."),
+    ref: { lessonId: "x-ue-nerven-2", itemId: "x-n-plantaris-medialis" },
+  },
+  {
+    text: _T("Bei einem Auffahrunfall prallt das gebeugte Knie der Beifahrerin gegen das Armaturenbrett. Danach l\xE4sst sich ihr Unterschenkel bei gebeugtem Knie weit nach hinten schieben."),
+    question: _T("Welches Band ist gerissen?"),
+    options: [
+      { label: _T("Lig. cruciatum posterius"), correct: !0 },
+      { label: _T("Lig. cruciatum anterius") },
+      { label: _T("Lig. collaterale mediale") },
+      { label: _T("Lig. popliteum obliquum") },
+    ],
+    explain: _T("Das hintere Kreuzband verhindert, dass das Schienbein nach hinten rutscht (hintere Schublade). Das vordere h\xE4lt dagegen, wenn das Schienbein nach vorn will."),
+    ref: { lessonId: "knie", itemId: "pcl" },
+  },
+  {
+    text: _T("Ein 35-j\xE4hriger Basketballer springt ab und h\xF6rt einen Knall. Er kann das gestreckte Bein nicht mehr anheben; die Kniescheibe steht deutlich h\xF6her als auf der anderen Seite."),
+    question: _T("Welche Struktur ist gerissen?"),
+    options: [
+      { label: _T("Lig. patellae"), correct: !0 },
+      { label: _T("Tendo m. quadricipitis femoris") },
+      { label: _T("Lig. cruciatum anterius") },
+      { label: _T("Retinaculum patellae mediale") },
+    ],
+    explain: _T("Rei\xDFt das Band unter der Kniescheibe, zieht der M. quadriceps sie nach oben. Rei\xDFt dagegen seine Sehne oberhalb, sinkt die Kniescheibe ab. Beides verhindert das Strecken."),
+    ref: { lessonId: "knie", itemId: "lig-pat" },
+  },
+  {
+    text: _T("Eine Parkettlegerin, die den ganzen Tag kniet, hat direkt vor der Kniescheibe eine weiche, warme Schwellung. Das Gelenk selbst l\xE4sst sich fast frei bewegen."),
+    question: _T("Welche Struktur ist entz\xFCndet?"),
+    options: [
+      { label: _T("Bursa prepatellaris"), correct: !0 },
+      { label: _T("Recessus suprapatellaris") },
+      { label: _T("Corpus adiposum infrapatellare") },
+      { label: _T("Meniscus medialis") },
+    ],
+    explain: _T("Der Schleimbeutel vor der Kniescheibe hat keine Verbindung zum Gelenk. Deshalb bleibt es beweglich; bei einem Gelenkerguss w\xFCrde die Kniescheibe auf der Fl\xFCssigkeit „tanzen“."),
+    ref: { lessonId: "atl-917-1", itemId: "bursa-praepatellaris" },
+  },
+  {
+    text: _T("Einem Eishockeyspieler wird der feststehende Fu\xDF stark nach au\xDFen gedreht. Schmerzen hat er nicht unter dem Kn\xF6chel, sondern dar\xFCber, zwischen Schien- und Wadenbein. Das Zusammendr\xFCcken der Wade tut dort weh."),
+    question: _T("Welche Bandverbindung ist verletzt?"),
+    options: [
+      { label: _T("Syndesmosis tibiofibularis"), correct: !0 },
+      { label: _T("Lig. deltoideum") },
+      { label: _T("Lig. talofibulare anterius") },
+      { label: _T("Lig. calcaneofibulare") },
+    ],
+    explain: _T("Die Syndesmose h\xE4lt Schien- und Wadenbein wie eine Gabel zusammen. Rei\xDFt sie, wird die Gabel zu weit und das Sprunggelenk instabil. Das heilt langsamer als ein gew\xF6hnliches Umknicken."),
+    ref: { lessonId: "sprunggelenk", itemId: "syndes" },
+  },
+  {
+    text: _T("Nach einem Motorradunfall war das Knie eines Mannes ausgerenkt und ist von selbst zur\xFCckgesprungen. Der Fu\xDF ist blass und k\xFChl, ein Fu\xDFpuls ist nicht zu tasten."),
+    question: _T("Welches Gef\xE4\xDF ist am ehesten verletzt?"),
+    options: [
+      { label: _T("A. poplitea"), correct: !0 },
+      { label: _T("A. profunda femoris") },
+      { label: _T("V. saphena parva") },
+      { label: _T("A. fibularis") },
+    ],
+    explain: _T("Die A. poplitea liegt direkt hinter der Gelenkkapsel und ist oben und unten festgehalten. Bei einer Luxation wird sie \xFCberdehnt oder zerrissen. Ohne Blutfluss droht nach etwa sechs Stunden der Verlust des Beins."),
+    ref: { lessonId: "bein-arterien", itemId: "a-pop" },
+  },
+  {
+    text: _T("Ein Koch hat eine geschl\xE4ngelte, dicke Vene, die hinter dem Au\xDFenkn\xF6chel beginnt und in der Mitte der Wade bis zur Kniekehle zieht."),
+    question: _T("Welche Vene ist erweitert?"),
+    options: [
+      { label: _T("V. saphena parva"), correct: !0 },
+      { label: _T("V. saphena magna") },
+      { label: _T("V. tibialis anterior") },
+      { label: _T("V. femoralis") },
+    ],
+    explain: _T("Die V. saphena parva m\xFCndet in der Kniekehle in die V. poplitea, der N. suralis l\xE4uft neben ihr. Die V. saphena magna beginnt dagegen vor dem Innenkn\xF6chel und reicht bis zur Leiste."),
+    ref: { lessonId: "bein-venen", itemId: "vsp" },
+  },
+  {
+    text: _T("Im Notfall braucht eine \xC4rztin einen Zugang zur gro\xDFen Vene in der Leiste. Unterhalb des Leistenbandes tastet sie den Puls der A. femoralis."),
+    question: _T("Wo sticht sie ein?"),
+    options: [
+      { label: _T("Knapp medial vom Puls"), correct: !0 },
+      { label: _T("Knapp lateral vom Puls") },
+      { label: _T("Genau auf dem Puls") },
+      { label: _T("An der Spina iliaca anterior superior") },
+    ],
+    explain: _T("Merkwort IVAN: von innen nach au\xDFen liegen Vene, Arterie und Nerv. Die Vene liegt also zur K\xF6rpermitte hin neben dem Puls, der N. femoralis au\xDFen."),
+    ref: { lessonId: "bein-venen", itemId: "v-fem" },
   },
 ];
 function moreUnits2() {

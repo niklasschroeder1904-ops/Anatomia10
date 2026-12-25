@@ -134,7 +134,7 @@ WAS DICH ERWARTET
 • 491 Lektionen mit rund 2.500 Strukturen: Knochen, Gelenke, Muskeln, Gefäße, Nerven, Organe und Gehirn
 • Über 200 Abbildungen im Bildatlas, mit Suche und Selbsttest
 • 3D-Modelle zum Drehen und Vergrößern
-• 209 erfundene klinische Fälle zum Üben
+• Über 300 erfundene klinische Fälle zum Üben
 • Karteikarten, die wiederkommen, bevor du sie vergisst
 • Eselsbrücken, Prüfungsmodus und ein Fehlerbuch für alles, was noch nicht sitzt
 
@@ -178,7 +178,7 @@ WHAT YOU GET
 • 491 lessons with around 2,500 structures: bones, joints, muscles, vessels, nerves, organs and the brain
 • More than 200 pictures in the picture atlas, with search and self-test
 • 3D models to turn and zoom
-• 209 made-up clinical cases for practice
+• More than 300 made-up clinical cases for practice
 • Flashcards that come back before you forget them
 • Memory aids, exam mode and an error log for everything that does not stick yet
 
@@ -222,7 +222,7 @@ QUÉ TE ESPERA
 • 491 lecciones con unas 2.500 estructuras: huesos, articulaciones, músculos, vasos, nervios, órganos y cerebro
 • Más de 200 imágenes en el atlas, con búsqueda y autoevaluación
 • Modelos 3D para girar y ampliar
-• 209 casos clínicos inventados para practicar
+• Más de 300 casos clínicos inventados para practicar
 • Tarjetas que vuelven antes de que las olvides
 • Trucos para memorizar, modo examen y un registro de errores para lo que aún no dominas
 
@@ -266,7 +266,7 @@ DET HÄR FÅR DU
 • 491 lektioner med omkring 2 500 strukturer: skelett, leder, muskler, kärl, nerver, organ och hjärna
 • Mer än 200 bilder i bildatlasen, med sökning och självtest
 • 3D-modeller att vrida och zooma
-• 209 påhittade kliniska fall att öva på
+• Mer än 300 påhittade kliniska fall att öva på
 • Kort som kommer tillbaka innan du glömmer dem
 • Minnesregler, provläge och en fellogg för allt som inte sitter än
 
@@ -310,7 +310,7 @@ DETTE FÅR DU
 • 491 leksjoner med rundt 2500 strukturer: knokler, ledd, muskler, kar, nerver, organer og hjernen
 • Mer enn 200 bilder i bildeatlaset, med søk og selvtest
 • 3D-modeller du kan snu og forstørre
-• 209 oppdiktede kliniske kasus å øve på
+• Mer enn 300 oppdiktede kliniske kasus å øve på
 • Kort som kommer tilbake før du glemmer dem
 • Huskeregler, eksamensmodus og en feilbok for alt som ikke sitter ennå
 
