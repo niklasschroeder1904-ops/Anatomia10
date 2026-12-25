@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-store-bilder-${{ github.ref }}
+  group: app-store-bilder-intel-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +29,9 @@ jobs:
           - { geraet: ipad, sprachen: sv, name: ipad-sv }
           - { geraet: ipad, sprachen: nb, name: ipad-nb }
     name: Fotos ${{ matrix.name }}
-    runs-on: macos-latest
+    # Intel Macs: slower, but free ones are there. On 25 December 2026 GitHub had one arm64 Mac (macos-latest) for six jobs,
+    # the others ended after 15 minutes of waiting
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
