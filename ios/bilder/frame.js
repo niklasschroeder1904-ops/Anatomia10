@@ -12,10 +12,11 @@ const [, , PAGE, PHOTOS, OUT, DEVICES, LANGS, ONLY] = process.argv,
 // w, h: the picture (Apple's size, also that of the photo); dw: the photo's width in it; top: the frame's upper edge; bez, rad:
 // thickness and corners of the frame; m: margin; tw, max: width and largest letters of the headline, gap: its distance from the
 // avatar; fig: height of the avatar's figure, over: how much of it looks over the frame, right: its distance from the edge;
-// pair: two of them, smaller; front: height of a figure standing before the frame
+// pair: two of them, smaller; front: height of a figure standing before the frame; handle: where iPadOS shows its handle for a
+// smaller window in the photo's corner (not a part of the app): the row above it is drawn over it
 const SIZE = {
   iphone: { w: 1320, h: 2868, dw: 1024, top: 548, bez: 24, rad: 128, m: 88, tw: 760, max: 118, gap: 30, fig: 880, over: 446, right: 30, pair: 0.84, front: 900 },
-  ipad: { w: 2064, h: 2752, dw: 1580, top: 528, bez: 36, rad: 70, m: 150, tw: 1180, max: 156, gap: 60, fig: 960, over: 470, right: 120, pair: 0.94, front: 1120 },
+  ipad: { w: 2064, h: 2752, dw: 1580, top: 528, bez: 36, rad: 70, m: 150, tw: 1180, max: 156, gap: 60, fig: 960, over: 470, right: 120, pair: 0.94, front: 1120, handle: [1996, 2692, 68, 60] },
 };
 
 // runs in the page
@@ -30,7 +31,8 @@ async function compose([G, L, text, src, lang, front]) {
     #shotroot .txt { position: absolute; left: ${G.m}px; top: 0; height: ${G.top}px; display: flex; align-items: center; color: ${L.ink || "#fff"}; font: 700 100px/1.06 Fredoka, sans-serif; letter-spacing: -0.01em; text-wrap: balance }
     #shotroot .dev { position: absolute; left: ${(G.w - G.dw) / 2 - G.bez}px; top: ${G.top}px; width: ${G.dw + 2 * G.bez}px; height: ${H + 2 * G.bez}px; border-radius: ${G.rad + G.bez}px; background: #10141c;
       box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16) inset, 0 34px 80px rgba(0, 0, 0, 0.34), 0 8px 22px rgba(0, 0, 0, 0.22) }
-    #shotroot .dev img { position: absolute; left: ${G.bez}px; top: ${G.bez}px; width: ${G.dw}px; height: ${H}px; border-radius: ${G.rad}px; display: block }
+    #shotroot .scr { position: absolute; left: ${G.bez}px; top: ${G.bez}px; width: ${G.dw}px; height: ${H}px; border-radius: ${G.rad}px; overflow: hidden }
+    #shotroot .scr img { width: 100%; height: 100%; display: block }
     #shotroot canvas { position: absolute }
   </style><div class="halo"></div><div class="txt"><div></div></div>`;
   // the avatar (or two), cut out along its outline
@@ -68,12 +70,24 @@ async function compose([G, L, text, src, lang, front]) {
     halo.style.cssText = `width:${2 * R}px;height:${2 * R}px;left:${left + f.width / 2 - R}px;top:${G.top - over / 2 - R}px`;
   }
   const dev = document.createElement("div"),
+    scr = document.createElement("div"),
     img = new Image();
   dev.className = "dev";
+  scr.className = "scr";
+  dev.appendChild(scr);
   img.src = src;
   await img.decode();
   if (img.naturalWidth !== G.w || img.naturalHeight !== G.h) throw `Foto ${img.naturalWidth} x ${img.naturalHeight}`;
-  dev.appendChild(img);
+  scr.appendChild(img);
+  if (G.handle) {
+    const [x, y, w, h] = G.handle,
+      p = document.createElement("canvas");
+    p.width = w;
+    p.height = h;
+    p.getContext("2d").drawImage(img, x, y, w, 1, 0, 0, w, h);
+    p.style.cssText = `left:${x * scale}px;top:${y * scale}px;width:${w * scale + 1}px;height:${h * scale + 1}px`;
+    scr.appendChild(p);
+  }
   root.appendChild(dev);
   // the headline: two lines when the letters stay large enough, else three; whole words, clear of the avatar
   await document.fonts.load("700 100px Fredoka");
