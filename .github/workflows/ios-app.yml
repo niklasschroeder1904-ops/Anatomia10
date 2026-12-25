@@ -9,10 +9,11 @@ name: iPhone-App prüfen
 on:
   push:
     branches: [main]
-    paths: ["ios/**", ".github/workflows/ios-app.yml"]
+    # (the App Store pictures and their scripts are not part of the app)
+    paths: ["ios/**", "!ios/bilder/**", "!ios/App-Store-Bilder/**", ".github/workflows/ios-app.yml"]
   # a change to the app checked before it goes to main
   pull_request:
-    paths: ["ios/**", ".github/workflows/ios-app.yml"]
+    paths: ["ios/**", "!ios/bilder/**", "!ios/App-Store-Bilder/**", ".github/workflows/ios-app.yml"]
   workflow_dispatch:
 
 permissions:

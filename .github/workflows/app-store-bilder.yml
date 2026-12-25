@@ -1,0 +1,52 @@
+name: App-Store-Bilder
+# Takes the photos for the App Store pictures (ios/App-Store-Bilder) in the iPhone and the iPad simulator on a Mac at
+# GitHub, in all five languages, with a made-up learner and made-up friends (ios/bilder). Runs only when the scripts in
+# ios/bilder change in a pull request, or by hand ("Run workflow"); the photos are kept with the run ("Artifacts").
+# ios/bilder/README.md says how the finished pictures are made from them.
+on:
+  pull_request:
+    paths: ["ios/bilder/**", ".github/workflows/app-store-bilder.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-bilder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fotos:
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: [iphone, ipad]
+    name: Fotos ${{ matrix.geraet }}
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # only for these photos, never in the app: the page shows the views of ios/bilder/scenes.json one after the other
+      - name: Ansichten in die Seite
+        run: python3 ios/bilder/inject.py index.html
+
+      - name: App bauen (Simulator, ohne Signatur)
+        run: |
+          xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
+          tail -n 2 build.log
+          # the page reports to this Mac when a view is ready (http, only in this copy of the app)
+          plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true,"NSAllowsLocalNetworking":true}' build/Debug-iphonesimulator/Anatomia.app/Info.plist
+
+      - name: Fotos im Simulator
+        run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} de,en,es,sv,nb fotos
+
+      - name: Fotos aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-${{ matrix.geraet }}
+          path: fotos/
+          compression-level: 0
+          retention-days: 14
