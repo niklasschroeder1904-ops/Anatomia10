@@ -20,8 +20,9 @@
   var tablet = Math.min(screen.width, screen.height) > 700, turnNo = 0; try { turnNo = +localStorage.getItem("shot:try") || 0; } catch (e) {}
   window.requestAnimationFrame = function (f) {
     if (!pace) return RAF(f);
-    var id = ++no; later[id] = { t: setTimeout(function () { if (!later[id]) return; later[id].r = RAF(function (t) { delete later[id]; f(t); drawn++; probe && probe(); }); }, pace) }; return id;
+    var id = ++no, go = function () { if (!later[id]) return; clearTimeout(later[id].t); later[id].r = later[id].r || RAF(function (t) { delete later[id]; f(t); drawn++; probe && probe(); }); }; later[id] = { t: setTimeout(go, pace), go: go }; return id;
   };
+  var nudge = function () { Object.keys(later).forEach(function (id) { later[id].go(); }); };
   window.cancelAnimationFrame = function (id) { var x = later[id]; if (!x) return CAF(id); clearTimeout(x.t); x.r && CAF(x.r); delete later[id]; };
   var frames = async function (n) { for (; n > 0; n--) await new Promise(function (r) { RAF(r); }); };
   var more = async function (n) { var d = drawn + n; await until(function () { return drawn >= d; }, 60000); };
@@ -66,8 +67,11 @@
   var go = function (r) { window.__anaGo(r); };
   var btn = function (t, all) { var b = [].slice.call(document.querySelectorAll("button")).filter(function (x) { return x.textContent.trim().indexOf(t) === 0 && x.getBoundingClientRect().height > 0; })[0]; b && b.click(); return !!b; };
   var T = function () { return _T.apply(null, arguments); };
+  var shown = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+  // the avatars on show (each is drawn into a canvas once its layers are loaded: that takes its time on a slow Mac)
+  var avatars = function () { return [].slice.call(document.querySelectorAll("canvas[data-av]")).filter(shown); };
   // all pictures of the page are there
-  var pics = async function () { await until(function () { var i = [].slice.call(document.images).filter(function (x) { var r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); return i.every(function (x) { return x.complete; }); }, 12000); await (document.fonts && document.fonts.ready); };
+  var pics = async function () { await until(function () { return [].slice.call(document.images).filter(shown).every(function (x) { return x.complete; }); }, 12000); await until(function () { return avatars().every(function (c) { return c.getAttribute("data-av-ready"); }); }, 60000); await (document.fonts && document.fonts.ready); };
   var tab = async function (t) { go({ name: "stats" }); await wait(150); go({ name: "home", tab: t }); await wait(900); };
   var card = async function (id, n) { go({ name: "stats" }); await wait(150); go({ name: "learn", lessonId: id }); await wait(900); for (var i = 0; i < n; i++) { btn(T("Weiter")); await wait(450); } };
   // turned by so many degrees (a finger's way over the whole height is one full turn)
@@ -108,9 +112,10 @@
   var last = null, busy = false;
   var report = async function (o, err) { window.__shot = { n: o.n, err: err }; try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {} };
   async function show(o) {
-    // the same view painted anew (as a layer of its own, and back): the photo must stay the same. Now and then the simulator
-    // leaves out a piece of the page, or tears the letters
-    if (o.again) { var r = document.getElementById("root").style; r.willChange = r.willChange ? "" : "opacity"; await frames(8); await wait(600); return report(o, ""); }
+    // the same view painted anew (hidden and shown again: that drops what was painted, in all layers, also those of the bars at
+    // the top and the bottom): the photo must stay the same. Now and then the simulator leaves out a piece of the page, or
+    // tears a button or the letters. The 3D model is drawn once more as well
+    if (o.again) { var r = document.getElementById("root").style; r.visibility = "hidden"; await frames(4); await wait(150); r.visibility = ""; await frames(4); if (Object.keys(later).length) { var d = drawn; nudge(); await until(function () { return drawn > d; }, 30000); } await frames(6); await wait(600); return report(o, ""); }
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
     pace = less = 0; seed = 4711; var err = ""; document.documentElement.classList.toggle("shot-still", !o.puls);
     // should the 3D model take the whole page down with it, the next start counts as the next try
@@ -119,7 +124,7 @@
     if (o.kind === "d3") { pace = 36e5; await more(1); }
     await pics(); await wait(o.rest || 700); await frames(6); await wait(200);
     // pictures lost, or the view not as it should be: from the start with less to draw, three times at most
-    var lost = [].slice.call(document.querySelectorAll("canvas[data-av-ready]")).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && !filled(c); }).length;
+    var lost = avatars().filter(function (c) { return !c.getAttribute("data-av-ready") || !filled(c); }).length;
     if (lost) err += " " + lost + " Avatare leer";
     if (err && turnNo < 3) { try { localStorage.setItem("shot:try", turnNo + 1); } catch (e) {} location.reload(); return new Promise(function () {}); }
     if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0;
