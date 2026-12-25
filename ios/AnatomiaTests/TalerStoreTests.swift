@@ -65,8 +65,19 @@ final class TalerStoreTests: XCTestCase {
         let store = store()
         await store.load(ids)
         await store.buy("anatomigo.taler.200")
+        await store.finish(try XCTUnwrap(credits().last))
         await store.buy("anatomigo.taler.200")
         XCTAssertEqual(Set(credits()).count, 2)
+        XCTAssertEqual(session.allTransactions().count, 2)
+    }
+
+    func testEveryPaymentCountsOnceAlsoWhenThePageHasNotKeptTheFirst() async throws {
+        let store = store()
+        await store.load(ids)
+        await store.buy("anatomigo.taler.200")
+        // not kept yet: the App Store hands over the same purchase again, without another payment
+        await store.buy("anatomigo.taler.200")
+        XCTAssertEqual(Set(credits()).count, session.allTransactions().count)
     }
 
     func testAPurchaseThatFailsBringsNothing() async throws {

@@ -24,6 +24,7 @@ final class TalerStore: NSObject, WKScriptMessageHandler {
     private var products: [String: Product] = [:]
     private var paid: [String: StoreKit.Transaction] = [:]
     private var updates: Task<Void, Never>?
+    private var closing: Task<Void, Never>?
 
     /// From the start of the app on: purchases that come without a tap here, for example once parents allowed them.
     func start() {
@@ -55,7 +56,8 @@ final class TalerStore: NSObject, WKScriptMessageHandler {
         for id in ids {
             guard let product = products[id] else { continue }
             items.append(["id": id, "price": product.displayPrice, "currency": product.priceFormatStyle.currencyCode,
-                          "value": NSDecimalNumber(decimal: product.price).doubleValue])
+                          // (by way of its digits: 0.49 stays 0.49)
+                          "value": Double("\(product.price)") ?? NSDecimalNumber(decimal: product.price).doubleValue])
         }
         #if DEBUG
         // run from Xcode: the packages come from Taler.storekit, a trial without money (the page says so)
@@ -70,6 +72,9 @@ final class TalerStore: NSObject, WKScriptMessageHandler {
 
     func buy(_ id: String) async {
         guard let product = products[id] else { return send(["state": "failed", "id": id]) }
+        // the purchase before this one is finished first: as long as one of the same package is open, the App Store hands
+        // that one over again (without taking money) instead of selling another
+        await closing?.value
         do {
             switch try await purchase(product) {
             case .success(.verified(let transaction)):
@@ -90,7 +95,13 @@ final class TalerStore: NSObject, WKScriptMessageHandler {
     /// The page has kept the Taler: the purchase is finished.
     func finish(_ number: String) async {
         guard let transaction = paid.removeValue(forKey: number) else { return }
-        await transaction.finish()
+        let before = closing
+        let task = Task {
+            await before?.value
+            await transaction.finish()
+        }
+        closing = task
+        await task.value
     }
 
     private func purchase(_ product: Product) async throws -> Product.PurchaseResult {
