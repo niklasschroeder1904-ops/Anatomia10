@@ -102,7 +102,9 @@
   var last = null, busy = false;
   async function show(o) {
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    pace = less = 0; seed = 4711; var err = ""; try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
+    pace = less = 0; seed = 4711; var err = "";
+    // should the 3D model take the whole page down with it, the next start counts as the next try
+    if (o.kind === "d3") try { localStorage.setItem("shot:try", Math.min(turnNo + 1, 3)); } catch (e) {} try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
     await pics(); await wait(o.rest || 700); await frames(6); await wait(200);
     // pictures lost, or the view not as it should be: from the start with less to draw, three times at most
     var lost = [].slice.call(document.querySelectorAll("canvas[data-av-ready]")).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && !filled(c); }).length;
