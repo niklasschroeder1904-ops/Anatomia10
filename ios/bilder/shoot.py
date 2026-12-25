@@ -10,7 +10,7 @@ import http.server, json, os, plistlib, subprocess, sys, threading, time, urllib
 APP, KIND, LANGS, OUT = sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4]
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"iphone": ["iPhone 17 Pro Max", "iPhone 16 Pro Max"], "ipad": ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"]}[KIND]
-LOCALE = {"de": "de_DE", "en": "en_GB", "es": "es_ES", "sv": "sv_SE", "nb": "nb_NO"}
+LOCALE = {"de": "de_DE", "en": "en_US", "es": "es_ES", "sv": "sv_SE", "nb": "nb_NO"}
 BUNDLE = "de.anatomia.app"
 T0 = time.time()
 
@@ -81,14 +81,44 @@ def boot(lang):
     sim(300, "boot", udid, check=False)
     sim(900, "bootstatus", udid, "-b", check=False)
     z = time.strftime("%z")
-    bar = ["--dataNetwork", "wifi", "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--operatorName", "", "--batteryState", "charged", "--batteryLevel", "100"]
-    # with the day of the made-up progress (the iPad shows the date), else only the time
-    for t in ("2027-01-14T09:41:00.000" + z[:3] + ":" + z[3:], "9:41"):
+    bar = ["--dataNetwork", "wifi", "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--operatorName", "", "--batteryState", "discharging", "--batteryLevel", "100"]
+    # the iPad shows the date as well: the day of the made-up progress
+    for t in (["2027-01-14T09:41:00.000" + z[:3] + ":" + z[3:]] if KIND == "ipad" else []) + ["9:41"]:
         r = subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", t, *bar], capture_output=True, text=True, timeout=120)
         say("Statusleiste", t, "->", r.returncode, r.stderr.strip()[:200])
         if r.returncode == 0:
             break
     say("gestartet auf", lang)
+
+
+look = None
+
+
+def appearance(mode):
+    """the simulator dark for a dark view: the clock and the symbols beside it follow the device"""
+    global look
+    if mode != look:
+        sim(60, "ui", udid, "appearance", mode, check=False)
+        look = mode
+
+
+def photo(f):
+    """a photo of the screen; again until two in a row are the same (what is shown can lag behind on a slow Mac)"""
+    last = None
+    for _ in range(5):
+        t = f + ".tmp.png"
+        if os.path.exists(t):
+            os.remove(t)
+        sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", t, check=False)
+        if not os.path.exists(t):
+            continue
+        os.replace(t, f)
+        now = open(f, "rb").read()
+        if now == last:
+            return True
+        last = now
+        time.sleep(1.5)
+    return last is not None
 
 
 def tell(web, o):
@@ -118,15 +148,15 @@ for k, lang in enumerate(LANGS):
         if o.get("only") and lang not in o["only"]:
             continue
         key = lang + "-" + o["n"]
+        appearance(o.get("mode", "light"))
         tell(web, {**o, "n": key, "lang": lang})
         t = time.time()
         with bell:
             ok = bell.wait_for(lambda: key in ready, 240 if i == 0 else 90)
-        time.sleep(1.2)
-        f = "%s/%s/%s.png" % (OUT, lang, o["n"])
-        sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", f, check=False)
-        missing += not ok or not os.path.exists(f)
-        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""))
+        time.sleep(1)
+        got = photo("%s/%s/%s.png" % (OUT, lang, o["n"]))
+        missing += not ok or not got
+        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""), "" if got else "KEIN FOTO")
 sim(120, "shutdown", udid, check=False)
 sim(120, "delete", udid, check=False)
 say("ohne Meldung oder Foto:", missing)

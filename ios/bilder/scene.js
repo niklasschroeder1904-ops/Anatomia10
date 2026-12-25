@@ -11,6 +11,12 @@
   // chance: the same in every run
   var seed = 4711; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   window.__anaTest = 1; window.__anaFirst = 1;
+  // while a photo is taken the page stands still (the 3D model draws again and again, too much for a slow simulator): what asks
+  // for the next frame waits until the next view
+  var RAF = window.requestAnimationFrame.bind(window), still = false, held = [];
+  window.requestAnimationFrame = function (f) { return RAF(function (t) { still ? held.push(f) : f(t); }); };
+  var frames = async function (n) { for (; n > 0; n--) await new Promise(function (r) { RAF(r); }); };
+  var rest = function (on) { still = on; try { document.getAnimations().forEach(function (a) { var e = a.effect && a.effect.getTiming(); if (e && e.iterations === Infinity) on ? a.pause() : a.play(); }); } catch (e) {} if (!on) held.splice(0).forEach(function (f) { RAF(f); }); };
   // synthetic turns of the 3D model have no real finger
   Element.prototype.setPointerCapture = function () {}; Element.prototype.releasePointerCapture = function () {};
   var b64 = function (o) { return btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -66,7 +72,9 @@
       if (o.back) { document.querySelector("[data-swipe] > div:last-child").click(); await wait(1600); } },
     quiz: async function (o) { var s = seed; seed = o.seed || 5; var L = findLesson(o.lesson), IT = L.items.slice(o.item || 0).concat(L.items.slice(0, o.item || 0)), Q = IT.map(function (it) { return makeQuestion(it, L, o.ask || "la-de"); }); seed = s; go({ name: "stats" }); await wait(150); go({ name: "quiz", lessonId: o.lesson, questions: Q }); await wait(1600); if (o.right) { var r = Q[0].options.filter(function (x) { return x.correct; })[0].label, b = [].slice.call(document.querySelectorAll("#ana-screen button")).filter(function (x) { return x.textContent.trim() === r; })[0]; b && b.click(); await wait(1700); } },
     fig: async function (o) { go({ name: "figure", src: o.src, sel: o.sel, from: {} }); await wait(1800); if (o.tap) { btn(o.tap); await wait(1200); scrollTo(0, 0); await wait(300); } },
-    avatar: async function (o) { go({ name: "shop", tab: "Avatar" }); await wait(1500); if (o.section) { document.querySelector("[data-avsec=" + o.section + "]").click(); await wait(2600); scrollTo(0, 0); } },
+    avatar: async function (o) { go({ name: "shop", tab: "Avatar" }); await wait(1500); if (o.section) { document.querySelector("[data-avsec=" + o.section + "]").click(); await wait(2600); scrollTo(0, 0); }
+      // the note under the chooser speaks of prices (in Taler): Apple wants no prices in the pictures
+      var note = T("Aussehen und Farben sind kostenlos. Neue Kleidung und mehr gibt es unten für Taler. Deine Freunde sehen deinen Avatar in der Rangliste."); [].slice.call(document.querySelectorAll("#ana-screen .ana-body")).forEach(function (x) { if (x.textContent === note) x.style.visibility = "hidden"; }); },
     page: async function (o) { go(o.route); await wait(1800); },
     cases: async function (o) { go({ name: "cases", cases: buildCases([CASES[o.i || 0]], 1) }); await wait(1300); if (o.right) { var c = document.querySelector("#ana-screen [data-ok='1']"); c && c.click(); await wait(1700); } },
     friend: async function (o) { go({ name: "friends" }); await until(function () { return document.querySelector("[data-board-row=friend]"); }, 15000); await wait(700); if (!o.name) return; var r = [].slice.call(document.querySelectorAll("[data-board-row=friend]")).filter(function (x) { return x.textContent.indexOf(o.name) >= 0; })[0]; r.querySelector("button").click(); await wait(1400); if (o.duo) { var d = document.querySelector("[data-duo=" + o.duo + "]"); d && d.click(); await wait(1600); } },
@@ -74,8 +82,10 @@
   var last = null, busy = false;
   async function show(o) {
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    seed = 4711; var err = ""; try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
-    await pics(); await wait(o.rest || 700); window.__shot = { n: o.n, err: err };
+    rest(false); await frames(3); seed = 4711; var err = ""; try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
+    await pics(); await wait(o.rest || 700); rest(true);
+    // the last picture is really on the screen
+    await frames(6); await wait(200); window.__shot = { n: o.n, err: err };
     try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {}
   }
   async function look4() { if (busy) return; busy = true; try { var r = await F("scene.json?t=" + RD.now(), { cache: "no-store" }); if (r.ok) { var o = JSON.parse(await r.text()); if (o && o.n !== last) { last = o.n; await show(o); } } } catch (e) {} busy = false; }

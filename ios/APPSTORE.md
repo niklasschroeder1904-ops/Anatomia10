@@ -40,8 +40,12 @@ Apps → **+** → Neue App: iOS, Name **Anatomigo**, Hauptsprache Deutsch, Bund
 | Medizinprodukt | Nein, in keinem Land |
 | Copyright | Jahr und dein Name |
 
-**Bildschirmfotos:** mindestens eins für iPhone 6,9 Zoll (1320 × 2868 oder 1290 × 2796) und eins für iPad 13 Zoll
-(2064 × 2752). Nur echte Bilder aus der App, mit erfundenen Namen.
+**Bildschirmfotos:** liegen fertig in `ios/App-Store-Bilder/`, für jede der fünf Sprachen ein Ordner, darin `iphone`
+(6,9 Zoll, 1320 × 2868) und `ipad` (13 Zoll, 2064 × 2752) mit je zehn Bildern. In App Store Connect bei der Version unter
+**Vorschauen und Screenshots** oben rechts die Sprache wählen, dann das iPhone oder das iPad, und alle zehn Bilder auf
+einmal hineinziehen. Die Reihenfolge ist die der Nummern (01 bis 10); die ersten drei sieht man schon in der Suche. Für
+kleinere Geräte verkleinert Apple sie selbst. Es sind echte Fotos der App mit erfundenen Namen; wie sie entstehen, steht
+in `ios/bilder/README.md`.
 
 ## 4. App-Datenschutz (Fragebogen)
 

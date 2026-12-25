@@ -1,0 +1,12 @@
+{
+  "01-herz": {"bg": ["#D8433F", "#B92F33"], "look": {"body": "f", "skin": "t3", "eyes": "brown", "hair": "halfup", "hairColor": "brown", "top": "coat", "neck": "stethoscope", "pose": "wave"}},
+  "02-gehirn": {"bg": ["#8A4BD6", "#6A2FB8"], "look": {"body": "m", "skin": "t2", "eyes": "blue", "hair": "curtains", "hairColor": "blond", "top": "print-brain", "pose": "point"}},
+  "03-quiz": {"bg": ["#2E9A4E", "#1F7A3B"], "look": {"body": "m", "skin": "t5", "eyes": "brown", "hair": "curlyfade", "hairColor": "black", "top": "hoodie--ye", "pose": "cheer"}},
+  "04-lernen": {"bg": ["#2B8AE0", "#1567B8"], "look": {"body": "f", "skin": "t2", "eyes": "green", "hair": "spacebuns", "hairColor": "brown", "top": "print-heart", "bottom": "skirt", "pose": "thumb"}},
+  "05-atlas": {"bg": ["#F0803C", "#D9601C"], "look": {"body": "m", "skin": "t1", "eyes": "blue", "hair": "sidepart", "hairColor": "red", "face": "glasses-round", "top": "flannel", "pose": "hips"}},
+  "06-karten": {"bg": ["#F7C62F", "#EBAA0B"], "ink": "#2A2008", "look": {"body": "f", "skin": "t6", "eyes": "brown", "hair": "boxbraids", "hairColor": "black", "top": "denim", "pose": "flex", "bottom": "jeans", "shoes": "high-tops"}, "front": ["ipad"]},
+  "07-fall": {"bg": ["#17979A", "#0D7377"], "look": {"body": "m", "skin": "t4", "eyes": "brown", "hair": "slick", "hairColor": "darkbrown", "beard": "full", "top": "scrubs-blue", "neck": "stethoscope", "pose": "cross", "bottom": "scrubs-blue", "shoes": "clogs"}, "front": ["ipad"]},
+  "08-freunde": {"bg": ["#E8528B", "#C9346F"], "pair": "five", "look": {"body": "f", "skin": "t3", "eyes": "brown", "hair": "halfup", "hairColor": "brown", "top": "coat", "neck": "stethoscope"}, "friend": {"body": "m", "skin": "t5", "eyes": "brown", "hair": "curlyfade", "hairColor": "black", "top": "hoodie--ye"}, "front": ["ipad"]},
+  "09-avatar": {"bg": ["#4C63E8", "#3546C4"], "look": {"body": "f", "skin": "t1", "eyes": "green", "hair": "longcurls", "hairColor": "pink", "face": "glasses-heart", "top": "leather", "pose": "heart"}},
+  "10-dunkel": {"bg": ["#3C4D70", "#222E48"], "look": {"body": "m", "skin": "t2", "eyes": "blue", "hair": "undercut", "hairColor": "lightbrown", "beard": "stubble", "head": "headphones", "top": "hoodie", "pose": "peace"}}
+}

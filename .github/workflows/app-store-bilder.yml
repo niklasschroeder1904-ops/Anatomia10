@@ -20,8 +20,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        geraet: [iphone, ipad]
-    name: Fotos ${{ matrix.geraet }}
+        # the iPad shows the date in its status bar, so its simulator starts anew for each language: one Mac each
+        include:
+          - { geraet: iphone, sprachen: "de,en,es,sv,nb", name: iphone }
+          - { geraet: ipad, sprachen: de, name: ipad-de }
+          - { geraet: ipad, sprachen: en, name: ipad-en }
+          - { geraet: ipad, sprachen: es, name: ipad-es }
+          - { geraet: ipad, sprachen: sv, name: ipad-sv }
+          - { geraet: ipad, sprachen: nb, name: ipad-nb }
+    name: Fotos ${{ matrix.name }}
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
@@ -40,13 +47,13 @@ jobs:
           plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true,"NSAllowsLocalNetworking":true}' build/Debug-iphonesimulator/Anatomia.app/Info.plist
 
       - name: Fotos im Simulator
-        run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} de,en,es,sv,nb fotos
+        run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} ${{ matrix.sprachen }} fotos
 
       - name: Fotos aufheben
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fotos-${{ matrix.geraet }}
+          name: fotos-${{ matrix.name }}
           path: fotos/
           compression-level: 0
           retention-days: 14

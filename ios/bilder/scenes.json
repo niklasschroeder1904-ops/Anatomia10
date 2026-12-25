@@ -8,9 +8,5 @@
   {"n":"07-fall","kind":"cases","i":0,"right":1},
   {"n":"08-freunde","kind":"friend"},
   {"n":"09-avatar","kind":"avatar","section":"hair"},
-  {"n":"10-dunkel","kind":"d3","lesson":"knie","item":0,"mode":"dark"},
-  {"n":"11-abklatschen","kind":"friend","name":"Jonas","duo":"five","only":["de"]},
-  {"n":"12-profil","kind":"profile","only":["de"]},
-  {"n":"13-ueben","kind":"practice","only":["de"]},
-  {"n":"14-pose","kind":"avatar","section":"pose","only":["de"]}
+  {"n":"10-dunkel","kind":"d3","lesson":"knie","item":0,"mode":"dark"}
 ]
