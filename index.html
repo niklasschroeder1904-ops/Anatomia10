@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v260";
+window.ANA_V = "anatomia-v261";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5527,6 +5527,16 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
       null,
       React.createElement("path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }),
       React.createElement("path", { d: "M3 3v5h5" }),
+    ),
+  ),
+  Expand = mkIcon(React.createElement("path", { d: "M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6" })),
+  Locate = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("circle", { cx: 12, cy: 12, r: 6.5 }),
+      React.createElement("path", { d: "M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" }),
+      React.createElement("circle", { cx: 12, cy: 12, r: 1.6, fill: "currentColor", stroke: "none" }),
     ),
   ),
   Box = mkIcon(
@@ -9517,7 +9527,7 @@ const CARD_ZOOM = {
 // ignores that, its two-finger gesture events are stopped instead (the pictures' own zoom reads touches, not these)
 typeof document < "u" && ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: !1 }));
 // a lesson picture that two fingers zoom in place (up to 4x); once zoomed one finger moves it, before that it scrolls
-// the page; a tap still does what the picture does (open it big), not right after a zoom or a move; "⟲" or pinching back
+// the page; a tap still does what the picture does (open it big), not right after a zoom or a move; the round arrow or pinching back
 // shows it whole. reset: another value shows it whole again (another card, picture or part of it; not the names)
 function PinchPic({ reset: rs, children: o }) {
   const [z, setZ] = useState({ s: 1, x: 0, y: 0 }),
@@ -9657,7 +9667,7 @@ function PinchPic({ reset: rs, children: o }) {
             padding: 0,
           },
         },
-        "\u27F2",
+        React.createElement(RotateCcw, { size: 17, strokeWidth: 2.6 }),
       ),
   );
 }
@@ -9819,12 +9829,13 @@ function AtlasView({ plates: s0, lesson: r, itemId: o, color: e, height: t = 270
               border: `1.5px solid ${C.line}`,
               background: C.card,
               color: C.inkSoft,
-              fontSize: 15,
-              fontWeight: 700,
               cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             },
           },
-          "\u2922",
+          React.createElement(Expand, { size: 16, strokeWidth: 2.4 }),
         ),
       ),
     ),
@@ -10832,8 +10843,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
               },
               _T("Fokus"),
             ),
-          r.length > 0 && React.createElement("button", { "aria-label": _T("Zur Struktur"), style: u, onClick: B }, "\u25CE"),
-          React.createElement("button", { "aria-label": _T("Ganze Ansicht"), style: u, onClick: S }, "\u27F2"),
+          r.length > 0 && React.createElement("button", { "aria-label": _T("Zur Struktur"), style: u, onClick: B }, React.createElement(Locate, { size: 19, strokeWidth: 2.3 })),
+          React.createElement("button", { "aria-label": _T("Ganze Ansicht"), style: u, onClick: S }, React.createElement(RotateCcw, { size: 16, strokeWidth: 2.6 })),
         ),
     ),
     React.createElement(
@@ -17068,7 +17079,7 @@ function AvatarLooks({ progress: s, onLook, cat, onCat, wide }) {
           style: { padding: 3, borderRadius: 14, border: `2px solid ${on ? C.ink : "transparent"}`, background: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 },
         },
         e("span", { style: { display: "flex", justifyContent: "center", alignItems: "flex-end", width: "100%", height: h, borderRadius: 11, overflow: "hidden", background: C.blueBg } }, e(AvatarArt, { look, view, size: h, still: view !== "full", lazy: !0 })),
-        e("span", { className: "ana-body", lang: UI_LANG, style: { fontSize: 11.5, lineHeight: 1.2, marginTop: 4, color: on ? C.ink : C.inkSoft, fontWeight: on ? 700 : 400, maxWidth: "100%", overflowWrap: "break-word", hyphens: "auto" } }, label),
+        e("span", { className: "ana-body", lang: UI_LANG, style: { fontSize: 11.5, lineHeight: 1.2, marginTop: 4, color: on ? C.ink : C.inkSoft, fontWeight: on ? 700 : 400, maxWidth: "100%", overflowWrap: "break-word", hyphens: "auto" } }, String(label).split(" ").flatMap((w, i) => [i ? " " : null, e("span", { key: i, style: { display: "inline-block", maxWidth: "100%" } }, w)])),
       ),
     cells = (kids, min = 66) => e("div", { style: { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: "8px 5px" } }, kids),
     row = (label, kids) =>
@@ -18339,7 +18350,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
         { style: { position: "absolute", top: 4, right: 0, display: "flex", flexDirection: "column", gap: 6 } },
         e("button", { "aria-label": _T("Hineinzoomen"), onClick: () => k(1.6), style: btn }, "+"),
         e("button", { "aria-label": _T("Herauszoomen"), onClick: () => k(1 / 1.6), style: btn }, "−"),
-        B > 1.02 && e("button", { "aria-label": _T("Ganze Figur"), onClick: () => f(BM_FULL), style: { ...btn, fontSize: 15 } }, "↺"),
+        B > 1.02 && e("button", { "aria-label": _T("Ganze Figur"), onClick: () => f(BM_FULL), style: btn }, e(RotateCcw, { size: 16, strokeWidth: 2.6 })),
       ),
       e(
         "div",
@@ -19137,9 +19148,13 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
                 fontSize: 12.5,
                 fontWeight: 700,
                 cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
               },
             },
-            _T("\u2922 Vollbild"),
+            React.createElement(Expand, { size: 13, strokeWidth: 2.6 }),
+            _T("Vollbild"),
           ),
         ),
       ),
@@ -26463,7 +26478,7 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
       ),
       S("−", _T("Herauszoomen"), () => h({ x: 0, y: 0 }, n.current.s / 1.6), e.s <= 1),
       S("+", _T("Hineinzoomen"), () => zin(), e.s >= 4),
-      S("⟲", _T("Ganzes Bild"), () => t({ s: 1, x: 0, y: 0 }), e.s <= 1),
+      S(React.createElement(RotateCcw, { size: 16, strokeWidth: 2.6 }), _T("Ganzes Bild"), () => t({ s: 1, x: 0, y: 0 }), e.s <= 1),
     ),
   );
 }
