@@ -38,9 +38,10 @@ mitmacht, sieht aber den eigenen Platz.
 Blockieren: Beide sind keine Freunde mehr, sehen sich nicht mehr in den Ranglisten und können sich keine Anfrage schicken
 (der Code der anderen Person gilt dann als unbekannt). Die Plätze der anderen ändern sich dadurch nicht.
 
-Der Avatar: Die App speichert die Figur (männlich/weiblich), die Pose (stehen, winken, Daumen hoch, Hände in
-den Hüften: `avPose`), Hautfarbe, Augen, Frisur, Haarfarbe, Bart
-und die angezogenen Sachen aus dem Shop im Fortschritt (`avBody`, `avSkin`, `avTop`, …). `avatar_of(d)` nimmt daraus nur die
+Der Avatar: Die App speichert die Figur (männlich/weiblich), die Pose (elf zur Wahl, zum Beispiel stehen, winken,
+jubeln oder Peace: `avPose`), Hautfarbe, Augen, Frisur, Haarfarbe, Bart
+und die angezogenen Sachen aus dem Shop im Fortschritt (`avBody`, `avSkin`, `avTop`, …). Ein Kleidungsstück in einer anderen
+Farbe hat ihr Kürzel hinter dem Namen (`hoodie--re`: rot). `avatar_of(d)` nimmt daraus nur die
 bekannten Teile, jeder ein kurzer Name aus Kleinbuchstaben, Ziffern und Bindestrichen; die
 Ranglisten (`leaderboard`, `global_board`, `group_board`) geben ihn als `look` mit. Was die App
 nicht kennt, zeichnet sie in der Grundform.

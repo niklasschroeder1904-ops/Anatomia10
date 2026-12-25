@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v257";
+window.ANA_V = "anatomia-v258";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -13186,52 +13186,101 @@ const STORAGE_KEY = "anatomia-v1",
     { id: "xp2-30", cat: "Hilfen", icon: "\u{1F680}", name: _T("Doppel-XP \xB7 30 Min."), desc: _T("Doppelte XP f\xFCr 30 Minuten \xB7 50 Taler gespart"), price: 250, boost: 30 },
     { id: "xp2-60", cat: "Hilfen", icon: "\u{1F680}", name: _T("Doppel-XP \xB7 1 Stunde"), desc: _T("Doppelte XP f\xFCr eine Stunde \xB7 200 Taler gespart"), price: 400, boost: 60 },
     { id: "xp2-180", cat: "Hilfen", icon: "\u{1F680}", name: _T("Doppel-XP \xB7 3 Stunden"), desc: _T("Doppelte XP f\xFCr drei Stunden \xB7 900 Taler gespart"), price: 900, boost: 180 },
-    // the avatar: clothes and things for it (av: the part of the figure the row shows), bought with Taler
-    { id: "av-scrubs-green", cat: "OP-Kleidung", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung Gr\xFCn"), desc: _T("Kasack und Hose wie im OP"), price: 260, apply: { avTop: "scrubs-green", avBottom: "scrubs-green" } },
-    { id: "av-scrubs-blue", cat: "OP-Kleidung", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung Blau"), desc: _T("Kasack und Hose in Klinikblau"), price: 260, apply: { avTop: "scrubs-blue", avBottom: "scrubs-blue" } },
-    { id: "av-scrubs-pink", cat: "OP-Kleidung", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung Rosa"), desc: _T("Kasack und Hose in Rosa"), price: 260, apply: { avTop: "scrubs-pink", avBottom: "scrubs-pink" } },
-    { id: "av-coat", cat: "Oberteile", av: "top", icon: "\u{1F97C}", name: _T("Arztkittel"), desc: _T("Wei\xDFer Kittel mit Stiften in der Brusttasche"), price: 350, apply: { avTop: "coat" } },
-    { id: "av-shirt-skeleton", cat: "Oberteile", av: "top", icon: "\u{1F480}", name: _T("Skelett-Shirt"), desc: _T("Rippen und Brustbein zum Anziehen"), price: 250, apply: { avTop: "shirt-skeleton" } },
-    { id: "av-sweater-heart", cat: "Oberteile", av: "top", icon: "\u2764\uFE0F", name: _T("Pulli mit Herz"), desc: _T("F\xFCr echte Herzensangelegenheiten"), price: 200, apply: { avTop: "sweater-heart" } },
-    { id: "av-hoodie", cat: "Oberteile", av: "top", icon: "\u{1F9E5}", name: _T("Kapuzenpulli"), desc: _T("Gem\xFCtlich durch die Lernnacht"), price: 180, apply: { avTop: "hoodie" } },
+    // the avatar: clothes and things for it (av: the part of the figure the row shows), bought with Taler. f: another name for the
+    // woman, where her piece is another one; old: a plain colour that has become free to choose (shown to who bought it)
+    { id: "av-print-star", cat: "Oberteile", av: "top", icon: "\u2B50", name: _T("Sternen-Shirt"), desc: _T("F\xFCr \xDCberflieger"), price: 100, apply: { avTop: "print-star" } },
+    { id: "av-print-smile", cat: "Oberteile", av: "top", icon: "\u{1F642}", name: _T("Smiley-Shirt"), desc: _T("Gute Laune zum Anziehen"), price: 100, apply: { avTop: "print-smile" } },
+    { id: "av-print-bolt", cat: "Oberteile", av: "top", icon: "\u26A1", name: _T("Blitz-Shirt"), desc: _T("Schnell wie ein Nervenimpuls"), price: 100, apply: { avTop: "print-bolt" } },
+    { id: "av-print-heart", cat: "Oberteile", av: "top", icon: "\u2764\uFE0F", name: _T("Herz-Shirt"), desc: _T("Ein gro\xDFes Herz auf der Brust"), price: 120, apply: { avTop: "print-heart" } },
+    { id: "av-print-bone", cat: "Oberteile", av: "top", icon: "\u{1F9B4}", name: _T("Knochen-Shirt"), desc: _T("Ein Knochen auf der Brust"), price: 120, apply: { avTop: "print-bone" } },
+    { id: "av-print-one", cat: "Oberteile", av: "top", icon: "\u{1F51F}", name: _T("Trikot"), desc: _T("Mit der Nummer 10"), price: 120, apply: { avTop: "print-one" } },
     { id: "av-shirt-stripes", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("Ringelshirt"), desc: _T("Blau-wei\xDF gestreift"), price: 120, apply: { avTop: "shirt-stripes" } },
-    { id: "av-shirt-black", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Schwarz"), desc: _T("Schlicht und schwarz"), price: 80, apply: { avTop: "shirt-black" } },
-    { id: "av-shirt-red", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Rot"), desc: _T("Knallrot wie Arterienblut"), price: 60, apply: { avTop: "shirt-red" } },
-    { id: "av-shirt-green", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Gr\xFCn"), desc: _T("Frisches Gr\xFCn"), price: 60, apply: { avTop: "shirt-green" } },
-    { id: "av-shirt-yellow", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Gelb"), desc: _T("Sonnengelb"), price: 60, apply: { avTop: "shirt-yellow" } },
-    { id: "av-pants-black", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Schwarze Hose"), desc: _T("Passt zu allem"), price: 60, apply: { avBottom: "pants-black" } },
-    { id: "av-pants-beige", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Chino"), desc: _T("Helle Stoffhose"), price: 60, apply: { avBottom: "pants-beige" } },
-    { id: "av-joggers", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Jogginghose"), desc: _T("Bequem zum Lernen"), price: 90, apply: { avBottom: "joggers" } },
+    { id: "av-print-ecg", cat: "Oberteile", av: "top", icon: "\u{1F4C8}", name: _T("EKG-Shirt"), desc: _T("Immer im Sinusrhythmus"), price: 140, apply: { avTop: "print-ecg" } },
+    { id: "av-print-brain", cat: "Oberteile", av: "top", icon: "\u{1F9E0}", name: _T("Gehirn-Shirt"), desc: _T("Denkt immer mit"), price: 140, apply: { avTop: "print-brain" } },
+    { id: "av-dress-shirt", cat: "Oberteile", av: "top", icon: "\u{1F454}", name: _T("Hemd"), desc: _T("Hellblau, mit Kragen und Kn\xF6pfen"), price: 160, f: { name: _T("Bluse"), desc: _T("Hellblau, mit Kragen und Kn\xF6pfen") }, apply: { avTop: "dress-shirt" } },
+    { id: "av-flannel", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("Karohemd"), desc: _T("Rot-schwarz kariert"), price: 180, f: { name: _T("Strickjacke"), desc: _T("Weich und senfgelb") }, apply: { avTop: "flannel" } },
+    { id: "av-hoodie", cat: "Oberteile", av: "top", icon: "\u{1F9E5}", name: _T("Kapuzenpulli"), desc: _T("Gem\xFCtlich durch die Lernnacht"), price: 180, apply: { avTop: "hoodie" } },
+    { id: "av-sweater-heart", cat: "Oberteile", av: "top", icon: "\u2764\uFE0F", name: _T("Pulli mit Herz"), desc: _T("F\xFCr echte Herzensangelegenheiten"), price: 200, apply: { avTop: "sweater-heart" } },
+    { id: "av-denim", cat: "Oberteile", av: "top", icon: "\u{1F9E5}", name: _T("Jeansjacke"), desc: _T("Der Klassiker in Blau"), price: 220, apply: { avTop: "denim" } },
+    { id: "av-shirt-skeleton", cat: "Oberteile", av: "top", icon: "\u{1F480}", name: _T("Skelett-Shirt"), desc: _T("Rippen und Brustbein zum Anziehen"), price: 250, apply: { avTop: "shirt-skeleton" } },
+    { id: "av-scrubs-green", cat: "Oberteile", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung"), desc: _T("Kasack und Hose wie im OP"), price: 260, apply: { avTop: "scrubs-green", avBottom: "scrubs-green" } },
+    { id: "av-suit", cat: "Oberteile", av: "top", icon: "\u{1F935}", name: _T("Anzugjacke"), desc: _T("Schick f\xFCr den gro\xDFen Tag"), price: 300, f: { name: _T("Blazer"), desc: _T("Schick f\xFCr den gro\xDFen Tag") }, apply: { avTop: "suit" } },
+    { id: "av-leather", cat: "Oberteile", av: "top", icon: "\u{1F9E5}", name: _T("Lederjacke"), desc: _T("Schwarz und l\xE4ssig"), price: 320, f: { name: _T("Sommerkleid"), desc: _T("Luftig mit weitem Rock") }, apply: { avTop: "leather" } },
+    { id: "av-coat", cat: "Oberteile", av: "top", icon: "\u{1F97C}", name: _T("Arztkittel"), desc: _T("Wei\xDFer Kittel mit Stiften in der Brusttasche"), price: 350, apply: { avTop: "coat" } },
+    { id: "av-shirt-red", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Rot"), desc: _T("Knallrot wie Arterienblut"), price: 60, old: !0, apply: { avTop: "shirt-red" } },
+    { id: "av-shirt-green", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Gr\xFCn"), desc: _T("Frisches Gr\xFCn"), price: 60, old: !0, apply: { avTop: "shirt-green" } },
+    { id: "av-shirt-yellow", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Gelb"), desc: _T("Sonnengelb"), price: 60, old: !0, apply: { avTop: "shirt-yellow" } },
+    { id: "av-shirt-black", cat: "Oberteile", av: "top", icon: "\u{1F455}", name: _T("T-Shirt Schwarz"), desc: _T("Schlicht und schwarz"), price: 80, old: !0, apply: { avTop: "shirt-black" } },
+    { id: "av-scrubs-blue", cat: "Oberteile", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung Blau"), desc: _T("Kasack und Hose in Klinikblau"), price: 260, old: !0, apply: { avTop: "scrubs-blue", avBottom: "scrubs-blue" } },
+    { id: "av-scrubs-pink", cat: "Oberteile", av: "top", icon: "\u{1FA7A}", name: _T("OP-Kleidung Rosa"), desc: _T("Kasack und Hose in Rosa"), price: 260, old: !0, apply: { avTop: "scrubs-pink", avBottom: "scrubs-pink" } },
     { id: "av-shorts", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1FA73}", name: _T("Shorts"), desc: _T("F\xFCr warme Tage"), price: 80, apply: { avBottom: "shorts" } },
+    { id: "av-leggings", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Leggings"), desc: _T("Eng und bequem"), price: 80, apply: { avBottom: "leggings" } },
+    { id: "av-joggers", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Jogginghose"), desc: _T("Bequem zum Lernen"), price: 90, apply: { avBottom: "joggers" } },
     { id: "av-skirt", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F457}", name: _T("Rock"), desc: _T("Lila Rock, knapp \xFCber dem Knie"), price: 100, apply: { avBottom: "skirt" } },
+    { id: "av-cargo", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Cargohose"), desc: _T("Mit vielen Taschen"), price: 120, apply: { avBottom: "cargo" } },
+    { id: "av-tartan", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Karierte Hose"), desc: _T("Rotes Schottenkaro"), price: 130, apply: { avBottom: "tartan" } },
+    { id: "av-suit-pants", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Anzughose"), desc: _T("Fein und dunkel"), price: 140, apply: { avBottom: "suit-pants" } },
+    { id: "av-pants-black", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Schwarze Hose"), desc: _T("Passt zu allem"), price: 60, old: !0, apply: { avBottom: "pants-black" } },
+    { id: "av-pants-beige", cat: "Hosen & R\xF6cke", av: "legs", icon: "\u{1F456}", name: _T("Chino"), desc: _T("Helle Stoffhose"), price: 60, old: !0, apply: { avBottom: "pants-beige" } },
     { id: "av-sneaker-red", cat: "Schuhe", av: "feet", icon: "\u{1F45F}", name: _T("Rote Sneaker"), desc: _T("Mit wei\xDFer Sohle"), price: 80, apply: { avShoes: "sneaker-red" } },
     { id: "av-sneaker-black", cat: "Schuhe", av: "feet", icon: "\u{1F45F}", name: _T("Schwarze Sneaker"), desc: _T("Mit wei\xDFer Sohle"), price: 80, apply: { avShoes: "sneaker-black" } },
-    { id: "av-clogs", cat: "Schuhe", av: "feet", icon: "\u{1F97F}", name: _T("OP-Clogs"), desc: _T("Gr\xFCne Klinikschuhe mit L\xF6chern"), price: 120, apply: { avShoes: "clogs" } },
+    { id: "av-sandals", cat: "Schuhe", av: "feet", icon: "\u{1FA74}", name: _T("Sandalen"), desc: _T("F\xFCr den Sommer"), price: 90, f: { name: _T("Ballerinas"), desc: _T("Rosa mit Schleife") }, apply: { avShoes: "sandals" } },
+    { id: "av-rain-boots", cat: "Schuhe", av: "feet", icon: "\u{1F97E}", name: _T("Gummistiefel"), desc: _T("Gelb und wasserdicht"), price: 110, apply: { avShoes: "rain-boots" } },
+    { id: "av-clogs", cat: "Schuhe", av: "feet", icon: "\u{1F97F}", name: _T("OP-Clogs"), desc: _T("Gr\xFCne Klinikschuhe"), price: 120, apply: { avShoes: "clogs" } },
+    { id: "av-high-tops", cat: "Schuhe", av: "feet", icon: "\u{1F45F}", name: _T("Hohe Sneaker"), desc: _T("Schwarz mit wei\xDFer Kappe"), price: 140, apply: { avShoes: "high-tops" } },
     { id: "av-boots", cat: "Schuhe", av: "feet", icon: "\u{1F97E}", name: _T("Stiefel"), desc: _T("Braune Lederstiefel"), price: 150, apply: { avShoes: "boots" } },
-    { id: "av-op-cap", cat: "Kopf", av: "bust", icon: "\u{1F9E2}", name: _T("OP-Haube"), desc: _T("H\xE4lt die Haare aus dem OP-Feld"), price: 120, apply: { avHead: "op-cap" } },
+    { id: "av-dress-shoes", cat: "Schuhe", av: "feet", icon: "\u{1F45E}", name: _T("Lackschuhe"), desc: _T("Gl\xE4nzend schwarz"), price: 160, apply: { avShoes: "dress-shoes" } },
     { id: "av-beanie", cat: "Kopf", av: "bust", icon: "\u{1F9E2}", name: _T("M\xFCtze"), desc: _T("Rote Strickm\xFCtze mit Bommel"), price: 100, apply: { avHead: "beanie" } },
     { id: "av-cap", cat: "Kopf", av: "bust", icon: "\u{1F9E2}", name: _T("Basecap"), desc: _T("Gr\xFCne Kappe"), price: 100, apply: { avHead: "cap" } },
+    { id: "av-op-cap", cat: "Kopf", av: "bust", icon: "\u{1F9E2}", name: _T("OP-Haube"), desc: _T("H\xE4lt die Haare aus dem OP-Feld"), price: 120, apply: { avHead: "op-cap" } },
+    { id: "av-headband", cat: "Kopf", av: "bust", icon: "\u{1F3C3}", name: _T("Stirnband"), desc: _T("F\xFCr Sportliche"), price: 120, f: { name: _T("Blumenkranz"), desc: _T("Bl\xFCten im Haar") }, apply: { avHead: "headband" } },
+    { id: "av-nurse-cap", cat: "Kopf", av: "bust", icon: "\u{1F3E5}", name: _T("Klinikhaube"), desc: _T("Wei\xDF mit blauem Kreuz"), price: 130, apply: { avHead: "nurse-cap" } },
+    { id: "av-flat-cap", cat: "Kopf", av: "bust", icon: "\u{1F9E2}", name: _T("Schieberm\xFCtze"), desc: _T("Grau meliert"), price: 140, f: { name: _T("Haarschleife"), desc: _T("Gro\xDF und rosa") }, apply: { avHead: "flat-cap" } },
+    { id: "av-santa", cat: "Kopf", av: "bust", icon: "\u{1F385}", name: _T("Weihnachtsm\xFCtze"), desc: _T("Ho, ho, ho!"), price: 150, apply: { avHead: "santa" } },
+    { id: "av-headphones", cat: "Kopf", av: "bust", icon: "\u{1F3A7}", name: _T("Kopfh\xF6rer"), desc: _T("F\xFCr die Musik beim Lernen"), price: 180, apply: { avHead: "headphones" } },
+    { id: "av-sun-hat", cat: "Kopf", av: "bust", icon: "\u{1F920}", name: _T("Cowboyhut"), desc: _T("Aus braunem Leder"), price: 220, f: { name: _T("Strohhut"), desc: _T("Mit blauem Band") }, apply: { avHead: "sun-hat" } },
+    { id: "av-top-hat", cat: "Kopf", av: "bust", icon: "\u{1F3A9}", name: _T("Zylinder"), desc: _T("F\xFCr feine Anl\xE4sse"), price: 240, f: { name: _T("Katzenohren"), desc: _T("Schwarz, auf einem Haarreif") }, apply: { avHead: "top-hat" } },
     { id: "av-head-mirror", cat: "Kopf", av: "bust", icon: "\u{1FA9E}", name: _T("Stirnspiegel"), desc: _T("Der Klassiker der HNO"), price: 250, apply: { avHead: "head-mirror" } },
     { id: "av-doctor-hat", cat: "Kopf", av: "bust", icon: "\u{1F393}", name: _T("Doktorhut"), desc: _T("F\xFCr den Abschluss"), price: 500, apply: { avHead: "doctor-hat" } },
     { id: "av-crown", cat: "Kopf", av: "bust", icon: "\u{1F451}", name: _T("Krone"), desc: _T("K\xF6nig oder K\xF6nigin der Anatomie"), price: 1000, apply: { avHead: "crown" } },
+    { id: "av-clown-nose", cat: "Gesicht", av: "bust", icon: "\u{1F534}", name: _T("Clownsnase"), desc: _T("Wie bei den Klinikclowns"), price: 60, apply: { avFace: "clown-nose" } },
     { id: "av-glasses", cat: "Gesicht", av: "bust", icon: "\u{1F453}", name: _T("Brille"), desc: _T("Schwarzes Gestell"), price: 80, apply: { avFace: "glasses" } },
-    { id: "av-glasses-red", cat: "Gesicht", av: "bust", icon: "\u{1F453}", name: _T("Rote Brille"), desc: _T("Rotes Gestell"), price: 100, apply: { avFace: "glasses-red" } },
-    { id: "av-sunglasses", cat: "Gesicht", av: "bust", icon: "\u{1F576}\uFE0F", name: _T("Sonnenbrille"), desc: _T("Ganz l\xE4ssig"), price: 150, apply: { avFace: "sunglasses" } },
+    { id: "av-goggles", cat: "Gesicht", av: "bust", icon: "\u{1F97D}", name: _T("Schutzbrille"), desc: _T("F\xFCr Labor und Pr\xE4pariersaal"), price: 90, apply: { avFace: "goggles" } },
+    { id: "av-eye-patch", cat: "Gesicht", av: "bust", icon: "\u{1F3F4}\u200D\u2620\uFE0F", name: _T("Augenklappe"), desc: _T("Wie auf dem Piratenschiff"), price: 90, apply: { avFace: "eye-patch" } },
+    { id: "av-glasses-round", cat: "Gesicht", av: "bust", icon: "\u{1F453}", name: _T("Runde Brille"), desc: _T("Mit d\xFCnnem Goldrand"), price: 100, apply: { avFace: "glasses-round" } },
     { id: "av-mask", cat: "Gesicht", av: "bust", icon: "\u{1F637}", name: _T("OP-Maske"), desc: _T("Mund-Nasen-Schutz"), price: 100, apply: { avFace: "mask" } },
-    { id: "av-bowtie", cat: "Hals", av: "chest", icon: "\u{1F380}", name: _T("Fliege"), desc: _T("Rote Fliege am Kragen"), price: 100, apply: { avNeck: "bowtie" } },
-    { id: "av-scarf", cat: "Hals", av: "chest", icon: "\u{1F9E3}", name: _T("Schal"), desc: _T("Warm durch den Winter"), price: 120, apply: { avNeck: "scarf" } },
-    { id: "av-stethoscope", cat: "Hals", av: "chest", icon: "\u{1FA7A}", name: _T("Stethoskop"), desc: _T("Zum Abh\xF6ren von Herz und Lunge"), price: 300, apply: { avNeck: "stethoscope" } },
-    { id: "av-medal", cat: "Hals", av: "chest", icon: "\u{1F947}", name: _T("Goldmedaille"), desc: _T("F\xFCr echte Champions"), price: 700, apply: { avNeck: "medal" } },
+    { id: "av-glasses-heart", cat: "Gesicht", av: "bust", icon: "\u{1F497}", name: _T("Herzchenbrille"), desc: _T("Rosa Gl\xE4ser in Herzform"), price: 130, apply: { avFace: "glasses-heart" } },
+    { id: "av-sunglasses", cat: "Gesicht", av: "bust", icon: "\u{1F576}\uFE0F", name: _T("Sonnenbrille"), desc: _T("Ganz l\xE4ssig"), price: 150, apply: { avFace: "sunglasses" } },
+    { id: "av-aviator", cat: "Gesicht", av: "bust", icon: "\u{1F576}\uFE0F", name: _T("Pilotenbrille"), desc: _T("Goldrand und get\xF6nte Gl\xE4ser"), price: 160, apply: { avFace: "aviator" } },
+    { id: "av-glasses-red", cat: "Gesicht", av: "bust", icon: "\u{1F453}", name: _T("Rote Brille"), desc: _T("Rotes Gestell"), price: 100, old: !0, apply: { avFace: "glasses-red" } },
+    { id: "av-bandana", cat: "Hals & Ohren", av: "chest", icon: "\u{1F9E3}", name: _T("Halstuch"), desc: _T("Rot mit wei\xDFen Punkten"), price: 80, apply: { avNeck: "bandana" } },
+    { id: "av-whistle", cat: "Hals & Ohren", av: "chest", icon: "\u{1F4E3}", name: _T("Trillerpfeife"), desc: _T("F\xFCr Trainerinnen und Trainer"), price: 80, apply: { avNeck: "whistle" } },
+    { id: "av-necktie", cat: "Hals & Ohren", av: "chest", icon: "\u{1F454}", name: _T("Krawatte"), desc: _T("Schlicht und dunkelblau"), price: 90, apply: { avNeck: "necktie" } },
+    { id: "av-bowtie", cat: "Hals & Ohren", av: "chest", icon: "\u{1F380}", name: _T("Fliege"), desc: _T("Rote Fliege am Kragen"), price: 100, apply: { avNeck: "bowtie" } },
+    { id: "av-scarf", cat: "Hals & Ohren", av: "chest", icon: "\u{1F9E3}", name: _T("Schal"), desc: _T("Warm durch den Winter"), price: 120, apply: { avNeck: "scarf" } },
+    { id: "av-lei", cat: "Hals & Ohren", av: "chest", icon: "\u{1F33A}", name: _T("Blumenkette"), desc: _T("Bunt wie auf Hawaii"), price: 120, apply: { avNeck: "lei" } },
+    { id: "av-stars", cat: "Hals & Ohren", av: "bust", icon: "\u2B50", name: _T("Stern-Ohrringe"), desc: _T("Zwei goldene Sterne"), price: 150, apply: { avNeck: "stars" } },
+    { id: "av-hoops", cat: "Hals & Ohren", av: "bust", icon: "\u2728", name: _T("Creolen"), desc: _T("Goldene Ohrringe und eine Kette mit Herz"), price: 180, apply: { avNeck: "hoops" } },
+    { id: "av-pearls", cat: "Hals & Ohren", av: "bust", icon: "\u{1F90D}", name: _T("Perlenohrringe"), desc: _T("Zwei wei\xDFe Perlen"), price: 200, apply: { avNeck: "pearls" } },
+    { id: "av-stethoscope", cat: "Hals & Ohren", av: "chest", icon: "\u{1FA7A}", name: _T("Stethoskop"), desc: _T("Zum Abh\xF6ren von Herz und Lunge"), price: 300, apply: { avNeck: "stethoscope" } },
+    { id: "av-chain", cat: "Hals & Ohren", av: "chest", icon: "\u{1F4FF}", name: _T("Goldkette"), desc: _T("Dick und gl\xE4nzend"), price: 400, apply: { avNeck: "chain" } },
+    { id: "av-medal", cat: "Hals & Ohren", av: "chest", icon: "\u{1F947}", name: _T("Goldmedaille"), desc: _T("F\xFCr echte Champions"), price: 700, apply: { avNeck: "medal" } },
+    { id: "av-coffee", cat: "In der Hand", av: "hand", icon: "\u2615", name: _T("Kaffeebecher"), desc: _T("Wach bis zur Pr\xFCfung"), price: 60, apply: { avHand: "coffee" } },
+    { id: "av-flowers", cat: "In der Hand", av: "hand", icon: "\u{1F490}", name: _T("Blumenstrau\xDF"), desc: _T("Frisch gepfl\xFCckt"), price: 100, apply: { avHand: "flowers" } },
+    { id: "av-football", cat: "In der Hand", av: "hand", icon: "\u26BD", name: _T("Fu\xDFball"), desc: _T("F\xFCr die Lernpause"), price: 100, apply: { avHand: "football" } },
+    { id: "av-magnifier", cat: "In der Hand", av: "hand", icon: "\u{1F50D}", name: _T("Lupe"), desc: _T("F\xFCr alles Kleine"), price: 120, apply: { avHand: "magnifier" } },
+    { id: "av-phone", cat: "In der Hand", av: "hand", icon: "\u{1F4F1}", name: _T("Handy"), desc: _T("Immer erreichbar"), price: 120, apply: { avHand: "phone" } },
     { id: "av-book", cat: "In der Hand", av: "hand", icon: "\u{1F4D5}", name: _T("Anatomie-Buch"), desc: _T("Das Lehrbuch immer dabei"), price: 150, apply: { avHand: "book" } },
     { id: "av-scalpel", cat: "In der Hand", av: "hand", icon: "\u{1F52A}", name: _T("Skalpell"), desc: _T("F\xFCr den Pr\xE4parierkurs"), price: 150, apply: { avHand: "scalpel" } },
     { id: "av-hammer", cat: "In der Hand", av: "hand", icon: "\u{1F528}", name: _T("Reflexhammer"), desc: _T("Testet den Patellarsehnenreflex"), price: 200, apply: { avHand: "hammer" } },
+    { id: "av-heart", cat: "In der Hand", av: "hand", icon: "\u{1FAC0}", name: _T("Herzmodell"), desc: _T("Das Herz zum Mitnehmen"), price: 300, apply: { avHand: "heart" } },
     { id: "av-skull", cat: "In der Hand", av: "hand", icon: "\u{1F480}", name: _T("Sch\xE4del"), desc: _T("Sein oder Nichtsein"), price: 350, apply: { avHand: "skull" } },
     { id: "av-hair-pink", cat: "Haarfarben", av: "bust", icon: "\u{1F497}", name: _T("Haare Pink"), desc: _T("Neue Haarfarbe, danach jederzeit w\xE4hlbar"), price: 150, apply: { avHairColor: "pink" } },
     { id: "av-hair-blue", cat: "Haarfarben", av: "bust", icon: "\u{1F499}", name: _T("Haare Blau"), desc: _T("Neue Haarfarbe, danach jederzeit w\xE4hlbar"), price: 150, apply: { avHairColor: "blue" } },
     { id: "av-hair-green", cat: "Haarfarben", av: "bust", icon: "\u{1F49A}", name: _T("Haare Gr\xFCn"), desc: _T("Neue Haarfarbe, danach jederzeit w\xE4hlbar"), price: 150, apply: { avHairColor: "green" } },
     { id: "av-hair-purple", cat: "Haarfarben", av: "bust", icon: "\u{1F49C}", name: _T("Haare Lila"), desc: _T("Neue Haarfarbe, danach jederzeit w\xE4hlbar"), price: 150, apply: { avHairColor: "purple" } },
   ],
-  SHOP_CATS = ["Hintergrund", "Lernpfad", "OP-Kleidung", "Oberteile", "Hosen & R\xF6cke", "Schuhe", "Kopf", "Gesicht", "Hals", "In der Hand", "Haarfarben", "Abzeichen", "Effekte", "Hilfen"],
+  SHOP_CATS = ["Hintergrund", "Lernpfad", "Oberteile", "Hosen & R\xF6cke", "Schuhe", "Kopf", "Gesicht", "Hals & Ohren", "In der Hand", "Haarfarben", "Abzeichen", "Effekte", "Hilfen"],
   // XP levels: every level has a title, shown on the menu. The titles are earned with XP only (they used to be bought)
   XP_LEVELS = [
     { xp: 0, title: _T("Neuling"), icon: "\u{1F331}" },
@@ -15989,8 +16038,8 @@ function bmArmPlain(i, st) {
     !st && s("path", { d: m("M 52.3,236.6 L 52.2,240 M 55.4,236.8 L 55.4,240.6 M 58.5,236.4 L 58.5,239.6"), ...ln("#C98F72", 0.5) }),
   );
 }
-// ---- the avatar: a painted figure (male or female, in one of four poses) with free looks (skin, eyes, hair, hair
-// colour, beard, pose) and clothes and things from the shop; each piece has a slot. The picture: see AV2 and AvatarArt.
+// ---- the avatar: a painted figure (male or female) with free looks (skin, eyes, hair, hair colour, beard, pose, the colours
+// of the clothes) and clothes and things from the shop; each piece has a slot. The picture: see AV3 and AvatarArt.
 const AV_SKINS = {
     t1: { g: ["#FCE4D3", "#F7D0B6", "#EAB596"], line: "#9C6B52", ear: "#F6CDB1", earIn: "#D49C80", fold: "#C98F72", fold2: "#D9A386" },
     t2: { g: ["#F6D3B8", "#EDBB98", "#DCA07A"], line: "#8E5E45", ear: "#EBBF9F", earIn: "#C48A6B", fold: "#B98163", fold2: "#C9946F" },
@@ -16032,268 +16081,714 @@ const avDataAv = (L) =>
       .filter((k) => L[k] && L[k] !== AV_DEFAULT[k])
       .map((k) => k + "=" + L[k])
       .join(" ");
-// ---- the avatar as a picture: painted layers (the figure without hair, each hairstyle, piece of clothing and thing)
-// laid on top of each other in a canvas and recoloured for the free looks. AV2: the layers of each set (b/g = male or
-// female figure, s/w/t/h = standing, waving, thumbs up, hands on the hips), each [file, x, y, w, h, meta] in a frame of
-// AV2.fw x AV2.fh px; meta: a grey PNG with an erase mask (high 5 bits: what the layer takes away from the figure under
-// it, a shorter trouser leg or hair under a hat) and the colour class of each pixel (low 3 bits: 1 skin, 2 hair,
-// 3 eyes, 4 shirt, 5 jeans, 6 the piece's own colour). AV2.src: the painted colour of each class (mean RGB, 5th and
-// 95th percentile of the brightness); AV2.sets[s].sh: the floor shadow; .v: the crops for the shop's small pictures.
-const AV2 = {"fw":491,"fh":886,"dir":"./av/","src":{"skin":[244.3,201.3,170.3,188.6,222.3],"hair":[71.9,57.1,51.4,34.9,95.4],"iris":[91.4,150.9,211.7,122.4,160.6],"shirt":[100.0,159.1,217.2,127.2,158.0],"pants":[56.3,108.4,169.0,84.9,153.6],"scrubs":[144.5,220.7,195.1,172.4,205.2],"frame":[41.8,39.7,41.6,23.3,59.4]},"sets":{"bs":{"l":{"base":["bs-base.e241a0",119,37,250,820,1],"beard_full":["bs-beard-full.8faea1",151,197,176,85,1],"beard_moust":["bs-beard-moust.22a0ea",218,220,78,26,1],"bottom_joggers":["bs-bottom-joggers.84eece",165,475,178,376,1],"bottom_scrubs":["bs-bottom-scrubs.2ab11e",127,481,242,376,1],"bottom_shorts":["bs-bottom-shorts.55e633",165,499,167,358,1],"bottom_skirt":["bs-bottom-skirt.698253",134,478,224,379,1],"duo_arm_base":["bs-duo-arm-base.2d6921",119,37,428,820,1],"duo_arm_front":["bs-duo-arm-front.4d9661",485,326,63,63,0],"duo_arm_top_coat":["bs-duo-arm-top-coat.32ca2f",115,278,375,462,1],"duo_arm_top_hoodie":["bs-duo-arm-top-hoodie.09a977",114,277,377,272,1],"duo_arm_top_scrubs":["bs-duo-arm-top-scrubs.110505",131,278,258,231,1],"duo_arm_top_skeleton":["bs-duo-arm-top-skeleton.cdc172",128,278,264,251,1],"duo_arm_top_stripes":["bs-duo-arm-top-stripes.8a1cd7",130,279,360,236,1],"duo_arm_top_sweater":["bs-duo-arm-top-sweater.127312",80,278,411,271,1],"duo_fist_base":["bs-duo-fist-base.fc1411",119,37,356,820,1],"duo_fist_top_coat":["bs-duo-fist-top-coat.dee9de",115,277,326,358,1],"duo_fist_top_hoodie":["bs-duo-fist-top-hoodie.b7173f",78,277,362,271,1],"duo_fist_top_scrubs":["bs-duo-fist-top-scrubs.7857ce",130,278,227,230,1],"duo_fist_top_skeleton":["bs-duo-fist-top-skeleton.d661a1",128,278,229,228,1],"duo_fist_top_stripes":["bs-duo-fist-top-stripes.09ea6c",129,278,233,227,1],"duo_fist_top_sweater":["bs-duo-fist-top-sweater.3c130d",78,278,389,267,1],"duo_five_base":["bs-duo-five-base.cae10a",119,37,354,820,1],"duo_five_top_coat":["bs-duo-five-top-coat.c74ab2",116,75,343,665,1],"duo_five_top_hoodie":["bs-duo-five-top-hoodie.356c26",82,86,380,463,1],"duo_five_top_scrubs":["bs-duo-five-top-scrubs.21c0f3",131,87,256,421,1],"duo_five_top_skeleton":["bs-duo-five-top-skeleton.a5cd87",130,47,330,503,1],"duo_five_top_stripes":["bs-duo-five-top-stripes.9e1b8e",131,75,259,474,1],"duo_five_top_sweater":["bs-duo-five-top-sweater.6311b4",81,78,379,472,1],"face_glasses":["bs-face-glasses.ad84b1",154,154,188,68,1],"face_mask":["bs-face-mask.723d17",154,193,194,69,1],"face_sun":["bs-face-sun.89c736",155,162,194,63,1],"hair_bun":["bs-hair-bun.2b2eb4",127,24,231,181,1],"hair_curly":["bs-hair-curly.44173b",109,27,271,234,1],"hair_long":["bs-hair-long.6585ca",119,43,250,281,1],"hair_short":["bs-hair-short.6e10b8",127,36,233,369,1],"hand_book":["bs-hand-book.235a6f",87,434,149,147,1],"hand_hammer":["bs-hand-hammer.46e57d",77,534,94,254,1],"hand_scalpel":["bs-hand-scalpel.327812",100,509,130,86,1],"hand_skull":["bs-hand-skull.c89b2a",88,494,94,125,1],"head_beanie":["bs-head-beanie.ed3388",16,0,454,195,1],"head_cap":["bs-head-cap.c508cb",16,0,454,185,1],"head_crown":["bs-head-crown.ae160c",127,6,244,123,1],"head_hat":["bs-head-hat.099dcb",16,0,454,143,1],"head_mirror":["bs-head-mirror.9ebe65",122,35,242,149,1],"head_opcap":["bs-head-opcap.b584cf",16,0,454,191,1],"hug_bottom_joggers":["bs-hug-bottom-joggers.426d11",165,475,176,376,1],"hug_bottom_scrubs":["bs-hug-bottom-scrubs.4cd504",127,481,242,376,1],"hug_bottom_shorts":["bs-hug-bottom-shorts.55e633",165,499,167,358,1],"hug_bottom_skirt":["bs-hug-bottom-skirt.b6ffad",134,478,224,379,1],"neck_bowtie":["bs-neck-bowtie.8717cc",213,289,77,41,1],"neck_medal":["bs-neck-medal.649ad7",193,283,100,179,1],"neck_scarf":["bs-neck-scarf.d52d2d",169,277,149,158,1],"neck_steth":["bs-neck-steth.faeb88",176,278,137,129,1],"shoes_black":["bs-shoes-black.61f177",165,781,170,62,1],"shoes_boots":["bs-shoes-boots.bb2a71",165,770,171,87,1],"shoes_clogs":["bs-shoes-clogs.891fcd",160,782,180,75,1],"shoes_red":["bs-shoes-red.f28d37",165,782,170,62,1],"top_coat":["bs-top-coat.f3cc38",113,279,263,379,1],"top_hoodie":["bs-top-hoodie.22911c",115,277,259,272,1],"top_scrubs":["bs-top-scrubs.f24d6b",130,280,228,211,1],"top_skeleton":["bs-top-skeleton.12240a",125,280,228,219,1],"top_stripes":["bs-top-stripes.e857dc",119,281,235,259,1],"top_sweater":["bs-top-sweater.5b8acf",112,279,263,262,1]},"sh":[249,848,105],"v":{"bust":[67,-16,338,338],"chest":[117,212,238,238],"top":[34,223,403,403],"legs":[85,475,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[142,320],"nk":272,"rsh":[[275,288],[290,293],[304,298],[319,307],[333,326],[347,360]],"duo":{"w":738,"pt":{"arm":[514,327,485],"five":[434,182,472],"fist":[447,420,474]},"off":[]}},"bw":{"l":{"base":["bw-base.3867aa",104,39,375,817,1],"beard_full":["bw-beard-full.e9f0f7",128,193,196,121,1],"beard_moust":["bw-beard-moust.f4e760",185,216,108,27,1],"bottom_joggers":["bw-bottom-joggers.33fbb2",159,479,220,374,1],"bottom_scrubs":["bw-bottom-scrubs.d5836d",164,477,181,375,1],"bottom_shorts":["bw-bottom-shorts.369c59",163,488,218,363,1],"bottom_skirt":["bw-bottom-skirt.18acbb",115,471,250,318,1],"face_glasses":["bw-face-glasses.742eb5",124,149,199,73,1],"face_mask":["bw-face-mask.bc4924",133,202,184,70,1],"face_sun":["bw-face-sun.61c03d",127,149,204,67,1],"hair_bun":["bw-hair-bun.0a0892",112,19,215,193,1],"hair_curly":["bw-hair-curly.35cc35",91,25,257,229,1],"hair_long":["bw-hair-long.9f2d47",94,36,253,282,1],"hair_short":["bw-hair-short.0d83f2",103,38,229,168,1],"hand_book":["bw-hand-book.4b6fc1",109,435,122,136,1],"hand_hammer":["bw-hand-hammer.05287e",55,448,138,152,1],"hand_scalpel":["bw-hand-scalpel.b26aba",143,539,60,59,1],"hand_skull":["bw-hand-skull.0f4834",393,144,64,84,1],"head_beanie":["bw-head-beanie.70d25e",0,0,416,204,1],"head_cap":["bw-head-cap.8d91f8",0,0,416,199,1],"head_crown":["bw-head-crown.828eb1",102,0,222,153,1],"head_hat":["bw-head-hat.dfba7e",0,0,416,152,1],"head_mirror":["bw-head-mirror.00d68e",100,35,229,156,1],"head_opcap":["bw-head-opcap.4deb6c",0,0,416,196,1],"neck_bowtie":["bw-neck-bowtie.2f12e8",203,286,75,41,1],"neck_medal":["bw-neck-medal.ce4974",187,285,96,140,1],"neck_scarf":["bw-neck-scarf.eca81f",168,284,137,145,1],"neck_steth":["bw-neck-steth.44e4cf",183,284,130,138,1],"shoes_black":["bw-shoes-black.af1fb1",164,778,217,64,1],"shoes_boots":["bw-shoes-boots.3c9a95",164,768,239,95,1],"shoes_clogs":["bw-shoes-clogs.f8449e",155,778,246,79,1],"shoes_red":["bw-shoes-red.ea67a1",141,768,240,98,1],"top_coat":["bw-top-coat.85a955",107,155,351,464,1],"top_hoodie":["bw-top-hoodie.a84b4f",110,207,342,339,1],"top_scrubs":["bw-top-scrubs.8f37bd",115,152,348,352,1],"top_skeleton":["bw-top-skeleton.d6ac96",124,154,335,348,1],"top_stripes":["bw-top-stripes.25af8a",124,279,230,214,1],"top_sweater":["bw-top-sweater.c844d5",110,153,361,362,1]},"sh":[272,847,129],"v":{"bust":[67,-7,338,338],"chest":[117,220,238,238],"top":[34,230,403,403],"legs":[85,472,302,373],"feet":[85,720,302,151],"hand":[27,459,216,216]},"ls":[134,328],"nk":286,"rsh":[[290,287],[304,287],[319,287],[333,287],[347,287]]},"bt":{"l":{"base":["bt-base.63c8e4",146,63,233,790,1],"beard_full":["bt-beard-full.af606c",155,182,203,106,1],"beard_moust":["bt-beard-moust.094f03",194,214,107,33,1],"bottom_joggers":["bt-bottom-joggers.791278",160,479,171,366,1],"bottom_scrubs":["bt-bottom-scrubs.3edfd6",160,477,174,372,1],"bottom_shorts":["bt-bottom-shorts.28d0f0",160,482,173,371,1],"bottom_skirt":["bt-bottom-skirt.ba2aab",148,478,222,367,1],"face_glasses":["bt-face-glasses.ecda8c",158,154,197,59,1],"face_mask":["bt-face-mask.c961af",159,191,187,71,1],"face_sun":["bt-face-sun.700cf1",150,141,208,81,1],"hair_bun":["bt-hair-bun.992b13",152,23,216,180,1],"hair_curly":["bt-hair-curly.0685ca",128,26,263,256,1],"hair_long":["bt-hair-long.b2696b",138,43,246,264,1],"hair_short":["bt-hair-short.0f9d97",149,39,223,154,1],"hand_book":["bt-hand-book.90ab7a",129,439,66,128,1],"hand_hammer":["bt-hand-hammer.54a3c9",64,448,134,165,1],"hand_scalpel":["bt-hand-scalpel.cca792",151,512,40,52,1],"hand_skull":["bt-hand-skull.e2b503",135,518,56,69,1],"head_beanie":["bt-head-beanie.8b246a",16,0,454,193,1],"head_cap":["bt-head-cap.8bce55",16,0,454,177,1],"head_crown":["bt-head-crown.05f974",149,0,226,142,1],"head_hat":["bt-head-hat.6fa5e2",16,0,454,142,1],"head_mirror":["bt-head-mirror.e9be7c",148,41,225,139,1],"head_opcap":["bt-head-opcap.be24d6",16,0,454,192,1],"neck_bowtie":["bt-neck-bowtie.cc06af",208,277,69,38,1],"neck_medal":["bt-neck-medal.bba958",201,278,95,184,1],"neck_scarf":["bt-neck-scarf.4622c3",176,277,144,163,1],"neck_steth":["bt-neck-steth.91644e",177,278,121,111,1],"shoes_black":["bt-shoes-black.25d1b0",154,771,180,72,1],"shoes_boots":["bt-shoes-boots.3c346a",149,761,185,92,1],"shoes_clogs":["bt-shoes-clogs.63e094",160,772,175,81,1],"shoes_red":["bt-shoes-red.4bcc05",160,761,186,92,1],"top_coat":["bt-top-coat.d2353b",148,276,237,373,1],"top_hoodie":["bt-top-hoodie.a2a506",145,276,239,245,1],"top_scrubs":["bt-top-scrubs.88e0ef",164,282,203,207,1],"top_skeleton":["bt-top-skeleton.fcf950",167,280,200,211,1],"top_stripes":["bt-top-stripes.050cac",165,277,204,261,1],"top_sweater":["bt-top-sweater.4a12a5",149,278,235,241,1]},"sh":[246,843,107],"v":{"bust":[74,-18,338,338],"chest":[124,212,238,238],"top":[41,223,403,403],"legs":[92,472,302,373],"feet":[92,720,302,151],"hand":[54,459,216,216]},"ls":[174,320],"nk":282,"rsh":[[285,287],[300,292],[314,297],[329,306],[343,322],[357,346]]},"bh":{"l":{"base":["bh-base.913d1a",72,40,345,817,1],"beard_full":["bh-beard-full.9b554c",125,182,216,151,1],"beard_moust":["bh-beard-moust.0c6292",196,212,79,25,1],"bottom_joggers":["bh-bottom-joggers.5723f1",134,466,227,331,1],"bottom_scrubs":["bh-bottom-scrubs.3fb37d",118,477,243,380,1],"bottom_shorts":["bh-bottom-shorts.238fe2",118,538,251,319,1],"bottom_skirt":["bh-bottom-skirt.b171e7",106,466,278,391,1],"face_glasses":["bh-face-glasses.d6cf0f",131,138,209,77,1],"face_mask":["bh-face-mask.5b92c1",136,191,196,69,1],"face_sun":["bh-face-sun.b72620",136,155,199,62,1],"hair_bun":["bh-hair-bun.05e384",131,21,219,177,1],"hair_curly":["bh-hair-curly.69386d",108,28,255,244,1],"hair_long":["bh-hair-long.78ff65",118,39,251,287,1],"hair_short":["bh-hair-short.ad5843",123,40,230,159,1],"head_beanie":["bh-head-beanie.8ad4a1",0,0,470,193,1],"head_cap":["bh-head-cap.359807",0,0,470,189,1],"head_crown":["bh-head-crown.952485",123,0,205,141,1],"head_hat":["bh-head-hat.67acd7",0,0,470,142,1],"head_mirror":["bh-head-mirror.b99a6c",123,38,227,150,1],"head_opcap":["bh-head-opcap.264da2",0,0,470,189,1],"neck_bowtie":["bh-neck-bowtie.803095",202,281,79,41,1],"neck_medal":["bh-neck-medal.262a07",198,280,86,155,1],"neck_scarf":["bh-neck-scarf.c921bf",169,277,149,148,1],"neck_steth":["bh-neck-steth.dc9686",167,278,149,138,1],"shoes_black":["bh-shoes-black.a9be3f",105,776,278,81,1],"shoes_boots":["bh-shoes-boots.146f29",110,770,275,87,1],"shoes_clogs":["bh-shoes-clogs.225c3a",99,781,292,77,1],"shoes_red":["bh-shoes-red.b527f7",117,780,256,77,1],"top_coat":["bh-top-coat.cfeffb",71,277,347,367,1],"top_hoodie":["bh-top-hoodie.45c458",71,277,348,269,1],"top_scrubs":["bh-top-scrubs.52ed6b",85,285,296,206,1],"top_skeleton":["bh-top-skeleton.0b3caf",110,284,267,211,1],"top_stripes":["bh-top-stripes.20821b",103,285,274,261,1],"top_sweater":["bh-top-sweater.8adab9",71,282,346,259,1]},"sh":[244,848,146],"v":{"bust":[72,-18,338,338],"chest":[122,212,238,238],"top":[40,223,403,403],"legs":[90,472,302,373],"feet":[90,720,302,151],"hand":[133,450,216,216]},"ls":[91,320],"nk":270,"rsh":[[274,289],[288,293],[303,297],[317,301],[332,306],[346,312]]},"gs":{"l":{"base":["gs-base.6ee0c0",100,33,278,820,1],"bottom_joggers":["gs-bottom-joggers.b639d2",118,459,258,396,1],"bottom_scrubs":["gs-bottom-scrubs.93c05d",127,459,193,396,1],"bottom_shorts":["gs-bottom-shorts.30ec73",118,459,228,389,1],"bottom_skirt":["gs-bottom-skirt.706499",80,459,332,395,1],"duo_arm_base":["gs-duo-arm-base.c0bb72",100,33,432,820,1],"duo_arm_front":["gs-duo-arm-front.b9b309",470,297,64,57,0],"duo_arm_top_coat":["gs-duo-arm-top-coat.266d38",0,270,476,434,1],"duo_arm_top_hoodie":["gs-duo-arm-top-hoodie.c73dba",0,268,476,318,1],"duo_arm_top_scrubs":["gs-duo-arm-top-scrubs.571e7a",0,270,476,316,1],"duo_arm_top_skeleton":["gs-duo-arm-top-skeleton.abe5ab",0,270,371,316,1],"duo_arm_top_stripes":["gs-duo-arm-top-stripes.2c936e",0,270,367,316,1],"duo_arm_top_sweater":["gs-duo-arm-top-sweater.c5e26e",0,270,476,316,1],"duo_fist_base":["gs-duo-fist-base.94d30f",100,33,365,820,1],"duo_fist_top_coat":["gs-duo-fist-top-coat.155728",0,270,442,346,1],"duo_fist_top_hoodie":["gs-duo-fist-top-hoodie.55d46a",0,268,455,318,1],"duo_fist_top_scrubs":["gs-duo-fist-top-scrubs.55b7c9",0,270,348,316,1],"duo_fist_top_skeleton":["gs-duo-fist-top-skeleton.ab1c0a",0,270,356,316,1],"duo_fist_top_stripes":["gs-duo-fist-top-stripes.95fee1",0,270,354,316,1],"duo_fist_top_sweater":["gs-duo-fist-top-sweater.7c04aa",0,269,446,317,1],"duo_five_base":["gs-duo-five-base.d86767",100,33,348,820,1],"duo_five_top_coat":["gs-duo-five-top-coat.33ee8d",0,135,438,554,1],"duo_five_top_hoodie":["gs-duo-five-top-hoodie.d21674",0,135,440,451,1],"duo_five_top_scrubs":["gs-duo-five-top-scrubs.d8b3a6",0,135,429,451,1],"duo_five_top_skeleton":["gs-duo-five-top-skeleton.cac792",0,135,427,451,1],"duo_five_top_stripes":["gs-duo-five-top-stripes.fb0303",0,135,434,451,1],"duo_five_top_sweater":["gs-duo-five-top-sweater.5a1b76",0,135,438,451,1],"face_glasses":["gs-face-glasses.c81d42",151,148,200,72,1],"face_mask":["gs-face-mask.d90b2d",154,184,191,88,1],"face_sun":["gs-face-sun.91f0c0",149,158,195,63,1],"hair_bun":["gs-hair-bun.729caa",132,19,224,274,1],"hair_curly":["gs-hair-curly.28f546",66,25,349,359,1],"hair_long":["gs-hair-long.1ba59e",100,32,279,321,1],"hair_short":["gs-hair-short.9a49ce",133,34,223,162,1],"hand_book":["gs-hand-book.7e32e8",108,442,122,122,1],"hand_hammer":["gs-hand-hammer.7e9411",113,510,123,166,1],"hand_scalpel":["gs-hand-scalpel.a8126a",307,487,70,96,1],"hand_skull":["gs-hand-skull.9cf33b",118,543,69,79,1],"head_beanie":["gs-head-beanie.8e2c1a",0,0,488,184,1],"head_cap":["gs-head-cap.1e30cf",0,0,488,184,1],"head_crown":["gs-head-crown.ecbcc4",140,1,220,135,1],"head_hat":["gs-head-hat.f947c7",0,0,488,136,1],"head_mirror":["gs-head-mirror.988bfe",121,36,241,119,1],"head_opcap":["gs-head-opcap.2d8f29",0,0,488,184,1],"hug_bottom_joggers":["gs-hug-bottom-joggers.5a141f",118,459,248,396,1],"hug_bottom_scrubs":["gs-hug-bottom-scrubs.93c05d",127,459,193,396,1],"hug_bottom_shorts":["gs-hug-bottom-shorts.36d699",118,459,226,389,1],"hug_bottom_skirt":["gs-hug-bottom-skirt.591d5b",80,459,332,395,1],"neck_bowtie":["gs-neck-bowtie.4e6bc2",212,276,75,46,1],"neck_medal":["gs-neck-medal.1942ea",195,279,99,161,1],"neck_scarf":["gs-neck-scarf.90783e",157,268,171,148,1],"neck_steth":["gs-neck-steth.0260f9",184,268,143,132,1],"shoes_black":["gs-shoes-black.41b11d",159,776,178,78,1],"shoes_boots":["gs-shoes-boots.aba5bd",159,765,178,99,1],"shoes_clogs":["gs-shoes-clogs.29bb56",159,776,182,78,1],"shoes_red":["gs-shoes-red.03082d",160,776,177,64,1],"top_coat":["gs-top-coat.51a7c4",115,269,260,398,1],"top_hoodie":["gs-top-hoodie.53a980",107,268,270,256,1],"top_scrubs":["gs-top-scrubs.b1bd52",109,271,254,217,1],"top_skeleton":["gs-top-skeleton.85d442",138,269,234,214,1],"top_stripes":["gs-top-stripes.0de760",138,279,223,203,1],"top_sweater":["gs-top-sweater.d79ecd",107,269,268,255,1]},"sh":[248,845,108],"v":{"bust":[63,-23,338,338],"chest":[113,203,238,238],"top":[31,214,403,403],"legs":[81,450,302,373],"feet":[81,720,302,151],"hand":[27,459,216,216]},"ls":[123,311],"nk":267,"rsh":[[270,268],[285,286],[299,291],[314,299],[328,318],[342,353]],"duo":{"w":738,"pt":{"arm":[501,299,470],"five":[415,181,446],"fist":[438,419,463]},"off":["hand_scalpel"]}},"gw":{"l":{"base":["gw-base.75187e",75,32,343,830,1],"bottom_joggers":["gw-bottom-joggers.d12aaf",121,459,227,404,1],"bottom_scrubs":["gw-bottom-scrubs.28eabc",164,463,177,384,1],"bottom_shorts":["gw-bottom-shorts.6e1a7e",123,459,221,404,1],"bottom_skirt":["gw-bottom-skirt.f80330",141,459,235,401,1],"face_glasses":["gw-face-glasses.7f0479",128,137,188,87,1],"face_mask":["gw-face-mask.727c6e",128,184,186,85,1],"face_sun":["gw-face-sun.3c8157",128,134,183,94,1],"hair_bun":["gw-hair-bun.ff0698",97,8,310,380,1],"hair_curly":["gw-hair-curly.7648bb",48,20,318,275,1],"hair_long":["gw-hair-long.c38aa4",74,32,287,304,1],"hair_short":["gw-hair-short.e832b9",94,36,227,170,1],"hand_book":["gw-hand-book.a34487",95,420,141,157,1],"hand_hammer":["gw-hand-hammer.d9c2e4",53,498,129,258,1],"hand_scalpel":["gw-hand-scalpel.7911bc",115,512,104,80,1],"hand_skull":["gw-hand-skull.6f8af7",88,430,115,146,1],"head_beanie":["gw-head-beanie.6cec87",0,0,416,180,1],"head_cap":["gw-head-cap.586aee",0,0,416,177,1],"head_crown":["gw-head-crown.bc65e5",60,0,265,129,1],"head_hat":["gw-head-hat.9cc262",0,0,416,129,1],"head_mirror":["gw-head-mirror.58e945",83,17,242,136,1],"head_opcap":["gw-head-opcap.efb306",0,0,416,177,1],"neck_bowtie":["gw-neck-bowtie.8764bb",187,272,93,75,1],"neck_medal":["gw-neck-medal.adfaca",179,271,97,162,1],"neck_scarf":["gw-neck-scarf.657580",162,270,161,157,1],"neck_steth":["gw-neck-steth.2761ca",182,270,133,140,1],"shoes_black":["gw-shoes-black.703b38",164,784,189,79,1],"shoes_boots":["gw-shoes-boots.4aa3a1",163,773,187,113,1],"shoes_clogs":["gw-shoes-clogs.ef47f6",142,780,222,84,1],"shoes_red":["gw-shoes-red.e7966d",164,773,182,90,1],"top_coat":["gw-top-coat.371b25",120,195,300,424,1],"top_hoodie":["gw-top-hoodie.85c667",117,181,306,341,1],"top_scrubs":["gw-top-scrubs.5e9ef5",133,262,228,215,1],"top_skeleton":["gw-top-skeleton.c0c7e0",135,262,216,216,1],"top_stripes":["gw-top-stripes.32aebc",133,262,218,216,1],"top_sweater":["gw-top-sweater.5c55a9",118,174,303,353,1]},"sh":[254,854,110],"v":{"bust":[65,-31,338,338],"chest":[115,205,238,238],"top":[32,216,403,403],"legs":[83,457,302,373],"feet":[83,720,302,151],"hand":[18,450,216,216]},"ls":[85,313],"nk":250,"rsh":[[254,278],[268,279],[283,279],[297,279],[311,279],[326,279],[340,279]]},"gt":{"l":{"base":["gt-base.6aedc7",106,34,275,820,1],"bottom_joggers":["gt-bottom-joggers.52c1f1",156,459,211,398,1],"bottom_scrubs":["gt-bottom-scrubs.f3a959",156,459,179,395,1],"bottom_shorts":["gt-bottom-shorts.fe7e52",156,502,164,352,1],"bottom_skirt":["gt-bottom-skirt.3ca468",132,459,217,395,1],"face_glasses":["gt-face-glasses.8195de",143,149,195,64,1],"face_mask":["gt-face-mask.44fdf7",143,182,195,86,1],"face_sun":["gt-face-sun.152ac8",133,145,197,69,1],"hair_bun":["gt-hair-bun.5ef653",129,16,224,211,1],"hair_curly":["gt-hair-curly.e7df01",85,28,312,248,1],"hair_long":["gt-hair-long.2d6be5",105,33,278,285,1],"hair_short":["gt-hair-short.78ffb2",128,37,220,177,1],"hand_book":["gt-hand-book.631ddc",261,461,121,107,1],"hand_hammer":["gt-hand-hammer.d9fe6f",277,484,70,191,1],"hand_scalpel":["gt-hand-scalpel.a4920d",314,527,23,133,1],"hand_skull":["gt-hand-skull.4d4917",294,514,49,57,1],"head_beanie":["gt-head-beanie.dfd9d1",0,0,488,182,1],"head_cap":["gt-head-cap.3edb26",0,0,488,160,1],"head_crown":["gt-head-crown.efa315",148,0,211,135,1],"head_hat":["gt-head-hat.7eac5f",0,0,488,135,1],"head_mirror":["gt-head-mirror.4ae833",129,35,228,98,1],"head_opcap":["gt-head-opcap.f0ce65",0,0,488,181,1],"neck_bowtie":["gt-neck-bowtie.c239ec",148,277,163,51,1],"neck_medal":["gt-neck-medal.da5a7c",202,275,85,183,1],"neck_scarf":["gt-neck-scarf.bc6424",148,265,164,154,1],"neck_steth":["gt-neck-steth.7d7878",183,265,131,132,1],"shoes_black":["gt-shoes-black.a4e6b2",156,777,178,73,1],"shoes_boots":["gt-shoes-boots.1e6319",156,765,188,114,1],"shoes_clogs":["gt-shoes-clogs.217ba1",154,777,181,77,1],"shoes_red":["gt-shoes-red.1bfab4",138,765,218,89,1],"top_coat":["gt-top-coat.525a67",108,272,259,324,1],"top_hoodie":["gt-top-hoodie.e4c12f",107,265,260,255,1],"top_scrubs":["gt-top-scrubs.88ae2c",122,277,227,207,1],"top_skeleton":["gt-top-skeleton.1653ab",127,278,217,194,1],"top_stripes":["gt-top-stripes.7abc1c",126,278,217,194,1],"top_sweater":["gt-top-sweater.4d47fc",104,277,269,242,1]},"sh":[245,845,109],"v":{"bust":[62,-25,338,338],"chest":[112,200,238,238],"top":[30,211,403,403],"legs":[80,446,302,373],"feet":[80,720,302,151],"hand":[252,450,216,216]},"ls":[125,308],"nk":264,"rsh":[[268,265],[282,284],[297,289],[311,296],[325,314],[340,351]]},"gh":{"l":{"base":["gh-base.7c3945",83,30,316,813,1],"bottom_joggers":["gh-bottom-joggers.6c2fa6",107,448,282,390,1],"bottom_scrubs":["gh-bottom-scrubs.6dface",121,452,270,391,1],"bottom_shorts":["gh-bottom-shorts.b24389",105,450,286,393,1],"bottom_skirt":["gh-bottom-skirt.db1353",104,448,276,391,1],"face_glasses":["gh-face-glasses.e19a15",153,142,182,68,1],"face_mask":["gh-face-mask.1dc542",151,182,183,71,1],"face_sun":["gh-face-sun.52bf0d",153,149,181,62,1],"hair_bun":["gh-hair-bun.118570",134,17,219,220,1],"hair_curly":["gh-hair-curly.3becd0",71,25,343,258,1],"hair_long":["gh-hair-long.ead8e6",101,29,279,285,1],"hair_short":["gh-hair-short.bc71f4",136,30,211,151,1],"head_beanie":["gh-head-beanie.37a1b2",0,0,488,182,1],"head_cap":["gh-head-cap.a8bd07",0,0,488,156,1],"head_crown":["gh-head-crown.7fd9f4",150,0,208,134,1],"head_hat":["gh-head-hat.d8f788",0,0,488,135,1],"head_mirror":["gh-head-mirror.9b1d23",126,26,231,107,1],"head_opcap":["gh-head-opcap.1baa9d",0,0,488,159,1],"neck_bowtie":["gh-neck-bowtie.24503e",206,283,76,61,1],"neck_medal":["gh-neck-medal.8d6553",203,267,82,163,1],"neck_scarf":["gh-neck-scarf.3d84b1",174,265,137,136,1],"neck_steth":["gh-neck-steth.b18ba2",180,275,139,132,1],"shoes_black":["gh-shoes-black.1a8689",104,765,286,65,1],"shoes_boots":["gh-shoes-boots.85c345",104,757,287,100,1],"shoes_clogs":["gh-shoes-clogs.d7c997",91,768,310,77,1],"shoes_red":["gh-shoes-red.d233e3",101,768,290,75,1],"top_coat":["gh-top-coat.491a42",81,265,323,352,1],"top_hoodie":["gh-top-hoodie.d14782",83,265,316,255,1],"top_scrubs":["gh-top-scrubs.cf5857",109,273,268,196,1],"top_skeleton":["gh-top-skeleton.cbe77b",115,273,253,246,1],"top_stripes":["gh-top-stripes.d0f5fe",83,265,316,213,1],"top_sweater":["gh-top-sweater.70162f",83,273,318,218,1]},"sh":[248,834,163],"v":{"bust":[63,-25,338,338],"chest":[113,200,238,238],"top":[31,211,403,403],"legs":[81,446,302,373],"feet":[81,720,302,151],"hand":[124,450,216,216]},"ls":[95,308],"nk":265,"rsh":[[269,276],[283,280],[297,282],[312,285],[326,291],[341,298]]}}};
-const AV2_ORDER = ["bottom", "shoes", "top", "neck", "hair", "beard", "face", "head", "hand"],
-  AV2_CLS = { 1: "skin", 2: "hair", 3: "iris", 4: "shirt", 5: "pants" },
-  AV2_POSE = { stand: "s", wave: "w", thumb: "t", hips: "h" },
-  // the set of a look: figure and pose (the shop's small pictures always stand, so the thing in the hand shows)
-  av2SetOf = (L, still) => {
-    const f = L.body === "f" ? "g" : "b",
-      s = f + ((!still && AV2_POSE[L.pose]) || "s");
-    return AV2.sets[s] ? s : f + "s";
+// ---- the avatar as a picture: painted layers laid on top of each other in a canvas and recoloured for the chosen looks.
+// AV3 (from the pictures' tool): one frame for all layers, AV3.w x AV3.h px. AV3.f.b / .g = male and female figure:
+//   head: the bald head, the same in every pose; c: its middle; by: the row between brows and eyes
+//   p[pose]: [turn of the head in degrees, its shift x, y, shift of the neck x, y, shift of the hanging hand x, y or null]
+//   top[piece][pose], front[pose] (hands and forearms that lie before the chest or beside the head), leg[piece], shoe[piece],
+//   hair[style]: f (in front), b (behind the body); hat, face, beard, ear, neck, hand [piece]
+// a layer: [hash, x, y, w, h, 1 when the file holds a second field below the picture]. That field's opacity holds two
+// shares of 4 bits: high = skin (hair: what of the bald head goes), low = the piece's own colour (head: iris and brows; hair:
+// what is no hair, bands and beads). AV3.src: the painted colour of skin, hair and iris, col[group][piece] of a piece's own
+// colour (mean RGB, 5th and 95th percentile of the brightness).
+const AV3 = {"dir":"./av/","w":826,"h":1080,"full":[139,84,546,984],"src":{"skin":[244.3,201.3,170.3,188.6,222.3],"hair":[71.9,57.1,51.4,34.9,95.4],"iris":[91.4,150.9,211.7,122.4,160.6]},"f":{"b":{"c":[402.0,313.0],"p":{"stand":[0,0,0,0,0,0,0],"wave":[-6.4,-15.2,4.2,-8,3,2,2],"thumb":[0,7,4,3,-1,24,-4],"hips":[-3.06,1.4,9.3,4,4,null,null],"cross":[0,-5,18,-4,18,null,null],"pockets":[0,-3,2,0,-2,null,null],"cheer":[2.21,-6.3,-0.3,-3,-1,null,null],"flex":[0,-3,-2,-3,-3,null,null],"peace":[6.08,6.0,-2.1,6,-1,null,null],"heart":[0,-2,-5,0,-4,null,null],"point":[0,0,-2,0,0,0,0],"arm":[0,0,0,0,0,0,0],"five":[0,0,0,0,0,0,0],"fist":[0,0,0,0,0,0,0]},"ch":{"stand":[411.6,482.0,0.0,0.86],"wave":[406.7,483.8,-2.1,0.86],"thumb":[413.6,481.2,0.8,0.86],"hips":[414.6,485.0,1.1,0.86],"cross":[408.9,493.4,-1.5,0.86],"pockets":[412.0,481.0,0.0,0.86],"cheer":[409.7,481.5,-0.7,0.86],"flex":[409.6,479.8,-0.8,0.86],"peace":[412.8,481.4,3.4,0.86],"heart":[411.8,479.1,0.0,0.86],"point":[411.5,481.6,0.1,0.86],"arm":[411.5,482.0,0.1,0.86],"five":[411.6,482.0,0.0,0.86],"fist":[411.8,482.0,-0.2,0.86]},"top":{"tshirt":{"stand":["f7ad96",271,354,280,371,1],"wave":["36b108",273,237,406,491,1],"hips":["1870b5",224,359,385,270,1],"thumb":["faad8a",295,353,258,364,1],"pockets":["7204ea",249,353,326,313,1],"cross":["3b23e1",296,373,235,252,1],"cheer":["cbc49a",163,186,485,439,1],"peace":["9a3ea6",199,212,384,453,1],"flex":["36c826",171,259,470,366,1],"point":["c1dd92",272,174,351,551,1],"arm":["783f3c",271,354,477,371,1],"heart":["74b775",243,350,334,275,1],"five":["82cfc9",271,230,396,495,1],"fist":["5acb69",271,354,398,371,1]},"stripes":{"wave":["21b43d",273,239,401,486,1],"thumb":["e153bd",294,353,256,363,1],"stand":["045960",272,354,279,375,1],"cross":["db1631",298,373,233,258,1],"hips":["595678",222,359,388,274,1],"pockets":["90c299",253,353,318,319,1],"cheer":["837334",164,186,483,449,1],"flex":["bda106",170,259,471,362,1],"peace":["da59e0",197,211,384,453,1],"heart":["c4bfee",243,350,336,276,1],"point":["702252",273,175,347,554,1],"arm":["57f2d4",272,354,473,368,1],"five":["eb312e",272,230,391,497,1],"fist":["56ba90",273,354,393,375,1]},"hoodie":{"stand":["c1b91b",265,354,291,381,1],"wave":["205707",268,238,407,492,1],"hips":["3eac3b",211,359,395,290,1],"thumb":["49ebe7",293,353,270,370,1],"pockets":["b47033",250,353,321,314,1],"cross":["bb7ece",295,373,244,273,1],"cheer":["350be4",161,187,488,450,1],"flex":["8fcba9",172,259,466,400,1],"point":["34ffc1",266,176,357,558,1],"peace":["8f29cc",191,212,390,463,1],"arm":["d380b4",264,354,481,384,1],"heart":["61e4fe",220,350,380,318,1],"five":["68c163",266,229,397,502,1],"fist":["623eea",265,354,402,379,1]},"sweater":{"stand":["d36cb2",268,354,285,379,1],"wave":["5146cd",267,239,410,493,1],"thumb":["79d596",291,353,277,368,1],"pockets":["d0ca00",251,353,316,315,1],"cross":["f54b0d",294,373,244,273,1],"hips":["8c4bb2",219,359,392,297,1],"cheer":["d39b73",165,186,481,463,1],"peace":["f9e4a7",187,211,398,460,1],"flex":["fb408a",173,259,466,386,1],"point":["75fef1",270,175,352,555,1],"arm":["f15247",268,354,475,371,1],"fist":["5f2e86",267,354,398,382,1],"five":["7b60c5",269,231,394,500,1],"heart":["0765a7",221,350,375,285,1]},"coat":{"stand":["1173dc",267,354,291,446,1],"wave":["df0824",264,239,414,577,1],"thumb":["d5c8e7",286,353,275,446,1],"hips":["9066be",217,359,401,449,1],"flex":["5d2fb1",166,257,480,535,1],"cheer":["7da517",163,185,484,617,1],"pockets":["57e880",251,353,328,451,1],"cross":["2a4212",295,373,243,446,1],"point":["e59dfa",266,174,357,629,1],"peace":["8fcc95",195,212,392,574,1],"heart":["f4e72b",230,350,362,435,1],"arm":["4871ea",269,354,478,426,1],"fist":["b468ef",263,354,404,405,1],"five":["85a520",263,229,400,566,1]},"anzug":{"wave":["c8796d",271,238,406,496,1],"stand":["8e088a",267,354,288,373,1],"hips":["8dd302",222,359,387,324,1],"thumb":["1e6bb8",290,353,269,374,1],"pockets":["e8245d",248,353,331,349,1],"cross":["02982f",299,373,232,304,1],"cheer":["730045",161,186,489,483,1],"flex":["601916",174,257,469,423,1],"arm":["c02e36",264,354,485,375,1],"peace":["6b196a",193,212,390,466,1],"point":["314f6d",267,176,366,559,1],"heart":["b4abee",237,350,347,317,1],"five":["863ce5",265,231,398,498,1],"fist":["2a2559",264,354,399,374,1]},"hemd":{"wave":["d0c2ef",271,236,407,501,1],"hips":["2d5497",222,359,375,294,1],"stand":["75fa3f",273,354,274,374,1],"thumb":["08509b",289,353,273,368,1],"pockets":["4468c5",253,353,319,322,1],"cross":["0a7732",294,373,243,292,1],"cheer":["d08154",165,188,482,472,1],"flex":["a62d87",169,260,467,433,1],"peace":["824f02",197,212,372,479,1],"point":["4433d5",270,176,354,553,1],"arm":["689b63",272,354,473,376,1],"five":["92d667",267,230,398,500,1],"fist":["a8abb4",268,354,398,381,1],"heart":["add517",239,350,342,332,1]},"jeans":{"stand":["45219c",268,354,283,379,1],"wave":["de9c65",265,238,410,497,1],"thumb":["c1a52c",286,353,283,368,1],"pockets":["57f030",256,353,311,316,1],"cheer":["23b9f6",165,188,481,458,1],"hips":["faa5ab",218,359,393,282,1],"cross":["c39baf",297,373,240,273,1],"flex":["29aaf5",175,258,467,404,1],"peace":["e1f8b8",196,211,391,458,1],"point":["64e64c",265,176,358,557,1],"arm":["225f28",265,354,480,377,1],"heart":["ae689c",237,350,348,287,1],"five":["f614d2",268,229,397,505,1],"fist":["83e50f",267,354,400,384,1]},"leder":{"stand":["24ddb1",263,354,295,383,1],"wave":["60e514",265,237,411,496,1],"hips":["61d655",211,359,403,317,1],"thumb":["70c428",282,353,283,375,1],"cheer":["1a92c3",164,187,482,460,1],"cross":["306675",293,373,243,282,1],"flex":["f1a224",172,260,469,415,1],"pockets":["611ba2",249,353,319,317,1],"point":["88b8c1",267,174,357,558,1],"peace":["920d8a",201,211,390,458,1],"heart":["78f448",231,350,356,299,1],"arm":["54d3d2",269,354,482,380,1],"five":["7c8a61",264,230,399,494,1],"fist":["008594",262,354,405,375,1]},"scrubs":{"wave":["bc3900",274,238,401,489,1],"stand":["70df74",273,354,276,375,1],"thumb":["7182c9",295,353,256,364,1],"hips":["d1718b",222,359,385,290,1],"pockets":["71dce0",252,353,320,324,1],"cross":["37c71a",299,373,230,281,1],"cheer":["3ccdb1",165,186,481,464,1],"flex":["3bada2",171,259,469,388,1],"peace":["f6c716",198,212,383,461,1],"point":["c6747d",269,175,352,559,1],"arm":["cea29d",273,354,472,373,1],"five":["70887c",273,229,389,495,1],"heart":["b81245",245,350,332,275,1],"fist":["a5bff5",271,354,393,374,1]},"karo":{"wave":["0f2d44",270,240,404,489,1],"stand":["a6cf5c",266,354,287,372,1],"thumb":["d94585",287,353,273,370,1],"hips":["b5c4b7",225,359,374,307,1],"cross":["c97ac9",290,373,246,289,1],"cheer":["aa0f21",161,187,490,483,1],"pockets":["b08e76",246,353,327,348,1],"flex":["79502f",170,257,471,406,1],"peace":["cf2827",191,203,407,467,1],"point":["065cce",266,175,356,557,1],"arm":["876392",267,354,480,380,1],"heart":["85fa61",235,350,349,333,1],"five":["7544a1",267,229,400,497,1],"fist":["8289b7",270,354,398,377,1]}},"front":{"thumb":["488354",411,417,144,143],"wave":["f34200",526,234,156,211],"cross":["8f372d",300,415,234,161],"peace":["26c681",197,209,114,236],"cheer":["83c6ef",160,184,490,206],"flex":["57224e",169,256,474,212],"heart":["18f5d0",240,436,340,95],"arm":["170b52",541,428,210,87],"point":["316316",528,172,98,276],"five":["fc78b5",538,227,132,235],"fist":["26e2f2",491,497,181,95]},"leg":{"bare":["12ea5c",332,671,161,316,1],"jeans":["911946",333,595,159,360,1],"cargo":["279d23",321,549,180,403,1],"leggings":["f354dd",331,575,161,368,1],"joggers":["4ec81e",326,548,173,415,1],"shorts":["2854ed",329,575,170,244,1],"skirt":["3e5926",301,573,223,230,1],"scrubs":["681f6b",330,549,170,408,1],"suit":["8d78fd",331,575,160,383,1],"tartan":["b19de2",331,575,163,384,1]},"shoe":{"black":["f9bd71",316,949,203,83,1],"clogs":["063f61",318,957,200,83,1],"boots":["af6dfd",328,916,179,113,1],"dress":["325ecb",305,950,218,83,1],"red":["2740fa",309,950,213,85,1],"hightop":["c177a7",311,912,213,123,1],"sandals":["53d38c",318,936,197,107,1],"rubber":["b2400a",317,864,200,172,1],"white":["f251c1",323,949,190,82,1]},"hair":{"buzz":{"f":["f6fc07",303,132,223,102],"up":7.5},"bun":{"f":["6794bc",297,107,232,174,1],"b":["020907",285,230,65,65],"up":0},"curly":{"f":["c1e535",261,110,302,192],"b":["f48355",278,230,263,87],"up":22.5},"afro":{"f":["b06c88",238,86,351,310,1],"b":["214e73",294,230,243,169],"up":44.2},"curlyfade":{"f":["9aa092",285,109,260,173,1],"up":24.3},"curtains":{"f":["60cd84",268,119,290,192,1],"up":17.4},"mohawk":{"f":["d23215",299,84,230,200],"up":15.0},"sidepart":{"f":["39fcd3",271,102,282,201],"up":26.6},"short":{"f":["4c3be0",281,120,259,171],"b":["54e8ed",281,230,259,72],"up":16.4},"long":{"f":["44e909",272,126,278,270],"b":["4aeb72",279,230,252,209],"up":16.5},"dreads":{"f":["bac227",259,126,275,270,1],"b":["cd3647",260,230,270,226],"up":11.4},"spiky":{"f":["4fed32",292,89,241,218],"up":22.4},"slick":{"f":["161663",283,115,260,204],"up":17.6},"undercut":{"f":["ef4d84",293,90,238,168,1],"up":24.0}},"hat":{"band":{"l":["5b2d17",302,179,233,75,1]},"crown":{"l":["b453cb",337,68,164,103],"up":1},"cap":{"l":["f90398",300,117,228,141,1],"r":[[307.6,238.4],[316.4,234.3],[325.3,228.3],[334.1,222.3],[342.9,217.9],[351.8,214.4],[360.6,211.2],[369.4,209.2],[378.3,207.2],[387.1,206.0],[395.9,204.8],[404.8,204.4],[413.6,204.4],[422.4,204.4],[431.3,204.4],[440.1,204.8],[448.9,205.6],[457.8,206.8],[466.6,208.7],[475.4,211.2],[484.3,214.4],[493.1,218.4],[501.9,224.0],[510.8,231.1],[519.6,237.0]]},"doctor":{"l":["ce56e6",189,81,446,161],"r":[[196.4,143.1],[214.4,145.8],[232.3,150.4],[250.2,155.6],[268.2,160.8],[286.2,166.0],[304.1,208.0],[322.0,207.2],[340.0,207.2],[358.0,207.2],[375.9,208.4],[393.8,211.0],[411.8,214.8],[429.8,218.8],[447.7,216.8],[465.6,213.6],[483.6,210.4],[501.6,209.2],[519.5,209.2],[537.4,169.6],[555.4,166.2],[573.4,162.6],[591.3,162.6],[609.2,156.0],[627.2,153.7]]},"beanie":{"l":["d64bf3",299,47,252,223,1],"r":[[306.8,263.2],[316.7,252.4],[326.5,243.2],[336.4,237.6],[346.2,233.2],[356.0,228.4],[365.9,226.0],[375.8,224.8],[385.6,222.4],[395.5,222.0],[405.3,221.6],[415.2,221.2],[425.0,220.8],[434.8,220.8],[444.7,221.2],[454.6,221.6],[464.4,222.4],[474.2,222.8],[484.1,224.8],[494.0,228.0],[503.8,230.4],[513.6,235.2],[523.5,240.4],[533.4,248.8],[543.2,260.8]]},"mirror":{"l":["0c581e",299,134,234,120]},"flat":{"l":["915f34",278,105,275,153,1],"r":[[285.2,222.7],[296.0,238.1],[306.8,236.4],[317.7,234.8],[328.5,231.6],[339.3,228.0],[350.1,223.6],[360.9,220.4],[371.7,218.0],[382.6,215.2],[393.4,213.2],[404.2,211.6],[415.0,210.8],[425.8,210.8],[436.6,210.9],[447.4,211.6],[458.3,213.2],[469.1,215.2],[479.9,217.7],[490.7,220.8],[501.5,223.6],[512.4,227.3],[523.2,232.8],[534.0,235.0],[544.8,218.8]]},"opcap":{"l":["d6f39b",289,140,249,118,1],"r":[[296.0,252.4],[305.8,252.8],[315.5,250.8],[325.2,244.0],[335.0,238.0],[344.8,233.6],[354.5,229.6],[364.2,226.8],[374.0,224.4],[383.8,222.8],[393.5,221.6],[403.2,220.8],[413.0,220.8],[422.8,220.8],[432.5,220.8],[442.2,221.2],[452.0,222.0],[461.8,223.6],[471.5,225.6],[481.2,228.4],[491.0,232.0],[500.8,236.4],[510.5,242.4],[520.2,250.0],[530.0,252.4]]},"santa":{"l":["e54639",300,77,296,218,1],"r":[[308.4,230.3],[316.7,229.1],[325.1,224.3],[333.4,222.0],[341.7,219.2],[350.1,217.2],[358.4,214.8],[366.7,213.6],[375.1,213.2],[383.4,212.0],[391.7,209.6],[400.1,209.6],[408.4,209.2],[416.7,208.8],[425.1,208.8],[433.4,207.9],[441.7,207.6],[450.1,207.9],[458.4,209.1],[466.7,210.7],[475.1,211.1],[483.4,212.8],[491.7,215.6],[500.1,218.4],[508.4,220.6]]},"tophat":{"l":["d147c2",274,35,275,176,1],"r":[[282.0,181.8],[292.8,194.4],[303.6,202.4],[314.4,197.2],[325.1,196.4],[335.9,196.0],[346.7,195.6],[357.5,195.6],[368.3,195.2],[379.0,195.2],[389.8,195.2],[400.6,194.8],[411.4,194.8],[422.2,194.8],[433.0,194.4],[443.8,194.0],[454.5,194.0],[465.3,194.0],[476.1,194.0],[486.9,193.6],[497.7,193.6],[508.4,193.6],[519.2,195.3],[530.0,191.6],[540.8,178.2]]},"phones":{"l":["ead809",260,120,310,229,1]},"sunhat":{"l":["ac7da5",209,58,404,214,1],"r":[[216.8,182.0],[233.0,201.4],[249.1,226.5],[265.3,241.7],[281.5,252.5],[297.6,213.2],[313.8,208.8],[330.0,208.0],[346.1,205.2],[362.3,205.2],[378.5,205.2],[394.6,206.4],[410.8,207.6],[427.0,207.7],[443.1,206.4],[459.3,205.2],[475.5,204.8],[491.6,204.8],[507.8,205.6],[524.0,208.4],[540.1,248.0],[556.3,235.7],[572.5,219.4],[588.6,191.9],[604.8,170.8]]},"nurse":{"l":["e0d30a",299,58,225,171],"r":[[307.6,209.8],[316.3,205.1],[325.0,201.6],[333.7,199.1],[342.3,196.8],[351.0,194.7],[359.7,192.8],[368.4,191.6],[377.1,190.0],[385.8,189.2],[394.4,188.8],[403.1,188.0],[411.8,188.0],[420.5,188.0],[429.2,188.0],[437.8,188.0],[446.5,188.8],[455.2,189.6],[463.9,190.8],[472.6,192.4],[481.3,194.4],[490.0,196.7],[498.6,199.2],[507.3,203.1],[516.0,207.6]]}},"face":{"aviator":["027b1f",325,259,196,73,1],"glasses":["3e8224",311,251,210,76,1],"nose":["7ce1dc",390,283,73,74,1],"mask":["a87985",310,293,218,79,1],"goggles":["e3bf49",303,243,227,85,1],"heart":["7dd761",306,245,218,87,1],"sun":["c72052",311,259,218,72,1],"patch":["20faaa",300,217,224,124,1],"round":["a2b7fd",305,247,223,86,1]},"beard":{"full":["349865",307,297,197,98],"moust":["4bdf13",381,323,89,31],"goatee":["53d92f",386,317,89,78],"twirl":["9cadfe",346,319,169,87],"viking":["4a6214",290,314,267,162]},"ear":{"pearls":["fedfd3",298,314,235,22],"hoops":["545b7a",286,310,254,70],"stars":["266e86",279,315,272,83]},"neck":{"bowtie":["c663b9",366,393,95,54,1],"bandana":["38d0a1",355,378,116,110,1],"hoops":["9eb54e",370,397,84,94],"medal":["cb59e0",355,386,116,221],"chain":["c1b2f2",345,388,137,110,1],"lei":["358da8",332,378,167,189],"whistle":["a572e6",370,403,86,155],"tie":["95d680",368,388,86,215,1],"scarf":["606b9e",320,361,191,257,1],"steth":["bf15f5",334,388,157,165,1]},"hand":{"ball":["4db769",271,643,82,123,1],"coffee":["223971",257,616,88,133,1],"book":["412062",271,557,166,176,1],"glass":["2c8ccf",271,646,129,172,1],"heart":["5261b7",230,636,105,166,1],"phone":["2585e4",269,632,96,134,1],"scalpel":["72ac37",272,550,107,167,1],"flowers":["dbaf7a",217,564,221,287,1],"hammer":["8463b3",265,653,138,187,1],"skull":["a1f24e",237,628,106,141,1]},"col":{"top":{"tshirt":[100.0,159.1,215.9,131.8,156.3],"stripes":[32.3,44.1,85.4,5.2,110.2],"hoodie":[155.3,153.3,152.4,112.0,174.3],"sweater":[112.5,33.6,40.0,27.4,90.2],"coat":[86.3,140.7,199.4,99.1,146.8],"anzug":[40.4,44.1,62.1,26.9,54.0],"hemd":[170.4,196.5,221.4,159.0,206.0],"jeans":[82.7,108.9,139.5,59.3,147.4],"leder":[50.0,50.3,50.9,16.7,85.1],"scrubs":[133.8,216.1,185.2,165.5,202.1],"karo":[118.7,39.6,40.1,35.8,91.3]},"leg":{"jeans":[59.9,112.1,172.4,87.5,155.3],"cargo":[97.3,94.3,63.4,64.2,108.0],"leggings":[38.7,38.7,40.4,26.4,46.9],"joggers":[159.7,159.8,168.8,124.3,181.8],"shorts":[56.7,72.5,106.1,44.3,84.0],"skirt":[112.1,67.3,162.1,66.8,103.9],"scrubs":[115.1,198.6,176.9,143.1,185.1],"suit":[35.6,37.0,38.9,20.1,47.1],"tartan":[137.6,44.4,48.8,47.8,107.2]},"shoe":{"black":[54.8,56.8,58.8,28.4,101.2],"clogs":[66.9,166.3,116.9,92.5,165.6],"boots":[112.7,74.1,55.3,56.4,107.8],"dress":[55.5,55.3,56.7,19.9,126.6],"red":[198.3,75.9,76.9,81.7,159.2],"hightop":[65.2,65.9,70.5,37.1,115.5],"sandals":[119.7,79.7,60.1,41.6,130.3],"rubber":[231.5,187.5,68.4,156.6,209.6],"white":[236.5,235.5,236.5,215.8,246.0]},"hat":{"band":[67.8,135.0,207.2,99.1,136.5],"cap":[62.3,170.2,87.5,89.6,152.8],"beanie":[204.2,54.6,48.3,56.5,138.7],"flat":[135.4,134.1,132.7,44.2,224.7],"opcap":[166.2,196.4,218.6,175.7,207.4],"santa":[181.8,31.0,32.7,50.5,107.0],"tophat":[48.7,48.6,51.5,29.9,94.6],"phones":[210.5,67.8,61.9,66.0,154.4],"sunhat":[120.5,83.1,69.5,62.5,127.2]},"face":{"aviator":[116.6,78.6,58.5,51.5,124.0],"glasses":[38.1,35.3,36.1,25.7,58.6],"nose":[220.9,61.4,54.5,82.8,149.7],"mask":[140.3,218.6,242.5,171.1,241.1],"goggles":[233.7,192.4,66.5,162.0,214.2],"heart":[221.4,127.0,159.1,103.2,192.2],"sun":[28.0,27.7,28.8,0.0,74.9],"patch":[54.4,53.7,57.5,38.8,72.1],"round":[223.0,179.1,120.0,121.0,230.9]},"neck":{"bowtie":[198.6,64.5,56.7,78.5,115.9],"bandana":[191.0,76.3,77.1,80.9,135.0],"chain":[205.1,158.5,73.8,78.0,236.7],"tie":[40.8,71.4,106.1,60.5,74.6],"scarf":[234.9,118.1,32.9,102.3,174.6],"steth":[61.9,65.7,73.3,26.3,127.7]},"hand":{"coffee":[162.9,131.5,99.8,126.2,144.6],"book":[193.4,73.4,64.4,88.4,118.0]}},"head":["5faf9a",280,143,260,245,1],"by":259.6,"hem":{"jeans":949,"joggers":947,"scrubs":951,"cargo":946,"suit":953,"tartan":953,"leggings":937},"wr":[238,640,108,132],"sh":[417.2,1020.8,119],"duo":{"arm":[716.8,443.6,690.4],"five":[664.4,286.2,664.4],"fist":[666.4,545.8,666.4]},"nk":{"stand":[442.4,[[442.4,396.8],[451.2,401.6],[460.0,404.8],[468.8,408.0],[477.6,411.6],[486.4,416.0],[495.2,422.4],[504.0,432.4],[512.8,447.6],[521.6,468.4],[530.4,518.0],[539.2,554.8],[548.0,655.2]]],"hips":[446.0,[[446.0,400.8],[454.8,406.8],[463.6,409.6],[472.4,411.6],[481.2,414.0],[490.0,416.4],[498.8,418.4],[507.6,421.2],[516.4,425.2],[525.2,429.2],[534.0,433.6],[542.8,438.4],[551.6,443.6],[560.4,454.8],[569.2,460.0]]],"cross":[443.2,[[443.2,414.4],[452.0,416.8],[460.8,418.8],[469.6,420.8],[478.4,424.0],[487.2,427.6],[496.0,433.6],[504.8,442.4],[513.6,456.4],[522.4,474.4]]],"pockets":[443.2,[[443.2,397.2],[452.0,401.6],[460.8,404.0],[469.6,406.8],[478.4,409.6],[487.2,412.8],[496.0,417.2],[504.8,423.2],[513.6,430.4],[522.4,439.2],[531.2,449.2],[540.0,460.4],[548.8,472.8],[557.6,498.0],[566.4,514.8]]],"heart":[442.4,[[442.4,394.4],[451.2,399.6],[460.0,402.4],[468.8,404.8],[477.6,407.6],[486.4,410.8],[495.2,414.4],[504.0,418.4],[512.8,422.4],[521.6,427.6],[530.4,433.6],[539.2,440.0],[548.0,447.2],[556.8,463.6],[565.6,472.4]]]},"v":{"chest":[300,346,216,216],"top":[243,332,330,330],"legs":[193,600,430,430],"feet":[290,846,236,236],"hand":[184,548,300,300]},"gap":{"coat":{"stand":[389,442,788],"wave":[368,442,802],"thumb":[361,430,785],"hips":[398,449,794],"cross":[384,442,806],"pockets":[391,446,790],"cheer":[376,435,788],"flex":[384,458,778],"peace":[377,452,772],"heart":[386,440,772],"point":[392,444,790],"arm":[397,455,766],"five":[396,442,782],"fist":[397,444,746]}}},"g":{"c":[398.0,304.0],"p":{"stand":[0,0,0,0,0,0,0],"wave":[-10.06,-42.1,-5.6,-29,1,-3,15],"thumb":[0,1,0,2,-3,5,-1],"hips":[0,4,1,6,0,null,null],"cross":[0,-7,-15,-4,-15,null,null],"pockets":[0,-1,-2,0,-2,null,null],"cheer":[3.18,-3.6,-0.1,-1,0,null,null],"flex":[0,-1,-1,-1,0,null,null],"peace":[-6.29,-23.6,-4.2,-11,-6,null,null],"heart":[0,-3,-5,-2,-6,null,null],"point":[0,0,-1,0,0,3,2],"arm":[0,0,0,0,0,0,0],"five":[0,0,0,0,0,0,0],"fist":[0,0,0,0,0,0,0]},"ch":{"stand":[408.8,468.4,-1.0,0.72],"wave":[385.7,469.2,-6.1,0.72],"thumb":[410.6,466.6,-0.6,0.72],"hips":[414.3,468.4,-0.4,0.72],"cross":[405.9,458.5,-1.4,0.72],"pockets":[409.0,466.9,-1.3,0.72],"cheer":[407.9,468.3,-0.8,0.72],"flex":[408.1,468.0,-1.2,0.72],"peace":[399.2,464.7,-2.3,0.72],"heart":[407.7,464.7,-1.3,0.72],"point":[408.9,468.0,-0.9,0.72],"arm":[409.0,468.4,-1.1,0.72],"five":[408.8,468.4,-1.0,0.72],"fist":[408.8,468.4,-1.0,0.72]},"top":{"tshirt":{"stand":["e0252c",271,349,283,365,1],"thumb":["a9a67f",276,347,285,366,1],"wave":["784056",268,189,327,540,1],"hips":["d25a7e",239,349,353,256,1],"cheer":["7ae67d",169,185,479,420,1],"cross":["5668c0",297,334,235,271,1],"pockets":["6a550b",250,347,320,311,1],"flex":["fc2853",177,258,464,347,1],"point":["a8c298",274,174,348,541,1],"peace":["bc5654",232,205,383,439,1],"heart":["e06f35",242,343,337,262,1],"arm":["1d8c39",271,349,461,365,1],"five":["594fdb",271,229,367,485,1],"fist":["5727d2",271,349,386,365,1]},"stripes":{"wave":["34a4c1",268,189,327,538,1],"stand":["a31236",270,349,283,366,1],"thumb":["6eda7d",276,347,283,366,1],"hips":["038f77",241,350,351,276,1],"cross":["9b33a8",299,334,234,277,1],"pockets":["1d8512",256,347,309,317,1],"cheer":["ce9a8f",169,185,476,434,1],"flex":["51e504",175,258,467,341,1],"peace":["a03b30",232,204,383,436,1],"heart":["3aa447",243,344,337,262,1],"point":["d9a145",274,176,344,541,1],"arm":["3b29b6",270,349,459,361,1],"five":["e1e7bf",271,231,366,480,1],"fist":["8172e2",271,349,382,363,1]},"hoodie":{"stand":["59868f",268,349,285,377,1],"wave":["99e58d",266,189,328,545,1],"thumb":["152f91",277,347,282,372,1],"pockets":["d16c27",251,347,316,315,1],"cross":["71d4ea",297,334,246,296,1],"hips":["094bec",219,350,380,300,1],"flex":["82bd40",176,259,465,387,1],"cheer":["9bcd7d",169,186,480,443,1],"peace":["117bea",225,205,399,445,1],"point":["3ebea8",272,175,348,552,1],"heart":["6a78ae",228,344,369,325,1],"five":["325e63",271,231,365,486,1],"fist":["d3821e",270,349,383,365,1],"arm":["75e733",269,349,461,380,1]},"sweater":{"stand":["029731",271,349,282,370,1],"wave":["bb50c1",259,189,336,544,1],"hips":["ca2e85",234,350,358,294,1],"pockets":["5b934f",256,347,310,316,1],"thumb":["5087e6",274,347,297,372,1],"cheer":["0da61d",169,187,478,449,1],"cross":["d2f2fd",298,334,242,297,1],"flex":["940f8e",178,258,462,376,1],"peace":["327c5b",225,205,392,451,1],"point":["108465",272,175,347,545,1],"heart":["758820",222,344,371,290,1],"five":["1e9d80",271,230,367,488,1],"arm":["cca7a6",268,349,467,364,1],"fist":["44ef62",271,349,384,371,1]},"coat":{"wave":["60e0ae",260,187,335,634,1],"stand":["72c057",267,349,289,432,1],"thumb":["07fe3c",269,347,299,461,1],"hips":["85d75d",221,350,373,447,1],"pockets":["a2a695",249,347,320,441,1],"flex":["015e02",174,259,473,527,1],"cross":["f0210e",301,334,242,479,1],"cheer":["d77ebc",167,185,482,617,1],"peace":["9e40a5",220,207,399,578,1],"point":["475a6c",279,173,340,614,1],"heart":["54d316",233,344,358,445,1],"arm":["9cb202",270,349,461,418,1],"five":["b635ac",262,229,377,559,1],"fist":["56d3a5",263,349,393,410,1]},"anzug":{"stand":["c33731",270,349,280,370,1],"wave":["6416f5",265,192,330,544,1],"thumb":["751038",274,347,288,378,1],"hips":["06058f",228,350,370,311,1],"cheer":["2e61a7",167,188,480,473,1],"flex":["9e62e0",174,256,466,397,1],"cross":["ba0fda",301,334,235,321,1],"pockets":["45d7d8",255,347,307,353,1],"peace":["1f5a6b",233,206,384,449,1],"point":["108ae8",271,176,345,549,1],"five":["946536",265,232,370,487,1],"heart":["5143a5",241,344,342,299,1],"fist":["1d4c89",266,349,386,365,1],"arm":["18271c",267,349,460,366,1]},"hemd":{"wave":["df3223",264,190,329,537,1],"stand":["ec515e",273,349,278,368,1],"thumb":["8c7ebf",274,347,297,374,1],"hips":["6d2032",240,350,345,311,1],"pockets":["da3386",255,347,313,321,1],"cross":["53dce8",301,334,242,282,1],"cheer":["86d5bd",165,185,487,464,1],"flex":["6585d4",181,259,454,373,1],"peace":["073b70",232,205,379,445,1],"point":["fe24a2",273,175,347,546,1],"five":["3b73d8",270,231,366,480,1],"heart":["1ac0cf",239,344,346,302,1],"fist":["c04f32",269,349,385,369,1],"arm":["4daa86",267,349,463,369,1]},"jeans":{"wave":["20917d",260,190,337,540,1],"stand":["1669d6",269,349,284,376,1],"hips":["7dcbb4",231,350,364,273,1],"pockets":["10058a",252,347,313,313,1],"thumb":["8a6875",271,347,290,369,1],"cheer":["8dda5d",171,187,475,457,1],"cross":["3d8560",300,334,241,283,1],"flex":["ab4287",177,258,461,394,1],"peace":["fd9199",225,204,390,445,1],"arm":["d66a5a",269,349,461,369,1],"point":["8c3f00",273,176,346,546,1],"five":["dd4e1a",268,230,370,485,1],"fist":["438c16",271,349,382,371,1],"heart":["4c0407",240,344,342,283,1]},"leder":{"stand":["9f01d7",266,349,289,485,1],"wave":["4e156b",255,188,338,645,1],"cross":["7c6b99",242,334,342,472,1],"thumb":["5453bd",250,347,311,456,1],"pockets":["26629f",251,347,330,492,1],"hips":["3efde6",241,350,348,489,1],"heart":["6bd60b",243,344,345,479,1],"peace":["122df6",190,205,441,609,1],"flex":["338eb5",176,259,474,559,1],"cheer":["aa267f",167,185,481,646,1],"arm":["bca7d7",256,349,476,448,1],"point":["5fc3b8",255,175,366,660,1],"fist":["0fcff0",234,349,418,456,1],"five":["781563",228,230,407,590,1]},"scrubs":{"wave":["13a459",269,187,325,545,1],"stand":["c0f8b2",273,349,277,367,1],"thumb":["8ff72d",277,347,280,368,1],"hips":["6428ab",241,350,350,295,1],"pockets":["e57561",255,347,312,327,1],"cross":["d70576",302,334,230,307,1],"cheer":["568952",169,186,476,461,1],"flex":["fa58a0",177,258,465,385,1],"peace":["99aabb",232,206,383,465,1],"arm":["9834b8",272,349,453,364,1],"point":["771be5",274,177,348,541,1],"heart":["9343b3",244,344,335,264,1],"five":["ce9f4b",271,230,363,481,1],"fist":["cbb5b0",271,349,380,364,1]},"karo":{"stand":["d9d42e",265,349,287,367,1],"wave":["8ea00b",254,190,347,539,1],"thumb":["7a78ff",266,347,300,370,1],"hips":["d7c0d6",220,350,381,370,1],"cross":["a28447",289,334,258,378,1],"flex":["fba327",175,259,473,423,1],"pockets":["dfa4cc",249,347,323,349,1],"cheer":["a33ff9",167,185,481,478,1],"peace":["45e723",204,200,427,485,1],"point":["b63c31",263,175,360,550,1],"arm":["3ecec5",266,349,460,372,1],"five":["d52b14",264,232,370,480,1],"heart":["452a9e",237,344,351,331,1],"fist":["fbcc69",263,349,389,364,1]}},"front":{"wave":["2ceee3",500,186,98,244],"thumb":["aed4f8",385,424,178,115],"cross":["98f297",301,426,234,112],"peace":["01c154",493,202,125,243],"cheer":["048908",166,182,485,208],"flex":["6c585c",174,256,470,205],"heart":["7a4aa6",239,435,343,97],"point":["3cf113",527,171,98,274],"arm":["fbbc11",527,397,208,78],"fist":["9452e8",491,476,169,101],"five":["3a5474",523,226,118,224]},"leg":{"bare":["15d32d",328,656,169,331,1],"cargo":["ad5964",323,521,178,423,1],"jeans":["04ccdd",328,572,167,378,1],"joggers":["ed7d54",326,550,172,413,1],"leggings":["68938e",331,553,162,395,1],"scrubs":["0b0a3e",325,532,172,419,1],"shorts":["922f2e",315,552,194,249,1],"skirt":["8b6064",293,550,238,247,1],"suit":["8198a3",329,548,166,410,1],"tartan":["f3ef7a",328,554,168,405,1]},"shoe":{"black":["da929b",314,946,201,86,1],"clogs":["132716",317,953,195,81,1],"boots":["ad9d96",329,919,180,114,1],"dress":["663044",306,954,221,85,1],"red":["fd5c89",312,947,203,85,1],"hightop":["3cf0f0",310,914,212,124,1],"rubber":["602cee",314,863,202,171,1],"sandals":["34130b",317,940,202,101,1],"white":["cf9b98",317,943,197,85,1]},"hair":{"bob":{"f":["9f6357",261,105,298,280],"b":["727a63",288,222,248,189],"up":26.7},"boxbraids":{"f":["443560",272,140,284,563,1],"b":["df9202",363,222,134,160],"up":0},"braids":{"f":["1e9e8c",277,115,264,622,1],"b":["d8edb5",285,222,250,161],"up":23.6},"bangs":{"f":["3c107a",267,113,286,463,1],"b":["4bbdf7",280,222,260,370],"up":24.2},"bun":{"f":["7b5356",295,101,233,187],"b":["98e777",287,222,241,76],"up":8.2},"curly":{"f":["bdc776",213,108,389,278],"b":["a188b3",227,222,360,194],"up":30.0},"lob":{"f":["513179",274,113,282,308],"b":["4d5cdc",409,222,130,181],"up":20.0},"long":{"f":["52bb2d",250,115,312,271],"b":["7f8297",260,222,292,208],"up":16.7},"halfup":{"f":["fc63cc",280,88,270,297,1],"b":["515db7",240,222,353,409],"up":33.0},"short":{"f":["088093",287,117,240,114,1],"b":["dfbf7f",295,222,222,33],"up":20.0},"sidebraid":{"f":["d6cd50",279,113,276,506,1],"b":["110eaa",285,222,259,176],"up":19.7},"ponytail":{"f":["372fef",301,91,270,294],"b":["7474dc",291,209,323,389],"up":6.9},"longcurls":{"f":["0da933",201,108,405,566],"b":["18f00c",212,222,410,456],"up":21.5},"spacebuns":{"f":["4e5876",247,119,317,259],"b":["8d33a0",287,222,249,134],"up":6.3},"waves":{"f":["482e5a",227,103,351,282,1],"b":["0a8884",208,222,394,411],"up":22.2}},"hat":{"band":{"l":["d04460",285,125,256,104]},"cap":{"l":["e95bfc",304,120,219,136,1],"r":[[312.0,236.8],[320.5,232.4],[329.0,226.8],[337.5,221.5],[345.9,217.5],[354.4,214.0],[362.9,211.6],[371.4,208.8],[379.9,207.2],[388.4,206.4],[396.8,205.2],[405.3,205.2],[413.8,205.2],[422.3,205.2],[430.8,205.2],[439.2,206.0],[447.7,206.3],[456.2,207.6],[464.7,209.1],[473.2,211.5],[481.7,215.2],[490.2,219.2],[498.6,224.3],[507.1,231.1],[515.6,234.9]]},"crown":{"l":["b18584",331,67,161,104],"up":1},"doctor":{"l":["ae0f4c",191,76,434,156],"r":[[198.4,135.8],[215.8,138.8],[233.3,143.4],[250.7,148.4],[268.1,153.6],[285.6,158.4],[303.0,199.2],[320.4,198.4],[337.9,198.4],[355.3,198.4],[372.7,199.6],[390.2,202.2],[407.6,206.0],[425.0,209.6],[442.5,208.0],[459.9,204.8],[477.3,201.6],[494.8,200.4],[512.2,200.4],[529.6,162.0],[547.1,158.8],[564.5,155.2],[581.9,155.2],[599.4,148.8],[616.8,146.3]]},"beanie":{"l":["5e49b2",294,41,258,229,1],"r":[[302.0,260.8],[312.0,247.6],[322.1,239.6],[332.2,233.6],[342.2,228.8],[352.2,225.2],[362.3,223.2],[372.4,219.2],[382.4,218.0],[392.5,217.6],[402.5,216.8],[412.6,216.4],[422.6,216.4],[432.6,214.8],[442.7,214.8],[452.8,216.8],[462.8,217.6],[472.8,218.4],[482.9,219.6],[493.0,224.4],[503.0,226.4],[513.1,231.6],[523.1,234.8],[533.2,242.8],[543.2,261.5]]},"mirror":{"l":["e2c241",297,131,226,116]},"opcap":{"l":["712ace",288,127,255,131,1],"r":[[295.6,248.8],[305.6,251.6],[315.6,240.4],[325.6,233.6],[335.5,228.0],[345.5,223.2],[355.5,219.2],[365.5,216.0],[375.5,213.6],[385.5,212.0],[395.4,210.8],[405.4,210.0],[415.4,210.0],[425.4,209.6],[435.4,209.6],[445.4,209.6],[455.3,210.4],[465.3,211.2],[475.3,213.2],[485.3,215.6],[495.3,218.8],[505.2,223.2],[515.2,228.8],[525.2,236.8],[535.2,242.9]]},"flat":{"l":["bd0063",301,69,223,191,1],"up":1},"santa":{"l":["07a0d4",296,76,290,216,1],"r":[[304.0,233.2],[312.5,230.3],[321.0,225.9],[329.6,221.6],[338.1,219.6],[346.6,216.0],[355.1,215.6],[363.6,214.0],[372.1,213.5],[380.7,212.0],[389.2,210.0],[397.7,209.6],[406.2,208.8],[414.7,208.4],[423.2,208.4],[431.8,208.3],[440.3,208.0],[448.8,208.3],[457.3,209.6],[465.8,210.4],[474.3,211.2],[482.8,212.0],[491.4,215.5],[499.9,217.1],[508.4,220.2]]},"tophat":{"l":["fda487",299,103,230,124,1],"up":1},"phones":{"l":["084527",260,117,307,229,1]},"sunhat":{"l":["ee5cfc",184,51,448,153,1],"r":[[191.2,185.6],[209.2,181.2],[227.3,177.2],[245.3,173.6],[263.3,170.4],[281.4,168.0],[299.4,165.6],[317.4,164.0],[335.5,162.4],[353.5,161.6],[371.5,161.2],[389.6,161.2],[407.6,161.2],[425.6,161.2],[443.7,162.0],[461.7,162.8],[479.7,164.4],[497.8,166.4],[515.8,168.8],[533.8,171.6],[551.9,174.8],[569.9,178.4],[587.9,182.8],[606.0,187.2],[624.0,192.4]],"b":["23e279",157,149,505,153]},"nurse":{"l":["003940",304,66,217,169],"r":[[312.0,214.8],[320.4,210.4],[328.8,207.2],[337.2,204.8],[345.6,202.8],[354.0,200.8],[362.4,198.8],[370.8,197.2],[379.2,196.0],[387.6,195.2],[396.0,194.4],[404.4,194.0],[412.8,193.6],[421.2,193.6],[429.6,193.6],[438.0,193.6],[446.4,194.4],[454.8,194.8],[463.2,196.0],[471.6,197.6],[480.0,199.2],[488.4,201.5],[496.8,203.9],[505.2,207.1],[513.6,210.6]]}},"face":{"aviator":["bc4b58",325,249,194,79,1],"glasses":["9b5c32",307,243,224,82,1],"goggles":["86deb4",301,238,226,85,1],"nose":["9a1538",403,282,56,57,1],"heart":["82484c",306,234,224,91,1],"mask":["890fc9",311,283,213,100,1],"patch":["afa8fe",309,227,200,106,1],"sun":["962f6f",305,255,218,72,1],"round":["f77852",306,242,217,84,1]},"beard":{},"ear":{"hoops":["35c24e",290,307,247,70],"pearls":["28955e",302,311,228,22],"stars":["6318c7",284,311,264,84]},"neck":{"bowtie":["f56ee3",371,396,93,54,1],"hoops":["c89138",369,389,84,94],"bandana":["229e26",354,372,115,107,1],"chain":["5bf2d4",347,381,131,105,1],"medal":["dd261d",356,384,113,221],"lei":["462686",335,371,159,182],"whistle":["7b666e",370,395,84,148],"tie":["bb8e46",371,384,81,200,1],"scarf":["894b88",325,358,189,253,1],"steth":["bcb86c",339,385,151,163,1]},"hand":{"ball":["4db769",271,635,82,123,1],"coffee":["38d239",256,606,89,136,1],"book":["e06489",273,555,169,175,1],"glass":["2c8ccf",271,638,129,172,1],"heart":["18cd1b",230,628,106,174,1],"phone":["2585e4",269,624,96,134,1],"scalpel":["91bc2a",271,577,97,143,1],"flowers":["dbaf7a",217,556,221,287,1],"hammer":["8463b3",265,645,138,187,1],"skull":["945e00",270,683,79,89,1]},"col":{"top":{"tshirt":[100.0,159.1,217.8,131.5,157.9],"stripes":[32.2,44.1,85.3,5.4,112.5],"hoodie":[155.3,153.3,152.4,112.0,175.7],"sweater":[112.5,33.6,40.0,27.8,89.5],"coat":[86.3,140.7,199.3,98.3,147.4],"anzug":[40.4,44.1,62.1,26.5,55.1],"hemd":[170.4,196.4,222.9,158.9,206.3],"jeans":[82.7,108.9,139.5,56.5,147.8],"leder":[238.3,117.8,104.0,134.1,166.4],"scrubs":[133.8,215.8,185.2,164.7,201.4],"karo":[196.7,137.4,30.5,93.4,178.9]},"leg":{"cargo":[97.8,95.2,63.6,63.0,112.5],"jeans":[52.4,107.0,171.6,83.6,150.5],"joggers":[167.4,166.7,174.8,136.0,183.5],"leggings":[38.4,38.3,40.3,26.6,47.3],"scrubs":[116.9,200.9,179.5,144.0,185.6],"shorts":[53.6,66.7,99.4,45.0,78.4],"skirt":[109.6,64.8,160.4,61.3,101.6],"suit":[33.9,35.4,37.2,19.6,43.3],"tartan":[129.9,48.5,51.3,47.2,109.0]},"shoe":{"black":[54.8,57.1,59.6,27.6,103.3],"clogs":[68.9,167.4,117.9,97.1,166.2],"boots":[110.9,72.7,54.5,51.2,107.9],"dress":[55.6,54.8,55.7,19.1,126.7],"red":[200.0,78.0,78.1,84.9,160.8],"hightop":[65.1,66.1,71.0,35.9,114.1],"rubber":[231.7,188.3,69.1,157.8,209.9],"sandals":[215.2,158.3,172.8,125.6,205.5],"white":[238.4,237.8,238.3,216.7,247.8]},"hat":{"cap":[62.3,169.3,86.3,89.7,151.3],"beanie":[201.3,52.4,45.9,52.7,137.9],"opcap":[168.0,198.5,220.9,177.2,210.3],"flat":[248.3,156.8,186.1,161.8,205.6],"santa":[180.3,31.8,32.9,53.4,108.8],"tophat":[58.1,57.6,61.7,34.8,76.6],"phones":[211.5,66.2,59.9,64.2,152.9],"sunhat":[101.1,139.7,194.2,128.2,140.0]},"face":{"aviator":[115.1,77.1,55.9,49.2,126.5],"glasses":[35.8,33.1,33.6,19.0,84.2],"goggles":[233.2,191.8,66.0,161.7,213.9],"nose":[223.5,59.9,52.4,80.2,149.6],"heart":[223.4,129.1,164.5,105.3,193.8],"mask":[134.4,209.1,240.0,164.8,241.0],"patch":[57.3,54.5,55.7,40.7,68.7],"sun":[5.7,5.2,5.2,0.0,39.1],"round":[223.5,177.6,116.4,113.8,234.0]},"neck":{"bowtie":[197.6,60.7,56.4,78.3,114.6],"bandana":[195.1,82.2,81.9,83.5,134.0],"chain":[206.4,161.8,78.1,77.4,238.1],"tie":[39.1,71.3,107.5,60.5,74.2],"scarf":[234.2,115.4,29.4,98.5,173.9],"steth":[60.2,64.3,72.2,25.0,124.2]},"hand":{"coffee":[157.2,127.1,96.3,123.6,138.1],"book":[193.6,72.0,63.8,85.6,116.1]}},"head":["2ec035",285,141,252,243,1],"by":251.6,"hem":{"jeans":944,"joggers":944,"scrubs":945,"cargo":937,"suit":953,"tartan":953,"leggings":941},"wr":[238,632,108,132],"sh":[415.6,1020.8,122],"duo":{"arm":[702.0,412.4,676.4],"five":[635.6,289.2,635.6],"fist":[654.8,547.6,654.8]},"nk":{"stand":[436.8,[[436.8,389.2],[445.6,394.4],[454.4,397.2],[463.2,399.6],[472.0,402.8],[480.8,406.8],[489.6,412.8],[498.4,423.2],[507.2,438.8],[516.0,460.8],[524.8,507.2],[533.6,537.6],[542.4,576.8],[551.2,660.0]]],"hips":[442.4,[[442.4,387.6],[451.2,392.8],[460.0,395.2],[468.8,396.4],[477.6,397.6],[486.4,399.2],[495.2,401.6],[504.0,405.2],[512.8,409.2],[521.6,413.6],[530.4,418.0],[539.2,422.8],[548.0,433.6],[556.8,439.2],[565.6,445.6]]],"cross":[435.2,[[435.2,375.6],[444.0,380.0],[452.8,382.4],[461.6,384.4],[470.4,386.4],[479.2,389.2],[488.0,392.8],[496.8,399.2],[505.6,408.8],[514.4,422.4],[523.2,438.8]]],"pockets":[436.8,[[436.8,388.4],[445.6,392.4],[454.4,395.2],[463.2,397.6],[472.0,400.8],[480.8,404.0],[489.6,408.4],[498.4,414.0],[507.2,420.4],[516.0,427.6],[524.8,436.0],[533.6,444.8],[542.4,465.2],[551.2,478.4],[560.0,494.0]]],"heart":[435.6,[[435.6,382.0],[444.4,390.8],[453.2,393.6],[462.0,396.0],[470.8,398.8],[479.6,402.0],[488.4,405.2],[497.2,409.6],[506.0,414.4],[514.8,420.4],[523.6,426.0],[532.4,432.4],[541.2,439.6],[550.0,454.0],[558.8,461.6]]]},"v":{"chest":[296,346,216,216],"top":[239,332,330,330],"legs":[189,600,430,430],"feet":[286,846,236,236],"hand":[184,548,300,300]},"dress":["leder"],"gap":{"coat":{"stand":[389,444,767],"wave":[383,450,806],"thumb":[374,442,795],"hips":[402,454,782],"cross":[397,458,799],"pockets":[398,445,773],"cheer":[384,442,788],"flex":[387,452,773],"peace":[381,453,770],"heart":[387,443,776],"point":[394,447,773],"arm":[389,449,753],"five":[392,435,775],"fist":[398,446,746]}}}}};
+const AV_COLORS = {
+    wh: ["#F2F1EE", "Weiß"], gr: ["#9A9CA3", "Grau"], bk: ["#2E3138", "Schwarz"], re: ["#D2403C", "Rot"], bo: ["#7E2536", "Weinrot"],
+    or: ["#EC8636", "Orange"], ye: ["#F2C63A", "Gelb"], be: ["#D9C4A2", "Beige"], br: ["#7F563C", "Braun"], ol: ["#717C48", "Olivgrün"],
+    gn: ["#3F9F62", "Grün"], mi: ["#8FDCC0", "Mint"], tu: ["#2FA5AA", "Türkis"], bl: ["#5C9FE0", "Blau"], nv: ["#2A3A66", "Dunkelblau"],
+    pu: ["#8A5CD0", "Lila"], pi: ["#F08DB8", "Rosa"],
   },
-  // the look's values -> the layers to put on the figure, in drawing order
-  av2Layers = (L, set, duo) => {
-    const top = { "shirt-stripes": "top_stripes", hoodie: "top_hoodie", "sweater-heart": "top_sweater", "shirt-skeleton": "top_skeleton", coat: "top_coat", "scrubs-green": "top_scrubs", "scrubs-blue": "top_scrubs", "scrubs-pink": "top_scrubs" }[L.top],
-      bottom = { joggers: "bottom_joggers", shorts: "bottom_shorts", skirt: "bottom_skirt", "scrubs-green": "bottom_scrubs", "scrubs-blue": "bottom_scrubs", "scrubs-pink": "bottom_scrubs" }[L.bottom],
-      shoes = { "sneaker-red": "shoes_red", "sneaker-black": "shoes_black", clogs: "shoes_clogs", boots: "shoes_boots" }[L.shoes],
-      head = { "op-cap": "head_opcap", "doctor-hat": "head_hat", crown: "head_crown", "head-mirror": "head_mirror", beanie: "head_beanie", cap: "head_cap" }[L.head],
-      face = { glasses: "face_glasses", "glasses-red": "face_glasses", sunglasses: "face_sun", mask: "face_mask" }[L.face],
-      neck = { stethoscope: "neck_steth", bowtie: "neck_bowtie", scarf: "neck_scarf", medal: "neck_medal" }[L.neck],
-      hand = { book: "hand_book", scalpel: "hand_scalpel", hammer: "hand_hammer", skull: "hand_skull" }[L.hand],
-      hair = L.hair === "bald" ? null : "hair_" + (["short", "long", "bun", "curly"].includes(L.hair) ? L.hair : "short"),
-      beard = L.body === "f" ? null : { full: "beard_full", stubble: "beard_full", moustache: "beard_moust" }[L.beard],
-      o = { bottom, shoes, top, neck, hair, beard, face, head, hand };
-    // in a pose with a friend (duo: the arm on the viewer's right around the friend's shoulders, a high five or a fist
-    // bump): the tops of that pose (the arm's sleeve), the T-shirts on its own figure; the bottoms without the hand that
-    // hangs by them standing; nothing held in the hand that is up
-    duo &&
-      ((o.top = top && set.l["duo_" + duo + "_" + top] ? "duo_" + duo + "_" + top : null),
-      (o.bottom = bottom && set.l["hug_" + bottom] ? "hug_" + bottom : bottom),
-      (o.hand = hand && ((set.duo && set.duo.off) || []).includes(hand) ? null : hand));
-    return AV2_ORDER.map((s) => o[s] && set.l[o[s]] && { key: o[s], op: s === "beard" && L.beard === "stubble" ? 0.32 : 1 }).filter(Boolean);
+  // what a value of the look shows: the layer's name, its colour when it is not as painted, a print on the chest
+  AV_TOPS = {
+    "shirt-blue": ["tshirt"], "shirt-red": ["tshirt", "#D9534F"], "shirt-green": ["tshirt", "#3FA66B"], "shirt-yellow": ["tshirt", "#F2C230"], "shirt-black": ["tshirt", "#3A404C"],
+    "shirt-skeleton": ["tshirt", "#1E2640", "ribs"], "print-heart": ["tshirt", "#F2F1EE", "heart"], "print-ecg": ["tshirt", "#2E3138", "ecg"], "print-brain": ["tshirt", "#8FDCC0", "brain"],
+    "print-bone": ["tshirt", "#EC8636", "bone"], "print-star": ["tshirt", "#8A5CD0", "star"], "print-one": ["tshirt", "#D2403C", "one"], "print-smile": ["tshirt", "#F2F1EE", "smile"], "print-bolt": ["tshirt", "#2A3A66", "bolt"],
+    "shirt-stripes": ["stripes"], hoodie: ["hoodie"], "sweater-heart": ["sweater"], coat: ["coat"], "scrubs-green": ["scrubs"], "scrubs-blue": ["scrubs", "#4C86C6"], "scrubs-pink": ["scrubs", "#E58BB0"],
+    suit: ["anzug"], "dress-shirt": ["hemd"], denim: ["jeans"], flannel: ["karo"], leather: ["leder"],
+  };
+const AV_BOTTOMS = {
+    jeans: ["jeans"], "pants-black": ["jeans", "#30353F"], "pants-beige": ["jeans", "#C9B48E"], joggers: ["joggers"], "scrubs-green": ["scrubs"], "scrubs-blue": ["scrubs", "#4C86C6"], "scrubs-pink": ["scrubs", "#E58BB0"],
+    shorts: ["shorts"], skirt: ["skirt"], cargo: ["cargo"], "suit-pants": ["suit"], tartan: ["tartan"], leggings: ["leggings"],
   },
-  av2Hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
-  // the colour each class is painted in for a look (missing: as painted)
-  av2Targets = (L) => {
-    const t = {},
-      SK = { t2: "#EDBB98", t3: "#D9A074", t4: "#BE8457", t5: "#925E3A", t6: "#664029" },
-      HC = { black: "#2A2422", darkbrown: "#3E2C24", lightbrown: "#94653F", blond: "#D9B56C", red: "#B0502C", grey: "#AEB0B4", white: "#EEEDE8", pink: "#EE88B6", blue: "#5A8FE0", green: "#4FB487", purple: "#9B72E0" },
-      EY = { green: "#5FA866", brown: "#8A5A32", grey: "#8E98A6" },
-      SH = { "shirt-red": "#D9534F", "shirt-green": "#3FA66B", "shirt-yellow": "#F2C230", "shirt-black": "#3A404C" },
-      PA = { "pants-black": "#30353F", "pants-beige": "#C9B48E" };
-    SK[L.skin] && (t.skin = SK[L.skin]);
-    HC[L.hairColor] && (t.hair = HC[L.hairColor]);
-    EY[L.eyes] && (t.iris = EY[L.eyes]);
-    SH[L.top] && (t.shirt = SH[L.top]);
-    PA[L.bottom] && (t.pants = PA[L.bottom]);
-    return t;
+  AV_SHOES = {
+    sneaker: ["white"], "sneaker-red": ["red"], "sneaker-black": ["black"], clogs: ["clogs"], boots: ["boots"], "high-tops": ["hightop"], "dress-shoes": ["dress"], "rain-boots": ["rubber"], sandals: ["sandals"],
   },
-  // a piece in another colour than painted (scrubs, the red glasses): its class 6
-  av2Fabric = (L, key) =>
-    /(^|_)(top|bottom)_scrubs$/.test(key)
-      ? { "scrubs-blue": "#4C86C6", "scrubs-pink": "#E58BB0" }[key.endsWith("bottom_scrubs") ? L.bottom : L.top]
-      : key === "face_glasses" && L.face === "glasses-red"
-        ? "#C8323C"
-        : null,
-  // the recolouring of a class: the brightness scaled around the painted mean, the colour moved to the target's
-  av2Map = (src, hex) => {
-    const T = av2Hex(hex),
-      lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
-      Sy = lum(src),
-      Ty = lum(T),
+  AV_HATS = {
+    "op-cap": ["opcap"], "doctor-hat": ["doctor"], "nurse-cap": ["nurse"], crown: ["crown"], "head-mirror": ["mirror"], beanie: ["beanie"], cap: ["cap"], headphones: ["phones"], "sun-hat": ["sunhat"], santa: ["santa"], headband: ["band"], "flat-cap": ["flat"], "top-hat": ["tophat"],
+  },
+  AV_FACES = {
+    glasses: ["glasses"], "glasses-red": ["glasses", "#C8323C"], sunglasses: ["sun"], mask: ["mask"], "glasses-round": ["round"], "glasses-heart": ["heart"], aviator: ["aviator"], goggles: ["goggles"], "clown-nose": ["nose"], "eye-patch": ["patch"],
+  },
+  AV_NECKS = {
+    stethoscope: ["steth"], bowtie: ["bowtie"], scarf: ["scarf"], medal: ["medal"], chain: ["chain"], necktie: ["tie"], bandana: ["bandana"], lei: ["lei"], whistle: ["whistle"], pearls: ["pearls"], hoops: ["hoops"], stars: ["stars"],
+  },
+  AV_HANDS = { book: ["book"], scalpel: ["scalpel"], hammer: ["hammer", null, "over"], skull: ["skull", null, "over"], coffee: ["coffee"], heart: ["heart"], phone: ["phone"], flowers: ["flowers"], magnifier: ["glass"], football: ["ball"] },
+  // hairstyles: which each figure has, in the order of the chooser (the first is taken when a style belongs to the other figure)
+  AV_HAIRS = {
+    m: ["short", "sidepart", "slick", "curtains", "spiky", "undercut", "buzz", "curlyfade", "curly", "afro", "dreads", "mohawk", "bun", "long", "bald"],
+    f: ["long", "bob", "lob", "bangs", "waves", "longcurls", "halfup", "ponytail", "braids", "sidebraid", "boxbraids", "spacebuns", "bun", "curly", "short", "bald"],
+  },
+  // hair that hangs down before the chest (2: plaits); all other hair falls behind the shoulders
+  AV_OVER = { lob: 1, bangs: 1, longcurls: 1, boxbraids: 1, braids: 2, sidebraid: 2 },
+  AV_BEARDS = { stubble: ["full", 0.32], moustache: ["moust", 1], full: ["full", 1], goatee: ["goatee", 1], twirl: ["twirl", 1], viking: ["viking", 1] },
+  AV_POSES = ["stand", "wave", "thumb", "hips", "cross", "pockets", "cheer", "flex", "peace", "heart", "point"],
+  // "hoodie--re" -> ["hoodie", "re"]: a piece and the colour chosen for it
+  avPart = (v) => {
+    const s = v || "",
+      i = s.indexOf("--");
+    return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i + 2)];
+  },
+  avHairOf = (L) => {
+    const l = AV_HAIRS[L.body === "f" ? "f" : "m"];
+    return l.includes(L.hair) ? L.hair : l[0];
+  },
+  avPoseOf = (L, still) => (!still && AV_POSES.includes(L.pose) ? L.pose : "stand"),
+  av3Fig = (L) => AV3.f[L.body === "f" ? "g" : "b"],
+  avHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+  AV_SKIN_TO = { t2: "#EDBB98", t3: "#D9A074", t4: "#BE8457", t5: "#925E3A", t6: "#664029" },
+  AV_HAIR_TO = { black: "#2A2422", darkbrown: "#3E2C24", lightbrown: "#94653F", blond: "#D9B56C", red: "#B0502C", grey: "#AEB0B4", white: "#EEEDE8", pink: "#EE88B6", blue: "#5A8FE0", green: "#4FB487", purple: "#9B72E0" },
+  AV_EYE_TO = { green: "#5FA866", brown: "#8A5A32", grey: "#8E98A6" },
+  avLum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
+  // the recolouring of a class: the brightness scaled around the painted mean, the colour moved to the target's; d: the plain
+  // difference of the two colours, for pixels that belong only partly to it; kd: the darker half (a very light colour leaves
+  // little room above, the folds and shadows stay all the same)
+  av3Map = (src, hex) => {
+    if (!src || !hex) return null;
+    const T = avHex(hex),
+      Sy = avLum(src),
+      Ty = avLum(T),
       k = Math.max(0.25, Math.min(Math.pow(Ty / Sy, 0.75), (250 - Ty) / Math.max(8, src[4] - Sy), 2.6)),
       kc = Math.min(1, Math.sqrt(k));
-    return { Sy, Ty, k, kc, a: [0, 1, 2].map((i) => T[i] - Ty - (src[i] - Sy) * kc), d: [0, 1, 2].map((i) => T[i] - src[i]) };
+    return { Sy, Ty, k, kd: Math.max(k, Math.min(1.15, Math.pow(Ty / Sy, 0.75))), kc, a: [0, 1, 2].map((i) => T[i] - Ty - (src[i] - Sy) * kc), d: [0, 1, 2].map((i) => T[i] - src[i]) };
+  };
+// the piece worn in a slot can take another colour
+const AV_SLOT_COL = { top: ["top", "top"], bottom: ["legs", "leg"], shoes: ["shoe", "shoe"], head: ["hat", "hat"], face: ["face", "face"], neck: ["neck", "neck"], hand: ["hand", "hand"] },
+  avCanColour = (L, slot) => {
+    const [p, g] = AV_SLOT_COL[slot],
+      P = av3Plan({ ...L, ...(slot === "bottom" ? { top: "shirt-blue" } : {}) }, "stand"),
+      e = P[p];
+    return !!(e && P.col(g, e.n));
+  };
+// the layers of a look in a pose, in drawing order; sp: "b" on the body, "h" on the head (turned with it), "n" at the neck
+const av3Plan = (L, pose, flip) => {
+    const F = av3Fig(L),
+      fem = L.body === "f",
+      hair = avHairOf(L),
+      get = (map, group, v, dflt) => {
+        const [b, c] = avPart(v),
+          m = map[b],
+          e = m && F[group][m[0]] ? m : dflt ? map[dflt] : null;
+        return e && { n: e[0], hex: (e === m && c && AV_COLORS[c] && AV_COLORS[c][0]) || e[1] || null, pr: e[2] || null };
+      },
+      top = get(AV_TOPS, "top", L.top, "shirt-blue"),
+      bot = get(AV_BOTTOMS, "leg", L.bottom, "jeans"),
+      shoe = get(AV_SHOES, "shoe", L.shoes, "sneaker"),
+      hat = get(AV_HATS, "hat", L.head),
+      face = get(AV_FACES, "face", L.face),
+      neck = get(AV_NECKS, "neck", L.neck),
+      ear = get(AV_NECKS, "ear", L.neck),
+      hand = F.p[pose][5] != null && !(flip && avPart(L.hand)[0] === "book") ? get(AV_HANDS, "hand", L.hand) : null,
+      beard = !fem && AV_BEARDS[L.beard] && F.beard[AV_BEARDS[L.beard][0]] ? AV_BEARDS[L.beard] : null,
+      // under a dress: bare legs (leggings stay)
+      legs = F.dress && F.dress.includes(top.n) && bot.n !== "leggings" ? null : bot,
+      col = (g, n) => (F.col[g] || {})[n];
+    return { F, fem, hair, top, legs, shoe, hat, face, neck, ear, hand, beard, col };
   },
-  // where hair and skin meet (class 7, their colours mixed): each colour moved by its share, told by the brightness
-  // (dark: hair, light: skin)
-  av2Edge = (maps) => {
-    const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2],
-      Yh = lum(AV2.src.hair),
-      Ys = lum(AV2.src.skin);
-    return maps.hair || maps.skin ? { Yh, Ys, dh: maps.hair ? maps.hair.d : [0, 0, 0], ds: maps.skin ? maps.skin.d : [0, 0, 0] } : null;
-  },
-  av2Img = new Map(),
-  av2Load = (url) => {
-    let p = av2Img.get(url);
+  av3Img = new Map(),
+  av3Load = (name, e) => {
+    const url = AV3.dir + name + "." + e[0] + ".webp";
+    let p = av3Img.get(url);
     if (!p) {
       p = new Promise((ok, no) => {
         const i = new Image();
         i.onload = () => ok(i);
-        i.onerror = () => (av2Img.delete(url), no(new Error("avatar layer " + url)));
+        i.onerror = () => (av3Img.delete(url), no(new Error("avatar layer " + url)));
         i.src = url;
       });
-      av2Img.set(url, p);
+      av3Img.set(url, p);
     }
     return p;
   },
-  av2Canvas = (w, h) => {
+  av3Canvas = (w, h) => {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
     return c;
+  },
+  // the files of a plan: [part, file name, entry, must be there]
+  av3Files = (P, L, pose) => {
+    const F = P.F,
+      g = L.body === "f" ? "g" : "b",
+      o = [],
+      add = (k, name, e, must) => e && o.push([k, name, e, !!must]);
+    add("head", g + "-head", F.head, !0);
+    add("top", g + "-" + P.top.n + "-" + pose, F.top[P.top.n][pose], !0);
+    add("front", g + "-front-" + pose, F.front[pose]);
+    if (P.hair !== "bald") {
+      add("hair", g + "-hair-" + P.hair, F.hair[P.hair].f);
+      add("hairb", g + "-hairb-" + P.hair, F.hair[P.hair].b);
+    }
+    add("bare", g + "-leg-bare", F.leg.bare);
+    P.legs && add("legs", g + "-leg-" + P.legs.n, F.leg[P.legs.n], !0);
+    add("shoe", g + "-shoe-" + P.shoe.n, F.shoe[P.shoe.n]);
+    P.hat && (add("hat", g + "-hat-" + P.hat.n, F.hat[P.hat.n].l), add("hatb", g + "-hatb-" + P.hat.n, F.hat[P.hat.n].b));
+    P.face && add("face", g + "-face-" + P.face.n, F.face[P.face.n]);
+    P.neck && add("neck", g + "-neck-" + P.neck.n, F.neck[P.neck.n]);
+    P.ear && add("ear", g + "-ear-" + P.ear.n, F.ear[P.ear.n]);
+    P.beard && add("beard", g + "-beard-" + P.beard[0], F.beard[P.beard[0]]);
+    P.hand && add("hand", g + "-hand-" + P.hand.n, F.hand[P.hand.n]);
+    return o;
   };
-// the whole figure of a look in a set as a canvas of AV2.fw x AV2.fh px; duo: in a pose with a friend (a standing
-// set's own figure and tops for it, in a frame wider to the right: set.duo.w)
-const av2Duo = (set, duo) => (duo && set.duo && set.duo.pt[duo] ? duo : null);
-async function av2Compose(L, setKey, duo) {
-  const set = AV2.sets[setKey],
-    T = av2Targets(L),
-    maps = {};
-  Object.keys(T).forEach((k) => (maps[k] = av2Map(AV2.src[k], T[k])));
-  const edge = av2Edge(maps);
-  duo = av2Duo(set, duo);
-  const list = [{ key: duo ? "duo_" + duo + "_base" : "base", op: 1 }, ...av2Layers(L, set, duo)],
-    files = list.map((x) => set.l[x.key]),
-    // a piece that cannot be loaded (offline, not in the cache yet) is left out; the figure itself must be there
-    imgs = await Promise.all(
-      files.map((f, n) =>
-        Promise.all([av2Load(AV2.dir + f[0] + ".webp"), f[5] ? av2Load(AV2.dir + f[0] + ".png") : null]).catch((e) => {
-          if (!n) throw e;
-          return null;
-        }),
+// one layer as a canvas in its own size, in the look's colours. hi: the map of the skin, lo: of the piece's own colour (lo2 below the
+// row by: the head's iris under the brows); hair: everything in the hair's colour but the bands. m: the shares
+function av3Paint(im, e, { hi, lo, lo2, by, hair } = {}) {
+  const [, , y0, w, h, two] = e,
+    c = av3Canvas(w, h),
+    x = c.getContext("2d", { willReadFrequently: !0 });
+  x.drawImage(im, 0, 0, w, h, 0, 0, w, h);
+  let m = null;
+  if (two) {
+    const t = av3Canvas(w, h),
+      q = t.getContext("2d", { willReadFrequently: !0 });
+    q.drawImage(im, 0, h, w, h, 0, 0, w, h);
+    m = q.getImageData(0, 0, w, h).data;
+  }
+  if (hair ? !hair.map : !(two && (hi || lo || lo2))) return { c, m };
+  const id = x.getImageData(0, 0, w, h),
+    d = id.data,
+    full = (i, M) => {
+      const r = d[i],
+        g = d[i + 1],
+        b = d[i + 2],
+        Y = 0.299 * r + 0.587 * g + 0.114 * b;
+      const top = Math.max(220, M.Ty + 1);
+      let y = M.Ty + (Y - M.Sy) * (Y < M.Sy ? M.kd : M.k),
+        q = 1;
+      // the brightest parts (a turned-up hem, a highlight) grow paler instead of running into one garish tone
+      if (y > top) {
+        y = top + (y - top) * 0.2;
+        q = Math.max(0.3, 1 - (y - top) / 36);
+      }
+      d[i] = y + ((r - Y) * M.kc + M.a[0]) * q;
+      d[i + 1] = y + ((g - Y) * M.kc + M.a[1]) * q;
+      d[i + 2] = y + ((b - Y) * M.kc + M.a[2]) * q;
+    },
+    part = (i, M, s) => {
+      d[i] += M.d[0] * s;
+      d[i + 1] += M.d[1] * s;
+      d[i + 2] += M.d[2] * s;
+    };
+  if (hair) {
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const s = m ? 15 - (m[i + 3] & 15) : 15;
+      s === 15 ? full(i, hair.map) : s && part(i, hair.map, s / 15);
+    }
+  } else {
+    const cut = by == null ? 1 / 0 : Math.max(0, Math.round(by - y0)) * w * 4;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = m[i + 3];
+      if (!v || !d[i + 3]) continue;
+      const s = v >> 4,
+        t = v & 15,
+        M = i < cut ? lo : lo2;
+      s === 15 ? hi && full(i, hi) : s && hi && part(i, hi, s / 15);
+      t === 15 ? M && full(i, M) : t && M && part(i, M, t / 15);
+    }
+  }
+  x.putImageData(id, 0, 0);
+  return { c, m };
+}
+// the shares' high part (0..15) as a mask to erase with
+const av3Mask = (m, w, h) => {
+  const c = av3Canvas(w, h),
+    x = c.getContext("2d"),
+    d = x.createImageData(w, h);
+  for (let i = 3; i < m.length; i += 4) d.data[i] = (m[i] >> 4) * 17;
+  x.putImageData(d, 0, 0);
+  return c;
+};
+// prints for T-shirts, drawn around (0, 0), about 100 wide
+const AV_PRINTS = {
+  heart: (x) => {
+    x.fillStyle = "#E0353F";
+    x.beginPath();
+    x.moveTo(0, 42);
+    x.bezierCurveTo(-62, 0, -48, -46, -22, -42);
+    x.bezierCurveTo(-8, -40, 0, -28, 0, -20);
+    x.bezierCurveTo(0, -28, 8, -40, 22, -42);
+    x.bezierCurveTo(48, -46, 62, 0, 0, 42);
+    x.fill();
+  },
+  ecg: (x) => {
+    x.strokeStyle = "#7BF2A6";
+    x.lineWidth = 6;
+    x.lineJoin = x.lineCap = "round";
+    x.beginPath();
+    [[-54, 4], [-30, 4], [-23, -7], [-16, 4], [-10, 4], [-3, -40], [6, 34], [13, 4], [20, 4], [28, -10], [37, 4], [54, 4]].forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
+    x.stroke();
+  },
+  brain: (x) => {
+    x.fillStyle = "#F29BB6";
+    x.beginPath();
+    [[-26, -14, 20], [-6, -26, 20], [18, -22, 21], [32, -2, 18], [-34, 6, 16], [-12, 4, 24], [14, 6, 24], [30, 14, 14]].forEach(([a, b, r]) => (x.moveTo(a + r, b), x.arc(a, b, r, 0, 7)));
+    x.fill();
+    x.fillStyle = "#E27F9E";
+    x.beginPath();
+    x.ellipse(24, 32, 15, 9, 0, 0, 7);
+    x.fill();
+    x.strokeStyle = "#C9587C";
+    x.lineWidth = 3.4;
+    x.lineCap = "round";
+    ["M-40,-2 C-30,-12 -22,2 -12,-8 C-6,-14 -10,-24 -2,-30", "M-20,20 C-12,8 0,20 8,8 C14,0 4,-10 14,-16 C20,-20 28,-14 34,-18", "M12,24 C20,14 32,20 42,8", "M-30,-22 C-24,-18 -20,-20 -18,-28"].forEach((p) => x.stroke(new Path2D(p)));
+  },
+  bone: (x) => {
+    x.save();
+    x.rotate(-0.6);
+    x.fillStyle = "#FBF7EC";
+    x.strokeStyle = "rgba(90,60,30,0.35)";
+    x.lineWidth = 3;
+    const p = new Path2D("M-32,-9 C-36,-26 -62,-24 -56,-6 C-55,-2 -53,0 -50,0 C-60,4 -60,24 -44,22 C-36,21 -33,14 -32,9 L32,9 C36,26 62,24 56,6 C55,2 53,0 50,0 C60,-4 60,-24 44,-22 C36,-21 33,-14 32,-9 Z");
+    x.fill(p);
+    x.stroke(p);
+    x.restore();
+  },
+  star: (x) => {
+    x.fillStyle = "#FFD23F";
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 21 : 48,
+        a = (Math.PI * i) / 5 - Math.PI / 2;
+      x[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * Math.sin(a) + 3);
+    }
+    x.closePath();
+    x.lineJoin = "round";
+    x.lineWidth = 7;
+    x.strokeStyle = "#FFD23F";
+    x.stroke();
+    x.fill();
+  },
+  one: (x) => {
+    const p = new Path2D("M-40,-38 L-16,-38 L-16,40 L-34,40 L-34,-20 L-46,-14 L-46,-31 Z M18,-40 C36,-40 44,-26 44,1 C44,28 36,42 18,42 C0,42 -8,28 -8,1 C-8,-26 0,-40 18,-40 Z M18,-24 C11,-24 9,-15 9,1 C9,17 11,26 18,26 C25,26 27,17 27,1 C27,-15 25,-24 18,-24 Z");
+    x.fillStyle = "#FFFFFF";
+    x.fill(p, "evenodd");
+  },
+  smile: (x) => {
+    x.fillStyle = "#FFCF33";
+    x.beginPath();
+    x.arc(0, 0, 44, 0, 7);
+    x.fill();
+    x.fillStyle = "#3A2A12";
+    x.beginPath();
+    x.ellipse(-15, -11, 5.5, 8.5, 0, 0, 7);
+    x.ellipse(15, -11, 5.5, 8.5, 0, 0, 7);
+    x.fill();
+    x.strokeStyle = "#3A2A12";
+    x.lineWidth = 5.5;
+    x.lineCap = "round";
+    x.beginPath();
+    x.arc(0, 3, 24, 0.35, Math.PI - 0.35);
+    x.stroke();
+  },
+  bolt: (x) => {
+    x.fillStyle = "#FFD23F";
+    x.strokeStyle = "#FFD23F";
+    x.lineJoin = "round";
+    x.lineWidth = 5;
+    const p = new Path2D("M12,-46 L-26,8 L-3,8 L-12,46 L27,-10 L4,-10 Z");
+    x.fill(p);
+    x.stroke(p);
+  },
+  ribs: (x) => {
+    x.strokeStyle = "#F6F4EE";
+    x.fillStyle = "#F6F4EE";
+    x.lineCap = "round";
+    x.lineJoin = "round";
+    x.fill(new Path2D("M-7,-50 L7,-50 L5,-36 L6,2 L0,16 L-6,2 L-5,-36 Z"));
+    x.lineWidth = 6;
+    [-1, 1].forEach((s) => {
+      x.save();
+      x.scale(s, 1);
+      x.stroke(new Path2D("M6,-47 C20,-56 34,-52 47,-57"));
+      for (let i = 0; i < 6; i++) {
+        const y = -38 + i * 11,
+          w = 30 + 9 * Math.sin((i + 1) * 0.55),
+          l = i < 5 ? 5 : 13;
+        x.stroke(new Path2D(`M${l},${y + 2} C${w * 0.55},${y - 7} ${w},${y - 3} ${w + 3},${y + 11} C${w + 4},${y + 18} ${w - 4},${y + 23} ${w - 12},${y + 24}`));
+      }
+      x.restore();
+    });
+    for (let i = 0; i < 4; i++) x.fillRect(-6, 26 + i * 10, 12, 7);
+  },
+};
+// the figure of a look in a pose, a canvas of AV3.w x AV3.h px; flip: it will be shown mirrored (what can be read on it is
+// drawn the other way round)
+async function av3Compose(L, pose, flip) {
+  const P = av3Plan(L, pose, flip),
+    F = P.F,
+    q = F.p[pose],
+    im = {},
+    en = {};
+  await Promise.all(
+    av3Files(P, L, pose).map(([k, n, e, must]) =>
+      av3Load(n, e).then(
+        (i) => ((im[k] = i), (en[k] = e)),
+        (err) => {
+          // a piece that cannot be loaded (offline, not in the cache yet) is left out; the figure itself must be there
+          if (must) throw err;
+        },
       ),
     ),
-    FW = duo ? set.duo.w : AV2.fw,
-    out = av2Canvas(FW, AV2.fh),
+  );
+  const W = AV3.w,
+    H = AV3.h,
+    hi = av3Map(AV3.src.skin, AV_SKIN_TO[L.skin]),
+    hm = av3Map(AV3.src.hair, AV_HAIR_TO[L.hairColor]),
+    im3 = av3Map(AV3.src.iris, AV_EYE_TO[L.eyes]),
+    own = (g, p) => av3Map(P.col(g, p.n), p.hex),
+    paint = (k, o) => (im[k] ? Object.assign(av3Paint(im[k], en[k], o), { x: en[k][1], y: en[k][2], w: en[k][3], h: en[k][4] }) : null),
+    put = (x, l, dx = 0, dy = 0) => l && x.drawImage(l.c, l.x + dx, l.y + dy),
+    out = av3Canvas(W, H),
     ctx = out.getContext("2d"),
-    [sx, sy, sr] = set.sh,
-    g = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
-  // the floor shadow, a flat ellipse under the feet
+    // the head's place in the pose
+    turn = (x) => {
+      const t = (q[0] * Math.PI) / 180,
+        c = Math.cos(t),
+        s = Math.sin(t),
+        [cx, cy] = F.c;
+      x.setTransform(c, s, -s, c, cx - c * cx + s * cy + q[1], cy - s * cx - c * cy + q[2]);
+      x.imageSmoothingQuality = "high";
+    },
+    wipe = (x, f) => {
+      x.save();
+      x.globalCompositeOperation = "destination-out";
+      f();
+      x.restore();
+    },
+    // a closed hat takes away what stands out above its rim (F.hat[..].r: points [x, y] along it)
+    rim = P.hat && im.hat && F.hat[P.hat.n].r,
+    // beside the hat the hair comes out from under it, rounded, as far as it is wide
+    [wide0, wide1] = [en.hair, en.hairb].reduce(([l, r], e) => (e ? [Math.min(l, e[1]), Math.max(r, e[1] + e[3])] : [l, r]), [W, 0]),
+    bulge = (x, [ax, ay], to, side) => {
+      const w = Math.max(5, (to - ax) * side),
+        round = ["afro", "curly", "curlyfade", "spacebuns"].includes(P.hair),
+        h = w * (round ? 1.15 : 2.6);
+      // thick curls swell out at once, straight hair falls down from the rim
+      round ? x.ellipse(ax, ay + h, w, h, 0, -Math.PI / 2, side < 0 ? -Math.PI : 0, side < 0) : x.quadraticCurveTo(ax + side * w * 0.8, ay + h * 0.3, ax + side * w, ay + h);
+      return ax + side * w;
+    },
+    under = (x, hair) =>
+      rim &&
+      wipe(x, () => {
+        const L_ = rim[0],
+          R_ = rim[rim.length - 1];
+        // the hair, left: from the rim's end outwards and down, along the frame's edge up; right the same
+        (hair ? [[L_, wide0, -9, -1], [R_, wide1, W + 9, 1]] : []).forEach(([p, to, out, side]) => {
+          x.beginPath();
+          x.moveTo(p[0], p[1]);
+          const e = bulge(x, p, to, side);
+          x.lineTo(e, H + 9);
+          x.lineTo(out, H + 9);
+          x.lineTo(out, -9);
+          x.lineTo(p[0], -9);
+          x.closePath();
+          x.fill();
+        });
+        x.beginPath();
+        x.moveTo(L_[0] - 2, -9);
+        rim.forEach(([a, b], i) => x.lineTo(a + (i ? (i === rim.length - 1 ? 2 : 0) : -2), b));
+        x.lineTo(R_[0] + 2, -9);
+        x.fill();
+      }),
+    // the shadow on the floor
+    [sx, sy, sr] = F.sh,
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
   g.addColorStop(0, "rgba(40,55,80,0.24)");
   g.addColorStop(1, "rgba(40,55,80,0)");
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(1, 0.16);
-  ctx.translate(-sx, -sy);
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(sx, sy, sr, 0, 2 * Math.PI);
+  ctx.arc(0, 0, sr, 0, 2 * Math.PI);
   ctx.fill();
   ctx.restore();
-  const fig = av2Canvas(FW, AV2.fh),
-    fx = fig.getContext("2d");
-  list.forEach((it, n) => {
-    if (!imgs[n]) return;
-    const [, x, y, w, h, hasMeta] = files[n],
-      [im, meta] = imgs[n],
-      fab = av2Fabric(L, it.key),
-      fmap = fab ? av2Map(AV2.src[it.key === "face_glasses" ? "frame" : "scrubs"], fab) : null;
-    let md = null;
-    if (hasMeta && meta) {
-      const mc = av2Canvas(w, h),
-        mx = mc.getContext("2d", { willReadFrequently: !0 });
-      mx.drawImage(meta, 0, 0);
-      md = mx.getImageData(0, 0, w, h).data;
-      let any = !1;
-      const ed = mx.createImageData(w, h);
-      for (let i = 0; i < md.length; i += 4) {
-        const e = md[i] >> 3;
-        e && ((ed.data[i + 3] = Math.round((e * 255) / 31)), (any = !0));
-      }
-      if (any) {
-        mx.putImageData(ed, 0, 0);
-        fx.globalCompositeOperation = "destination-out";
-        fx.drawImage(mc, x, y);
-        fx.globalCompositeOperation = "source-over";
-      }
+  // hair behind the body, behind it the back of a wide brim
+  if (im.hairb || im.hatb) {
+    const c = av3Canvas(W, H),
+      x = c.getContext("2d");
+    put(x, paint("hairb", { hair: { map: hm } }));
+    under(x, !0);
+    x.globalCompositeOperation = "destination-over";
+    put(x, paint("hatb", { lo: P.hat && own("hat", P.hat) }));
+    ctx.save();
+    turn(ctx);
+    ctx.drawImage(c, 0, 0);
+    ctx.restore();
+  }
+  // legs and feet: bare legs (under long trousers only the ankles), the shoes, the cloth over them (rubber boots over the cloth)
+  const only = (rects, l) => {
+      ctx.save();
+      ctx.beginPath();
+      rects.forEach((r) => ctx.rect(...r));
+      ctx.clip();
+      put(ctx, l);
+      ctx.restore();
+    },
+    // the lower edge of long trousers: above it neither the ankle nor the shoe's shaft shows
+    hem = (P.legs && F.hem[P.legs.n]) || 0,
+    shoe = paint("shoe", { hi, lo: own("shoe", P.shoe) }),
+    last = P.shoe.n === "rubber",
+    // an open coat: above its hem the trousers show only between its two sides
+    gap = ((F.gap || {})[P.top.n] || {})[pose];
+  only([[0, hem, W, H]], paint("bare", { hi }));
+  last || only([[0, hem, W, H]], shoe);
+  P.legs && only(gap ? [[0, gap[2], W, H], [gap[0], 0, gap[1] - gap[0], gap[2]]] : [[0, 0, W, H]], paint("legs", { hi, lo: own("leg", P.legs) }));
+  last && put(ctx, shoe);
+  // the body with the arms
+  const top = paint("top", { hi, lo: own("top", P.top) }),
+    front = im.front && { c: im.front, x: en.front[1], y: en.front[2] };
+  if (top && P.top.pr && AV_PRINTS[P.top.pr]) av3Print(P, pose, top, im.top, front, flip);
+  // a thing that brings its own fingers takes the hanging hand's place; "over": it lies over the hand
+  if (im.hand && top.m && P.hand.pr !== "over") {
+    // the skin below the wrist (F.wr: [x, y, w, h] in the standing pose)
+    const c = av3Mask(top.m, top.w, top.h),
+      x = c.getContext("2d"),
+      [wx, wy, ww, wh] = [F.wr[0] + q[5] - top.x, F.wr[1] + q[6] - top.y, F.wr[2], F.wr[3]],
+      l = x.createLinearGradient(0, wy + 12, 0, wy + 18);
+    l.addColorStop(0, "rgba(0,0,0,0)");
+    l.addColorStop(1, "#000");
+    x.globalCompositeOperation = "destination-in";
+    x.fillStyle = l;
+    x.fillRect(wx, wy, ww, wh);
+    wipe(top.c.getContext("2d"), () => top.c.getContext("2d").drawImage(c, 0, 0));
+  }
+  // the hair: on the head it lies before everything, beside the head behind the body, for it falls behind the shoulders. Hair that
+  // hangs over the chest does so only beside a raised arm (its hand or forearm, F.front, reaches up to the head); plaits never
+  const hd = paint("head", { hi, lo: hm, lo2: im3, by: F.by }),
+    hr = paint("hair", { hair: { map: hm } }),
+    // (only the part of the frame that the hair takes up)
+    hh = hr && av3Canvas(hr.w, hr.h);
+  if (hr) {
+    const x = hh.getContext("2d"),
+      e = en.front && en.front[2] < 300 && en.front,
+      [mid] = F.c,
+      over = AV_OVER[P.hair],
+      from = !over || (over < 2 && e && e[1] < mid - 60) ? 0 : mid,
+      to = !over || (over < 2 && e && e[1] + e[3] > mid + 60) ? W : mid;
+    x.translate(-hr.x, -hr.y);
+    put(x, hr);
+    under(x, !0);
+    if (to > from) {
+      ctx.save();
+      turn(ctx);
+      ctx.beginPath();
+      ctx.rect(from, 0, to - from, H);
+      ctx.clip();
+      ctx.drawImage(hh, hr.x, hr.y);
+      ctx.restore();
+      const c = av3Canvas(hr.w, hr.h),
+        y = c.getContext("2d");
+      y.translate(-hr.x, -hr.y);
+      // (two pixels more than the head, or its soft edge would show as a thin line in the hair)
+      for (let i = 0; i < 8; i++) put(y, hd, 2 * Math.cos((i * Math.PI) / 4), 2 * Math.sin((i * Math.PI) / 4));
+      y.fillRect(0, 0, from, H);
+      y.fillRect(to, 0, W - to, H);
+      x.globalCompositeOperation = "destination-in";
+      x.drawImage(c, hr.x, hr.y);
     }
-    fx.globalAlpha = it.op;
-    if (!md || (!Object.keys(maps).length && !fmap)) fx.drawImage(im, x, y);
-    else {
-      const lc = av2Canvas(w, h),
-        lx = lc.getContext("2d", { willReadFrequently: !0 });
-      lx.drawImage(im, 0, 0);
-      const id = lx.getImageData(0, 0, w, h),
-        d = id.data;
-      for (let i = 0; i < d.length; i += 4) {
-        if (!d[i + 3]) continue;
-        const c = md[i] & 7;
-        if (c === 7) {
-          if (!edge) continue;
-          const t = Math.max(0, Math.min(1, (edge.Ys - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])) / (edge.Ys - edge.Yh)));
-          for (let j = 0; j < 3; j++) d[i + j] += t * edge.dh[j] + (1 - t) * edge.ds[j];
-          continue;
-        }
-        const m = c === 6 ? fmap : c && maps[AV2_CLS[c]];
-        if (!m) continue;
-        const r = d[i],
-          gg = d[i + 1],
-          b = d[i + 2],
-          Yn = m.Ty + (0.299 * r + 0.587 * gg + 0.114 * b - m.Sy) * m.k - (0.299 * r + 0.587 * gg + 0.114 * b) * m.kc;
-        d[i] = Yn + r * m.kc + m.a[0];
-        d[i + 1] = Yn + gg * m.kc + m.a[1];
-        d[i + 2] = Yn + b * m.kc + m.a[2];
-      }
-      lx.putImageData(id, 0, 0);
-      fx.drawImage(lc, x, y);
-    }
-    fx.globalAlpha = 1;
-  });
-  ctx.drawImage(fig, 0, 0);
+  }
+  put(ctx, top);
+  // the thing in the hand, with the fingers around it; the sleeve's end lies over them
+  const thing = paint("hand", { hi, lo: P.hand && own("hand", P.hand) });
+  if (thing && thing.m && top.m) {
+    const c = av3Mask(thing.m, thing.w, thing.h),
+      x = c.getContext("2d"),
+      t = av3Canvas(top.w, top.h),
+      y = t.getContext("2d"),
+      z = thing.c.getContext("2d");
+    y.drawImage(top.c, 0, 0);
+    wipe(y, () => y.drawImage(av3Mask(top.m, top.w, top.h), 0, 0));
+    x.globalCompositeOperation = "destination-in";
+    x.drawImage(t, top.x - thing.x - q[5], top.y - thing.y - q[6]);
+    wipe(z, () => z.drawImage(c, 0, 0));
+  }
+  // round the neck
+  if (im.neck) {
+    const c = av3Canvas(W, H),
+      x = c.getContext("2d");
+    put(x, paint("neck", { hi, lo: own("neck", P.neck) }), q[3], q[4]);
+    ctx.drawImage(c, 0, 0);
+  }
+  // the head: bald, then hair, earrings, beard, glasses, hat
+  const hc = av3Canvas(W, H),
+    hx = hc.getContext("2d");
+  put(hx, hd);
+  hr && hr.m && wipe(hx, () => hx.drawImage(av3Mask(hr.m, hr.w, hr.h), hr.x, hr.y));
+  under(hx);
+  hh && hx.drawImage(hh, hr.x, hr.y);
+  put(hx, paint("ear", { hi }));
+  if (im.beard) {
+    hx.globalAlpha = P.beard[1];
+    put(hx, paint("beard", { hair: { map: hm } }));
+    hx.globalAlpha = 1;
+  }
+  put(hx, paint("face", { hi, lo: P.face && own("face", P.face) }));
+  put(hx, paint("hat", { hi, lo: P.hat && own("hat", P.hat) }), 0, P.hat && F.hat[P.hat.n].up ? -((F.hair[P.hair] || {}).up || 0) : 0);
+  const tc = av3Canvas(W, H),
+    tx = tc.getContext("2d");
+  tx.save();
+  turn(tx);
+  tx.drawImage(hc, 0, 0);
+  tx.restore();
+  ctx.drawImage(tc, 0, 0);
+  // hands and forearms that lie before all this once more
+  if (front) {
+    const x = top.c.getContext("2d");
+    x.globalCompositeOperation = "destination-in";
+    x.drawImage(front.c, front.x - top.x, front.y - top.y);
+    put(ctx, top);
+  }
+  put(ctx, thing, q[5] || 0, q[6] || 0);
   return out;
 }
-// the figures of the last looks (a list of friends shows many; the same look is put together once)
-let av2Line = Promise.resolve();
-const av2Done = new Map(),
-  av2Key = (L, set, duo) => set + (duo ? "|" + duo + "|" : "|") + Object.keys(AV_DEFAULT).map((k) => (k === "beard" && L.body === "f" ? "" : L[k] || "")).join(","),
-  // one figure after the other, with a pause between them, so a long list stays smooth
-  av2Get = (L, set, duo) => {
-    duo = av2Duo(AV2.sets[set], duo);
-    const k = av2Key(L, set, duo);
-    let p = av2Done.get(k);
-    if (p) av2Done.delete(k);
-    else {
-      // the files load at once (in parallel); the figures are put together one after the other
-      [{ key: duo ? "duo_" + duo + "_base" : "base" }, ...av2Layers(L, AV2.sets[set], duo)].forEach((x) => {
-        const f = AV2.sets[set].l[x.key];
-        av2Load(AV2.dir + f[0] + ".webp").catch(() => {});
-        f[5] && av2Load(AV2.dir + f[0] + ".png").catch(() => {});
-      });
-      p = av2Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av2Compose(L, set, duo));
-      av2Line = p.catch(() => {});
-      p.catch(() => av2Done.delete(k));
+// a print on the chest: its colours take over the cloth's folds; hands before the chest cover it
+function av3Print(P, pose, top, im, front, flip) {
+  const [cx, cy, a, s] = P.F.ch[pose],
+    { x: x0, y: y0, w, h, c, m } = top,
+    p = av3Canvas(w, h),
+    px = p.getContext("2d", { willReadFrequently: !0 });
+  px.save();
+  px.translate(cx - x0, cy - y0);
+  px.rotate((a * Math.PI) / 180);
+  px.scale(flip ? -s : s, s);
+  AV_PRINTS[P.top.pr](px);
+  px.restore();
+  if (front) {
+    px.globalCompositeOperation = "destination-out";
+    px.drawImage(front.c, front.x - x0, front.y - y0);
+  }
+  const o = av3Canvas(w, h),
+    ox = o.getContext("2d", { willReadFrequently: !0 });
+  ox.drawImage(im, 0, 0, w, h, 0, 0, w, h);
+  const x = c.getContext("2d"),
+    d = x.getImageData(0, 0, w, h),
+    q = px.getImageData(0, 0, w, h).data,
+    r = ox.getImageData(0, 0, w, h).data,
+    Sy = avLum(P.col("top", "tshirt"));
+  for (let i = 0; i < q.length; i += 4) {
+    if (!q[i + 3] || !m) continue;
+    const t = ((q[i + 3] / 255) * (m[i + 3] & 15)) / 15,
+      f = Math.max(0.55, Math.min(1.12, Math.pow((0.299 * r[i] + 0.587 * r[i + 1] + 0.114 * r[i + 2]) / Sy, 0.8)));
+    for (let j = 0; j < 3; j++) d.data[i + j] += (Math.min(255, q[i + j] * f) - d.data[i + j]) * t;
+  }
+  x.putImageData(d, 0, 0);
+}
+// what the figure's picture depends on, as one word
+const av3Key = (L, pose) => (L.body === "f" ? "f" : "m") + "|" + pose + "|" + Object.keys(AV_DEFAULT).map((k) => (k === "body" || k === "pose" || (k === "beard" && L.body === "f") ? "" : k === "hair" ? avHairOf(L) : L[k] || "")).join(","),
+  // the last figures (large canvases: only a few are kept; what is shown small is kept small, see av3Small)
+  av3Done = new Map(),
+  av3Keep = (map, k, v, n) => {
+    map.delete(k);
+    map.set(k, v);
+    for (const o of map.keys()) {
+      if (map.size <= n) break;
+      map.delete(o);
     }
-    av2Done.set(k, p);
-    for (const old of av2Done.keys()) {
-      if (av2Done.size <= 24) break;
-      av2Done.delete(old);
-    }
-    return p;
+    return v;
   };
-// the pictures of the old 3D avatar, kept on the device
+let av3Line = Promise.resolve();
+// one figure after the other, with a pause between them, so a long list stays smooth; its files load at once
+const av3Get = (L, pose, flip) => {
+    const k = av3Key(L, pose) + (flip ? "|x" : ""),
+      p = av3Done.get(k);
+    if (p) return av3Keep(av3Done, k, p, 8);
+    av3Files(av3Plan(L, pose, flip), L, pose).forEach(([, n, e]) => av3Load(n, e).catch(() => {}));
+    const q = av3Line.then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => av3Compose(L, pose, flip));
+    av3Line = q.catch(() => {});
+    q.catch(() => av3Done.delete(k));
+    return av3Keep(av3Done, k, q, 8);
+  },
+  // how far a tall hat or hairstyle stands out above the usual frame (px)
+  av3Tall = (L, pose) => {
+    const P = av3Plan(L, pose),
+      F = P.F,
+      q = F.p[pose],
+      h = P.hat ? F.hat[P.hat.n].l[2] - (F.hat[P.hat.n].up ? (F.hair[P.hair] || {}).up || 0 : 0) : 1 / 0,
+      r = P.hair !== "bald" && !(P.hat && F.hat[P.hat.n].r) ? Math.min(F.hair[P.hair].f[2], F.hair[P.hair].b ? F.hair[P.hair].b[2] : 1 / 0) : 1 / 0;
+    return Math.max(0, AV3.full[1] + 4 - (Math.min(h, r) + q[2]));
+  },
+  // the part of the frame a view shows: [x, y, w, h]
+  av3Box = (L, pose, view) => {
+    const F = av3Fig(L),
+      q = F.p[pose],
+      [fx, fy, fw, fh] = AV3.full;
+    if (view === "full") {
+      const t = av3Tall(L, pose);
+      return [fx - (t * fw) / fh / 2, fy - t, fw + (t * fw) / fh, fh + t];
+    }
+    if (view === "bust" || view === "head") {
+      const t = av3Tall(L, pose),
+        s = (view === "bust" ? 372 : 326) + t;
+      return [F.c[0] + q[1] - s / 2, fy + q[2] - t, s, s];
+    }
+    return F.v[view] || F.v.top;
+  };
+const av3Small = new Map();
+// the pictures of earlier avatars, kept on the device
 try {
   localStorage.removeItem("ana:av3pics:4");
 } catch {}
-// the avatar as a picture. view "full" (whole figure), "bust" (head and shoulders) or a crop for the shop's rows
-// (chest, top, legs, feet, hand); size = height in px; still: standing, whatever the pose (the shop's small pictures)
-function AvatarArt({ look: lk, view = "full", size = 120, title, still }) {
+// the avatar as a picture. view "full" (whole figure), "bust" (head and shoulders), "head" or a crop for the shop's rows
+// (chest, top, legs, feet, hand); size = height in px; still: standing, whatever the pose (small pictures); lazy: drawn when
+// it comes near the screen (long lists)
+function AvatarArt({ look: lk, view = "full", size = 120, title, still, lazy }) {
   const L = lk || AV_DEFAULT,
-    set = av2SetOf(L, still),
-    box = view === "full" ? [0, 0, AV2.fw, AV2.fh] : AV2.sets[set].v[view] || AV2.sets[set].v.bust,
-    w = view === "full" ? Math.round((size * AV2.fw) / AV2.fh) : size,
+    pose = avPoseOf(L, still),
+    box = av3Box(L, pose, view),
+    w = view === "full" ? Math.round((size * AV3.full[2]) / AV3.full[3]) : size,
     cv = useRef(null),
-    k = av2Key(L, set) + "|" + box.join(",") + "|" + w + "x" + size;
+    k = av3Key(L, pose) + "|" + view + "|" + w + "x" + size;
   useEffect(() => {
-    let live = !0;
-    av2Get(L, set).then(
-      (c) => {
+    let live = !0,
+      io = null;
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)),
+      W = Math.round(w * dpr),
+      H = Math.round(size * dpr),
+      small = size <= 130,
+      show = (c) => {
         const el = cv.current;
         if (!live || !el) return;
-        const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)),
-          W = Math.round(w * dpr),
-          H = Math.round(size * dpr),
-          [bx, by, bw, bh] = box,
-          s = Math.min(W / bw, H / bh),
-          x = el.getContext("2d");
+        const x = el.getContext("2d");
         el.width = W;
         el.height = H;
-        x.imageSmoothingQuality = "high";
-        x.drawImage(c, bx, by, bw, bh, (W - bw * s) / 2, (H - bh * s) / 2, bw * s, bh * s);
+        x.drawImage(c, 0, 0);
         el.setAttribute("data-av-ready", "1");
       },
-      () => {},
-    );
+      had = small && av3Small.get(k);
+    const draw = () =>
+      av3Get(L, pose).then(
+        (c) => {
+          if (!live) return;
+          const o = av3Canvas(W, H),
+            x = o.getContext("2d"),
+            [bx, by, bw, bh] = box,
+            s = Math.min(W / bw, H / bh);
+          x.imageSmoothingQuality = "high";
+          x.drawImage(c, bx, by, bw, bh, (W - bw * s) / 2, (H - bh * s) / 2, bw * s, bh * s);
+          small && av3Keep(av3Small, k, o, 120);
+          show(o);
+        },
+        () => {},
+      );
+    if (had) show(av3Keep(av3Small, k, had, 120));
+    else if (lazy && typeof IntersectionObserver === "function") {
+      io = new IntersectionObserver((E) => E.some((e) => e.isIntersecting) && (io.disconnect(), draw()), { rootMargin: "160px" });
+      io.observe(cv.current);
+    } else draw();
     return () => {
       live = !1;
+      io && io.disconnect();
     };
   }, [k]);
   return React.createElement("canvas", {
@@ -16307,17 +16802,16 @@ function AvatarArt({ look: lk, view = "full", size = 120, title, still }) {
     style: { display: "block", width: w, height: size },
   });
 }
-// two avatars side by side, friends, in a pose together (kind): "arm" - the first (yourself) standing with the arm
-// around the second's shoulders, its hand over the far shoulder (drawn again over the friend), the second in its own
-// pose, its neck's right edge (set.nk) where that hand comes out from behind it; "five", "fist" - both in the pose of a high five or a
-// fist bump, the second mirrored, the hands meeting
-const AV2_DUO = [
+// two avatars side by side, friends, in a pose together (kind): "arm" - the first (yourself) standing with the arm around the
+// second's shoulders: its hand (all of the arm right of F.duo.arm[2]) comes out from behind the friend's neck and lies on the far
+// shoulder; "five", "fist" - both in the pose of a high five or a fist bump, the second mirrored, the hands meeting
+const AV_DUO = [
     ["arm", "Arm um die Schulter"],
     ["five", "Abklatschen"],
     ["fist", "Faust an Faust"],
   ],
   // the height of a figure's outline at x along a line of [x, y] points (null without one)
-  av2Shoulder = (l, x) => {
+  av3Shoulder = (l, x) => {
     if (!l || !l.length) return null;
     if (x <= l[0][0]) return l[0][1];
     for (let i = 1; i < l.length; i++)
@@ -16328,82 +16822,62 @@ const AV2_DUO = [
       }
     return l[l.length - 1][1];
   },
-  av2PairPlan = (La, Lb, kind) => {
-    const sa = (La.body === "f" ? "g" : "b") + "s",
-      A = AV2.sets[sa],
-      k = av2Duo(A, kind);
-    if (!k) {
-      const sb = av2SetOf(Lb),
-        d = Math.round(AV2.fw * 0.62);
-      return { sa, sb, k: null, d, w: d + AV2.fw };
+  // the friend's pose under my arm: one with both arms down (else standing)
+  AV_ARM_OK = ["stand", "hips", "cross", "pockets", "heart"],
+  av3PairPlan = (La, Lb, kind) => {
+    const A = av3Fig(La),
+      B = av3Fig(Lb),
+      fx = AV3.full[0],
+      fw = AV3.full[2];
+    if (kind === "arm") {
+      const pb = AV_ARM_OK.includes(Lb.pose) ? Lb.pose : "stand",
+        pt = A.duo.arm,
+        n = B.nk[pb],
+        d = Math.round(pt[2] + 2 - n[0]),
+        hy = av3Shoulder(n[1], pt[0] - d),
+        dy = hy == null ? 0 : Math.max(-90, Math.min(24, Math.round(hy - 18 - pt[1])));
+      return { pa: "arm", pb, d, dy, x0: fx, w: d + fw };
     }
-    const pt = A.duo.pt[k];
-    if (k === "arm") {
-      // the hand comes out from behind the friend's neck (its right edge, set.nk), as in the picture of the two, and
-      // lies on the top of their far shoulder (set.rsh, its outline from the neck out), however tall that shoulder is:
-      // its knuckles a little above that line, the fingers over the front (as in the pictures of two friends);
-      // a friend giving a thumbs-up stands (that hand would be under mine)
-      const sb = av2SetOf(Lb, Lb.pose === "thumb"),
-        B = AV2.sets[sb],
-        d = Math.round(pt[2] + 3 - (B.nk || AV2.fw * 0.6)),
-        hy = av2Shoulder(B.rsh, pt[0] - d),
-        dy = hy == null ? 0 : Math.max(-80, Math.min(12, Math.round(hy - 16 - pt[1])));
-      return { sa, sb, k, d, dy, w: Math.max(A.duo.w, d + AV2.fw) };
-    }
-    const sb = (Lb.body === "f" ? "g" : "b") + "s",
-      B = AV2.sets[sb],
-      q = (B.duo && B.duo.pt[k]) || pt,
-      bw = B.duo ? B.duo.w : A.duo.w,
-      // mirrored, a point x of the friend's frame is at d + bw - x: its hand's outer edge against mine
-      d = Math.round(pt[2] - (bw - q[2]) - 3);
-    return { sa, sb, k, d, w: d + bw, bw };
+    const k = kind === "fist" ? "fist" : "five",
+      // mirrored, a point x of the friend's frame lies at d + AV3.w - x: its hand's outer edge against mine
+      d = Math.round(A.duo[k][2] - (AV3.w - B.duo[k][2]) - 3);
+    return { pa: k, pb: k, mirror: !0, d, x0: fx, w: d + AV3.w - 2 * fx };
   },
-  av2Pair = async (La, Lb, kind) => {
-    const P = av2PairPlan(La, Lb, kind),
-      mirror = P.k === "five" || P.k === "fist",
-      [A, B] = await Promise.all([av2Get(La, P.sa, P.k), av2Get(Lb, P.sb, mirror ? P.k : null)]),
-      c = av2Canvas(P.w, AV2.fh),
+  av3Pair = async (La, Lb, kind) => {
+    const P = av3PairPlan(La, Lb, kind),
+      [A, B] = await Promise.all([av3Get(La, P.pa), av3Get(Lb, P.pb, P.mirror)]),
+      t = Math.max(av3Tall(La, P.pa), av3Tall(Lb, P.pb)),
+      y0 = AV3.full[1] - t,
+      H = AV3.full[3] + t,
+      c = av3Canvas(P.w, H),
       x = c.getContext("2d");
-    x.drawImage(A, 0, 0);
-    // the hand over the friend's shoulder (its mask: duo_arm_front): drawn again over the friend, moved to the top of their
-    // shoulder; where it was, behind the friend, it goes
-    const fr = P.k === "arm" && AV2.sets[P.sa].l.duo_arm_front,
-      m = fr ? await av2Load(AV2.dir + fr[0] + ".webp").catch(() => null) : null;
-    if (m) {
-      x.globalCompositeOperation = "destination-out";
-      x.drawImage(m, fr[1], fr[2]);
-      x.globalCompositeOperation = "source-over";
-    }
-    if (mirror) {
-      x.save();
-      x.translate(P.d + B.width, 0);
+    x.translate(-P.x0, -y0);
+    if (P.mirror) {
+      x.drawImage(A, 0, 0);
+      x.translate(P.d + AV3.w, 0);
       x.scale(-1, 1);
       x.drawImage(B, 0, 0);
-      x.restore();
-    } else x.drawImage(B, P.d, 0);
-    if (m) {
-      const t = av2Canvas(A.width, A.height),
-        tx = t.getContext("2d"),
-        dy = P.dy || 0;
-      tx.drawImage(m, fr[1], fr[2] + dy);
-      tx.globalCompositeOperation = "source-in";
-      tx.drawImage(A, 0, dy);
-      x.drawImage(t, 0, 0);
+      return c;
     }
+    const cut = Math.round(av3Fig(La).duo.arm[2]);
+    // up to the wrist, then the friend, then the hand on their shoulder (at its height)
+    x.drawImage(A, 0, 0, cut, AV3.h, 0, 0, cut, AV3.h);
+    x.drawImage(B, P.d, 0);
+    x.drawImage(A, cut, 0, AV3.w - cut, AV3.h, cut, P.dy, AV3.w - cut, AV3.h);
     return c;
   };
 function AvatarPair({ me, friend, kind = "arm", size = 260, title }) {
   const La = me || AV_DEFAULT,
     Lb = friend || AV_DEFAULT,
-    P = av2PairPlan(La, Lb, kind),
-    w = Math.round((size * P.w) / AV2.fh),
+    P = av3PairPlan(La, Lb, kind),
+    w = Math.round((size * P.w) / (AV3.full[3] + Math.max(av3Tall(La, P.pa), av3Tall(Lb, P.pb)))),
     cv = useRef(null),
     [shown, setShown] = useState(w),
-    k = av2Key(La, P.sa, P.k) + "+" + av2Key(Lb, P.sb, P.k === "arm" ? null : P.k) + "|" + w + "x" + size;
+    k = av3Key(La, P.pa) + "+" + av3Key(Lb, P.pb) + "|" + w + "x" + size;
   useEffect(() => {
     let live = !0;
     cv.current && cv.current.removeAttribute("data-av-ready");
-    av2Pair(La, Lb, kind).then(
+    av3Pair(La, Lb, kind).then(
       (c) => {
         const el = cv.current;
         if (!live || !el) return;
@@ -16433,7 +16907,7 @@ function AvatarPair({ me, friend, kind = "arm", size = 260, title }) {
     role: title ? "img" : undefined,
     "aria-label": title || undefined,
     "aria-hidden": title ? undefined : "true",
-    "data-avatar-pair": P.k || "side",
+    "data-avatar-pair": kind,
     style: { display: "block", width: shown, height: size, maxWidth: "100%", objectFit: "contain" },
   });
 }
@@ -16443,7 +16917,7 @@ function AvatarDuo({ me, friend, size = 250, title }) {
     [kind, setKind] = useState(() => {
       try {
         const v = localStorage.getItem("ana:duo");
-        return AV2_DUO.some((d) => d[0] === v) ? v : "arm";
+        return AV_DUO.some((d) => d[0] === v) ? v : "arm";
       } catch {
         return "arm";
       }
@@ -16461,7 +16935,7 @@ function AvatarDuo({ me, friend, size = 250, title }) {
     e(
       "div",
       { role: "group", "aria-label": _T("Pose mit Freund"), style: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 } },
-      AV2_DUO.map(([v, label]) =>
+      AV_DUO.map(([v, label]) =>
         e(
           "button",
           {
@@ -16528,92 +17002,216 @@ function AvatarCard({ who, onClose, extra, pal }) {
     ),
   );
 }
-// the shop's avatar tab, at the top: your avatar and the free looks (skin, eyes, hair, beard; bought hair colours too)
-function AvatarLooks({ progress: s, onLook }) {
+// the colour last chosen for each piece (kept on this device): a hoodie put on again comes in its colour
+const avColMem = () => {
+    try {
+      return JSON.parse(localStorage.getItem("ana:avcol")) || {};
+    } catch {
+      return {};
+    }
+  },
+  avColKeep = (piece, c) => {
+    try {
+      const m = avColMem();
+      c ? (m[piece] = c) : delete m[piece];
+      localStorage.setItem("ana:avcol", JSON.stringify(m));
+    } catch {}
+  },
+  // the shop's kinds of pieces and the slot each is worn in
+  AV_CATS = { Oberteile: "top", "Hosen & R\xF6cke": "bottom", Schuhe: "shoes", Kopf: "head", Gesicht: "face", "Hals & Ohren": "neck", "In der Hand": "hand" },
+  // a look for a small picture of a piece in a slot: a coat or a dress would hide trousers and shoes
+  avPieceLook = (L, o) => ({ ...L, ...((o.bottom || o.shoes) && !o.top && ["coat", "leather"].includes(avPart(L.top)[0]) ? { top: "shirt-blue" } : {}), ...o }),
+  // name and description of an article for the chosen figure (some pieces differ: a shirt or a blouse)
+  shopText = (x, fem) => (fem && x.f ? { ...x, ...x.f } : x);
+// the shop's avatar tab, at the top: your avatar and everything that is free to choose (figure, pose, hair, beard, what you own
+// and its colours). cat, onCat: the kind of clothes shown, the same as in the shop below; wide: in a column of its own
+function AvatarLooks({ progress: s, onLook, cat, onCat, wide }) {
   const e = React.createElement,
     L = avLook(s),
+    fem = L.body === "f",
     own = s.owned || [],
-    sw = (k, v, col, label, on) =>
+    hair = avHairOf(L),
+    [sec0, setSec] = useState("body"),
+    sec = fem && sec0 === "beard" ? "hair" : sec0,
+    slot = AV_CATS[cat] || "top",
+    [worn, col] = avPart(L[slot]),
+    set = (k, v) => onLook(AV_KEYS[k], v),
+    sw = (k, v, colour, label, on) =>
       e("button", {
         key: v,
         type: "button",
-        onClick: () => onLook(AV_KEYS[k], v),
+        onClick: () => set(k, v),
         "aria-label": label,
         "aria-pressed": on ? "true" : "false",
         "data-look": `${k}:${v}`,
         title: label,
-        style: { width: 30, height: 30, borderRadius: "50%", background: col, border: `2px solid ${on ? C.ink : "rgba(30,40,54,0.18)"}`, boxShadow: on ? `0 0 0 2px ${C.card} inset` : "none", cursor: "pointer", padding: 0, flex: "0 0 30px" },
+        style: { width: 32, height: 32, borderRadius: "50%", background: colour, border: `2px solid ${on ? C.ink : "rgba(30,40,54,0.18)"}`, boxShadow: on ? `0 0 0 2px ${C.card} inset` : "none", cursor: "pointer", padding: 0, flex: "0 0 32px" },
       }),
-    chip = (k, v, label, on) =>
+    chipStyle = (on) => ({ padding: "7px 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${on ? C.ink : C.line}`, background: on ? C.ink : C.card, color: on ? C.paper : C.ink }),
+    // a small picture to choose by, its name below
+    cell = (k, v, label, on, look, view, h, go) =>
       e(
         "button",
         {
           key: v,
           type: "button",
-          onClick: () => onLook(AV_KEYS[k], v),
+          onClick: go || (() => set(k, v)),
           "aria-pressed": on ? "true" : "false",
           "data-look": `${k}:${v}`,
-          className: "ana-display",
-          style: { padding: "6px 11px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${on ? C.ink : C.line}`, background: on ? C.ink : C.card, color: on ? C.paper : C.ink },
+          style: { padding: 3, borderRadius: 14, border: `2px solid ${on ? C.ink : "transparent"}`, background: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 },
         },
-        label,
+        e("span", { style: { display: "flex", justifyContent: "center", alignItems: "flex-end", width: "100%", height: h, borderRadius: 11, overflow: "hidden", background: C.blueBg } }, e(AvatarArt, { look, view, size: h, still: view !== "full", lazy: !0 })),
+        e("span", { className: "ana-body", lang: UI_LANG, style: { fontSize: 11.5, lineHeight: 1.2, marginTop: 4, color: on ? C.ink : C.inkSoft, fontWeight: on ? 700 : 400, maxWidth: "100%", overflowWrap: "break-word", hyphens: "auto" } }, label),
       ),
+    cells = (kids, min = 66) => e("div", { style: { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: "8px 5px" } }, kids),
     row = (label, kids) =>
       e(
         "div",
-        { style: { marginTop: 10 } },
+        { style: { marginTop: 12 } },
         e("div", { className: "ana-display", style: { fontSize: 12, fontWeight: 700, color: C.inkSoft, letterSpacing: 0.6, marginBottom: 6 } }, label.toUpperCase()),
-        e("div", { style: { display: "flex", flexWrap: "wrap", gap: 7 } }, kids),
+        kids,
       ),
+    line = (kids) => e("div", { style: { display: "flex", flexWrap: "wrap", gap: 7 } }, kids),
+    note = (t) => e("div", { className: "ana-body", "data-pose-note": "1", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 8, lineHeight: 1.4 } }, t),
     BODY = { m: _T("M\xE4nnlich"), f: _T("Weiblich") },
-    POSE = { stand: _T("Stehen"), wave: _T("Winken"), thumb: _T("Daumen hoch"), hips: _T("H\xE4nde in die H\xFCften") },
-    HAIR = { short: _T("Kurz"), long: _T("Lang"), bun: _T("Dutt"), curly: _T("Locken"), bald: _T("Glatze") },
-    BEARD = { none: _T("Ohne"), stubble: _T("Stoppeln"), moustache: _T("Schnurrbart"), full: _T("Vollbart") },
+    POSE = {
+      stand: _T("Stehen"), wave: _T("Winken"), thumb: _T("Daumen hoch"), hips: _T("H\xE4nde in die H\xFCften"), cross: _T("Arme verschr\xE4nkt"), pockets: _T("H\xE4nde in den Taschen"),
+      cheer: _T("Jubeln"), flex: _T("Muskeln zeigen"), peace: _T("Peace"), heart: _TC("pose", "Herz"), point: _T("Zeigefinger"),
+    },
+    HAIR = {
+      short: _T("Kurz"), sidepart: _T("Seitenscheitel"), slick: _T("Zur\xFCckgek\xE4mmt"), curtains: _T("Mittelscheitel"), spiky: _T("Stachelig"), undercut: _T("Undercut"), buzz: _T("Raspelkurz"), curlyfade: _T("Locken-Fade"),
+      curly: _T("Locken"), afro: _T("Afro"), dreads: _T("Dreadlocks"), mohawk: _T("Iro"), bun: _T("Dutt"), long: _T("Lang"), bob: _T("Bob"), lob: _T("Langer Bob"), bangs: _T("Pony"), waves: _T("Wellen"), longcurls: _T("Lange Locken"),
+      halfup: _T("Halboffen"), ponytail: _T("Pferdeschwanz"), braids: _T("Z\xF6pfe"), sidebraid: _T("Seitenzopf"), boxbraids: _T("Braids"), spacebuns: _T("Doppeldutt"), bald: _T("Glatze"),
+    },
+    BEARD = { none: _T("Ohne"), stubble: _T("Stoppeln"), moustache: _T("Schnurrbart"), goatee: _T("Kinnbart"), full: _T("Vollbart"), twirl: _T("Zwirbelbart"), viking: _T("Rauschebart") },
     EYES = { blue: _T("Blau"), green: _T("Gr\xFCn"), brown: _T("Braun"), grey: _T("Grau") },
     HC = { black: _T("Schwarz"), darkbrown: _T("Dunkelbraun"), brown: _T("Braun"), lightbrown: _T("Hellbraun"), blond: _T("Blond"), red: _T("Rot"), grey: _T("Grau"), white: _T("Wei\xDF") },
-    fun = SHOP.filter((x) => x.apply && x.apply.avHairColor && own.includes(x.id));
+    CN = {
+      wh: _T("Wei\xDF"), gr: _T("Grau"), bk: _T("Schwarz"), re: _TC("kleid", "Rot"), bo: _T("Weinrot"), or: _T("Orange"), ye: _T("Gelb"), be: _T("Beige"), br: _TC("kleid", "Braun"), ol: _T("Olivgr\xFCn"), gn: _T("Gr\xFCn"), mi: _T("Mint"), tu: _T("T\xFCrkis"),
+      bl: _T("Blau"), nv: _T("Dunkelblau"), pu: _T("Lila"), pi: _T("Rosa"),
+    },
+    fun = SHOP.filter((x) => x.apply && x.apply.avHairColor && own.includes(x.id)),
+    SEC = [["body", _T("Figur")], ["pose", _T("Pose")], ["hair", _T("Haare")], ...(fem ? [] : [["beard", _T("Bart")]]), ["wear", _T("Kleidung")]],
+    // what can be worn in the slot: the free piece (or nothing), then the bought ones
+    pieces = [
+      { top: ["shirt-blue", _T("T-Shirt"), "top"], bottom: ["jeans", _T("Jeans"), "legs"], shoes: ["sneaker", _T("Turnschuhe"), "feet"] }[slot] || ["none", _TC("kleid", "Ohne"), { neck: "chest", hand: "hand" }[slot] || "head"],
+      ...SHOP.filter((x) => x.apply && x.apply[AV_KEYS[slot]] && own.includes(x.id)).map((x) => [x.apply[AV_KEYS[slot]], shopText(x, fem).name, slot === "bottom" ? "legs" : slot === "top" ? "top" : x.av === "bust" && slot !== "neck" ? "head" : x.av]),
+    ],
+    colours = avCanColour(L, slot),
+    // the avatar stays in view while the pictures below are chosen from (not on a very low screen)
+    stay = wide || (typeof window < "u" && window.innerHeight >= 700);
   return e(
     "div",
     { "data-avatar-looks": "1", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "12px 14px 14px", marginBottom: 16 } },
     e(
       "div",
-      { style: { display: "flex", gap: 12, alignItems: "flex-end" } },
-      e("div", { style: { flex: "0 0 auto", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 14, padding: "8px 6px 2px" } }, e(AvatarArt, { look: L, size: 236, title: _T("Dein Avatar") })),
+      {
+        "data-avatar-stay": stay ? "1" : "0",
+        style: { display: "flex", gap: 12, alignItems: "stretch", margin: "-12px -14px 0", padding: "12px 14px 4px", borderRadius: 16, background: C.card, ...(stay ? { position: "sticky", top: wide ? 0 : "calc(var(--ana-topbar, 62px) + 56px)", zIndex: 3 } : { position: "relative" }) },
+      },
+      // what scrolls away under it fades out
+      stay && e("div", { "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, top: "100%", height: 9, background: `linear-gradient(${C.card}, transparent)`, pointerEvents: "none" } }),
+      e("div", { style: { flex: "0 0 auto", minWidth: 143, display: "flex", justifyContent: "center", alignItems: "flex-end", background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})`, borderRadius: 14, padding: "8px 6px 2px" } }, e(AvatarArt, { look: L, size: 236, title: _T("Dein Avatar") })),
       e(
         "div",
-        { style: { flex: 1, minWidth: 0, paddingBottom: 6 } },
-        e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Dein Avatar")),
-        e("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, marginTop: 4, lineHeight: 1.4 } }, cloudGuest() ? _T("Aussehen kostenlos w\xE4hlen, Kleidung und mehr unten mit Talern kaufen.") : _T("Aussehen kostenlos w\xE4hlen, Kleidung und mehr unten mit Talern kaufen. Deine Freunde sehen deinen Avatar in der Rangliste.")),
-      ),
-    ),
-    row(
-      _T("Figur"),
-      Object.keys(BODY).map((v) =>
-        e(
-          "button",
-          {
-            key: v,
-            type: "button",
-            onClick: () => (onLook("avBody", v), v === "f" && L.hair === "short" && onLook("avHair", "long")),
-            "aria-pressed": L.body === v ? "true" : "false",
-            "data-look": `body:${v}`,
-            className: "ana-display",
-            style: { padding: "6px 13px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${L.body === v ? C.ink : C.line}`, background: L.body === v ? C.ink : C.card, color: L.body === v ? C.paper : C.ink },
-          },
-          BODY[v],
+        { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 6 } },
+        e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, marginBottom: 2 } }, _T("Dein Avatar")),
+        SEC.map(([k, label]) =>
+          e(
+            "button",
+            {
+              key: k,
+              type: "button",
+              onClick: () => setSec(k),
+              "aria-pressed": sec === k ? "true" : "false",
+              "data-avsec": k,
+              className: "ana-display",
+              style: { padding: "8px 12px", borderRadius: 11, fontSize: 14, fontWeight: 700, textAlign: "left", cursor: "pointer", border: `1.5px solid ${sec === k ? C.ink : C.line}`, background: sec === k ? C.ink : C.card, color: sec === k ? C.paper : C.ink, overflow: "hidden", textOverflow: "ellipsis" },
+            },
+            label,
+          ),
         ),
       ),
     ),
-    row(_T("Pose"), Object.keys(POSE).map((v) => chip("pose", v, POSE[v], L.pose === v))),
-    L.pose === "hips" && L.hand !== "none" && e("div", { className: "ana-body", "data-pose-note": "1", style: { fontSize: 12, color: C.inkSoft, marginTop: 6, lineHeight: 1.4 } }, _T("Mit den H\xE4nden in den H\xFCften h\xE4lt dein Avatar nichts in der Hand.")),
-    row(_T("Hautfarbe"), Object.keys(AV_SKINS).map((v, i) => sw("skin", v, AV_SKINS[v].g[1], _T("Hautfarbe {0}", i + 1), L.skin === v))),
-    row(_T("Augen"), Object.keys(AV_EYES).map((v) => sw("eyes", v, AV_EYES[v][1], EYES[v], L.eyes === v))),
-    row(_T("Frisur"), Object.keys(HAIR).map((v) => chip("hair", v, HAIR[v], L.hair === v))),
-    row(_T("Haarfarbe"), [
-      ...Object.keys(HC).map((v) => sw("hairColor", v, AV_HAIR_COLORS[v][0], HC[v], L.hairColor === v)),
-      ...fun.map((x) => sw("hairColor", x.apply.avHairColor, AV_HAIR_COLORS[x.apply.avHairColor][0], x.name, L.hairColor === x.apply.avHairColor)),
-    ]),
-    L.body !== "f" && row(_T("Bart"), Object.keys(BEARD).map((v) => chip("beard", v, BEARD[v], L.beard === v))),
+    sec === "body" &&
+      e(
+        React.Fragment,
+        null,
+        row(
+          _T("Figur"),
+          line(
+            Object.keys(BODY).map((v) =>
+              e(
+                "button",
+                {
+                  key: v,
+                  type: "button",
+                  // the hairstyle stays when the other figure has it too; the plain short cut and the plain long hair change places
+                  onClick: () => (set("body", v), v !== L.body && (v === "f" ? L.hair === "short" && set("hair", "long") : L.hair === "long" && set("hair", "short"))),
+                  "aria-pressed": L.body === v ? "true" : "false",
+                  "data-look": `body:${v}`,
+                  className: "ana-display",
+                  style: chipStyle(L.body === v),
+                },
+                BODY[v],
+              ),
+            ),
+          ),
+        ),
+        row(_T("Hautfarbe"), line(Object.keys(AV_SKINS).map((v, i) => sw("skin", v, AV_SKINS[v].g[1], _T("Hautfarbe {0}", i + 1), L.skin === v)))),
+        row(_T("Augen"), line(Object.keys(AV_EYES).map((v) => sw("eyes", v, AV_EYES[v][1], EYES[v], L.eyes === v)))),
+      ),
+    sec === "pose" && row(_T("Pose"), cells(AV_POSES.map((v) => cell("pose", v, POSE[v], avPoseOf(L) === v, { ...L, pose: v }, "full", 104)))),
+    sec === "hair" &&
+      e(
+        React.Fragment,
+        null,
+        row(_T("Haarfarbe"), line([
+          ...Object.keys(HC).map((v) => sw("hairColor", v, AV_HAIR_COLORS[v][0], HC[v], L.hairColor === v)),
+          ...fun.map((x) => sw("hairColor", x.apply.avHairColor, AV_HAIR_COLORS[x.apply.avHairColor][0], x.name, L.hairColor === x.apply.avHairColor)),
+        ])),
+        row(_T("Frisur"), cells(AV_HAIRS[fem ? "f" : "m"].map((v) => cell("hair", v, HAIR[v], hair === v, { ...L, hair: v, head: "none", face: "none", neck: "none" }, "head", 66)))),
+        L.head !== "none" && note(_T("Unter deiner Kopfbedeckung sieht man nur einen Teil der Frisur.")),
+      ),
+    sec === "beard" && row(_T("Bart"), cells(Object.keys(BEARD).map((v) => cell("beard", v, BEARD[v], L.beard === v, { ...L, beard: v, head: "none", face: "none", neck: "none" }, "head", 66)))),
+    sec === "wear" &&
+      e(
+        React.Fragment,
+        null,
+        e("div", { style: { marginTop: 12 } }, line(Object.keys(AV_CATS).map((x) => e("button", { key: x, type: "button", onClick: () => onCat(x), "aria-pressed": AV_CATS[x] === slot ? "true" : "false", "data-avslot": AV_CATS[x], className: "ana-display", style: chipStyle(AV_CATS[x] === slot) }, _T(x))))),
+        row(
+          _T("Deine Sachen"),
+          cells(
+            pieces.map(([v, name, view]) => {
+              const c = v === worn ? col : avColMem()[v],
+                val = v + (c && v !== "none" ? "--" + c : "");
+              return cell(slot, v, name, v === worn, avPieceLook(L, { [slot]: val }), view, 66, () => set(slot, val));
+            }),
+          ),
+        ),
+        colours &&
+          row(
+            _T("Farbe"),
+            line([
+              e("button", { key: "0", type: "button", onClick: () => (avColKeep(worn, ""), set(slot, worn)), "aria-pressed": col ? "false" : "true", "data-colour": "", className: "ana-display", style: chipStyle(!col) }, _T("Original")),
+              ...Object.keys(AV_COLORS).map((c) =>
+                e("button", {
+                  key: c,
+                  type: "button",
+                  onClick: () => (avColKeep(worn, c), set(slot, worn + "--" + c)),
+                  "aria-label": CN[c],
+                  title: CN[c],
+                  "aria-pressed": col === c ? "true" : "false",
+                  "data-colour": c,
+                  style: { width: 32, height: 32, borderRadius: "50%", background: AV_COLORS[c][0], border: `2px solid ${col === c ? C.ink : "rgba(30,40,54,0.18)"}`, boxShadow: col === c ? `0 0 0 2px ${C.card} inset` : "none", cursor: "pointer", padding: 0, flex: "0 0 32px" },
+                }),
+              ),
+            ]),
+          ),
+        slot === "bottom" && fem && avPart(L.top)[0] === "leather" && note(_T("Unter dem Kleid sieht man nur Leggings.")),
+      ),
+    av3Fig(L).p[avPoseOf(L)][5] == null && L.hand !== "none" && (sec === "pose" || (sec === "wear" && slot === "hand")) && note(_T("In dieser Pose h\xE4lt dein Avatar nichts in der Hand.")),
+    e("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 12, lineHeight: 1.4 } }, cloudGuest() ? _T("Aussehen und Farben sind kostenlos. Neue Kleidung und mehr gibt es unten f\xFCr Taler.") : _T("Aussehen und Farben sind kostenlos. Neue Kleidung und mehr gibt es unten f\xFCr Taler. Deine Freunde sehen deinen Avatar in der Rangliste.")),
   );
 }
 // ---- pictures for the basics lessons: planes and axes, directions, movements, organ systems, cavities, tissues ----
@@ -23288,13 +23886,16 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
     // one tab at a time: the achievements, then the kinds of goods (opened for a token: the helps)
     TABS = {
       Erfolge: [],
-      Avatar: ["OP-Kleidung", "Oberteile", "Hosen & R\xF6cke", "Schuhe", "Kopf", "Gesicht", "Hals", "In der Hand", "Haarfarben", "Abzeichen"],
+      Avatar: ["Oberteile", "Hosen & R\xF6cke", "Schuhe", "Kopf", "Gesicht", "Hals & Ohren", "In der Hand", "Haarfarben", "Abzeichen"],
       Designs: ["Hintergrund", "Lernpfad"],
       Effekte: ["Effekte"],
       Hilfen: ["Hilfen"],
     },
     [tab, setTab] = useState(() => (TABS[tb] ? tb : fc && SHOP.find((x) => x.grant && x.grant[fc]) ? "Hilfen" : "Erfolge")),
+    // the avatar's things: one kind at a time
+    [cat, setCat] = useState("Oberteile"),
     myLook = avLook(s),
+    fem = myLook.body === "f",
     h = useBoostLeft(s),
     // a tablet or a computer: the goods on more columns, on the page of the avatar beside it
     wd = useWide(),
@@ -23344,7 +23945,8 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
       { label: _T("So verdienst du Taler"), k: "shop", style: { padding: "0 2px 8px" } },
       _T("Taler verdienst du beim Lernen: 20 pro abgeschlossener Lektion, 40 extra f\xFCr ein fehlerfreies Quiz, 100 f\xFCr einen bestandenen Themen-Test, 1 pro gewusster Karteikarte, 5 pro gel\xF6stem Fall und Extra-Taler f\xFCr jeden Erfolg. Gekaufte Designs kannst du jederzeit an- und wieder ausschalten."),
     ),
-    s.jokers > 0 || s.letters > 0 || s.freezes > 0 || s.tokens > 0 || h
+    // (not above the avatar: the more of it is on the screen)
+    tab !== "Avatar" && (s.jokers > 0 || s.letters > 0 || s.freezes > 0 || s.tokens > 0 || h)
       ? React.createElement(
           "div",
           {
@@ -23480,11 +24082,24 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
     React.createElement(
       "div",
       { style: wd.w && av ? { display: "grid", gridTemplateColumns: wd.w > 1 ? "400px minmax(0, 1fr)" : "340px minmax(0, 1fr)", gap: 16, alignItems: "start" } : { display: "contents" } },
-      av && React.createElement("div", { style: wd.w ? { ...sideCol, top: "calc(var(--ana-topbar, 62px) + 58px)", maxHeight: `calc(${PAGE_H} - var(--ana-topbar, 62px) - 70px)` } : { display: "contents" } }, React.createElement(AvatarLooks, { progress: s, onLook: lk })),
+      av && React.createElement("div", { style: wd.w ? { ...sideCol, top: "calc(var(--ana-topbar, 62px) + 58px)", maxHeight: `calc(${PAGE_H} - var(--ana-topbar, 62px) - 70px)` } : { display: "contents" } }, React.createElement(AvatarLooks, { progress: s, onLook: lk, cat, onCat: setCat, wide: !!wd.w })),
       React.createElement(
         "div",
         { style: wd.w ? { minWidth: 0 } : { display: "contents" } },
-        SHOP_CATS.filter((x) => (TABS[tab] || []).includes(x)).map((x) =>
+        tab === "Avatar" && React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, margin: "2px 2px 9px" } }, _T("Neue Sachen")),
+        tab === "Avatar" &&
+          React.createElement(
+            "div",
+            { role: "group", "aria-label": _T("Was m\xF6chtest du kaufen?"), "data-shopcats": "1", style: { display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 14 } },
+            TABS.Avatar.map((x) =>
+              React.createElement(
+                "button",
+                { key: x, type: "button", onClick: () => setCat(x), "aria-pressed": cat === x ? "true" : "false", "data-shopcat": x, className: "ana-display", style: { padding: "8px 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${cat === x ? C.ink : C.line}`, background: cat === x ? C.ink : C.card, color: cat === x ? C.paper : C.ink } },
+                _T(x),
+              ),
+            ),
+          ),
+        SHOP_CATS.filter((x) => (TABS[tab] || []).includes(x) && (tab !== "Avatar" || x === cat)).map((x) =>
           React.createElement(
             "div",
             { key: x, style: { marginBottom: 16 } },
@@ -23497,12 +24112,13 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
               _T(x).toUpperCase(),
             ),
             grid(
-              SHOP.filter((b) => b.cat === x).map((b) => {
-                const f = n.includes(b.id),
-                  k = b.apply && Object.entries(b.apply).every(([N, Z]) => s[N] === Z),
+              SHOP.filter((b) => b.cat === x && (!b.old || n.includes(b.id))).map((b0) => {
+                const b = shopText(b0, fem),
+                  f = n.includes(b.id),
+                  k = b.apply && Object.entries(b.apply).every(([N, Z]) => (b.av ? avPart(s[N])[0] : s[N]) === Z),
                   g = (s.coins || 0) >= b.price,
                   w = y(b),
-                  M = b.boost && h && b === SHOP.find((v) => v.boost),
+                  M = b.boost && h && b0 === SHOP.find((v) => v.boost),
                   fo = fc && b.grant && b.grant[fc];
                 const row = React.createElement(
                   "div",
@@ -23524,9 +24140,8 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
                   b.av
                     ? React.createElement(
                         "div",
-                        { "data-av-preview": b.id, style: { width: 48, height: 48, flex: "0 0 48px", borderRadius: 12, overflow: "hidden", background: C.blueBg, border: `1.5px solid ${C.line}`, boxSizing: "border-box" } },
-                        // trousers and shoes: without the coat, which would hide them
-                        React.createElement(AvatarArt, { look: { ...myLook, ...((b.av === "legs" || b.av === "feet") && myLook.top === "coat" ? { top: "shirt-blue" } : {}), ...avApplyLook(b.apply) }, view: b.av, size: 45, still: !0 }),
+                        { "data-av-preview": b.id, style: { width: 68, height: 68, flex: "0 0 68px", margin: "-3px 0 -3px -5px", borderRadius: 13, overflow: "hidden", background: C.blueBg, border: `1.5px solid ${C.line}`, boxSizing: "border-box" } },
+                        React.createElement(AvatarArt, { look: avPieceLook({ ...myLook, ...(b.av === "bust" ? { head: "none", face: "none" } : {}) }, avApplyLook(b.apply)), view: b.av === "bust" ? "head" : b.av, size: 65, still: !0, lazy: !0 }),
                       )
                     : b.apply && b.apply.pathSkin
                     ? React.createElement(PathPreview, { skin: b.apply.pathSkin })
