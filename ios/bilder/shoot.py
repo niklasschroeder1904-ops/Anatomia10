@@ -19,20 +19,22 @@ def say(*a):
     print("%5.0f s" % (time.time() - T0), *a, flush=True)
 
 
-def sim(limit, *a, check=True, quiet=False):
-    """a call to the simulator with a time limit (on a slow Mac one may hang)"""
-    try:
-        r = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=limit)
-    except subprocess.TimeoutExpired:
-        say("simctl", a[0], "hat nach", limit, "s nicht geantwortet")
-        if check:
-            raise
-        return ""
-    if r.returncode and not quiet:
-        say("simctl", *a[:3], "->", r.returncode, (r.stderr or r.stdout).strip()[:300])
+def sim(limit, *a, check=True, tries=3):
+    """a call to the simulator with a time limit, repeated when it hangs or fails (a slow Mac does not always answer);
+    gives its output, None when it never worked (check: then the script ends)"""
+    for k in range(tries):
+        try:
+            r = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=limit)
+            if r.returncode == 0:
+                return r.stdout
+            why = "%d %s" % (r.returncode, (r.stderr or r.stdout).strip()[:300])
+        except subprocess.TimeoutExpired:
+            why = "keine Antwort nach %d s" % limit
+        say("simctl", *a[:1], "Versuch", k + 1, "->", why)
+        time.sleep(5)
     if check:
-        r.check_returncode()
-    return r.stdout
+        sys.exit("simctl %s: aufgegeben" % a[0])
+    return None
 
 
 # ---- the page's reports
@@ -76,18 +78,19 @@ def language(lang):
     plistlib.dump(g, open(f, "wb"), fmt=plistlib.FMT_BINARY)
 
 
-def boot(lang):
-    language(lang)
-    sim(300, "boot", udid, check=False)
-    sim(900, "bootstatus", udid, "-b", check=False)
+def status_bar():
     z = time.strftime("%z")
     bar = ["--dataNetwork", "wifi", "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--operatorName", "", "--batteryState", "discharging", "--batteryLevel", "100"]
     # the iPad shows the date as well: the day of the made-up progress
-    for t in (["2027-01-14T09:41:00.000" + z[:3] + ":" + z[3:]] if KIND == "ipad" else []) + ["9:41"]:
-        r = subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", t, *bar], capture_output=True, text=True, timeout=120)
-        say("Statusleiste", t, "->", r.returncode, r.stderr.strip()[:200])
-        if r.returncode == 0:
-            break
+    t = "2027-01-14T09:41:00.000" + z[:3] + ":" + z[3:] if KIND == "ipad" else "9:41"
+    say("Statusleiste", t, sim(180, "status_bar", udid, "override", "--time", t, *bar, check=False, tries=4) is not None)
+
+
+def boot(lang):
+    language(lang)
+    sim(300, "boot", udid, check=False, tries=1)
+    sim(1200, "bootstatus", udid, "-b", check=False, tries=1)
+    status_bar()
     say("gestartet auf", lang)
 
 
@@ -98,8 +101,8 @@ def appearance(mode):
     """the simulator dark for a dark view: the clock and the symbols beside it follow the device"""
     global look
     if mode != look:
-        sim(60, "ui", udid, "appearance", mode, check=False)
-        look = mode
+        if sim(90, "ui", udid, "appearance", mode, check=False) is not None:
+            look = mode
 
 
 def photo(f):
@@ -109,7 +112,7 @@ def photo(f):
         t = f + ".tmp.png"
         if os.path.exists(t):
             os.remove(t)
-        sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", t, check=False)
+        sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", t, check=False, tries=1)
         if not os.path.exists(t):
             continue
         os.replace(t, f)
@@ -129,19 +132,19 @@ def tell(web, o):
 
 scenes = json.load(open(HERE + "/scenes.json", encoding="utf8"))
 boot(LANGS[0])
-sim(300, "install", udid, APP)
+sim(600, "install", udid, APP)
 web = None
 missing = 0
 for k, lang in enumerate(LANGS):
     # the date in the iPad's status bar: in the language of the picture, so the iPad starts once for each
     if k and KIND == "ipad":
-        sim(120, "shutdown", udid, check=False)
+        sim(120, "shutdown", udid, check=False, tries=1)
         boot(lang)
     if k == 0 or KIND == "ipad":
         web = sim(60, "get_app_container", udid, BUNDLE, "app").strip() + "/Web"
         if os.path.exists(web + "/scene.json"):
             os.remove(web + "/scene.json")
-        sim(180, "launch", udid, BUNDLE, "-AppleLanguages", "(%s)" % lang, "-AppleLocale", LOCALE[lang])
+        sim(240, "launch", udid, BUNDLE, "-AppleLanguages", "(%s)" % lang, "-AppleLocale", LOCALE[lang])
         say("App gestartet", lang)
     os.makedirs("%s/%s" % (OUT, lang), exist_ok=True)
     for i, o in enumerate(scenes):
@@ -152,11 +155,11 @@ for k, lang in enumerate(LANGS):
         tell(web, {**o, "n": key, "lang": lang})
         t = time.time()
         with bell:
-            ok = bell.wait_for(lambda: key in ready, 240 if i == 0 else 90)
+            ok = bell.wait_for(lambda: key in ready, 420 if i == 0 or o["kind"] == "d3" else 150)
         time.sleep(1)
         got = photo("%s/%s/%s.png" % (OUT, lang, o["n"]))
         missing += not ok or not got
         say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""), "" if got else "KEIN FOTO")
-sim(120, "shutdown", udid, check=False)
-sim(120, "delete", udid, check=False)
+sim(120, "shutdown", udid, check=False, tries=1)
+sim(120, "delete", udid, check=False, tries=1)
 say("ohne Meldung oder Foto:", missing)

@@ -11,12 +11,24 @@
   // chance: the same in every run
   var seed = 4711; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   window.__anaTest = 1; window.__anaFirst = 1;
-  // while a photo is taken the page stands still (the 3D model draws again and again, too much for a slow simulator): what asks
-  // for the next frame waits until the next view
-  var RAF = window.requestAnimationFrame.bind(window), still = false, held = [];
-  window.requestAnimationFrame = function (f) { return RAF(function (t) { still ? held.push(f) : f(t); }); };
+  // the 3D model is drawn again and again, and large: too much for a simulator without a graphics card, which then loses all
+  // pictures drawn so far. So it is drawn only now and then (pace: ms between two frames), on the iPad without smoothed edges,
+  // and in each further try in fewer pixels
+  var RAF = window.requestAnimationFrame.bind(window), CAF = window.cancelAnimationFrame.bind(window), pace = 0, later = {}, no = 1e9, drawn = 0, probe = null, seen = 0;
+  var tablet = Math.min(screen.width, screen.height) > 700, turnNo = 0; try { turnNo = +localStorage.getItem("shot:try") || 0; } catch (e) {}
+  window.requestAnimationFrame = function (f) {
+    if (!pace) return RAF(f);
+    var id = ++no; later[id] = { t: setTimeout(function () { if (!later[id]) return; later[id].r = RAF(function (t) { delete later[id]; f(t); drawn++; probe && probe(); }); }, pace) }; return id;
+  };
+  window.cancelAnimationFrame = function (id) { var x = later[id]; if (!x) return CAF(id); clearTimeout(x.t); x.r && CAF(x.r); delete later[id]; };
   var frames = async function (n) { for (; n > 0; n--) await new Promise(function (r) { RAF(r); }); };
-  var rest = function (on) { still = on; try { document.getAnimations().forEach(function (a) { var e = a.effect && a.effect.getTiming(); if (e && e.iterations === Infinity) on ? a.pause() : a.play(); }); } catch (e) {} if (!on) held.splice(0).forEach(function (f) { RAF(f); }); };
+  var more = async function (n) { var d = drawn + n; await until(function () { return drawn >= d; }, 60000); };
+  var ratio = window.devicePixelRatio, less = 0; try { Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: function () { return less || ratio; } }); } catch (e) {}
+  var ctx = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (k, o) { return /^webgl/.test(k) && o && (tablet || turnNo) ? ctx.call(this, k, Object.assign({}, o, { antialias: false })) : ctx.apply(this, arguments); };
+  // does a canvas show anything? (a small copy of it is looked at)
+  var filled = function (c) { try { var t = document.createElement("canvas"); t.width = t.height = 24; var x = ctx.call(t, "2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, 24, 24); var d = x.getImageData(0, 0, 24, 24).data, n = 0; for (var i = 3; i < d.length; i += 4) d[i] > 60 && n++; return n > 12; } catch (e) { return true; } };
+  var model = function () { return [].slice.call(document.querySelectorAll("canvas")).filter(function (c) { return !c.closest("[data-av-preview],[data-look]") && c.getAttribute("data-av-ready") == null; }).sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0]; };
   // synthetic turns of the 3D model have no real finger
   Element.prototype.setPointerCapture = function () {}; Element.prototype.releasePointerCapture = function () {};
   var b64 = function (o) { return btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -56,8 +68,9 @@
   var pics = async function () { await until(function () { var i = [].slice.call(document.images).filter(function (x) { var r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); return i.every(function (x) { return x.complete; }); }, 12000); await (document.fonts && document.fonts.ready); };
   var tab = async function (t) { go({ name: "stats" }); await wait(150); go({ name: "home", tab: t }); await wait(900); };
   var card = async function (id, n) { go({ name: "stats" }); await wait(150); go({ name: "learn", lessonId: id }); await wait(900); for (var i = 0; i < n; i++) { btn(T("Weiter")); await wait(450); } };
-  var turn = async function (dx, dy) {
-    var c = [].slice.call(document.querySelectorAll("canvas")).sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0]; if (!c) return; var r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  // turned by so many degrees (a finger's way over the whole height is one full turn)
+  var turn = async function (deg, tilt) {
+    var c = [].slice.call(document.querySelectorAll("canvas")).sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0]; if (!c) return; var r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = (r.height * deg) / 360, dy = (r.height * tilt) / 360;
     var ev = function (k, x, y, el) { el.dispatchEvent(new PointerEvent(k, { pointerId: 7, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y, pageX: x, pageY: y, button: k === "pointermove" ? -1 : 0, buttons: k === "pointerup" ? 0 : 1 })); };
     ev("pointerdown", x, y, c); for (var i = 1; i <= 14; i++) { ev("pointermove", x + (dx * i) / 14, y + (dy * i) / 14, c); await wait(30); } ev("pointerup", x + dx, y + dy, c); await wait(900);
   };
@@ -67,7 +80,14 @@
     atlas: async function () { await tab("atlas"); },
     profile: async function () { await tab("profile"); },
     card: async function (o) { await card(o.lesson, o.item || 0); await wait(1500); },
-    d3: async function (o) { await card(o.lesson, o.item || 0); btn(T("3D echt")); var all = '[aria-label="' + T("Ganze Ansicht") + '"]'; await until(function () { return document.querySelector(all); }, 40000); await wait(1700); if (o.free) { btn(T("Fokus")); await wait(500); } if (o.whole) { document.querySelector(all).click(); await wait(900); } for (var i = 0; i < (o.zoom || 0); i++) { btn("+"); await wait(420); } await turn(o.dx || 0, o.dy || 0); },
+    d3: async function (o) {
+      var all = '[aria-label="' + T("Ganze Ansicht") + '"]'; pace = [1200, 2600, 4000][Math.min(turnNo, 2)]; less = [0, 1.5, 1][Math.min(turnNo, 2)];
+      await card(o.lesson, o.item || 0); btn(T("3D echt")); await until(function () { return document.querySelector(all); }, 90000); await more(3);
+      if (o.free) { btn(T("Fokus")); await more(1); } if (o.whole) { document.querySelector(all).click(); await more(2); } for (var i = 0; i < (o.zoom || 0); i++) { btn("+"); await more(2); }
+      await turn(o.deg || 0, o.tilt || 0);
+      // drawn at all? (looked at right after drawing, later the picture cannot be read any more)
+      seen = 0; probe = function () { var c = model(); if (c && filled(c)) seen++; }; await more(2); probe = null; if (!seen) throw "3D leer";
+    },
     flash: async function (o) { var L = findLesson(o.lesson), it = L.items[o.item || 0]; go({ name: "stats" }); await wait(150); go({ name: "flash", cards: [{ item: it, lesson: L, key: L.id + "/" + it.id, box: 2 }].concat(dueCards(STATE, 11)), title: T("Fällige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }); await wait(1700);
       if (o.back) { document.querySelector("[data-swipe] > div:last-child").click(); await wait(1600); } },
     quiz: async function (o) { var s = seed; seed = o.seed || 5; var L = findLesson(o.lesson), IT = L.items.slice(o.item || 0).concat(L.items.slice(0, o.item || 0)), Q = IT.map(function (it) { return makeQuestion(it, L, o.ask || "la-de"); }); seed = s; go({ name: "stats" }); await wait(150); go({ name: "quiz", lessonId: o.lesson, questions: Q }); await wait(1600); if (o.right) { var r = Q[0].options.filter(function (x) { return x.correct; })[0].label, b = [].slice.call(document.querySelectorAll("#ana-screen button")).filter(function (x) { return x.textContent.trim() === r; })[0]; b && b.click(); await wait(1700); } },
@@ -82,10 +102,14 @@
   var last = null, busy = false;
   async function show(o) {
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    rest(false); await frames(3); seed = 4711; var err = ""; try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
-    await pics(); await wait(o.rest || 700); rest(true);
-    // the last picture is really on the screen
-    await frames(6); await wait(200); window.__shot = { n: o.n, err: err };
+    pace = less = 0; seed = 4711; var err = ""; try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
+    await pics(); await wait(o.rest || 700); await frames(6); await wait(200);
+    // pictures lost, or the view not as it should be: from the start with less to draw, three times at most
+    var lost = [].slice.call(document.querySelectorAll("canvas[data-av-ready]")).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && !filled(c); }).length;
+    if (lost) err += " " + lost + " Avatare leer";
+    if (err && turnNo < 3) { try { localStorage.setItem("shot:try", turnNo + 1); } catch (e) {} location.reload(); return new Promise(function () {}); }
+    if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0;
+    window.__shot = { n: o.n, err: err };
     try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {}
   }
   async function look4() { if (busy) return; busy = true; try { var r = await F("scene.json?t=" + RD.now(), { cache: "no-store" }); if (r.ok) { var o = JSON.parse(await r.text()); if (o && o.n !== last) { last = o.n; await show(o); } } } catch (e) {} busy = false; }

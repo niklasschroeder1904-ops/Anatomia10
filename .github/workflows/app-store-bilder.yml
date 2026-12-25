@@ -29,7 +29,7 @@ jobs:
           - { geraet: ipad, sprachen: sv, name: ipad-sv }
           - { geraet: ipad, sprachen: nb, name: ipad-nb }
     name: Fotos ${{ matrix.name }}
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +45,8 @@ jobs:
           tail -n 2 build.log
           # the page reports to this Mac when a view is ready (http, only in this copy of the app)
           plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true,"NSAllowsLocalNetworking":true}' build/Debug-iphonesimulator/Anatomia.app/Info.plist
+          # without the handle for a smaller window in the iPad's corner
+          plutil -replace UIRequiresFullScreen -bool YES build/Debug-iphonesimulator/Anatomia.app/Info.plist
 
       - name: Fotos im Simulator
         run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} ${{ matrix.sprachen }} fotos
