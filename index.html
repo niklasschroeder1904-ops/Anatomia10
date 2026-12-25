@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v265";
+window.ANA_V = "anatomia-v266";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -14149,7 +14149,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew", "buyOk"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -14364,10 +14364,11 @@ const cloudMeta = () => {
 // done; what did not get that far comes again at the next start. paid: Taler bought on this device, paidNew: those bought
 // without an account. They stay when the app is reset, and when an account's progress takes the place of this one. What was
 // bought stays on the device (SYNC_LOCAL): the account only gets the number of Taler
-// KASSE_LIVE: the switch. While it is off, the till only shows in the app run from Xcode (trial: made-up packages from
-// ios/Taler.storekit, no money). It goes on together with the terms of use, the privacy policy and the texts in the App
-// Store, which until then say that there is nothing to buy
-const KASSE_LIVE = !1,
+// KASSE_LIVE: the switch. It is on since the terms of use (point 3), the privacy policy, the imprint and the texts in the App
+// Store speak of buying; switched off, the till only shows in the app run from Xcode (trial: made-up packages from
+// ios/Taler.storekit, no money). Before the first purchase the learner agrees to point 3 (buyOk, once on each device): the
+// terms promise to ask when they change
+const KASSE_LIVE = !0,
   TALER_PACKS = [200, 500, 1200, 3500].map((n) => ({ id: "anatomigo.taler." + n, n })),
   // items: the packages on sale, the smallest first; busy: the one being bought; note: what came of it
   KASSE = { items: [], busy: null, note: null, trial: !1, ls: new Set() },
@@ -24289,7 +24290,11 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
   const k = useKasse(),
     g = k.note && k.note.good,
     fit = nd > 0 ? k.items.find((x) => x.n >= nd) : null,
-    shut = () => KASSE.busy || r();
+    shut = () => KASSE.busy || r(),
+    // agreed to the terms of buying: asked for once, before the first purchase (first: this time)
+    [ok, setOk] = useState(() => !!(cloudLocal() || {}).buyOk),
+    [first] = useState(!ok),
+    [miss, setMiss] = useState(0);
   useEffect(() => {
     (kasseSet({ note: null }), (KASSE.open = !0));
     const f = (d) => d.key === "Escape" && shut();
@@ -24355,6 +24360,22 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
             React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.ink, lineHeight: 1.45, marginBottom: 12 } }, _T("Taler bekommst du auch fürs Lernen. Kaufen musst du nie etwas.")),
             k.note && k.note.wait && say("wait", _T("Der Kauf wartet noch auf eine Freigabe, zum Beispiel von deinen Eltern. Danach kommen die Taler von allein.")),
             k.note && k.note.bad && say("bad", _T("Das hat nicht geklappt. Versuch es später noch einmal.")),
+            first &&
+              k.items.length > 0 &&
+              React.createElement(
+                "div",
+                { key: "agree" + miss, className: miss && !ok ? "ana-body ana-shake" : "ana-body", style: { fontSize: 14, lineHeight: 1.4, color: C.ink, border: `1.5px solid ${miss && !ok ? C.bad : C.line}`, borderRadius: 12, padding: "10px 12px", marginBottom: 10 } },
+                React.createElement(
+                  "button",
+                  { type: "button", role: "checkbox", "aria-checked": ok, "data-till-agree": ok ? "1" : "0", onClick: () => (setOk(!ok), cloudApply((p) => ({ ...p, buyOk: ok ? 0 : 1 }))), style: { display: "flex", gap: 10, alignItems: "flex-start", width: "100%", minHeight: 44, background: "none", border: "none", padding: 0, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" } },
+                  React.createElement("span", { "aria-hidden": "true", style: { width: 24, height: 24, flex: "0 0 24px", boxSizing: "border-box", borderRadius: 7, border: `2px solid ${ok ? C.good : C.inkSoft}`, background: ok ? C.good : "transparent", color: "#fff", fontSize: 16, fontWeight: 700, lineHeight: "20px", textAlign: "center" } }, ok ? "\u2713" : ""),
+                  React.createElement("span", null, _T("Ich bin mit den Nutzungsbedingungen f\xFCr K\xE4ufe (Punkt 3) einverstanden.")),
+                ),
+                React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "2px 14px", paddingLeft: 34 } },
+                  React.createElement("button", { type: "button", onClick: () => legalOpen("nutzung"), style: { ...link, padding: "6px 0" } }, _T("Nachlesen")),
+                  miss > 0 && !ok && React.createElement("span", { role: "status", "data-till-miss": "1", style: { color: C.badText, fontWeight: 700, padding: "6px 0" } }, _T("Setz zuerst hier das H\xE4kchen.")),
+                ),
+              ),
             k.items.map((x, i) =>
               React.createElement(
                 "div",
@@ -24375,7 +24396,7 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
                   "button",
                   {
                     type: "button",
-                    onClick: () => (kasseBuy(x.id), hapTap()),
+                    onClick: (ev) => (ok ? (kasseBuy(x.id), hapTap()) : (setMiss(miss + 1), hapNo(ev.currentTarget))),
                     disabled: !!k.busy,
                     "aria-label": _T("{0} Taler für {1} kaufen", fmtNum(x.n), x.price),
                     className: "ana-display",
