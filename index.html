@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v262";
+window.ANA_V = "anatomia-v263";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5646,6 +5646,16 @@ html { touch-action: manipulation; }
 @keyframes ana-pulse-part { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes ana-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .ana-pop { animation: ana-pop 0.35s ease-out both; }
+@keyframes ana-star { 0% { transform: scale(0) rotate(-40deg); } 55% { transform: scale(1.45) rotate(8deg); } 100% { transform: scale(1) rotate(0deg); } }
+.ana-star { animation: ana-star 0.34s ease-out both; }
+@keyframes ana-beat { 0%, 30%, 60%, 100% { transform: scale(1); } 14% { transform: scale(1.3); } 45% { transform: scale(1.16); } }
+.ana-beat { animation: ana-beat 0.4s ease-in-out both; }
+@keyframes ana-heart-out { 0% { transform: scale(1.5) rotate(-10deg); } 45% { transform: scale(0.78) rotate(7deg); } 100% { transform: scale(1) rotate(0deg); } }
+.ana-heart-out { animation: ana-heart-out 0.42s ease-out both; }
+@keyframes ana-heart-stop { 0%, 5%, 11%, 22%, 28%, 34%, 51%, 57%, 63%, 100% { transform: scale(1); } 2% { transform: scale(1.15); } 8% { transform: scale(1.09); } 25% { transform: scale(1.12); } 31% { transform: scale(1.07); } 54% { transform: scale(1.08); } 60% { transform: scale(1.05); } }
+@keyframes ana-heart-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.ana-heart-stop { animation: ana-heart-stop 2.4s ease-in-out both; }
+.ana-heart-fade { animation: ana-heart-fade 2.4s ease-in-out both; }
 /* the large parts of a wide page come up softly (grown from 0.6 they would jump, and reach over the window's edge for a moment) */
 @keyframes ana-rise { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (min-width: 700px) and (min-height: 480px) {
@@ -5683,7 +5693,8 @@ html { touch-action: manipulation; }
 .ana-claim-glow { animation: ana-claim-glow 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .ana-fall { display: none; }
-  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait { animation: none; }
+  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait, .ana-star, .ana-beat, .ana-heart-out, .ana-heart-stop { animation: none; }
+  .ana-heart-fade { display: none; }
   .ana-vb-shine, .ana-vb-twinkle, .ana-vb-pulse, .ana-vb-hue, .ana-vb-cordpulse, .ana-vb-next { animation: none; }
   .ana-vb-twinkle { opacity: 0; }
 }
@@ -9312,6 +9323,7 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
             I = Math.max(1, Math.min(6, w.t0.s * (M / Math.max(1, w.d0)))),
             F = (w.c0.x - w.t0.x) / w.t0.s,
             H = (w.c0.y - w.t0.y) / w.t0.s;
+          hapStop(x.current.s, I, 6);
           c(I === 1 ? { s: 1, x: 0, y: 0 } : S(I, z.x - I * F, z.y - I * H));
         }
       }
@@ -9585,6 +9597,7 @@ function PinchPic({ reset: rs, children: o }) {
             k = (w.t0.s * q.d) / w.d0,
             // the spot between the fingers stays under them, and moves with them
             M = Math.max(1, Math.min(4, k));
+          hapStop(zr.current.s, M, 4);
           setZ(M === 1 ? { s: 1, x: 0, y: 0 } : fit(M, q.c.x - (M * (w.c0.x - w.t0.x)) / w.t0.s, q.c.y - (M * (w.c0.y - w.t0.y)) / w.t0.s));
           quiet.current = Date.now() + 600;
         } else if (w.kind === "pan" && T.length === 1) {
@@ -10482,7 +10495,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
     ((D.disposed = !1), (D.anim = null));
     let v = null;
     (f.OrbitControls &&
-      ((v = new f.OrbitControls(g, z)),
+      (hapTurn((v = new f.OrbitControls(g, z)), () => D.anim),
       (v.enableDamping = !0),
       (v.dampingFactor = 0.12),
       (v.rotateSpeed = 0.75),
@@ -10830,13 +10843,14 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
         React.createElement(
           "div",
           { style: { position: "absolute", right: 8, bottom: 8, display: "flex", gap: 6 } },
-          React.createElement("button", { "aria-label": _T("Hineinzoomen"), style: u, onClick: () => A(0.75) }, "+"),
-          React.createElement("button", { "aria-label": _T("Herauszoomen"), style: u, onClick: () => A(1.33) }, "\u2212"),
+          React.createElement("button", { "aria-label": _T("Hineinzoomen"), "data-tick": "1", style: u, onClick: () => A(0.75) }, "+"),
+          React.createElement("button", { "aria-label": _T("Herauszoomen"), "data-tick": "1", style: u, onClick: () => A(1.33) }, "\u2212"),
           r.length > 0 &&
             React.createElement(
               "button",
               {
                 "aria-label": _T("Umgebung ein/aus"),
+                "data-tick": "1",
                 title: _T("Umgebung durchsichtig"),
                 style: {
                   ...u,
@@ -10849,8 +10863,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
               },
               _T("Fokus"),
             ),
-          r.length > 0 && React.createElement("button", { "aria-label": _T("Zur Struktur"), style: u, onClick: B }, React.createElement(Locate, { size: 19, strokeWidth: 2.3 })),
-          React.createElement("button", { "aria-label": _T("Ganze Ansicht"), style: u, onClick: S }, React.createElement(RotateCcw, { size: 16, strokeWidth: 2.6 })),
+          r.length > 0 && React.createElement("button", { "aria-label": _T("Zur Struktur"), style: u, onClick: () => (haptic("home"), B()) }, React.createElement(Locate, { size: 19, strokeWidth: 2.3 })),
+          React.createElement("button", { "aria-label": _T("Ganze Ansicht"), style: u, onClick: () => (haptic("home"), S()) }, React.createElement(RotateCcw, { size: 16, strokeWidth: 2.6 })),
         ),
     ),
     React.createElement(
@@ -13327,8 +13341,8 @@ const STORAGE_KEY = "anatomia-v1",
   // short sounds for a right and a wrong answer, a run of right answers, a finished round and a new level: made with the
   // Web Audio API (nothing to load), off with the switch in the settings; on the iPhone they follow the mute switch
   SND = { on: !0, ctx: null },
-  // the phone's vibration, on or off in the settings
-  HAP = { on: !0 },
+  // the phone's vibration, from the settings: on or off, how strong ("soft", "strong", else normal). at: when one was played last
+  HAP = { on: !0, k: "", at: 0 },
   // the iPhone app (the Xcode project in ios/) plays vibration patterns: its message handler "haptic"
   hapNative = () => {
     try {
@@ -13338,39 +13352,189 @@ const STORAGE_KEY = "anatomia-v1",
       return null;
     }
   },
-  // a pattern for each event. app: the steps for the iPhone app, [kind, delay in ms, strength 0..1, length in s]: a tap
-  // ("light", "medium", "heavy", "soft", "rigid"), the system's patterns ("success", "warning", "error") or a longer
-  // buzz ("buzz"). ms: on and off times for phones with vibration (Android). Safari on the iPhone has no vibration
-  // for pages: there only the tick of a switch under the finger, when Taler are collected (TickLayer)
-  HAP_SETS = {
-    // a right answer, a wrong one, 5/10/15 right in a row
-    ok: { app: [["success", 0]], ms: [18, 40, 22] },
-    bad: { app: [["error", 0]], ms: [60, 50, 60] },
-    combo: { app: [["light", 0], ["medium", 70], ["heavy", 140], ["success", 260]], ms: [20, 35, 28, 35, 40] },
-    // a round finished, a new level, the day's streak counted
-    win: { app: [["medium", 0], ["medium", 110], ["heavy", 220], ["success", 380]], ms: [30, 60, 30, 60, 70] },
-    level: { app: [["heavy", 0], ["heavy", 130], ["heavy", 260], ["buzz", 400, 0.9, 0.35]], ms: [40, 50, 40, 50, 40, 50, 140] },
-    streak: { app: [["soft", 0, 0.7], ["medium", 100], ["heavy", 200], ["heavy", 320]], ms: [25, 50, 40, 50, 60] },
-    // Taler collected: coins falling into the purse
-    coins: { app: [["rigid", 0, 0.7], ["rigid", 70, 0.85], ["rigid", 140, 1], ["success", 260]], ms: [32, 45, 42] },
-    // hearts used up
-    fail: { app: [["warning", 0], ["buzz", 180, 0.8, 0.45]], ms: [120, 80, 180] },
-    // a flash card known, or to come again
-    know: { app: [["light", 0, 0.8]], ms: [15] },
-    again: { app: [["soft", 0, 1], ["soft", 120, 0.6]], ms: [35, 60, 20] },
-    // bought in the shop (or a lesson opened with a token), a joker used
-    buy: { app: [["medium", 0], ["success", 140]], ms: [25, 50, 35] },
-    joker: { app: [["rigid", 0, 0.6], ["light", 90]], ms: [20, 40, 15] },
+  // a row of n taps from the time t on, gap seconds apart (each gap g times the one before), strength and edge going from
+  // one value to another
+  hapRow = (n, t, gap, g, s0, s1, e0, e1) => {
+    const o = [];
+    for (let i = 0; i < n; i++, t += gap, gap *= g) {
+      const f = n > 1 ? i / (n - 1) : 1;
+      o.push([t, s0 + (s1 - s0) * f, e0 + (e1 - e0) * f]);
+    }
+    return o;
   },
-  haptic = (k) => {
-    const H = HAP_SETS[k];
+  // a heartbeat, the app's own sign: a heart lost, hearts used up, friends, the start of the iPhone app
+  hapBeat = (t, s) => [[t, s, 0.15], [t + 0.13, s * 0.62, 0.1]],
+  // sparks: confetti, a flame, coins on a heap - sharp, at no even pace, dying away
+  hapSparks = (t, n, s) => [0, 0.07, 0.11, 0.21, 0.27, 0.4, 0.49, 0.64].slice(0, n).map((x, i) => [t + x, s * (1 - i / (n + 1)), i % 2 ? 0.8 : 1]),
+  // the stars of a result come in one after the other (StarRow): when, in seconds; a knock for each, then the confetti
+  STAR_AT = (i) => 0.5 + 0.18 * i,
+  hapStars = (n) => [
+    ...hapRow(n, STAR_AT(0), 0.18, 1, 0.66, n > 2 ? 1 : 0.84, 0.9, 0.9),
+    ...(n > 2 ? [[STAR_AT(2) + 0.02, 0.5, 0.8, 0.3, 0, 1]] : []),
+    ...hapSparks((n ? STAR_AT(n - 1) : 0.42) + 0.2, 7, 0.5),
+  ],
+  // what each event feels like: a list of strokes. A tap is [at, strength, edge], a hum [at, strength, edge, length,
+  // strength at its end, edge at its end]: times in seconds, strength and edge from 0 to 1 (edge 0: dull as a thud, 1: sharp
+  // as a click). They keep time with the sounds (SND_SETS) and with what moves on the screen. The iPhone app plays them with
+  // Core Haptics, phones with Android as on and off times (hapMs). Safari on the iPhone has no vibration for pages: there
+  // only the tick of a switch under the finger, when Taler are collected (TickLayer)
+  HAP_SETS = {
+    // under the finger: a main button, a choice, the bar at the bottom
+    tap: () => [[0, 0.36, 0.45]],
+    pick: () => [[0, 0.42, 0.8]],
+    tab: () => [[0, 0.28, 0.2], [0.04, 0.42, 0.7]],
+    // a right answer: two taps going up, firmer the more there are in a row (n)
+    ok: (n = 1) => {
+      const f = Math.min(n, 5) / 5;
+      return [[0, 0.38 + 0.17 * f, 0.4], [0.09, 0.6 + 0.35 * f, 0.55 + 0.35 * f]];
+    },
+    // 5, 10, 15 in a row: a run-up, and the more sparks
+    combo: (n = 5) => [[0, 0.1, 0.2, 0.16, 0.5, 0.6], [0, 0.5, 0.4], [0.08, 0.7, 0.6], [0.16, 1, 0.8], ...hapSparks(0.3, 2 + 2 * Math.round(Math.min(n, 15) / 5), 0.7)],
+    // a wrong one: two thuds, the second sinks. With a heart lost a heartbeat after it (left: how many are left): with one
+    // left faster and twice, with none a last one that dies away
+    bad: (left) => [
+      [0, 0.7, 0.15],
+      [0.13, 0.95, 0.05],
+      [0.13, 0.4, 0.05, 0.24, 0, 0],
+      ...(left === void 0 ? [] : left > 1 ? hapBeat(0.52, 0.7) : left === 1 ? [...hapBeat(0.5, 0.85), ...hapBeat(0.86, 0.85)] : [...hapBeat(0.52, 1), [0.66, 0.4, 0, 0.5, 0, 0]]),
+    ],
+    // the hearts used up: the heart slows down (FAIL_BEATS), then a flat line
+    fail: () => [...FAIL_BEATS.flatMap((t, i) => hapBeat(t, 0.85 - 0.2 * i)), [1.75, 0.28, 0.6, 0.7, 0, 0.6]],
+    // a round finished, by its stars; a new level: all of it swells, then the stroke and fireworks
+    win: (stars = 0) => [[0, 0.45, 0.35], [0.11, 0.58, 0.45], [0.22, 0.74, 0.6], [0.33, 1, 0.75], ...hapStars(stars)],
+    level: (stars = 0) => [[0, 0.1, 0.1, 0.36, 0.85, 0.5], [0.09, 0.45, 0.4], [0.18, 0.58, 0.5], [0.27, 0.72, 0.6], [0.36, 1, 0.6], [0.38, 0.65, 0.4, 0.4, 0, 0.1], ...hapStars(stars)],
+    // the day's streak: the flame swells, catches and flickers; with a package a second burst
+    streak: (stars = 0, gift) => [
+      [0, 0.08, 0.1, 0.33, 0.75, 0.4],
+      [0.33, 1, 0.6],
+      [0.4, 0.75, 0.3],
+      [0.42, 0.42, 0.2, 0.9, 0.04, 0.5],
+      ...hapStars(stars),
+      ...(gift ? [[1.7, 0.6, 0.4], [1.78, 1, 0.7], ...hapSparks(1.88, 6, 0.6)] : []),
+    ],
+    // Taler collected: they burst out, and n of them pour into the purse from the time land on (none: they only rise), a clink
+    coins: (n = 0, land = 0) =>
+      n
+        ? [[0, 0.6, 0.5], [0, 0.3, 0.6, 0.16, 0, 0.3], ...hapRow(n, land, 0.022, 1, 0.3, 0.7, 1, 1), [land + 0.022 * n + 0.06, 1, 1], [land + 0.022 * n + 0.07, 0.4, 1, 0.2, 0, 1]]
+        : [...hapRow(5, 0, 0.055, 1, 0.45, 0.75, 0.85, 1), [0.36, 1, 1], [0.37, 0.4, 1, 0.2, 0, 1]],
+    // an achievement collected: stamped on
+    medal: () => [[0, 0.15, 0.1, 0.1, 0.5, 0.2], [0.1, 1, 0.25], [0.12, 0.5, 0.1, 0.22, 0, 0], ...hapSparks(0.34, 6, 0.6)],
+    // a flash card turned over; the finger far enough that letting go counts, or back again; known, or to come again
+    flip: () => [[0, 0.12, 0.3, 0.14, 0.34, 0.6], [0.15, 0.5, 0.6]],
+    edge: (on) => (on ? [[0, 0.62, 0.95]] : [[0, 0.3, 0.3]]),
+    know: () => [[0, 0.12, 0.3, 0.1, 0.42, 0.8], [0.1, 0.7, 0.85]],
+    again: () => [[0, 0.6, 0.1], [0.02, 0.36, 0.1, 0.2, 0, 0]],
+    // bought in the shop (the till), put on, not enough Taler; opened with tokens: the key, and a bolt for each lesson (n)
+    buy: () => [[0, 0.55, 1], [0.05, 0.7, 1], [0.15, 1, 0.25], [0.17, 0.45, 0.95, 0.32, 0, 1]],
+    wear: () => [...hapRow(6, 0, 0.03, 1, 0.25, 0.5, 0.9, 1), [0.22, 0.85, 0.45]],
+    no: () => [[0, 0.6, 0.1], [0.1, 0.6, 0.1], [0.2, 0.4, 0.05]],
+    unlock: (n = 1) => {
+      const k = Math.min(n, 6),
+        t = 0.24 + 0.11 * k;
+      return [...hapRow(3, 0, 0.055, 1, 0.35, 0.5, 1, 1), ...hapRow(k, 0.24, 0.11, 1, 0.8, 1, 0.3, 0.3), [t, 0.15, 0.2, 0.2, 0.5, 0.6], [t + 0.2, 0.85, 0.85]];
+    },
+    // a joker, a free letter: a shimmer going up
+    joker: () => [...hapRow(6, 0, 0.045, 1, 0.25, 0.7, 0.4, 1), [0.28, 0.32, 0.9, 0.25, 0, 1]],
+    // sent off: a report, a request; a new friend: two taps up, then a heartbeat
+    sent: () => [[0, 0.1, 0.2, 0.2, 0.5, 0.9], [0.21, 0.65, 0.9]],
+    friend: () => [[0, 0.45, 0.4], [0.09, 0.7, 0.65], ...hapBeat(0.34, 0.75)],
+    // two avatars: hands clap, fist on fist, an arm around the shoulders
+    five: () => [[0, 1, 0.9], [0.02, 0.8, 0.5], [0.04, 0.35, 0.3, 0.2, 0, 0.1]],
+    fist: () => [[0, 1, 0.2], [0.09, 0.4, 0.1]],
+    arm: () => [[0, 0.08, 0.05, 0.4, 0.5, 0.1], [0.4, 0.5, 0.1, 0.4, 0, 0], ...hapBeat(0.42, 0.6)],
+    // a 3D model turned by a notch; brought back to its whole view; a picture as large or as small as it gets
+    notch: () => [[0, 0.3, 0.7]],
+    home: () => [[0, 0.36, 0.6], [0.56, 0.6, 0.35]],
+    limit: () => [[0, 0.55, 0.1]],
+    // the last ten seconds of an exam (left: how many), and the end
+    clock: (left = 10) => [[0, 0.35 + 0.06 * (10 - left), left % 2 ? 0.45 : 1], ...(left < 4 ? [[0.1, 0.25 + 0.06 * (10 - left), left % 2 ? 0.45 : 1]] : [])],
+    bell: () => [...hapRow(6, 0, 0.06, 1, 0.9, 0.9, 0.95, 0.95), [0.36, 0.7, 0.3, 0.5, 0, 0]],
+    beat: () => hapBeat(0, 0.85),
+  },
+  FAIL_BEATS = [0, 0.55, 1.25],
+  // how strong it was asked for: the strokes keep their order
+  hapForce = (v) => Math.max(0, Math.min(1, HAP.k === "soft" ? v * 0.62 : HAP.k === "strong" ? Math.pow(v, 0.55) : v)),
+  // the strokes as on and off times in ms (a phone with Android knows no strength): a stronger and a duller tap lasts longer,
+  // a hum is cut into pulses that fill its time the more the stronger it is
+  hapMs = (p) => {
+    const o = [];
+    p.forEach(([at, s, e, len, s1 = s]) => {
+      const t = at * 1e3;
+      if (!len) return void o.push([t, t + 9 + 26 * s + 16 * s * (1 - e)]);
+      const n = Math.max(1, Math.round((len * 1e3) / 45)),
+        w = (len * 1e3) / n;
+      for (let i = 0; i < n; i++) {
+        const f = s + (s1 - s) * ((i + 0.5) / n);
+        f > 0.08 && o.push([t + i * w, t + i * w + Math.max(7, w * Math.min(1, f * 0.9))]);
+      }
+    });
+    o.sort((x, y) => x[0] - y[0]);
+    const m = [];
+    o.forEach(([x, y]) => {
+      const l = m[m.length - 1];
+      l && x < l[1] + 6 ? (l[1] = Math.max(l[1], y)) : m.push([x, y]);
+    });
+    const r = [];
+    m.forEach(([x, y], i) => (i ? r.push(Math.round(x - m[i - 1][1])) : x > 5 && r.push(0, Math.round(x)), r.push(Math.round(y - x))));
+    return r.slice(0, 99);
+  },
+  // k: an event of HAP_SETS, n: what it depends on. A new one ends the one before
+  haptic = (k, ...n) => {
+    const H = k && HAP_SETS[k];
     if (!H || !HAP.on) return;
+    HAP.at = Date.now();
+    const q = (v) => Math.round(v * 1e3) / 1e3,
+      p = H(...n)
+        .map(([at, s, e, len, s1 = s, e1 = e]) => (len ? [q(at), q(hapForce(s)), q(e), q(len), q(hapForce(s1)), q(e1)] : [q(at), q(hapForce(s)), q(e)]))
+        .sort((x, y) => x[0] - y[0]);
     // tests read what was played
-    typeof window < "u" && window.__anaTest && (window.__hap = [...(window.__hap || []), k]);
+    typeof window < "u" && window.__anaTest && ((window.__hap = [...(window.__hap || []), k]), (window.__hapP = p));
     try {
-      const n = hapNative();
-      if (n) return void n.postMessage(H.app);
-      typeof navigator.vibrate == "function" && navigator.vibrate(H.ms);
+      const w = hapNative();
+      if (w) return void w.postMessage({ p });
+      typeof navigator.vibrate == "function" && navigator.vibrate(hapMs(p));
+    } catch {}
+  },
+  // not enough Taler: the price shakes its head
+  hapNo = (el) => {
+    haptic("no");
+    try {
+      matchMedia("(prefers-reduced-motion: reduce)").matches || el.animate([0, -6, 6, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: "ease-in-out" });
+    } catch {}
+  },
+  // the light tick of a button or a choice: only when what it did has no pattern of its own
+  hapTap = (k = "tap") => Date.now() - HAP.at > 90 && haptic(k),
+  // a 3D model turned by a finger: a notch every 15 degrees, also while it glides on, and a dull stop where it comes no
+  // nearer or goes no farther. busy: it moves by itself (to a structure, back to the whole view): then nothing
+  hapTurn = (c, busy) => {
+    let on = !1,
+      a = 0,
+      b = 0,
+      end = !1;
+    const at = () => ((a = c.getAzimuthalAngle()), (b = c.getPolarAngle())),
+      edge = () => {
+        const r = c.object.position.distanceTo(c.target);
+        return r <= c.minDistance * 1.002 || r >= c.maxDistance * 0.998;
+      };
+    c.addEventListener("start", () => ((on = !0), (end = edge()), at()));
+    c.addEventListener("change", () => {
+      if (!on) return;
+      if (busy && busy()) return void at();
+      const y = c.getPolarAngle(),
+        x = c.getAzimuthalAngle() - a,
+        e = edge();
+      (e && !end && haptic("limit"), (end = e));
+      if (Math.hypot((x - 2 * Math.PI * Math.round(x / (2 * Math.PI))) * Math.sin(y), y - b) < Math.PI / 12) return;
+      (at(), Date.now() - HAP.at > 45 && haptic("notch"));
+    });
+  },
+  // a picture made as large (max) or as small as it gets
+  hapStop = (from, to, max) => ((to >= max && from < max) || (to <= 1 && from > 1)) && hapTap("limit"),
+  // the iPhone app keeps the switch for its start screen, whose heart beats before this page is there
+  hapTell = (on) => {
+    try {
+      const w = hapNative();
+      w && w.postMessage({ on });
     } catch {}
   },
   SND_SETS = {
@@ -13380,8 +13544,9 @@ const STORAGE_KEY = "anatomia-v1",
     win: [[523.25, 0, 0.12], [659.25, 0.11, 0.12], [783.99, 0.22, 0.12], [1046.5, 0.33, 0.32]],
     level: [[523.25, 0, 0.1], [659.25, 0.09, 0.1], [783.99, 0.18, 0.1], [1046.5, 0.27, 0.1], [1318.51, 0.36, 0.36]],
   },
-  sfx = (k, nh) => {
-    nh || haptic(k);
+  // a sound with the vibration of the same name (n: what that depends on); nh: only the sound
+  sfx = (k, nh, ...n) => {
+    nh || haptic(k, ...n);
     if (!k || !SND.on || !SND_SETS[k]) return;
     // tests read what was played
     typeof window < "u" && window.__anaTest && (window.__sfx = [...(window.__sfx || []), k]);
@@ -13984,7 +14149,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -14190,6 +14355,13 @@ const cloudMeta = () => {
       ((CLOUD.busy = !1), CLOUD.again && ((CLOUD.again = !1), setTimeout(cloudSync, 600)));
     }
   };
+// the light tick under a choice, for all of them in one place: switches, tabs, chips, colours, boxes to tick. (React has
+// answered the click before it comes here: a choice with a vibration of its own gets no tick on top)
+typeof document < "u" &&
+  document.addEventListener("click", (e) => {
+    const b = e.target && e.target.closest && e.target.closest("button, [role=checkbox], [role=radio], [role=switch], [role=tab]");
+    b && !b.disabled && (/^(checkbox|radio|switch|tab)$/.test(b.getAttribute("role") || "") || b.hasAttribute("aria-pressed") || b.hasAttribute("data-tick")) && hapTap("pick");
+  });
 function Btn({ children: s, color: r = C.good, dark: o = C.goodDark, onClick: e, disabled: t, ghost: a, style: n, ...rest }) {
   // with a frame only: its colour is a text on the page
   const k = a ? inkOf(r) : r;
@@ -14197,7 +14369,7 @@ function Btn({ children: s, color: r = C.good, dark: o = C.goodDark, onClick: e,
     "button",
     {
       ...rest,
-      onClick: e,
+      onClick: e && ((i) => (e(i), hapTap())),
       disabled: t,
       className: "ana-display",
       style: {
@@ -14312,16 +14484,25 @@ function ProgressBar({ value: s, color: r, min: m = 4 }) {
   );
 }
 function Hearts({ n: s, max: r = 3 }) {
+  // how many there were before one was lost (once lost, the marks stay: the animation runs once for each number)
+  const p = useRef(s),
+    lost = p.current > s;
+  useEffect(() => {
+    s > p.current && (p.current = s);
+  }, [s]);
   return React.createElement(
     "div",
     { style: { display: "flex", gap: 3 } },
     Array.from({ length: r }).map((o, e) =>
       React.createElement(Heart, {
-        key: e,
+        // (a new key: the animation starts anew with each heart lost)
+        key: e + (lost && e <= s ? "-" + s : ""),
         size: 20,
         fill: e < s ? C.artery : "none",
         color: e < s ? C.artery : "#C3CBD9",
         strokeWidth: 2.2,
+        ...(lost && e < s && { className: "ana-beat", style: { animationDelay: "0.47s", animationIterationCount: s === 1 ? 2 : 1 } }),
+        ...(lost && e === s && { className: "ana-heart-out" }),
       }),
     ),
   );
@@ -16947,7 +17128,8 @@ function AvatarDuo({ me, friend, size = 250, title }) {
       }
     }),
     pick = (v) => {
-      setKind(v);
+      // hands clap, fist on fist, an arm around the shoulders
+      (haptic(v), setKind(v));
       try {
         localStorage.setItem("ana:duo", v);
       } catch {}
@@ -19259,6 +19441,7 @@ function FigureQuizScreen({ src: s, onExit: r, onFinish: o }) {
     [a, n] = useState(0),
     [i, l] = useState(null),
     [d, c] = useState(0),
+    say = useRunSfx(),
     m = t[a],
     wd = useWide(),
     wh = useWinH();
@@ -19267,7 +19450,7 @@ function FigureQuizScreen({ src: s, onExit: r, onFinish: o }) {
   const h = i != null,
     y = h && m.options[i].correct,
     b = (S) => {
-      h || (l(S), sfx(m.options[S].correct ? "ok" : "bad"), m.options[S].correct && c((B) => B + 1));
+      h || (l(S), say(m.options[S].correct), m.options[S].correct && c((B) => B + 1));
     },
     x = () => {
       a + 1 < t.length ? (n(a + 1), l(null)) : o(d, t.length);
@@ -19398,9 +19581,6 @@ const DAILY_TIER = [
 // (<input type="checkbox" switch>) is flipped, and since iOS 26.5 only when the finger itself flips it (a switch flipped
 // from code no longer ticks). So a collect button carries TickLayer: a transparent label over the button holding a hidden
 // switch; the finger's tap on the label flips the switch (the tick), and the tap's click still reaches the button once
-function tick() {
-  haptic("coins");
-}
 // Safari on the iPhone (not the iPhone app, which vibrates itself)
 const TICK_IOS = (() => {
   try {
@@ -19437,9 +19617,8 @@ const COIN_LAND = 720,
   // a collected challenge: fades once its coins have landed, then leaves the card
   DAILY_BYE = [COIN_LAND + 380, COIN_LAND + 760];
 function coinFx(el, taler, bonus) {
-  tick();
   try {
-    if (!el || !el.getBoundingClientRect || typeof document.body.animate != "function") return;
+    if (!el || !el.getBoundingClientRect || typeof document.body.animate != "function") return void haptic("coins");
     const b = el.getBoundingClientRect(),
       x0 = b.left + b.width / 2,
       y0 = b.top + b.height / 2,
@@ -19447,6 +19626,7 @@ function coinFx(el, taler, bonus) {
       tb = tg && tg.getBoundingClientRect(),
       to = tb && tb.bottom > 0 && tb.top < innerHeight ? [tb.left + tb.width / 2 - x0, tb.top + tb.height / 2 - y0] : null,
       calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+      k = bonus ? 14 : 9,
       put = (txt, css) => {
         const n = document.createElement("span");
         n.textContent = txt;
@@ -19461,6 +19641,8 @@ function coinFx(el, taler, bonus) {
         a.onfinish = () => n.remove();
         setTimeout(() => n.remove(), (o.delay || 0) + o.duration + 400);
       };
+    // the first coin lands after 93 % of its way, the others 22 ms apart
+    to && !calm ? haptic("coins", k, (0.93 * (COIN_LAND + 60)) / 1e3) : haptic("coins");
     if (!calm) {
       // a ring where it was tapped
       run(
@@ -19472,7 +19654,6 @@ function coinFx(el, taler, bonus) {
         { duration: 520, easing: "ease-out" },
       );
       // the coins: out in a ring, then to the count
-      const k = bonus ? 14 : 9;
       for (let i = 0; i < k; i++) {
         const a = (Math.PI * 2 * i) / k + Math.random() * 0.6,
           d = 30 + Math.random() * 28,
@@ -21211,7 +21392,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
             ),
             setCode(""),
             cloudInviteSet(""),
-            haptic("ok"),
+            haptic(d.state === "asked" ? "sent" : "friend"),
             await load(!0))
           : setBad(
               d.error === "self"
@@ -21248,7 +21429,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
       try {
         const d = await cloudAnswer(f.id, yes);
         d.ok
-          ? (setGood(yes ? _T("{0} ist jetzt in deiner Freundesliste.", d.name || f.name) : _T("Anfrage von {0} abgelehnt.", f.name)), yes && haptic("ok"))
+          ? (setGood(yes ? _T("{0} ist jetzt in deiner Freundesliste.", d.name || f.name) : _T("Anfrage von {0} abgelehnt.", f.name)), yes && haptic("friend"))
           : setBad(d.error === "full" ? _T("Deine Freundesliste ist voll.") : _T("Diese Anfrage gibt es nicht mehr."));
         await load(!0);
       } catch (e) {
@@ -22036,7 +22217,7 @@ function ReportDialog({ o }) {
       (setSt("busy"), setErr(""));
       try {
         const r = await repSend(o, why, msg.trim());
-        (setSt(r), haptic("ok"));
+        (setSt(r), haptic("sent"));
       } catch (e) {
         (setSt(null), setErr(e && e.code === "rate_limit" ? _T("Du hast gerade viele Meldungen geschickt. Bitte versuche es sp\xE4ter noch einmal.") : cloudErr(e)));
       }
@@ -22438,6 +22619,104 @@ function RemindCard({ progress: s, onSet: o }) {
       ),
   );
 }
+// can this device vibrate in patterns? The iPhone app (it says so for an iPad, which has nothing to vibrate with), a phone
+// with Android
+const hapCan = () => (hapNative() ? window.__anaHaptics !== 0 : /Android/.test(navigator.userAgent) && typeof navigator.vibrate == "function");
+// the vibration in the settings: on or off, how strong, and some to try. In Safari on the iPhone there is only the tick at
+// the Taler (TickLayer); where nothing vibrates, the card is not there
+function VibeCard({ progress: s, onSet: o }) {
+  const on = s.vibration !== !1,
+    can = hapCan(),
+    cur = s.vibK === "soft" || s.vibK === "strong" ? s.vibK : "";
+  if (!can && !TICK_IOS) return null;
+  const chip = (k, label, ...n) =>
+    React.createElement(
+      "button",
+      {
+        key: k,
+        type: "button",
+        onClick: () => haptic(k, ...n),
+        "data-vibe-try": k,
+        className: "ana-display",
+        style: { padding: "8px 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1.5px solid ${C.line}`, background: C.card, color: C.ink },
+      },
+      label,
+    );
+  return React.createElement(
+    "div",
+    { "data-vibe-card": can ? "1" : "0", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "11px 12px", marginBottom: 6 } },
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 12 } },
+      React.createElement(
+        "div",
+        { style: { flex: 1, minWidth: 0 } },
+        React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, _T("Vibration")),
+        React.createElement(
+          "div",
+          { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } },
+          can
+            ? _T("Eigene Muster, passend zu Ton und Bild: für richtig und falsch, Serien, Sterne, Taler, neue Stufen, 3D-Modelle und mehr.")
+            : _T("In Safari auf dem iPhone gibt es nur einen kurzen Tick beim Abholen der Taler \u2013 die Anatomigo-App f\xFCrs iPhone vibriert bei allem."),
+        ),
+      ),
+      React.createElement(Switch, { on, onChange: (n) => (o({ vibration: n }), (HAP.on = n), n && haptic("ok", 3)), label: _T("Vibration") }),
+    ),
+    can &&
+      on &&
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(
+          "div",
+          { role: "radiogroup", "aria-label": _T("Stärke der Vibration"), style: { display: "flex", gap: 2, borderRadius: 999, padding: 3, background: C.mute, marginTop: 10 } },
+          [
+            ["soft", _T("Sanft")],
+            ["", _T("Normal")],
+            ["strong", _T("Kräftig")],
+          ].map(([k, n]) =>
+            React.createElement(
+              "button",
+              {
+                key: k,
+                type: "button",
+                role: "radio",
+                "aria-checked": cur === k ? "true" : "false",
+                "data-vibe-k": k || "normal",
+                // felt at once
+                onClick: () => (o({ vibK: k || null }), (HAP.k = k), haptic("ok", 3)),
+                className: "ana-display",
+                style: {
+                  flex: 1,
+                  padding: "7px 6px",
+                  borderRadius: 999,
+                  border: "none",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: cur === k ? C.card : "transparent",
+                  color: cur === k ? C.ink : C.inkSoft,
+                  boxShadow: cur === k ? "0 1px 3px rgba(16,24,40,0.18)" : "none",
+                },
+              },
+              n,
+            ),
+          ),
+        ),
+        React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, margin: "10px 0 6px" } }, _T("Zum Ausprobieren:")),
+        React.createElement(
+          "div",
+          { style: { display: "flex", flexWrap: "wrap", gap: 7 } },
+          chip("beat", _T("\u{1F493} Herzschlag")),
+          chip("combo", _T("\u2705 10 in Folge"), 10),
+          chip("coins", _T("\u{1FA99} Taler")),
+          chip("streak", _T("\u{1F525} Serie")),
+          chip("win", _T("\u2B50 Drei Sterne"), 3),
+          chip("level", _T("\u{1F680} Neue Stufe")),
+        ),
+      ),
+  );
+}
 function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa }) {
   const cl = useCloud();
   const a = (n, i, l) =>
@@ -22468,15 +22747,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
       _T("Kurze T\xF6ne f\xFCr richtig und falsch, f\xFCr eine Serie und eine geschaffte Runde. Ist das iPhone stummgeschaltet, bleiben sie aus."),
       React.createElement(Switch, { on: s.sound !== !1, onChange: (n) => (o({ sound: n }), n && ((SND.on = !0), sfx("ok", !0))), label: _T("T\xF6ne beim Lernen") }),
     ),
-    a(
-      _T("Vibration"),
-      hapNative()
-        ? _T("Eigene Vibrationen f\xFCr richtig und falsch, Serien, Taler, geschaffte Runden und neue Stufen.")
-        : TICK_IOS
-          ? _T("In Safari auf dem iPhone gibt es nur einen kurzen Tick beim Abholen der Taler \u2013 die Anatomigo-App f\xFCrs iPhone vibriert bei allem.")
-          : _T("Eigene Vibrationen f\xFCr richtig und falsch, Serien, Taler, geschaffte Runden und neue Stufen."),
-      React.createElement(Switch, { on: s.vibration !== !1, onChange: (n) => (o({ vibration: n }), n && ((HAP.on = !0), haptic("ok"))), label: _T("Vibration") }),
-    ),
+    React.createElement(VibeCard, { progress: s, onSet: o }),
     React.createElement(VoiceCard, { progress: s, onVoice: o }),
     React.createElement(SectionLabel, null, _T("HILFE")),
     a(
@@ -22596,7 +22867,7 @@ function TabBar({ on, tab: t, onTab: go, progress: s }) {
           {
             key: k,
             type: "button",
-            onClick: () => go(k),
+            onClick: () => (here || haptic("tab"), go(k)),
             "data-tab": k,
             "aria-current": here ? "page" : void 0,
             "aria-label": label + (k === "practice" && due ? ", " + _T("{0} Karten fällig", due) : k === "practice" && coins ? ", " + _T("Taler abholen") : k === "profile" && news ? ", " + _T("{0} neu", news) : ""),
@@ -23748,7 +24019,7 @@ function HomeScreen({
         tokens: s.tokens || 0,
         coins: s.coins || 0,
         onClose: () => setUt(null),
-        onTopic: () => (setUt(null), setFxT((v) => v + 1), sfx("win"), unlockAll(lockedOf(ut))),
+        onTopic: () => (setUt(null), setFxT((v) => v + 1), sfx("win", !0), unlockAll(lockedOf(ut))),
         onTopicShop: () => (setUt(null), shopFor({ topic: ut })),
       }),
     fxT > 0 && React.createElement(FxBurst, { key: "fx" + fxT }),
@@ -24216,7 +24487,7 @@ function ShopScreen({ progress: s, onExit: r, onBuy: o, onEquip: e, onUnequip: t
                       : React.createElement(
                           "button",
                           {
-                            onClick: () => g && o(b),
+                            onClick: (ev) => (g ? o(b) : hapNo(ev.currentTarget)),
                             className: "ana-display",
                             style: { ...pill(g ? C.gold : C.line, g ? C.gold : C.mute, g ? C.onGold : C.inkSoft), cursor: g ? "pointer" : "default" },
                           },
@@ -24475,6 +24746,7 @@ function ErrorBody3D({ errors: s, onOpenLesson: r }) {
     const P = new W.Group();
     T.add(P);
     const $ = new W.OrbitControls(K, G);
+    hapTurn($, () => E.anim);
     (($.enableDamping = !0), ($.dampingFactor = 0.12), ($.rotateSpeed = 0.8), ($.zoomSpeed = 0.9), ($.screenSpacePanning = !0), ($.minDistance = 0.12), ($.maxDistance = 6));
     const V = new W.Vector3(0, 0.84, 0.07);
     (K.position.set(0, 0.84 + 0.36, 0.07 + 3.58), $.target.copy(V), $.update(), (E.camera = K), (E.controls = $), (E.meshes = []), (E.markers = []));
@@ -24926,17 +25198,23 @@ function ErrorBookScreen({ progress: s, onExit: r, onTrain: o, onOpenLesson: e, 
     ),
   );
 }
+// right or wrong, the vibration growing with the right answers in a row
+const useRunSfx = () => {
+  const r = useRef(0);
+  return (ok) => (ok ? sfx("ok", !1, ++r.current) : ((r.current = 0), sfx("bad")));
+};
 function VignetteScreen({ cases: s, onExit: r, onFinish: o, onAnswer: e, onCase: oc }) {
   const [t, a] = useState(0),
     [n, i] = useState(null),
     [l, d] = useState(0),
+    say = useRunSfx(),
     c = s[t],
     m = n != null,
     h = m && c.options[n].correct,
     y = (x) => {
       m ||
         (i(x),
-        sfx(c.options[x].correct ? "ok" : "bad"),
+        say(c.options[x].correct),
         c.options[x].correct && d((S) => S + 1),
         e && c.ref && e(c.ref.lessonId, c.ref.itemId, c.options[x].correct),
         oc && oc(c.options[x].correct));
@@ -25468,6 +25746,9 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
           D.currentTarget.setPointerCapture(D.pointerId);
         } catch {}
       }
+      // far enough that letting go counts, or back again
+      const O = Math.abs(X) >= far();
+      O !== !!g.far && ((g.far = O), haptic("edge", O));
       setDx(X);
     },
     up = (D) => {
@@ -25732,7 +26013,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
               React.createElement(Btn, { ghost: !0, color: C.bad, onClick: () => f(!1), style: { width: "48%" } }, _T("Nochmal")),
               React.createElement(Btn, { color: C.good, dark: C.goodDark, onClick: () => f(!0) }, _T("Gewusst")),
             )
-          : React.createElement(Btn, { color: o, dark: e, onClick: () => h(!0) }, _T("Umdrehen")),
+          : React.createElement(Btn, { color: o, dark: e, onClick: () => (haptic("flip"), h(!0)) }, _T("Umdrehen")),
       ),
     ),
   );
@@ -26352,6 +26633,7 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
         const M = Math.max(1, Math.min(4, (w.t0.s * Math.hypot(g[0].x - g[1].x, g[0].y - g[1].y)) / Math.max(1, w.d0))),
           z = (g[0].x + g[1].x) / 2,
           I = (g[0].y + g[1].y) / 2;
+        hapStop(n.current.s, M, 4);
         t(M === 1 ? { s: 1, x: 0, y: 0 } : c(M, z - (M * (w.c0.x - w.t0.x)) / w.t0.s, I - (M * (w.c0.y - w.t0.y)) / w.t0.s));
       }
     },
@@ -26966,8 +27248,8 @@ function QuizScreen({
       else if (E) {
         const N = run + 1,
           K = COMBO_BONUS[N];
-        (setRun(N), K ? ((bn.current += K), setCb({ n: N, xp: K }), sfx("combo")) : sfx("ok"));
-      } else (setRun(0), sfx("bad"));
+        (setRun(N), K ? ((bn.current += K), setCb({ n: N, xp: K }), sfx("combo", !1, N)) : sfx("ok", !1, N));
+      } else (setRun(0), sfx("bad", !1, o ? y - 1 : void 0));
       (E ? (R || A((N) => N + 1), setCl((N) => N + 1)) : o && !R && b((N) => N - 1),
         !R && i && M.item && M.lesson && i(M.lesson.id, M.item.id, E),
         !R && i && M.itemRef && i(M.itemRef.lessonId, M.itemRef.itemId, E),
@@ -27409,6 +27691,16 @@ function WrongList({ items: s, color: r }) {
     }),
   );
 }
+// the stars of a result: the earned ones come in one after the other over their outlines, each with a knock (STAR_AT)
+const StarRow = ({ n: s }) =>
+  [0, 1, 2].map((m) =>
+    React.createElement(
+      "span",
+      { key: m, style: { position: "relative", display: "flex", width: 30, height: 30 } },
+      React.createElement(Star, { size: 30, color: C.gold, fill: "none" }),
+      m < s && React.createElement(Star, { className: "ana-star", size: 30, color: C.gold, fill: C.gold, style: { position: "absolute", inset: 0, animationDelay: STAR_AT(m) - 0.16 + "s" } }),
+    ),
+  );
 function ResultScreen({
   kind: s,
   pct: r,
@@ -27453,7 +27745,7 @@ function ResultScreen({
     ok = !!lvn || (c && r >= 0.5);
   useEffect(() => {
     (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen(), tp && tSeen && tSeen());
-    (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : sg ? "streak" : ok ? "win" : ""));
+    (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : sg ? "streak" : ok ? "win" : "", s === "quiz" ? d : 0, !!(sg && sg.pack)));
   }, []);
   return React.createElement(
     "div",
@@ -27491,8 +27783,8 @@ function ResultScreen({
     s === "quiz" &&
       React.createElement(
         "div",
-        { style: { display: "flex", gap: 4, marginBottom: 6 } },
-        [0, 1, 2].map((m) => React.createElement(Star, { key: m, size: 30, color: C.gold, fill: m < d ? C.gold : "none" })),
+        { "data-stars": d, style: { display: "flex", gap: 4, marginBottom: 6 } },
+        React.createElement(StarRow, { n: d }),
       ),
     React.createElement(
       "div",
@@ -27623,8 +27915,14 @@ function FailScreen({ color: s, dark: r, onLearn: lr, onRetry: o, onHome: e, xpG
     },
     React.createElement(
       "div",
-      { className: "ana-pop", style: { marginBottom: 14 } },
+      { className: "ana-pop", style: { marginBottom: 14, position: "relative" } },
       React.createElement(Heart, { size: 92, color: "#C3CBD9", strokeWidth: 1.6 }),
+      // the last heart: it beats slower and slower and goes pale, in time with the vibration (FAIL_BEATS)
+      React.createElement(
+        "span",
+        { "aria-hidden": "true", className: "ana-heart-fade", style: { position: "absolute", inset: 0 } },
+        React.createElement(Heart, { className: "ana-heart-stop", size: 92, color: C.artery, fill: C.artery, strokeWidth: 1.6 }),
+      ),
     ),
     React.createElement("div", { className: "ana-display", style: { fontSize: 23, fontWeight: 700, color: C.ink } }, _T("Herzen aufgebraucht")),
     // the XP the right answers brought; the daily streak counts only rounds that were finished
@@ -28211,7 +28509,10 @@ function ExamScreen({ questions: s, cfg: r, onExit: o, onAnswer: e, onDone: t, o
   useEffect(() => {
     if (!d) return;
     const h = setInterval(() => {
-      (l((y) => y + 1), Date.now() >= d && (clearInterval(h), setUp(!0)));
+      // one minute left (the red clock comes), the last ten seconds, the end
+      const L = Math.round((d - Date.now()) / 1e3);
+      (L === 60 || (L > 0 && L <= 10)) && haptic("clock", L === 60 ? 5 : L);
+      (l((y) => y + 1), Date.now() >= d && (clearInterval(h), haptic("bell"), setUp(!0)));
     }, 1e3);
     return () => clearInterval(h);
   }, []);
@@ -30085,6 +30386,10 @@ function AnatomiaApp() {
   // the sounds follow their switch in the settings
   SND.on = !!s && s.sound !== !1;
   HAP.on = !!s && s.vibration !== !1;
+  HAP.k = (s && s.vibK) || "";
+  useEffect(() => {
+    s && hapTell(HAP.on);
+  }, [!!s, HAP.on]);
   if (!s)
     return React.createElement(
       "div",
@@ -30105,19 +30410,22 @@ function AnatomiaApp() {
   const xm = () => (boostLeft(s) > 0 ? 2 : 1),
     // the avatar's free looks (skin, eyes, hair, beard), chosen in the shop's avatar tab
     setLook = (k, v) => {
-      haptic("tap");
+      // another figure, another pose, clothes: put on; colours, hair, eyes: a tick
+      haptic(["avBody", "avPose", ...Object.values(AV_CATS).map((c) => AV_KEYS[c])].includes(k) ? "wear" : "pick");
       r((p) => {
         const f = { ...p, [k]: v };
         return (saveProgress(f), f);
       });
     },
     unequipItem = (u) => {
+      haptic("pick");
       r((p) => {
         const f = { ...p };
         return (Object.keys(u.apply || {}).forEach((k) => (f[k] = DEFAULT_STATE[k] === void 0 ? null : DEFAULT_STATE[k])), saveProgress(f), f);
       });
     },
     claimAch = (u) => {
+      haptic("medal");
       r((p) => {
         const k = achState(p, u);
         if (!k.done || k.claimed) return p;
@@ -30228,6 +30536,7 @@ function AnatomiaApp() {
       });
     },
     h = (u) => {
+      haptic(u.av ? "wear" : "pick");
       r((p) => {
         const f = { ...p, ...u.apply };
         return (saveProgress(f), f);
@@ -30236,7 +30545,7 @@ function AnatomiaApp() {
     // a token opens a locked lesson for good, and the lesson starts
     unlockLesson = (u) => {
       (s.tokens || 0) > 0 &&
-        (haptic("buy"),
+        (haptic("unlock"),
         r((p) => {
           const f = { ...p, tokens: Math.max(0, (p.tokens || 0) - 1), unlocked: { ...(p.unlocked || {}), [u]: 1 } };
           return (saveProgress(f), f);
@@ -30246,7 +30555,7 @@ function AnatomiaApp() {
     // all locked lessons of a topic (ids) for a token each, the missing tokens bought along with it; go1: a lesson to start
     unlockTopic = (ids, go1) => {
       if (!ids.length || (s.coins || 0) < tokenPrice(Math.max(0, ids.length - (s.tokens || 0)))) return;
-      haptic("buy");
+      haptic("unlock", ids.length);
       r((p) => {
         const q = ids.filter((x) => !(p.unlocked || {})[x]),
           c = tokenPrice(Math.max(0, q.length - (p.tokens || 0)));

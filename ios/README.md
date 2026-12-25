@@ -133,29 +133,40 @@ Achtung: Laden **ersetzt** den Fortschritt auf dem Gerät.
 
 ## Die Vibrationen
 
+Jedes Muster läuft im Takt mit dem Ton und mit dem, was sich auf dem Bildschirm bewegt.
+
 | Moment | So fühlt es sich an |
 | --- | --- |
-| Richtige Antwort | kurzes „Erfolg“-Doppeltippen |
-| Falsche Antwort | „Fehler“-Rattern (drei schnelle Stöße) |
-| 5, 10, 15 richtig hintereinander | vier Tipper, immer stärker, dann „Erfolg“ |
-| Runde geschafft | zwei mittlere Tipper, ein starker, dann „Erfolg“ |
-| Erste Runde des Tages (Serie +1) | sanft → mittel → zweimal stark |
-| Neue Stufe erreicht | drei starke Schläge, dann ein langes Brummen |
-| Taler abgeholt | drei harte Münz-Klicks, immer stärker, dann „Erfolg“ |
-| Herzen aufgebraucht | Warnung, dann ein dumpfes Brummen |
-| Karteikarte „Gewusst“ | ein leichter Tipper |
-| Karteikarte „Nochmal“ | zwei weiche Tipper |
-| Im Shop gekauft / Lektion freigeschaltet | ein mittlerer Tipper, dann „Erfolg“ |
-| Joker benutzt (50:50 oder Buchstabe) | ein harter und ein leichter Klick |
+| Start der App | ein leiser Herzschlag, wenn das Herz zum ersten Mal schlägt |
+| Richtige Antwort | zwei Tipper aufwärts, mit jeder richtigen in Folge kräftiger |
+| 5, 10, 15 richtig hintereinander | ein Anlauf mit immer mehr Funken |
+| Falsche Antwort | zwei dumpfe Schläge, der zweite sinkt ab |
+| Ein Herz verloren | danach ein Herzschlag; beim letzten Herz schneller und doppelt |
+| Herzen aufgebraucht | das Herz wird langsamer, dann eine Nulllinie |
+| Runde geschafft | vier Töne, ein Schlag für jeden Stern, dann Konfetti |
+| Erste Runde des Tages (Serie +1) | die Flamme wächst, zündet und flackert |
+| Neue Stufe erreicht | schwillt an, ein Schlag, Feuerwerk |
+| Taler abgeholt | die Münzen fliegen heraus und fallen klimpernd in den Beutel |
+| Erfolg abgeholt | ein Stempel |
+| Karteikarte | Umdrehen, „Gewusst“ (aufwärts), „Nochmal“ (dumpf); beim Wischen ein Klick, sobald Loslassen zählt |
+| Im Shop | Kasse; Anziehen: Reißverschluss; zu wenig Taler: Kopfschütteln |
+| Lektion oder Thema freigeschaltet | Schlüssel, dann ein Riegel für jede Lektion |
+| Joker, Buchstabe | ein Schimmern aufwärts |
+| Freunde | Anfrage verschickt, neuer Freund mit Herzschlag, Abklatschen, Faust, Umarmung |
+| 3D-Modelle | beim Drehen rastet es alle 15 Grad ein; Anschlag ganz nah und ganz fern |
+| Zeitprüfung | die letzten zehn Sekunden ticken, am Ende klingelt es |
+| Knöpfe, Schalter, Leiste unten | ein leichter Tick |
 
-Ausschalten: in der App **Einstellungen → Vibration**. Vibriert gar nichts: am iPhone
-Einstellungen → Töne & Haptik → **Systemhaptik** einschalten.
+In der App unter **Einstellungen → Vibration**: aus- und einschalten, sanft, normal oder
+kräftig, und Muster zum Ausprobieren. Ein iPad kann nicht vibrieren, dort fehlt die Karte.
+Vibriert am iPhone gar nichts: Einstellungen → Töne & Haptik → **Systemhaptik** und
+Einstellungen → Bedienungshilfen → Tippen → **Vibration** einschalten.
 
-Die Muster stehen in `index.html` (`HAP_SETS`): jeder Schritt ist
-`[Art, Verzögerung in ms, Stärke 0–1, Länge in s]`. Arten: `light`, `medium`, `heavy`,
-`soft`, `rigid` (Tipper), `success`, `warning`, `error` (Muster von iOS), `select`
-(feinster Tick), `buzz` (Brummen). Android-Handys bekommen dieselben Momente als
-An/Aus-Zeiten (`ms`).
+Die Muster stehen in `index.html` (`HAP_SETS`), jedes als Liste von Schlägen: ein Tipper ist
+`[Zeit, Stärke, Schärfe]`, ein Summen `[Zeit, Stärke, Schärfe, Länge, Stärke am Ende, Schärfe am
+Ende]` (Zeiten in Sekunden, alles andere von 0 bis 1; Schärfe 0 ist dumpf, 1 ein harter Klick).
+Die iPhone-App spielt sie mit Core Haptics (`Haptics` in `WebAppView.swift`). Android-Handys
+bekommen aus derselben Liste An- und Aus-Zeiten (`hapMs`).
 
 ## Prüfung bei GitHub
 
@@ -170,7 +181,7 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
 
 - `Anatomia/WebAppView.swift`: das Fenster mit der Web-App (WKWebView). Die Dateien kommen
   aus dem Ordner „Web“ in der App (Adresse `anatomia://app/`). Dazu:
-  - `HapticBridge` („haptic“): spielt die Vibrationsmuster der Seite.
+  - `HapticBridge` („haptic“) und `Haptics`: spielen die Vibrationen der Seite mit Core Haptics.
   - `ShareBridge` („share“): gibt die Sicherungsdatei an das Teilen-Menü.
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.

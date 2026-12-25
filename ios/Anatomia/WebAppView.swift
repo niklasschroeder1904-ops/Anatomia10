@@ -6,7 +6,7 @@ import WebKit
 /// Shows the bundled Anatomigo web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
-/// The page talks to the app through five message handlers: "haptic" (vibration patterns, HapticBridge),
+/// The page talks to the app through five message handlers: "haptic" (the vibrations, HapticBridge),
 /// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
 /// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
 /// its Live Activity, RemindersBridge) and "theme" (the page's ground colour, shown where the page is pulled past its
@@ -28,6 +28,9 @@ struct WebAppView: UIViewRepresentable {
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.userContentController.add(HapticBridge(), name: HapticBridge.name)
+        // an iPad has nothing to vibrate with: the page then leaves the vibration out of its settings
+        config.userContentController.addUserScript(WKUserScript(
+            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
@@ -248,89 +251,124 @@ func showOnTop(_ controller: UIViewController, of view: UIView, tries: Int = 20)
     }
 }
 
-/// Plays the app's vibration patterns. The page posts one pattern as a list of steps
-/// [kind, delay in ms, strength 0...1, length in s]: a tap ("light", "medium", "heavy", "soft", "rigid"),
-/// the system's patterns ("success", "warning", "error"), the lightest tick ("select") or a longer
-/// vibration ("buzz", with Core Haptics).
+/// Plays the app's vibrations with Core Haptics (every iPhone this app runs on has it, no iPad). A vibration is a list of
+/// strokes: a tap [at, strength, edge] or a hum [at, strength, edge, length, strength at its end, edge at its end]. Times
+/// are in seconds, strength and edge go from 0 to 1 (edge 0: dull as a thud, 1: sharp as a click). What each event feels
+/// like stands in the page (HAP_SETS in index.html); the app itself only plays the heartbeat of its start screen.
+final class Haptics {
+    static let shared = Haptics()
+    static let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    private static let switchKey = "vibration"
+
+    private var engine: CHHapticEngine?
+    private var players: [CHHapticPatternPlayer] = []
+
+    /// The switch in the page's settings, kept for the next start: the start screen comes before the page.
+    var isOn: Bool {
+        get { UserDefaults.standard.object(forKey: Self.switchKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.switchKey) }
+    }
+
+    /// A heartbeat (as hapBeat in the page): the start screen's heart, `after` seconds from now.
+    func heartbeat(after: Double) {
+        guard isOn else { return }
+        play([[after, 0.6, 0.15], [after + 0.13, 0.38, 0.1]])
+    }
+
+    /// Plays the strokes; what still vibrates ends.
+    func play(_ strokes: [[Double]]) {
+        #if DEBUG
+        // the simulator has nothing to vibrate with, there the patterns are only made (the check at GitHub reads this)
+        do {
+            let made = try Self.patterns(strokes)
+            NSLog("Haptics: %d strokes, %d patterns", strokes.count, made.count)
+        } catch {
+            NSLog("Haptics: failed %@ %@", String(describing: strokes), String(describing: error))
+        }
+        #endif
+        guard Self.supported else { return }
+        do {
+            try start(strokes)
+        } catch {
+            // iOS ends the engine now and then (a call, another app's sound): once more with a new one
+            engine = nil
+            players = []
+            try? start(strokes)
+        }
+    }
+
+    private func start(_ strokes: [[Double]]) throws {
+        let engine = try self.engine ?? Self.makeEngine()
+        self.engine = engine
+        try engine.start()
+        players.forEach { try? $0.stop(atTime: CHHapticTimeImmediate) }
+        players = try Self.patterns(strokes).map { try engine.makePlayer(with: $0) }
+        // several at the same moment: a hundredth of a second ahead, so that none comes late
+        let time = players.count > 1 ? engine.currentTime + 0.01 : CHHapticTimeImmediate
+        for player in players {
+            try player.start(atTime: time)
+        }
+    }
+
+    private static func makeEngine() throws -> CHHapticEngine {
+        let engine = try CHHapticEngine()
+        // no sound of its own: music that is playing and the page's sounds are left alone
+        engine.playsHapticsOnly = true
+        // rests by itself when nothing vibrates
+        engine.isAutoShutdownEnabled = true
+        return engine
+    }
+
+    /// The taps make one pattern. Each hum is one of its own: the curves for its strength and its edge would change
+    /// everything else in the same pattern as well.
+    static func patterns(_ strokes: [[Double]]) throws -> [CHHapticPattern] {
+        func unit(_ value: Double) -> Float { Float(min(max(value, 0), 1)) }
+        var taps: [CHHapticEvent] = []
+        var patterns: [CHHapticPattern] = []
+        for stroke in strokes where stroke.count >= 3 {
+            let (at, strength, edge) = (max(0, stroke[0]), stroke[1], stroke[2])
+            guard stroke.count >= 6 else {
+                taps.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: unit(strength)),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: unit(edge)),
+                ], relativeTime: at))
+                continue
+            }
+            let (length, lastStrength, lastEdge) = (min(max(stroke[3], 0.03), 5), stroke[4], stroke[5])
+            let top = max(strength, lastStrength, 0.01)
+            let hum = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: unit(top)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: unit(edge)),
+            ], relativeTime: at, duration: length)
+            // the strength curve multiplies, the edge curve adds
+            let swell = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: unit(strength / top)),
+                CHHapticParameterCurve.ControlPoint(relativeTime: length, value: unit(lastStrength / top)),
+            ], relativeTime: at)
+            let turn = CHHapticParameterCurve(parameterID: .hapticSharpnessControl, controlPoints: [
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 0),
+                CHHapticParameterCurve.ControlPoint(relativeTime: length, value: unit(lastEdge) - unit(edge)),
+            ], relativeTime: at)
+            patterns.append(try CHHapticPattern(events: [hum], parameterCurves: [swell, turn]))
+        }
+        if !taps.isEmpty {
+            patterns.append(try CHHapticPattern(events: taps, parameters: []))
+        }
+        return patterns
+    }
+}
+
+/// The page's vibrations: { p: [stroke, ...] } plays one (see Haptics), { on: true or false } is the switch in its settings.
 final class HapticBridge: NSObject, WKScriptMessageHandler {
     static let name = "haptic"
 
-    private let taps: [String: UIImpactFeedbackGenerator] = [
-        "light": UIImpactFeedbackGenerator(style: .light),
-        "medium": UIImpactFeedbackGenerator(style: .medium),
-        "heavy": UIImpactFeedbackGenerator(style: .heavy),
-        "soft": UIImpactFeedbackGenerator(style: .soft),
-        "rigid": UIImpactFeedbackGenerator(style: .rigid),
-    ]
-    private let notification = UINotificationFeedbackGenerator()
-    private let selection = UISelectionFeedbackGenerator()
-    private lazy var engine: CHHapticEngine? = {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
-              let engine = try? CHHapticEngine() else { return nil }
-        engine.isAutoShutdownEnabled = true
-        engine.resetHandler = { [weak engine] in
-            _ = try? engine?.start()
-        }
-        return engine
-    }()
-
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let steps = message.body as? [Any] else { return }
-        taps.values.forEach { $0.prepare() }
-        notification.prepare()
-        for case let step as [Any] in steps {
-            guard let kind = step.first as? String else { continue }
-            let delay = Self.number(step, 1) ?? 0
-            let strength = Self.number(step, 2)
-            let length = Self.number(step, 3)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay / 1000) { [weak self] in
-                self?.play(kind, strength: strength, length: length)
-            }
+        guard let body = message.body as? [String: Any] else { return }
+        if let on = body["on"] as? Bool {
+            Haptics.shared.isOn = on
         }
-    }
-
-    private static func number(_ step: [Any], _ index: Int) -> Double? {
-        step.count > index ? (step[index] as? NSNumber)?.doubleValue : nil
-    }
-
-    private func play(_ kind: String, strength: Double?, length: Double?) {
-        switch kind {
-        case "success": notification.notificationOccurred(.success)
-        case "warning": notification.notificationOccurred(.warning)
-        case "error": notification.notificationOccurred(.error)
-        case "select": selection.selectionChanged()
-        case "buzz": buzz(strength: strength ?? 0.8, length: length ?? 0.3)
-        default:
-            guard let tap = taps[kind] else { return }
-            if let strength = strength {
-                tap.impactOccurred(intensity: CGFloat(min(max(strength, 0), 1)))
-            } else {
-                tap.impactOccurred()
-            }
-        }
-    }
-
-    /// A longer vibration with Core Haptics; a heavy tap where the device has none.
-    private func buzz(strength: Double, length: Double) {
-        guard let engine = engine else {
-            taps["heavy"]?.impactOccurred()
-            return
-        }
-        do {
-            let event = CHHapticEvent(
-                eventType: .hapticContinuous,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(min(max(strength, 0), 1))),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35),
-                ],
-                relativeTime: 0,
-                duration: length
-            )
-            let pattern = try CHHapticPattern(events: [event], parameters: [])
-            try engine.start()
-            try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
-        } catch {
-            taps["heavy"]?.impactOccurred()
+        if let strokes = body["p"] as? [[NSNumber]] {
+            Haptics.shared.play(strokes.map { stroke in stroke.map { $0.doubleValue } })
         }
     }
 }

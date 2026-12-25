@@ -18,6 +18,12 @@ struct SplashView: View {
         }
         .background(SplashScene.navy)
         .accessibilityHidden(true)
+        // the first heartbeat is felt as well: at the top of the beat (it starts after 0.6 s, SplashScene.beat)
+        .onAppear {
+            if !reduceMotion {
+                Haptics.shared.heartbeat(after: 0.6 + 0.31)
+            }
+        }
     }
 }
 

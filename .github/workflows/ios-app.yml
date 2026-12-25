@@ -75,7 +75,12 @@ jobs:
                 });
                 return;
               }
-              try { h.haptic.postMessage(HAP_SETS.level.app); h.haptic.postMessage(HAP_SETS.fail.app); h.haptic.postMessage(HAP_SETS.coins.app); } catch (e) { d.textContent += " · haptic Fehler " + e; }
+              // every vibration once, and those that depend on something with it (the app writes each into the log)
+              try {
+                var hv = Object.keys(HAP_SETS).map(function (k) { return [k]; }).concat([["ok", 5], ["combo", 15], ["bad", 2], ["bad", 1], ["bad", 0], ["win", 3], ["level", 3], ["streak", 3, true], ["coins", 9, 0.72], ["unlock", 6], ["clock", 1]]);
+                hv.forEach(function (a) { haptic.apply(null, a); });
+                d.textContent += " · " + hv.length + " Vibrationen";
+              } catch (e) { d.textContent += " · haptic Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test2.json", text: "{\"ci\":2}" }); } catch (e) {} }, 5000);
@@ -236,6 +241,10 @@ jobs:
           sleep 3
           xs 120 launch "$UDID" de.anatomia.app
           shoot 2-englisch
+          # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
+          xs 240 spawn "$UDID" log show --last 4m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Haptics:"' > vibration.txt 2>/dev/null || true
+          VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
+          echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
           xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
@@ -259,6 +268,7 @@ jobs:
           xs 60 io "$UDID" screenshot shots/7-live-activity.png > /dev/null 2>&1 || echo "kein Foto der Live-Aktivität"
           ls shots
           test "$SAFARI" = ja || { echo "Der Link in der App hat Safari nicht geöffnet"; exit 1; }
+          test "$VIB" -ge 40 && test "$VIBBAD" = 0 || { echo "Vibrationen fehlen oder sind fehlerhaft"; exit 1; }
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here
       - name: Abstürze
