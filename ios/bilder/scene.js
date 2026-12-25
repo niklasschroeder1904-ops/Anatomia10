@@ -11,6 +11,8 @@
   // chance: the same in every run
   var seed = 4711; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   window.__anaTest = 1; window.__anaFirst = 1;
+  // a mark that pulses would be more or less strong on each photo: it rests (puls: photos to look at the pulsing itself)
+  var css = document.createElement("style"); css.textContent = "html.shot-still .ana-part-glow, html.shot-still .ana-ping, html.shot-still .ana-wait { animation: none !important }"; document.documentElement.appendChild(css);
   // the 3D model is drawn again and again, and large: too much for a simulator without a graphics card, which then loses all
   // pictures drawn so far. So it is drawn only now and then (pace: ms between two frames), on the iPad without smoothed edges,
   // and in each further try in fewer pixels
@@ -69,6 +71,8 @@
   var tab = async function (t) { go({ name: "stats" }); await wait(150); go({ name: "home", tab: t }); await wait(900); };
   var card = async function (id, n) { go({ name: "stats" }); await wait(150); go({ name: "learn", lessonId: id }); await wait(900); for (var i = 0; i < n; i++) { btn(T("Weiter")); await wait(450); } };
   // turned by so many degrees (a finger's way over the whole height is one full turn)
+  // at once: the app lets a model glide on after a turn, a slow Mac then takes the photo somewhere on its way
+  var stiff = function () { var O = window.THREE && window.THREE.OrbitControls; O && Object.defineProperty(O.prototype, "enableDamping", { configurable: true, get: function () { return false; }, set: function () {} }); };
   var turn = async function (deg, tilt) {
     var c = [].slice.call(document.querySelectorAll("canvas")).sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0]; if (!c) return; var r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = (r.height * deg) / 360, dy = (r.height * tilt) / 360;
     var ev = function (k, x, y, el) { el.dispatchEvent(new PointerEvent(k, { pointerId: 7, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y, pageX: x, pageY: y, button: k === "pointermove" ? -1 : 0, buttons: k === "pointerup" ? 0 : 1 })); };
@@ -79,10 +83,12 @@
     practice: async function () { await tab("practice"); },
     atlas: async function () { await tab("atlas"); },
     profile: async function () { await tab("profile"); },
-    card: async function (o) { await card(o.lesson, o.item || 0); await wait(1500); },
+    card: async function (o) { await card(o.lesson, o.item || 0); await wait(1500);
+      // made larger in the card, as with two fingers
+      if (o.pinch) { var p = document.querySelector("[data-pinch]"), q = p.getBoundingClientRect(); for (var i = 0; i < o.pinch; i++) { p.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: -25, clientX: q.left + q.width * 0.45, clientY: q.top + q.height * 0.45, bubbles: true, cancelable: true })); await wait(300); } await wait(700); } },
     d3: async function (o) {
       var all = '[aria-label="' + T("Ganze Ansicht") + '"]'; pace = [1200, 2600, 4000][Math.min(turnNo, 2)]; less = [0, 1.5, 1][Math.min(turnNo, 2)];
-      await card(o.lesson, o.item || 0); btn(T("3D echt")); await until(function () { return document.querySelector(all); }, 90000); await more(3);
+      stiff(); await card(o.lesson, o.item || 0); btn(T("3D echt")); await until(function () { return document.querySelector(all); }, 90000); await more(3);
       if (o.free) { btn(T("Fokus")); await more(1); } if (o.whole) { document.querySelector(all).click(); await more(2); } for (var i = 0; i < (o.zoom || 0); i++) { btn("+"); await more(2); }
       await turn(o.deg || 0, o.tilt || 0);
       // drawn at all? (looked at right after drawing, later the picture cannot be read any more)
@@ -100,19 +106,24 @@
     friend: async function (o) { go({ name: "friends" }); await until(function () { return document.querySelector("[data-board-row=friend]"); }, 15000); await wait(700); if (!o.name) return; var r = [].slice.call(document.querySelectorAll("[data-board-row=friend]")).filter(function (x) { return x.textContent.indexOf(o.name) >= 0; })[0]; r.querySelector("button").click(); await wait(1400); if (o.duo) { var d = document.querySelector("[data-duo=" + o.duo + "]"); d && d.click(); await wait(1600); } },
   };
   var last = null, busy = false;
+  var report = async function (o, err) { window.__shot = { n: o.n, err: err }; try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {} };
   async function show(o) {
+    // the same view painted anew (as a layer of its own, and back): the photo must stay the same. Now and then the simulator
+    // leaves out a piece of the page, or tears the letters
+    if (o.again) { var r = document.getElementById("root").style; r.willChange = r.willChange ? "" : "opacity"; await frames(8); await wait(600); return report(o, ""); }
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    pace = less = 0; seed = 4711; var err = "";
+    pace = less = 0; seed = 4711; var err = ""; document.documentElement.classList.toggle("shot-still", !o.puls);
     // should the 3D model take the whole page down with it, the next start counts as the next try
     if (o.kind === "d3") try { localStorage.setItem("shot:try", Math.min(turnNo + 1, 3)); } catch (e) {} try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
+    // the model is drawn once more and then stands still
+    if (o.kind === "d3") { pace = 36e5; await more(1); }
     await pics(); await wait(o.rest || 700); await frames(6); await wait(200);
     // pictures lost, or the view not as it should be: from the start with less to draw, three times at most
     var lost = [].slice.call(document.querySelectorAll("canvas[data-av-ready]")).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && !filled(c); }).length;
     if (lost) err += " " + lost + " Avatare leer";
     if (err && turnNo < 3) { try { localStorage.setItem("shot:try", turnNo + 1); } catch (e) {} location.reload(); return new Promise(function () {}); }
     if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0;
-    window.__shot = { n: o.n, err: err };
-    try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {}
+    await report(o, err);
   }
   async function look4() { if (busy) return; busy = true; try { var r = await F("scene.json?t=" + RD.now(), { cache: "no-store" }); if (r.ok) { var o = JSON.parse(await r.text()); if (o && o.n !== last) { last = o.n; await show(o); } } } catch (e) {} busy = false; }
   addEventListener("load", async function () { await until(function () { return typeof window.__anaGo === "function"; }, 90000); await wait(600); setInterval(look4, 350); });

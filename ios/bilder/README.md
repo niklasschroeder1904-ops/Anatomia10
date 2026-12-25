@@ -5,7 +5,7 @@ erfundenen Lernerin („Lena“) und erfundenen Freunden. Nichts davon kommt in 
 
 **1. Fotos.** GitHub macht sie auf einem Mac, sobald sich in einem Pull Request etwas in diesem Ordner ändert, oder von
 Hand: auf GitHub unter **Actions → App-Store-Bilder → Run workflow**. Danach liegen sie dort unter „Artifacts“
-(`fotos-iphone`, `fotos-ipad-de` und so weiter).
+(`fotos-iphone-de`, `fotos-ipad-de` und so weiter).
 
 - `scenes.json` – welche Ansichten fotografiert werden.
 - `lena.json` – der erfundene Fortschritt und die Freunde.

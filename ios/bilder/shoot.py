@@ -5,7 +5,7 @@ running app, taken in Apple's simulator (runs on a Mac with Xcode).
 A new simulator is made for each run: the iPhone with 6.9" (1320 x 2868) or the iPad with 13" (2064 x 2752). The views stand
 in scenes.json. Which one is on show is told to the page (scene.js) by the file scene.json in the app's web folder; the page
 reports on 127.0.0.1:8099 when it is ready, then the photo is taken (without a report after a while all the same)."""
-import http.server, json, os, plistlib, subprocess, sys, threading, time, urllib.parse
+import http.server, json, os, plistlib, shutil, subprocess, sys, threading, time, urllib.parse
 
 APP, KIND, LANGS, OUT = sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -124,6 +124,68 @@ def photo(f):
     return last is not None
 
 
+def small(f):
+    """a copy of the photo with a quarter of its points in each direction: its rows (None when it cannot be made)"""
+    w, h = {"iphone": (330, 717), "ipad": (516, 688)}[KIND]
+    b = f + ".bmp"
+    try:
+        subprocess.run(["sips", "-z", str(h), str(w), "-s", "format", "bmp", f, "--out", b], capture_output=True, timeout=90)
+        d = open(b, "rb").read()
+        os.remove(b)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    num = lambda at, n: int.from_bytes(d[at : at + n], "little", signed=True)
+    start, w, h, n = num(10, 4), num(18, 4), abs(num(22, 4)), num(28, 2) // 8
+    row = (w * n + 3) // 4 * 4
+    return [d[start + y * row : start + y * row + w * n] for y in range(h)]
+
+
+def strip(rows):
+    """is a strip black over the whole width (a piece of the page that was not drawn)? The app's own darkest colour is a dark
+    blue"""
+    return any(sum(x < 4 for x in r) > 0.6 * len(r) for r in rows or [])
+
+
+def same(a, b):
+    """the same picture, but for the last bit of a smoothed edge"""
+    return bool(a and b) and len(a) == len(b) and all(p == q or max(abs(x - y) for x, y in zip(p, q)) < 14 for p, q in zip(a, b))
+
+
+def heard(key, limit):
+    with bell:
+        return bell.wait_for(lambda: key in ready, limit)
+
+
+def shot(o, key, f):
+    """the photo of the view on show: the page is painted anew and photographed again until two of the photos are the same
+    and without a black strip (the simulator now and then leaves out a piece); gives how often, 0 without an agreement"""
+    had, n = [], 0
+    for k in range(6):
+        if k:
+            # painted anew, later the whole view from the start
+            tell(web, {**o, "n": "%s~%d" % (key, k), "lang": LANG, **({"again": k} if k < 4 else {})})
+            heard("%s~%d" % (key, k), 60 if k < 4 else 420)
+            time.sleep(0.6)
+        g = "%s~%d.png" % (f[:-4], k)
+        if not photo(g):
+            continue
+        n += 1
+        s = small(g)
+        if strip(s):
+            say(key, "schwarzer Streifen im Foto", n)
+            continue
+        if any(same(s, x) for _, x in had):
+            os.replace(g, f)
+            for x, _ in had:
+                os.remove(x)
+            return n
+        had.append((g, s))
+    # no two the same: the last one counts, all of them are kept to look at
+    if had:
+        shutil.copy(had[-1][0], f)
+    return 0
+
+
 def tell(web, o):
     tmp = web + "/scene.tmp"
     json.dump(o, open(tmp, "w", encoding="utf8"), ensure_ascii=False)
@@ -136,6 +198,7 @@ sim(600, "install", udid, APP)
 web = None
 missing = 0
 for k, lang in enumerate(LANGS):
+    LANG = lang
     # the date in the iPad's status bar: in the language of the picture, so the iPad starts once for each
     if k and KIND == "ipad":
         sim(120, "shutdown", udid, check=False, tries=1)
@@ -154,12 +217,19 @@ for k, lang in enumerate(LANGS):
         appearance(o.get("mode", "light"))
         tell(web, {**o, "n": key, "lang": lang})
         t = time.time()
-        with bell:
-            ok = bell.wait_for(lambda: key in ready, 420 if i == 0 or o["kind"] == "d3" else 150)
+        ok = heard(key, 420 if i == 0 or o["kind"] == "d3" else 150)
         time.sleep(1)
-        got = photo("%s/%s/%s.png" % (OUT, lang, o["n"]))
+        f = "%s/%s/%s.png" % (OUT, lang, o["n"])
+        if o.get("puls"):
+            # to look at a mark while it pulses: a few photos in a row
+            for j in range(4):
+                sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", "%s-%d.png" % (f[:-4], j + 1), check=False, tries=1)
+            say(key, "Kontrollfotos")
+            continue
+        n = shot(o, key, f)
+        got = os.path.exists(f)
         missing += not ok or not got
-        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""), "" if got else "KEIN FOTO")
+        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""), "%d Fotos, zwei gleich" % n if n else "KEINE ZWEI GLEICHEN" if got else "KEIN FOTO")
 sim(120, "shutdown", udid, check=False, tries=1)
 sim(120, "delete", udid, check=False, tries=1)
 say("ohne Meldung oder Foto:", missing)

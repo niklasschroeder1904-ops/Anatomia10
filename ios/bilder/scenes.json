@@ -7,6 +7,10 @@
   {"n":"07-fall","kind":"cases","i":0,"right":1},
   {"n":"08-freunde","kind":"friend"},
   {"n":"09-avatar","kind":"avatar","section":"hair"},
-  {"n":"02-gehirn","kind":"d3","lesson":"hirnlappen","item":0,"free":1,"whole":1,"zoom":1,"deg":165,"tilt":24},
+  {"n":"x1-herz","kind":"card","lesson":"herz-kammern","item":3,"puls":1,"only":["de"]},
+  {"n":"x2-atlas","kind":"fig","src":"./705_Lateral_View_of_Skull-01.jpg","tap":"Os temporale","puls":1,"only":["de"]},
+  {"n":"x3-karten","kind":"flash","lesson":"niere-harnwege","item":1,"back":1,"puls":1,"only":["de"]},
+  {"n":"x4-zoom","kind":"card","lesson":"herz-kammern","item":3,"pinch":5,"puls":1,"only":["de"]},
+  {"n":"02-gehirn","kind":"d3","lesson":"hirnlappen","item":0,"free":1,"whole":1,"zoom":1,"deg":110,"tilt":14},
   {"n":"10-dunkel","kind":"d3","lesson":"knie","item":0,"mode":"dark"}
 ]
