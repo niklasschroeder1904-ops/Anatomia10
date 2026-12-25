@@ -1,8 +1,8 @@
 name: Taler-Kasse prüfen
 # Buys Taler in the iPhone simulator on a Mac at GitHub, against Apple's stand-in for the App Store (StoreKitTest with
 # ios/Taler.storekit: no money, no App Store Connect): the packages and prices, a purchase that is handed over until the
-# page has kept it, two purchases in a row, one that fails, one that parents allow later. Runs only when one of these files
-# changes, or by hand ("Run workflow").
+# page has kept it, two purchases in a row, every payment counted once, one that fails, one that parents allow later. Runs
+# only when one of these files changes, or by hand ("Run workflow").
 on:
   push:
     branches: [main]
@@ -62,7 +62,7 @@ jobs:
             -resultBundlePath kauf.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
-          grep -q "Executed 5 tests, with 0 failures" test.log || { echo "nicht alle fünf Prüfungen gelaufen"; exit 1; }
+          grep -q "Executed 6 tests, with 0 failures" test.log || { echo "nicht alle sechs Prüfungen gelaufen"; exit 1; }
 
       - name: Protokoll aufheben
         if: always()
