@@ -401,15 +401,16 @@ struct TimeBar: View {
 // (open at most 160 pt high: the title stands under the camera, so there is room for two rows below it. Left and right of
 // it iOS leaves little width, about 60 pt: too little for a countdown with hours. That has its place in the row below)
 
-/// Open, on the left: the mascot in its pose on the moment's colours.
+/// Open, on the left: the mascot in its pose on the moment's colours (a little away from the corner: iOS cuts it off round).
 struct IslandPose: View {
     let face: LiveFace
 
     var body: some View {
         LivePicture(name: face.pose)
-            .frame(width: 60, height: 60)
+            .frame(width: 57, height: 57)
             .background(LinearGradient(colors: face.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding([.leading, .top], 3)
     }
 }
 
@@ -490,6 +491,7 @@ struct IslandBottom: View {
             }
             // iOS cuts off the round corners of this row
             .padding(.leading, face.running ? 4 : 8)
+            .padding(.trailing, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 5)
