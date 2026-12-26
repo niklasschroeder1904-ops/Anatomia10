@@ -32089,7 +32089,7 @@ const   REM_TX = {
     for (let d = 0, m = n0, g = settled.freezes || 0; d < 14; d++) {
       const dd = d === 0 && done,
         du = dues[d] || 0,
-        calm = dd ? _T("F\xFCr heute geschafft!") : m > 0 ? _T("Heute fehlt noch eine Lektion") : _T("Starte heute deine Serie!");
+        calm = dd ? _T("F\xFCr heute geschafft!") : m > 0 ? _T("1 Lektion fehlt noch") : _T("Starte heute deine Serie!");
       wid.push({
         day: calStr(new Date(at(d, 12, 0))),
         streak: m,
@@ -32132,7 +32132,7 @@ const   REM_TX = {
         nextLabel: _T("ALS N\xC4CHSTES"),
         review: _T("Wiederholen"),
         // two weeks without the app: it knows no more
-        away: _T("Lange nicht gesehen! \xD6ffne Anatomigo."),
+        away: _T("Ich vermisse dich! \xD6ffne Anatomigo."),
         days: wid,
       },
       snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!") },

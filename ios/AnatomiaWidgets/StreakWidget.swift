@@ -2,9 +2,9 @@ import SwiftUI
 import WidgetKit
 
 /// The widget for the home screen (small and medium) and the lock screen: the streak, the cards due, the next lesson and
-/// the exam, with the mascot, whose mood goes with the day. It shows what the page planned for two weeks (WidgetPlan), so
-/// it stays right without the app being opened: the day's lesson done, still open, pressing from 18:00, and from 22:00
-/// with a countdown to midnight.
+/// the exam, with the mascot, whose mood goes with the day and who strikes another pose every day. It shows what the page
+/// planned for two weeks (WidgetPlan), so it stays right without the app being opened: the day's lesson done, still open,
+/// pressing from 18:00, and from 22:00 with a countdown to midnight.
 struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetStore.kind, provider: StreakProvider()) { entry in
@@ -95,7 +95,7 @@ struct StreakEntry: TimelineEntry {
 
     /// What the widget gallery shows before the app was opened.
     static func sample(_ date: Date) -> StreakEntry {
-        let calm = String(localized: "Heute fehlt noch eine Lektion")
+        let calm = String(localized: "1 Lektion fehlt noch")
         let day = WidgetDay(day: "", streak: 12, done: false, unit: String(localized: "Tage Serie"), calm: calm, late: calm, last: calm,
                             due: 9, cards: String(localized: "9 Karten fällig"), exam: "")
         let plan = WidgetPlan(next: String(localized: "Herzklappen"), nextLabel: String(localized: "ALS NÄCHSTES"),
@@ -117,10 +117,11 @@ struct StreakEntry: TimelineEntry {
         }
     }
 
-    /// The mascot's picture: several for a mood take turns from day to day.
-    var picture: String {
-        let all = WidgetLook.pictures[mood] ?? ["FaceCalm"]
-        return all[Calendar.current.ordinality(of: .day, in: .era, for: date).map { $0 % all.count } ?? 0]
+    /// The mascot's pose: those of a mood take turns from day to day.
+    var pose: Pose {
+        let all = Pose.all[mood] ?? []
+        guard !all.isEmpty else { return Pose("CalmWave") }
+        return all[(Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0) % all.count]
     }
 
     /// Opens the app: at "Lernen", or at the cards due (AnatomiaApp).
@@ -128,16 +129,30 @@ struct StreakEntry: TimelineEntry {
     static let review = URL(string: "anatomigo://review")!
 }
 
-/// The colours and pictures of the moods.
-enum WidgetLook {
-    static let pictures: [StreakEntry.Mood: [String]] = [
-        .calm: ["FaceCalm"],
-        .done: ["FaceCheer"],
-        .late: ["FaceWorried"],
-        .last: ["FacePanic"],
-        .away: ["FaceSad"],
-    ]
+/// A pose of the mascot (Assets: "Pose" and its name): the picture stands at the widget's lower edge on the right.
+struct Pose {
+    let name: String
+    /// how far it moves to the right (parts of its width): something held on the left leaves the words their room
+    let shift: CGFloat
 
+    init(_ name: String, _ shift: CGFloat = 0) {
+        self.name = name
+        self.shift = shift
+    }
+
+    static let all: [StreakEntry.Mood: [Pose]] = [
+        .calm: [Pose("CalmWave", 0.09), Pose("CalmBook", 0.03), Pose("CalmMug"), Pose("CalmYou", 0.08),
+                Pose("CalmThink"), Pose("CalmBone", 0.08), Pose("CalmIdea", 0.15), Pose("CalmYawn", 0.08)],
+        .done: [Pose("DoneThumb", 0.08), Pose("DoneCup"), Pose("DoneCool"), Pose("DoneHeart"),
+                Pose("DoneParty"), Pose("DoneSleep", 0.17), Pose("DoneStrong", 0.1), Pose("DoneMedal", 0.04)],
+        .late: [Pose("LateWatch", 0.08), Pose("LateFlame"), Pose("LateNails"), Pose("LatePlease")],
+        .last: [Pose("LastAlarm", -0.02), Pose("LastScream", 0.03), Pose("LastHorn", -0.02), Pose("LastFire", 0.1)],
+        .away: [Pose("AwayWeb"), Pose("AwayBroken", 0.03), Pose("AwaySearch", 0.05), Pose("AwayTissue")],
+    ]
+}
+
+/// The colours of the moods.
+enum WidgetLook {
     /// White text reads on all of them (4.5 : 1 and more).
     static func colors(_ mood: StreakEntry.Mood) -> [Color] {
         switch mood {
@@ -191,32 +206,36 @@ struct StreakWidgetView: View {
         case .accessoryCircular: circular
         case .accessoryRectangular: rectangular
         case .accessoryInline: inline
-        default: StreakBlock(entry: entry).padding(14)
+        default: StreakBlock(entry: entry, words: 0.47, cards: true)
         }
     }
 
-    /// The streak on the left; on the right the cards due (a tap starts them), the next lesson and the exam.
+    /// The streak with the mascot on the left; on the right the cards due (a tap starts them), the next lesson and the exam.
     private var medium: some View {
-        HStack(spacing: 14) {
-            StreakBlock(entry: entry)
-                .frame(maxWidth: .infinity)
-            if let day = entry.day, let plan = entry.plan {
-                VStack(alignment: .leading, spacing: 8) {
-                    Link(destination: StreakEntry.review) {
-                        WidgetRow(symbol: "arrow.counterclockwise", small: day.due > 0 ? plan.review : nil, text: day.cards, filled: day.due > 0)
+        GeometryReader { box in
+            HStack(spacing: 0) {
+                if let day = entry.day, let plan = entry.plan {
+                    StreakBlock(entry: entry, words: 0.44, cards: false)
+                        .frame(width: box.size.width * 0.52)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Link(destination: StreakEntry.review) {
+                            WidgetRow(symbol: "arrow.counterclockwise", small: day.due > 0 ? plan.review : nil, text: day.cards, filled: day.due > 0)
+                        }
+                        if !plan.next.isEmpty {
+                            WidgetRow(symbol: "play.fill", small: plan.nextLabel, text: plan.next, filled: false)
+                        }
+                        if !day.exam.isEmpty {
+                            WidgetRow(symbol: "calendar", small: nil, text: day.exam, filled: false)
+                        }
                     }
-                    if !plan.next.isEmpty {
-                        WidgetRow(symbol: "play.fill", small: plan.nextLabel, text: plan.next, filled: false)
-                    }
-                    if !day.exam.isEmpty {
-                        WidgetRow(symbol: "calendar", small: nil, text: day.exam, filled: false)
-                    }
-                    Spacer(minLength: 0)
+                    .padding(.leading, 6)
+                    .padding(.trailing, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                } else {
+                    StreakBlock(entry: entry, words: 0.6, cards: false)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(14)
     }
 
     private var circular: some View {
@@ -272,56 +291,74 @@ struct StreakWidgetView: View {
     }
 }
 
-/// The streak's days with the mascot, and below the word for the moment and the cards due; from 22:00 the time left.
+/// The streak's days at the top, the word for the moment and the cards due at the bottom, and the mascot, large, at the
+/// lower edge on the right. From 22:00 the time left stands at the top. (words: the width for the words, of the whole)
 struct StreakBlock: View {
     let entry: StreakEntry
+    let words: CGFloat
+    let cards: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
+        GeometryReader { box in
+            let side = box.size.height * (cards ? 0.66 : 0.7)
+            ZStack(alignment: .bottomTrailing) {
+                PosePicture(name: entry.pose.name)
+                    .frame(width: side, height: side)
+                    .offset(x: side * (0.06 + entry.pose.shift))
                 VStack(alignment: .leading, spacing: 0) {
-                    if let day = entry.day {
-                        Text("\(day.streak)")
-                            .font(.system(size: 40, weight: .heavy, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.45)
-                            .frame(height: 42)
-                            .widgetAccentable()
-                        Text("🔥 " + day.unit)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    } else {
-                        Text("🔥").font(.system(size: 34))
+                    head
+                    Spacer(minLength: 2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.word)
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .lineLimit(entry.day == nil ? 5 : 3)
+                        if cards, let day = entry.day, entry.mood != .last {
+                            Text(day.cards)
+                                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                                .lineLimit(2)
+                                .opacity(0.9)
+                        }
                     }
+                    .minimumScaleFactor(0.7)
+                    .frame(width: box.size.width * words, alignment: .leading)
                 }
-                Spacer(minLength: 2)
-                WidgetPicture(name: entry.picture)
-                    .frame(width: 62, height: 62)
+                .shadow(color: .black.opacity(0.35), radius: 1.5, y: 1)
+                .padding(EdgeInsets(top: 11, leading: 14, bottom: 13, trailing: 8))
+                .frame(width: box.size.width, height: box.size.height, alignment: .topLeading)
             }
-            Spacer(minLength: 4)
-            Text(entry.word)
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .lineLimit(entry.day == nil ? 4 : 2)
-                .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
-            if let day = entry.day {
-                if entry.mood == .last, let end = entry.end {
-                    Countdown22(entry: entry, end: end)
-                        .font(.system(size: 22, weight: .heavy, design: .rounded).monospacedDigit())
-                } else {
-                    Text(day.cards)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .opacity(0.86)
-                        .padding(.top, 2)
-                }
-            }
+            .frame(width: box.size.width, height: box.size.height, alignment: .bottomTrailing)
         }
         .foregroundColor(.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var head: some View {
+        if let day = entry.day, entry.mood == .last, let end = entry.end {
+            Countdown22(entry: entry, end: end)
+                .font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
+                .minimumScaleFactor(0.7)
+                .frame(height: 34)
+                .widgetAccentable()
+            unit("🔥 \(day.streak) \(day.unit)")
+        } else if let day = entry.day, day.streak > 0 {
+            Text("\(day.streak)")
+                .font(.system(size: 40, weight: .heavy, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(height: 42)
+                .widgetAccentable()
+            unit("🔥 " + day.unit)
+        } else {
+            // no streak yet, or no plan
+            Text("🔥").font(.system(size: 34))
+        }
+    }
+
+    private func unit(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -371,14 +408,14 @@ struct WidgetRow: View {
 }
 
 /// The mascot in its own colours, also where iOS tints everything else.
-struct WidgetPicture: View {
+struct PosePicture: View {
     let name: String
 
     /// the widget's own bundle (in the tests: the tests' bundle)
     private final class Here {}
 
     var body: some View {
-        colored(Image(name, bundle: Bundle(for: Here.self)).resizable())
+        colored(Image("Pose" + name, bundle: Bundle(for: Here.self)).resizable())
             .scaledToFit()
             .accessibilityHidden(true)
     }

@@ -6,7 +6,8 @@ name: iPhone-App prüfen
 # streak's Live Activity is in the app, and the example from the settings starts the Live Activity (a photo of the
 # Dynamic Island over the Settings app at the end). A crash of the app in one of the starts fails the check. The
 # screenshots and a video of the first start are kept with the run ("Artifacts"). A second Mac checks the widget
-# (WidgetTests): its moments over the days and a picture of it in every size, mood and language ("widget-bilder").
+# (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
+# Activity ("widget-bilder").
 on:
   push:
     branches: [main]
@@ -350,7 +351,7 @@ jobs:
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep -q "Executed 7 tests, with 0 failures" test.log || { echo "nicht alle sieben Prüfungen gelaufen"; exit 1; }
-          ls widget | wc -l; test "$(ls widget | wc -l)" -ge 60
+          ls widget | wc -l; test "$(ls widget | wc -l)" -ge 120
 
       - name: Bilder des Widgets aufheben
         if: always()

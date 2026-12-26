@@ -3,8 +3,8 @@ import WidgetKit
 import XCTest
 
 /// The widget (StreakWidget): its moments over the planned days, the file it shares with the app, and its pictures in
-/// every size, mood and language with plans from the page (widgets.json). GitHub runs it on a Mac and keeps the pictures
-/// (WIDGET_SHOTS: the folder for them), in Xcode it is Product > Test.
+/// every size, mood, pose and language with plans from the page (widgets.json), and the Live Activity's lock screen.
+/// GitHub runs it on a Mac and keeps the pictures (WIDGET_SHOTS: the folder for them), in Xcode it is Product > Test.
 @MainActor
 final class WidgetTests: XCTestCase {
     private let calendar: Calendar = {
@@ -78,13 +78,17 @@ final class WidgetTests: XCTestCase {
         XCTAssertNotNil(german.days.first?.start(calendar))
     }
 
-    func testEveryPictureIsThere() {
+    func testEveryPoseIsThereAndTheyTakeTurns() {
+        func there(_ name: String) -> Bool { UIImage(named: name, in: Bundle(for: WidgetTests.self), compatibleWith: nil) != nil }
         for mood in StreakEntry.Mood.allCases {
-            XCTAssertFalse(WidgetLook.pictures[mood]?.isEmpty ?? true)
-            for name in WidgetLook.pictures[mood] ?? [] {
-                XCTAssertNotNil(UIImage(named: name, in: Bundle(for: WidgetTests.self), compatibleWith: nil), name)
-            }
+            let poses = Pose.all[mood] ?? []
+            XCTAssertGreaterThanOrEqual(poses.count, 4)
+            for pose in poses { XCTAssertTrue(there("Pose" + pose.name), pose.name) }
+            // on days one after the other each of them once
+            let days = (0..<poses.count).map { StreakEntry(date: time(2027, 1, 14 + $0, 12), mood: mood).pose.name }
+            XCTAssertEqual(Set(days).count, poses.count)
         }
+        for name in LivePose.done + LivePose.late + LivePose.last + LivePose.lost + ["Mascot"] { XCTAssertTrue(there(name), name) }
     }
 
     /// Every size in every mood, German; the open day in the other languages, and the edges: a long streak, no plan yet.
@@ -98,6 +102,12 @@ final class WidgetTests: XCTestCase {
             ("kreis", .accessoryCircular, CGSize(width: 76, height: 76)), ("rechteck", .accessoryRectangular, CGSize(width: 172, height: 76)),
             ("zeile", .accessoryInline, CGSize(width: 234, height: 26)),
         ]
+        func write(_ view: some View, _ name: String) throws {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            let data = try XCTUnwrap(renderer.uiImage?.pngData())
+            try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
+        }
         func shoot(_ entry: StreakEntry, _ name: String, only: [String]? = nil) throws {
             for (size, family, box) in sizes where only?.contains(size) ?? true {
                 let home = family == .systemSmall || family == .systemMedium
@@ -106,10 +116,7 @@ final class WidgetTests: XCTestCase {
                     .background(home ? AnyView(WidgetGround(entry: entry)) : AnyView(Color(white: 0.25)))
                     .foregroundColor(.white)
                     .clipShape(RoundedRectangle(cornerRadius: home ? 22 : 8, style: .continuous))
-                let renderer = ImageRenderer(content: view)
-                renderer.scale = 3
-                let data = try XCTUnwrap(renderer.uiImage?.pngData())
-                try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(size)-\(name).png"))
+                try write(view, "\(size)-\(name)")
             }
         }
         let german = try XCTUnwrap(pages["de"])
@@ -132,6 +139,26 @@ final class WidgetTests: XCTestCase {
             try shoot(entry(.calm, page.days[1], page), "\(language)-calm", only: ["klein-se", "mittel-se", "rechteck"])
             try shoot(entry(.late, page.days[1], page), "\(language)-late", only: ["klein-se"])
             try shoot(entry(.away, nil, page), "\(language)-away", only: ["klein-se"])
+        }
+        // every pose: the day on which it is its turn
+        for mood in StreakEntry.Mood.allCases {
+            for step in 0..<(Pose.all[mood]?.count ?? 0) {
+                let day = time(2027, 1, 14 + step, 12)
+                let entry = StreakEntry(date: day, mood: mood, day: mood == .away ? nil : mood == .done ? german.days[0] : open, plan: german, end: day.addingTimeInterval(5025))
+                try shoot(entry, "pose-\(entry.pose.name)", only: ["klein"])
+                if step == 1 { try shoot(entry, "pose-\(entry.pose.name)", only: ["mittel"]) }
+            }
+        }
+        // the Live Activity on the lock screen, in its moods and with all of its poses
+        for (name, done, lost, level, count) in [("fertig", true, false, 0, LivePose.done.count), ("letzte", false, false, 5, LivePose.last.count), ("abend", false, false, 3, LivePose.late.count), ("verloren", false, true, 5, LivePose.lost.count), ("mittag", false, false, 1, 1)] {
+            for step in 0..<count {
+                let start = Date().addingTimeInterval(86_400 * Double(step))
+                let state = StreakAttributes.ContentState(
+                    streak: 12, done: done, level: level, start: start, deadline: lost ? Date().addingTimeInterval(-1) : start.addingTimeInterval(5025),
+                    title: done ? "Geschafft! 🔥 12" : "🚨 Rette deine Serie! 🔥 12", message: done ? "Deine Serie ist sicher. Bis morgen!" : "Nur 3 Minuten bis zur Rettung!",
+                    until: "bis Mitternacht", lostTitle: "Serie verloren 💔", lostMessage: "Fang heute eine neue an!")
+                try write(StreakLockScreen(state: state, stale: lost).frame(width: 370).background(Color(red: 0.118, green: 0.157, blue: 0.212)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)), "sperre-\(name)-\(step)")
+            }
         }
     }
 }

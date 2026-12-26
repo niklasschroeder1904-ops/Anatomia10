@@ -120,15 +120,16 @@ Das Widget zeigt die Serie, das Maskottchen und wie viele Karten fällig sind. E
 Home-Bildschirm und in drei Formen für den Sperrbildschirm. Das mittlere zeigt dazu die nächste Lektion und den
 Prüfungstermin; ein Tipp auf die fälligen Karten startet gleich das Wiederholen.
 
-- **Farbe und Gesicht gehen mit dem Tag:** ruhig, solange noch Zeit ist, orange ab 18 Uhr, rot mit Countdown ab 22 Uhr,
-  grün, sobald die Lektion des Tages gemacht ist.
+- **Farbe und Maskottchen gehen mit dem Tag:** ruhig, solange noch Zeit ist, orange ab 18 Uhr, rot mit Countdown ab
+  22 Uhr, grün, sobald die Lektion des Tages gemacht ist. Das Maskottchen hat 28 Posen und zeigt jeden Tag eine andere;
+  auch die Live-Aktivität wechselt sie ab.
 - **Hinzufügen:** Finger auf eine freie Stelle des Home-Bildschirms halten → oben links „Bearbeiten“ → „Widget
   hinzufügen“ → nach Anatomigo suchen. Sperrbildschirm: Finger darauf halten → „Anpassen“ → „Widgets hinzufügen“.
 - **Woher es seine Zahlen hat:** Die App plant beim Öffnen und nach jeder Lektion zwei Wochen im Voraus und legt den Plan
   in einen Ordner, den sie mit dem Widget teilt (App Group `group.<Team>.<Bundle ID>`, `ios/Signing.xcconfig`). Xcode
   meldet die App Group beim ersten Bauen selbst bei Apple an, auch mit einer kostenlosen Apple-ID. Bleibt die App länger
   als zwei Wochen zu, bittet das Widget darum, sie zu öffnen.
-- **Prüfen ohne iPhone:** GitHub fotografiert das Widget bei jeder Änderung in allen Größen, Stimmungen und Sprachen
+- **Prüfen ohne iPhone:** GitHub fotografiert das Widget bei jeder Änderung in allen Größen, Stimmungen, Posen und Sprachen
   („iPhone-App prüfen“ → Artifacts → „widget-bilder“).
 
 ## In den App Store

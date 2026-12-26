@@ -32,6 +32,9 @@
 		A10000000000000000000137 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000222 /* StreakWidget.swift */; };
 		A10000000000000000000138 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
 		A10000000000000000000139 /* widgets.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000226 /* widgets.json */; };
+		A10000000000000000000140 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
+		A10000000000000000000141 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
+		A10000000000000000000142 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +100,7 @@
 		A10000000000000000000233 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A10000000000000000000234 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A10000000000000000000235 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000236 /* StreakLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakLiveActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -179,6 +183,7 @@
 			children = (
 				A10000000000000000000211 /* AnatomiaWidgets.swift */,
 				A10000000000000000000222 /* StreakWidget.swift */,
+				A10000000000000000000236 /* StreakLiveActivity.swift */,
 				A10000000000000000000213 /* Assets.xcassets */,
 				A10000000000000000000212 /* Info.plist */,
 				A10000000000000000000224 /* AnatomiaWidgets.entitlements */,
@@ -375,6 +380,7 @@
 				A10000000000000000000111 /* AnatomiaWidgets.swift in Sources */,
 				A10000000000000000000112 /* StreakAttributes.swift in Sources */,
 				A10000000000000000000133 /* StreakWidget.swift in Sources */,
+				A10000000000000000000140 /* StreakLiveActivity.swift in Sources */,
 				A10000000000000000000132 /* WidgetPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -387,6 +393,8 @@
 				A10000000000000000000135 /* WidgetTests.swift in Sources */,
 				A10000000000000000000136 /* WidgetPlan.swift in Sources */,
 				A10000000000000000000137 /* StreakWidget.swift in Sources */,
+				A10000000000000000000141 /* StreakLiveActivity.swift in Sources */,
+				A10000000000000000000142 /* StreakAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
