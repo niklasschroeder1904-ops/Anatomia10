@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v269";
+window.ANA_V = "anatomia-v270";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7284,38 +7284,104 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
       t = e && e.items.find((a) => a.id === o);
     return t ? { lesson: e, item: t } : null;
   },
+  // one structure on the cards of several lessons (the humerus is on five): what is learnt on one of them counts for all. The
+  // same by both names, what is in brackets left out; not the terms of the basics
+  SAME = { m: null },
+  sameCards = (k) => {
+    if (!SAME.m) {
+      const g = new Map();
+      ALL_LESSONS.forEach(
+        (L) =>
+          L.term ||
+          L.items.forEach((i) => {
+            const n = bareLabel(orLa(i)) + "|" + bareLabel(orDe(i));
+            (g.has(n) || g.set(n, []), g.get(n).push(cardKey(L.id, i.id)));
+          }),
+      );
+      SAME.m = new Map();
+      g.forEach((v) => v.length > 1 && v.forEach((c) => SAME.m.set(c, v)));
+    }
+    return SAME.m.get(k) || [k];
+  },
+  // the review of a structure (r: all reviews): that of its card answered last
+  srsOf = (r, k) => {
+    let e = null,
+      at = -1;
+    for (const c of sameCards(k)) {
+      const v = (r || {})[c];
+      if (!v) continue;
+      const d = (v.due || 0) - BOX_DAYS[Math.min(6, v.box || 0)];
+      (!e || d > at || (d === at && (v.box || 0) > (e.box || 0))) && ((e = v), (at = d));
+    }
+    return e;
+  },
   srsUpdate = (s, r, o) => {
-    const e = s[r] || { box: 0, due: 0, wrong: 0 },
-      t = o ? Math.min(6, (e.box || 0) + 1) : 1;
-    return { ...s, [r]: { box: t, due: dayNum() + BOX_DAYS[t], wrong: (e.wrong || 0) + (o ? 0 : 1) } };
+    const e = srsOf(s, r) || { box: 0, due: 0, wrong: 0 },
+      t = o ? Math.min(6, (e.box || 0) + 1) : 1,
+      n = { box: t, due: dayNum() + BOX_DAYS[t], wrong: (e.wrong || 0) + (o ? 0 : 1) },
+      q = { ...s, [r]: n };
+    // its other cards that have a review already go along
+    sameCards(r).forEach((c) => c !== r && q[c] && (q[c] = n));
+    return q;
   },
   dueCards = (s, r = 30) => {
     const o = dayNum(),
       e = s.srs || {},
       t = [],
-      a = [];
+      a = [],
+      seen = new Set();
     return (
       ALL_LESSONS.forEach((n) => {
         n.items.forEach((i) => {
-          const l = cardKey(n.id, i.id),
-            d = e[l];
-          d
-            ? d.due <= o && t.push({ item: i, lesson: n, key: l, box: d.box })
-            : s.best[n.id] != null && a.push({ item: i, lesson: n, key: l, box: 0 });
+          let l = cardKey(n.id, i.id),
+            L = n,
+            I = i;
+          if (seen.has(l)) return;
+          const c = sameCards(l),
+            d = srsOf(e, l);
+          let known = d || s.best[n.id] != null;
+          if (c.length > 1) {
+            // once for all its cards: on one of a lesson done (or one answered before), another one every day
+            c.forEach((k) => seen.add(k));
+            const u = c.filter((k) => s.best[k.split("/")[0]] != null || e[k]);
+            known = u.length > 0;
+            const p = known ? findItem(u[(o + t.length) % u.length]) : null;
+            p && ((L = p.lesson), (I = p.item), (l = cardKey(L.id, I.id)));
+          }
+          d ? d.due <= o && t.push({ item: I, lesson: L, key: l, box: d.box }) : known && a.push({ item: I, lesson: L, key: l, box: 0 });
         });
       }),
       t.sort((n, i) => n.box - i.box),
       [...t, ...shuffle(a)].slice(0, r)
     );
   },
+  // the structures of a lesson not done yet that are known from another one (right the last time they were asked): item id ->
+  // the lesson they were learnt in
+  knownIn = (s, L) => {
+    const m = new Map();
+    if (!L || L.term || (s.best || {})[L.id] != null) return m;
+    for (const i of L.items) {
+      const k = cardKey(L.id, i.id),
+        c = sameCards(k),
+        d = c.length > 1 ? srsOf(s.srs, k) : null;
+      if (!d || !(d.box > 1 || (d.box === 1 && !d.wrong))) continue;
+      const u = c.find((x) => x !== k && s.best[x.split("/")[0]] != null) || c.find((x) => x !== k && (s.srs || {})[x]);
+      u && m.set(i.id, findLesson(u.split("/")[0]));
+    }
+    return m;
+  },
+  // how many structures are in the error book (one with two cards counts once)
+  errorCount = (s) => new Set(Object.keys(s.errors || {}).map((k) => sameCards(k)[0])).size,
   // how many cards are due (999 at most); counted again when the reviews, the lessons done or the day change
   DUE_N = {},
   dueCount = (s) =>
     DUE_N.a === s.srs && DUE_N.b === s.best && DUE_N.d === dayNum() ? DUE_N.n : ((DUE_N.a = s.srs), (DUE_N.b = s.best), (DUE_N.d = dayNum()), (DUE_N.n = dueCards(s, 999).length)),
   errorCards = (s, r = 40) => {
-    const o = s.errors || {};
+    const o = s.errors || {},
+      seen = new Set();
     return Object.keys(o)
       .sort((e, t) => (o[t].n || 0) - (o[e].n || 0))
+      .filter((e) => !seen.has(sameCards(e)[0]) && seen.add(sameCards(e)[0]))
       .map((e) => {
         const t = findItem(e);
         return t ? { ...t, key: e, n: o[e].n } : null;
@@ -13796,11 +13862,12 @@ const NEW_KINDS = {
     } catch {}
     return o;
   };
-function buildLessonQuiz(s, r = 8) {
+// kn: the structures known from other lessons (knownIn): the new ones are asked more often
+function buildLessonQuiz(s, r = 8, kn = null) {
   const t = quizMarksFor(s.id) || {},
     a = platesFor(s.id),
     q3 = realModelFor(s.id),
-    e = shuffle(s.items),
+    e = kn && kn.size ? [...shuffle(s.items.filter((i) => !kn.has(i.id))), ...shuffle(s.items.filter((i) => kn.has(i.id)))] : shuffle(s.items),
     // a question with several right answers on a card that lets through or holds several things: that card is not
     // also asked by its definition, which lists just those things
     mq = makeMultiQuestion(s),
@@ -13825,13 +13892,15 @@ function buildLessonQuiz(s, r = 8) {
     vis = (k) => k === "fig" || k === "type" || k === "point",
     used = new Map(),
     uses = (i) => used.get(i.id) || [],
+    // how often a structure was taken; one known already counts as taken once
+    load = (i) => uses(i).length + (kn && kn.has(i.id) ? 1 : 0),
     Q = [],
     take = (k, i) => (used.set(i.id, [...uses(i), k]), Q.push({ k, i })),
     pick = (k, i = 0) => {
       const n = e.filter((l) => (!can[k] || can[k](l)) && !uses(l).includes(k) && !(vis(k) && uses(l).some(vis)) && !(i && uses(l).length));
       if (!n.length) return !1;
-      const l = Math.min(...n.map((d) => uses(d).length));
-      return (take(k, n.find((d) => uses(d).length === l)), !0);
+      const l = Math.min(...n.map(load));
+      return (take(k, n.find((d) => load(d) === l)), !0);
     };
   // one odd-one-out question and, where the cards teach a number, one number question; where a card's structure lets
   // through or holds several things, one question with several right answers
@@ -13871,11 +13940,12 @@ function buildLessonQuiz(s, r = 8) {
       (mq && mq.item.id === i.id && !["term-la", "term-de", "fig", "type", "point"].some((k) => can[k](i))) ||
       take(["term-la", "term-de", "fact", "fig", "type", "point"].find((k) => can[k](i)) || "term-la", i),
   );
-  // too many: questions on structures asked more than once go, the last ones first
-  for (let k = Q.length - 1; k >= 0 && Q.length > T; k--) {
-    const u = uses(Q[k].i);
-    u.length > 1 && (used.set(Q[k].i.id, u.filter((v, j) => j !== u.indexOf(Q[k].k))), Q.splice(k, 1));
-  }
+  // too many: questions on structures asked more than once go, the last ones first (those on structures known before)
+  for (const kk of kn && kn.size ? [1, 0] : [0])
+    for (let k = Q.length - 1; k >= 0 && Q.length > T; k--) {
+      const u = uses(Q[k].i);
+      u.length > 1 && (!kk || kn.has(Q[k].i.id)) && (used.set(Q[k].i.id, u.filter((v, j) => j !== u.indexOf(Q[k].k))), Q.splice(k, 1));
+    }
   const n = mixOrder(Q, (i, l) => (i.k === l.k ? 1 : 0) + (i.i.id === l.i.id ? 2 : 0))
     .map(({ k, i }) =>
       k === "type"
@@ -13913,8 +13983,9 @@ function buildLessonQuiz(s, r = 8) {
 function buildRegionPractice(s, id, r = 10) {
   const L = ALL_LESSONS.filter((l) => regionOf(l) === id && inLevel(l, s.level)),
     D = L.filter((l) => s.best[l.id] != null),
-    c = (D.length ? D : L.slice(0, 3)).flatMap((l) => l.items.map((i) => ({ l, i, k: cardKey(l.id, i.id) }))),
-    w = (v) => ((s.errors || {})[v.k] ? 0 : 10) + (((s.srs || {})[v.k] || {}).box || 0),
+    seen = new Set(),
+    c = shuffle((D.length ? D : L.slice(0, 3)).flatMap((l) => l.items.map((i) => ({ l, i, k: cardKey(l.id, i.id) })))).filter((v) => !seen.has(sameCards(v.k)[0]) && seen.add(sameCards(v.k)[0])),
+    w = (v) => (sameCards(v.k).some((k) => (s.errors || {})[k]) ? 0 : 10) + ((srsOf(s.srs, v.k) || {}).box || 0),
     K = ["fig", "fact", "gap", "term-de", "term-la"];
   return shuffle(
     shuffle(c)
@@ -14071,6 +14142,9 @@ const STORAGE_KEY = "anatomia-v1",
     sound: !0,
     // a new XP level, to show once on the next result page
     levelNote: null,
+    // the goal, the exam's day and its topics (planOf); the lessons done for the first time today
+    plan: null,
+    planDay: null,
   },
   THEMES = {
     papier: { label: _T("Papierwei\xDF"), paper: "#F4F6FB", card: "#FFFFFF", line: "#E3E8F0" },
@@ -15329,6 +15403,9 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     iced: (b, l, r) => sySet(b, l, r).sort().slice(-120),
     exams: (b, l, r) => sySet(b, l, r).sort((x, y) => String((x && x.date) || "").localeCompare(String((y && y.date) || ""))).slice(-30),
     daily: syDaily,
+    // the plan: as set last; the lessons of the day: those of both devices
+    plan: (b, l, r) => (syN(l && l.t) >= syN(r && r.t) ? l : r),
+    planDay: (b, l, r) => (!isObj(l) || !isObj(r) ? (isObj(l) ? l : r) : l.d === r.d ? { d: l.d, ids: sySet(null, l.ids, r.ids) } : String(l.d || "") > String(r.d || "") ? l : r),
   },
   // the progress as it goes to the account (without what belongs to the device)
   syncPick = (s) => {
@@ -15741,7 +15818,7 @@ function useWinH() {
 }
 // how wide a screen may get on a tablet and on a computer: the screens with lists, tiles or a picture take the room there is,
 // texts and forms stay as wide as is good to read
-const PAGE_W = { home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120 },
+const PAGE_W = { home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
   // equal columns
   cols = (n, gap = 8) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }),
   // a list on n columns that grow on their own (what opens in one does not push the others down), read row by row
@@ -15859,7 +15936,8 @@ function starsFor(s) {
 const CLAMP2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
   // "\xB7 Teil 2" at the end of a title stays in one piece when the title breaks
   titleNb = (s) => (s || "").replace(/\s\xB7\s(\S+)\s(\d+)$/, " \xB7\xA0$1\xA0$2");
-function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: a, onLocked: ol, tokens: tk = 0 }) {
+// known: how many of its structures are known from other lessons
+function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: a, onLocked: ol, tokens: tk = 0, known: kn = 0 }) {
   const n = o != null,
     i = n ? starsFor(o) : 0;
   return React.createElement(
@@ -15922,6 +16000,7 @@ function LessonRow({ lesson: s, index: r, best: o, color: e, onOpen: t, locked: 
       React.createElement(
         "span",
         { className: "ana-body", "data-lesson-sub": "1", style: { display: "block", fontSize: 12, color: C.inkSoft, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 1 } },
+        kn > 0 && !n && React.createElement("b", { "data-known-row": kn, style: { color: C.okText } }, _T("{0} von {1} bekannt", kn, s.items.length), " \xB7 "),
         a ? _T("vorherige Lektion abschlie\xDFen") : s.items.map((l) => bareLabel(l.la)).join(", "),
       ),
     ),
@@ -24017,6 +24096,125 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
 // settings). The bar is there on these four only, not in a lesson, a round or another page opened from them ----
 // the bar is as thin as its icons and names allow: on an iPhone with a home bar (inset 34) only BAR_GAP is added under them, so
 // that the names end a little above the home bar's line (its top is 13px over the screen's edge)
+// ---- the learning path and the exam: what one learns for (the goal) gives the topics in their order, the day of an exam the
+// portion of each day ----
+// path: the topics by their ids; ":1" only their basic lessons, ":2" only the advanced ones. grp: the groups of the ranking a
+// goal fits
+const GOALS = [
+    {
+      id: "med",
+      icon: "\u{1F393}",
+      grp: ["medstud", "doctor"],
+      label: _T("Medizin"),
+      hint: _T("Alle Themen in der Reihenfolge des Präparierkurses: Bewegungsapparat, Brust und Bauch, Kopf, Gehirn."),
+      path: "g-sprache g-koerperbau g-knochenbau gk-skelett gk-muskeln g-kreislauf g-lymph rue-knochen rue-gelenke rue-muskeln rue-arterien rue-venen rue-nerven oe-knochen oe-gelenke oe-muskeln oe-arterien oe-venen oe-nerven ue-knochen ue-gelenke ue-muskeln ue-arterien ue-venen ue-nerven gk-arterien gk-venen gk-nerven th-knochen th-muskeln th-mamma th-lunge th-herz th-arterien th-venen th-nerven th-thymus ab-muskeln ab-peritoneum ab-verdauung ab-leber ab-milz ab-niere ab-knochen ab-gelenke ab-becken ab-arterien ab-venen ab-nerven kh-knochen kh-gelenke kh-muskeln kh-mund kh-nase kh-rachen kh-schilddruese kh-arterien kh-venen kh-nerven kh-auge kh-ohr zns-grosshirn zns-zwischenhirn zns-hirnstamm zns-rueckenmark zns-liquor zns-sehbahn",
+    },
+    {
+      id: "dental",
+      icon: "\u{1F9B7}",
+      grp: ["dental"],
+      label: _T("Zahnmedizin"),
+      hint: _T("Kopf und Hals zuerst, mit Zähnen, Kiefergelenk und Hirnnerven. Dazu das Wichtigste vom Rest."),
+      path: "g-sprache g-koerperbau g-knochenbau:1 kh-knochen kh-mund kh-gelenke kh-muskeln kh-nerven kh-arterien kh-venen kh-nase kh-rachen kh-schilddruese g-kreislauf th-herz:1 th-lunge:1 g-lymph:1 zns-hirnstamm zns-grosshirn:1 zns-liquor kh-auge:1 kh-ohr:1 gk-skelett gk-muskeln rue-knochen:1",
+    },
+    {
+      id: "nursing",
+      icon: "\u{1F489}",
+      grp: ["nursing"],
+      label: _T("Pflege"),
+      hint: _T("Das Wichtigste vom ganzen Körper, mit Schwerpunkt auf Herz, Gefäßen und inneren Organen."),
+      path: "g-sprache g-koerperbau g-knochenbau:1 gk-skelett gk-muskeln g-kreislauf th-herz:1 gk-arterien gk-venen oe-venen th-lunge:1 ab-verdauung:1 ab-leber:1 ab-niere:1 ab-becken g-lymph:1 zns-grosshirn:1 zns-hirnstamm:1 zns-rueckenmark:1 kh-knochen:1 kh-auge:1 kh-ohr:1 rue-knochen:1 oe-knochen:1 ue-knochen:1",
+    },
+    {
+      id: "physio",
+      icon: "\u{1F9B5}",
+      grp: ["physio"],
+      label: _T("Physiotherapie"),
+      hint: _T("Knochen, Gelenke, Muskeln und Nerven von Rücken, Arm und Bein bis ins Detail."),
+      path: "g-sprache g-koerperbau g-knochenbau gk-skelett gk-muskeln rue-knochen rue-gelenke rue-muskeln ab-muskeln oe-knochen oe-gelenke oe-muskeln oe-nerven ue-knochen ue-gelenke ue-muskeln ue-nerven ab-knochen ab-gelenke th-knochen th-muskeln kh-gelenke kh-muskeln gk-nerven rue-nerven zns-rueckenmark zns-grosshirn:1 zns-hirnstamm:1 g-kreislauf th-herz:1 th-lunge:1 gk-arterien gk-venen",
+    },
+    {
+      id: "ems",
+      icon: "\u{1F691}",
+      grp: ["ems"],
+      label: _T("Rettungsdienst"),
+      hint: _T("Herz, Lunge, Atemweg und große Gefäße zuerst, dann Brustkorb, Kopf, Bauch und Knochen."),
+      path: "g-sprache g-koerperbau g-kreislauf th-herz:1 th-lunge kh-rachen gk-arterien gk-venen oe-venen oe-arterien ue-arterien th-knochen th-muskeln g-knochenbau:1 gk-skelett gk-muskeln kh-knochen:1 zns-grosshirn:1 zns-liquor zns-hirnstamm:1 zns-rueckenmark:1 rue-knochen:1 ab-verdauung:1 ab-leber:1 ab-milz ab-niere:1 ab-knochen ab-becken oe-knochen:1 ue-knochen:1 th-herz:2",
+    },
+    { id: "self", icon: "\u{1F4DA}", grp: ["self", "health"], label: _T("Einfach so"), hint: _T("Erst das Grundwissen vom ganzen Körper, danach die Vertiefung."), path: "" },
+  ],
+  goalOf = (id) => GOALS.find((g) => g.id === id) || null,
+  PATHS = {},
+  // the topics of a goal in their order: { key, unit, lessons }
+  pathOf = (id) => {
+    const g = goalOf(id);
+    if (!g) return [];
+    return (
+      PATHS[id] ||
+      (PATHS[id] = (g.path || [1, 2].flatMap((v) => UNITS.map((u) => u.id + ":" + v)).join(" "))
+        .split(" ")
+        .map((x) => {
+          const [u, v] = x.split(":"),
+            U = UNITS.find((k) => k.id === u);
+          return U && { key: x, unit: U, lessons: U.lessons.filter((l) => !v || levelOf(l) === +v) };
+        })
+        .filter((x) => x && x.lessons.length))
+    );
+  },
+  // the plan: g the goal, ex the exam's day ("2027-03-12"), u the topics asked in it (null: all), r the days at its end for
+  // reviews alone, off: the hint put away
+  planOf = (s) => (s && s.plan && typeof s.plan == "object" ? s.plan : {}),
+  myPath = (s) => pathOf(planOf(s).g),
+  // the next lesson of the path: of the topic last worked on while that is not finished, else of the first unfinished one
+  pathNext = (s) => {
+    const P = myPath(s),
+      open = (x) => x.lessons.find((l) => s.best[l.id] == null),
+      x = (s.lastLesson && P.find((v) => v.lessons.some((l) => l.id === s.lastLesson) && open(v))) || P.find(open);
+    return x ? { unit: x.unit, lesson: open(x), step: x } : null;
+  },
+  // on the path a lesson is open when the one before it in its topic is done (the lessons left out in between do not count)
+  pathOpen = (s, id) =>
+    myPath(s).some((x) => {
+      const k = x.lessons.findIndex((l) => l.id === id);
+      return k === 0 || (k > 0 && s.best[x.lessons[k - 1].id] != null);
+    }),
+  // the lessons a topic's test asks: those of the path, else those of the level
+  testLessonsFor = (s, u) => {
+    const x = myPath(s).filter((v) => v.unit.id === u.id && v.lessons.every((l) => s.best[l.id] != null));
+    return x.length ? x.flatMap((v) => v.lessons) : testLessons(u, s.level);
+  },
+  dayGap = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5),
+  // the lessons of the exam: of the topics chosen for it, else of the whole path, else of the level
+  examLessons = (s) => {
+    const P = planOf(s),
+      W = myPath(s);
+    if (!P.u || !P.u.length) return P.g ? W.flatMap((x) => x.lessons) : ALL_LESSONS.filter((l) => inLevel(l, s.level));
+    return P.u.flatMap((id) => {
+      const x = W.filter((v) => v.unit.id === id).flatMap((v) => v.lessons),
+        U = UNITS.find((v) => v.id === id);
+      return x.length ? x : U ? testLessons(U, s.level) : [];
+    });
+  },
+  // the days kept free at the end for reviews alone, by how many there are
+  restDays = (n) => (n >= 28 ? 7 : n >= 14 ? 4 : n >= 7 ? 2 : n >= 3 ? 1 : 0),
+  // the lessons done for the first time today
+  todayIds = (s) => (s.planDay && s.planDay.d === todayStr() ? s.planDay.ids || [] : []),
+  // how the exam stands: the days left (0: today, below: over); learn: the days for new lessons, today with them; its lessons:
+  // all, done, open; today's portion (T) and what is done of it (k)
+  examPlan = (s) => {
+    const P = planOf(s);
+    if (!P.ex) return null;
+    const days = dayGap(todayStr(), P.ex),
+      L = examLessons(s),
+      open = L.filter((l) => s.best[l.id] == null).length,
+      ids = new Set(L.map((l) => l.id)),
+      k = todayIds(s).filter((x) => ids.has(x)).length,
+      rest = P.r != null ? P.r : restDays(days),
+      learn = Math.max(1, days > rest ? days - rest : days);
+    return { days, rest, learn, all: L.length, open, done: L.length - open, k, T: days < 1 ? 0 : Math.ceil((open + k) / learn) };
+  },
+  daysTo = (n) => (n > 1 ? _T("Prüfung in {0} Tagen", n) : n === 1 ? _T("Prüfung morgen") : n === 0 ? _T("Heute ist deine Prüfung – viel Erfolg!") : _T("Prüfung vorbei – trag die nächste ein")),
+  lessonsN = (n) => (n === 1 ? _T("1 Lektion") : _T("{0} Lektionen", n));
 const BAR_H = 55,
   BAR_GAP = 12,
   AREAS = [
@@ -24028,7 +24226,7 @@ const BAR_H = 55,
   // whether a lesson can be opened: the first of its topic, one after a lesson done, or one opened with a token
   // (VU: the topics of the chosen level)
   lessonOpen = (s, VU, v) => {
-    if ((s.unlocked || {})[v]) return !0;
+    if ((s.unlocked || {})[v] || pathOpen(s, v)) return !0;
     const W = VU.find((N) => N.lessons.some((Z) => Z.id === v));
     if (!W) return !0;
     const E = W.lessons.findIndex((N) => N.id === v);
@@ -24038,7 +24236,10 @@ const BAR_H = 55,
   // earlier open one of that chapter; a finished chapter goes on with the next chapter of the menu that has an open lesson.
   // The last lesson before that was remembered: the one last done for the first time (the order of the done lessons).
   // Without one (or outside the level): the first open lesson of the menu -> { unit, lesson } or null
+  // With a goal: the next lesson of its path
   nextOpen = (s, VU) => {
+    const q = pathNext(s);
+    if (q) return q;
     const open = (v) => s.best[v.id] == null && lessonOpen(s, VU, v.id),
       lastId = s.lastLesson || Object.keys(s.best || {}).filter((v) => findLesson(v)).pop(),
       lu = lastId ? VU.findIndex((v) => v.lessons.some((E) => E.id === lastId)) : -1,
@@ -24227,6 +24428,315 @@ function AreaTile({ color: c, icon: I, title: t, sub: x, n, onClick }) {
       ),
   );
 }
+// the plan on "Lernen": the goal with its progress, the exam with today's portion; without either a word on it (to put away)
+function PlanCard({ progress: s, onOpen: o, onOff: off }) {
+  const P = planOf(s),
+    g = goalOf(P.g),
+    E = examPlan(s);
+  if (!g && !E)
+    return P.off
+      ? null
+      : React.createElement(
+          "div",
+          { "data-plan-hint": "1", style: { position: "relative", marginBottom: 12 } },
+          React.createElement(
+            "button",
+            {
+              onClick: o,
+              className: "ana-body",
+              style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 44px 11px 13px", borderRadius: 16, border: `1.5px dashed ${C.inkSoft}`, background: C.card, cursor: "pointer" },
+            },
+            React.createElement("span", { "aria-hidden": "true", style: { fontSize: 25 } }, "\u{1F4C5}"),
+            React.createElement(
+              "span",
+              { style: { flex: 1, minWidth: 0 } },
+              React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("Wofür lernst du?")),
+              React.createElement("span", { style: { display: "block", fontSize: 13, lineHeight: 1.35, marginTop: 1, color: C.inkSoft } }, _T("Wähle dein Ziel oder trag deine Prüfung ein – die App macht dir einen Plan.")),
+            ),
+          ),
+          React.createElement(
+            "button",
+            { onClick: off, "aria-label": _T("Hinweis ausblenden"), "data-plan-off": "1", style: { position: "absolute", top: 4, right: 4, width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center", border: "none", background: "none", cursor: "pointer" } },
+            React.createElement(X, { size: 18, color: C.inkSoft }),
+          ),
+        );
+  const L = g ? myPath(s).flatMap((x) => x.lessons) : null,
+    n = L ? L.length : E.all,
+    d = L ? L.filter((l) => s.best[l.id] != null).length : E.done,
+    ok = E && E.days > 0 && (E.open === 0 || E.k >= E.T);
+  return React.createElement(
+    "button",
+    {
+      onClick: o,
+      "data-plan-card": (P.g || "") + (E ? "|" + E.days : ""),
+      className: "ana-body",
+      style: { display: "block", width: "100%", textAlign: "left", padding: "11px 14px 12px", marginBottom: 12, borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer" },
+    },
+    React.createElement(
+      "span",
+      { style: { display: "flex", alignItems: "center", gap: 10 } },
+      React.createElement("span", { "aria-hidden": "true", style: { fontSize: 21 } }, g ? g.icon : "\u{1F4C5}"),
+      React.createElement("span", { className: "ana-display", style: { flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, g ? _T("Dein Weg: {0}", g.label) : _T("Deine Prüfung")),
+      React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: C.inkSoft, whiteSpace: "nowrap" } }, _T("{0} von {1}", d, n)),
+      React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 19, color: C.faint } }, "\u203A"),
+    ),
+    React.createElement(
+      "span",
+      { style: { display: "block", height: 8, borderRadius: 4, background: C.mute, overflow: "hidden", margin: "8px 0 0" } },
+      React.createElement("span", { style: { display: "block", height: "100%", width: `${n ? Math.max(d ? 2 : 0, (100 * d) / n) : 0}%`, borderRadius: 4, background: C.good } }),
+    ),
+    E &&
+      React.createElement(
+        "span",
+        { "data-plan-exam": E.days, style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "3px 8px", marginTop: 9, fontSize: 13.5, lineHeight: 1.3, color: C.ink } },
+        React.createElement("b", null, (g ? "\u{1F4C5} " : "") + daysTo(E.days)),
+        E.days > 0 &&
+          React.createElement(
+            "span",
+            { "data-plan-today": E.k + "/" + E.T, style: { color: ok ? C.okText : C.inkSoft, fontWeight: ok ? 700 : 400 } },
+            "\xB7 ",
+            E.open === 0 ? _T("alles gelernt, jetzt wiederholen") : ok ? _T("✓ Tagesziel geschafft") : _T("heute {0} von {1} Lektionen", E.k, E.T),
+          ),
+      ),
+  );
+}
+// the plan's own page: the goal, the exam and the path
+function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, onReview: rev, onExam: exam, onExit: x }) {
+  const P = planOf(s),
+    g = goalOf(P.g),
+    E = examPlan(s),
+    W = myPath(s),
+    nx = pathNext(s),
+    cl = useCloud(),
+    // the goal that fits the group chosen for the ranking
+    tip = !g && cl.profile && cl.profile.grp ? (GOALS.find((v) => v.grp.includes(cl.profile.grp)) || {}).id : null,
+    tomorrow = calStr(new Date(Date.now() + 864e5)),
+    [ed, setEd] = useState(!P.ex || (E && E.days < 0)),
+    [dt, setDt] = useState(P.ex && E.days > 0 ? P.ex : ""),
+    [pick, setPick] = useState(null),
+    // choosing the goal: open until there is one
+    [eg, setEg] = useState(!g),
+    // the topic open in the path: the one to go on with
+    [open, setOpen] = useState(null),
+    wd = useWide(),
+    card = { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "13px 14px" },
+    chip = (t, fn, k, on) =>
+      React.createElement("button", { type: "button", onClick: fn, "data-plan-btn": k, className: "ana-display", style: { padding: "8px 14px", borderRadius: 999, border: `1.5px solid ${on ? C.ink : C.line}`, background: on ? C.ink : C.card, color: on ? C.paper : C.ink, fontSize: 13.5, fontWeight: 700, cursor: "pointer" } }, t),
+    save = () => {
+      if (!dt || dt < tomorrow) return;
+      (haptic("medal"), set({ ex: dt, r: restDays(dayGap(todayStr(), dt)) }), setEd(!1));
+    };
+  useEffect(() => {
+    setOpen(nx ? nx.step.key : null);
+  }, [P.g]);
+  // the topics asked in the exam: by regions, those of the path first ticked
+  if (pick) {
+    const all = (g ? [...new Map(W.map((v) => [v.unit.id, v.unit])).values()] : UNITS.filter((u) => u.lessons.some((l) => inLevel(l, s.level)))),
+      ids = all.map((u) => u.id),
+      tog = (k, v) => setPick((p) => { const q = new Set(p); return (k.forEach((i) => (v ? q.add(i) : q.delete(i))), q); });
+    return React.createElement(
+      "div",
+      { "data-plan-topics": pick.size, style: { minHeight: PAGE_H, display: "flex", flexDirection: "column" } },
+      React.createElement(TopBar, { onBack: () => setPick(null) }, React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Themen der Prüfung"))),
+      React.createElement(
+        "div",
+        { style: { flex: 1 } },
+        SECTIONS.map((v) => ({ v, u: all.filter((u) => u.section === v.id) }))
+          .filter((q) => q.u.length)
+          .map(({ v, u }) => {
+            const n = u.filter((q) => pick.has(q.id)).length;
+            return React.createElement(
+              "div",
+              { key: v.id, style: { ...card, padding: "4px 12px", marginBottom: 10 } },
+              React.createElement(
+                "button",
+                { type: "button", onClick: () => (haptic("pick"), tog(u.map((q) => q.id), n < u.length)), "data-plan-sec": v.id, className: "ana-display", style: { display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "9px 0", border: "none", background: "none", cursor: "pointer", fontSize: 15.5, fontWeight: 700, color: C.ink } },
+                React.createElement(RegPic, { id: v.id, icon: v.icon, size: 26, inline: !0 }),
+                React.createElement("span", { style: { flex: 1, minWidth: 0 } }, v.label),
+                React.createElement("span", { style: { fontSize: 13, color: C.inkSoft } }, n + "/" + u.length),
+              ),
+              u.map((q) => {
+                const on = pick.has(q.id);
+                return React.createElement(
+                  "button",
+                  { key: q.id, type: "button", role: "checkbox", "aria-checked": on, "data-plan-unit": q.id, onClick: () => (haptic("pick"), tog([q.id], !on)), className: "ana-body", style: { display: "flex", alignItems: "center", gap: 11, width: "100%", textAlign: "left", padding: "9px 0", border: "none", borderTop: `1px solid ${C.line}`, background: "none", cursor: "pointer", fontSize: 14.5, lineHeight: 1.3, color: C.ink } },
+                  React.createElement("span", { style: { flex: "0 0 24px", width: 24, height: 24, borderRadius: 7, boxSizing: "border-box", border: `2px solid ${on ? C.goodDark : C.inkSoft}`, background: on ? C.goodDark : "transparent", display: "flex", alignItems: "center", justifyContent: "center" } }, on && React.createElement(Check, { size: 16, color: "#fff", strokeWidth: 3.4 })),
+                  React.createElement("span", { style: { flex: 1, minWidth: 0 } }, q.title),
+                );
+              }),
+            );
+          }),
+      ),
+      React.createElement(
+        "div",
+        { style: lessonNav() },
+        React.createElement(Btn, { disabled: !pick.size, "data-plan-topics-ok": "1", onClick: () => (set({ u: pick.size >= ids.length ? null : ids.filter((i) => pick.has(i)) }), setPick(null)) }, _T("Übernehmen")),
+      ),
+    );
+  }
+  const nAll = W.reduce((n, v) => n + v.lessons.length, 0),
+    nDone = W.reduce((n, v) => n + v.lessons.filter((l) => s.best[l.id] != null).length, 0),
+    goals = g && !eg
+      ? React.createElement(
+          "div",
+          { "data-goal-now": g.id, className: "ana-body", style: { ...card, display: "flex", alignItems: "center", gap: 12 } },
+          React.createElement("span", { "aria-hidden": "true", style: { fontSize: 30 } }, g.icon),
+          React.createElement(
+            "div",
+            { style: { flex: 1, minWidth: 0 } },
+            React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, g.label),
+            React.createElement("div", { style: { fontSize: 13, color: C.inkSoft, marginTop: 1 } }, _T("{0} von {1} Lektionen", nDone, nAll)),
+            React.createElement("div", { style: { height: 8, borderRadius: 4, background: C.mute, overflow: "hidden", marginTop: 7 } }, React.createElement("div", { style: { height: "100%", width: `${nAll ? Math.max(nDone ? 2 : 0, (100 * nDone) / nAll) : 0}%`, borderRadius: 4, background: C.good } })),
+          ),
+          chip(_T("Ändern"), () => setEg(!0), "goal"),
+        )
+      : React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(SectionLabel, { top: !0 }, _T("WOFÜR LERNST DU?")),
+      React.createElement(
+        "div",
+        { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 } },
+        GOALS.map((v) => {
+          const on = P.g === v.id;
+          return React.createElement(
+            "button",
+            {
+              key: v.id,
+              type: "button",
+              "data-goal": v.id,
+              "aria-pressed": on,
+              onClick: () => (haptic(on ? "pick" : "know"), set({ g: on ? null : v.id, u: null })),
+              className: "ana-body",
+              style: { position: "relative", display: "flex", alignItems: "center", gap: 9, minWidth: 0, minHeight: 50, textAlign: "left", padding: "9px 11px", borderRadius: 14, cursor: "pointer", fontSize: "min(14.5px, 3.9vw)", fontWeight: 700, lineHeight: 1.2, color: C.ink, background: on ? C.blueBg : C.card, border: `2px ${tip === v.id ? "dashed" : "solid"} ${on || tip === v.id ? CLOUD_BLUE : C.line}` },
+            },
+            React.createElement("span", { "aria-hidden": "true", style: { fontSize: 21 } }, v.icon),
+            React.createElement("span", { style: { flex: 1, minWidth: 0, overflowWrap: "anywhere", hyphens: "auto" } }, v.label),
+            on &&
+              React.createElement(
+                "span",
+                { "aria-hidden": "true", style: { position: "absolute", top: -7, right: -6, width: 22, height: 22, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center" } },
+                React.createElement(Check, { size: 14, color: "#fff", strokeWidth: 3.6 }),
+              ),
+          );
+        }),
+      ),
+      React.createElement("div", { className: "ana-body", "data-goal-hint": "1", style: { fontSize: 13.5, lineHeight: 1.45, color: C.inkSoft, padding: "8px 2px 0" } }, g ? g.hint + " " + lessonsN(nAll) + "." : _T("Dein Ziel bestimmt, welche Lektion als Nächstes kommt. Alle anderen bleiben offen wie bisher.")),
+    ),
+    num = (n, t) => React.createElement("div", { style: { flex: 1, minWidth: 0, textAlign: "center" } }, React.createElement("div", { className: "ana-display", style: { fontSize: 25, fontWeight: 700, lineHeight: 1.1, color: C.ink } }, n), React.createElement("div", { style: { fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft, marginTop: 2 } }, t)),
+    due = dueCount(s),
+    ex = React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(SectionLabel, null, _T("PRÜFUNG")),
+      React.createElement(
+        "div",
+        { style: card, className: "ana-body", "data-exam-card": E ? E.days : "none" },
+        ed
+          ? React.createElement(
+              React.Fragment,
+              null,
+              React.createElement("label", { htmlFor: "ana-exam-date", style: { display: "block", fontSize: 14.5, lineHeight: 1.45, color: C.ink, marginBottom: 9 } }, E && E.days < 0 ? _T("Deine Prüfung am {0} ist vorbei. Trag die nächste ein:", fmtDay(P.ex)) : _T("Wann ist deine Prüfung? Die App teilt den Stoff auf die Tage davor auf.")),
+              React.createElement(
+                "div",
+                { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+                React.createElement("input", { id: "ana-exam-date", type: "date", value: dt, min: tomorrow, max: calStr(new Date(Date.now() + 864e5 * 800)), onChange: (v) => setDt(v.target.value), style: { flex: "1 1 150px", minWidth: 0, minHeight: 46, boxSizing: "border-box", padding: "9px 12px", fontSize: 16, fontFamily: "inherit", color: C.ink, background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 12, colorScheme: C.dim ? "dark" : "light" } }),
+                React.createElement(Btn, { disabled: !dt || dt < tomorrow, onClick: save, "data-exam-save": "1", style: { flex: "0 1 auto", width: "auto", padding: "10px 20px", fontSize: 15.5 } }, _T("Eintragen")),
+              ),
+              P.ex && React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 11 } }, E.days >= 0 && chip(_T("Abbrechen"), () => setEd(!1), "cancel"), chip(_T("Termin löschen"), () => (set({ ex: null, r: null, u: null }), setDt(""), setEd(!0)), "del")),
+            )
+          : React.createElement(
+              React.Fragment,
+              null,
+              React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, lineHeight: 1.25, color: C.ink } }, daysTo(E.days)),
+              React.createElement("div", { style: { fontSize: 13.5, color: C.inkSoft, marginTop: 1 } }, fmtDay(P.ex), " \xB7 ", P.u ? _T("{0} Themen", P.u.length) : g ? _T("ganzer Lernweg") : _T("alle Themen"), " \xB7 ", lessonsN(E.all)),
+              E.days > 0 &&
+                React.createElement(
+                  React.Fragment,
+                  null,
+                  React.createElement(
+                    "div",
+                    { "data-exam-today": E.k + "/" + E.T, style: { display: "flex", gap: 8, margin: "13px 0 11px", padding: "12px 6px", borderRadius: 13, background: C.mute } },
+                    num(E.open ? E.k + "/" + E.T : "\u2713", E.open ? _T("Lektionen heute") : _T("alles gelernt")),
+                    num(due, _T("Karten wiederholen")),
+                    num(E.open, _T("Lektionen noch offen")),
+                  ),
+                  React.createElement(
+                    "div",
+                    { "data-exam-text": "1", style: { fontSize: 14, lineHeight: 1.5, color: C.ink } },
+                    E.open === 0
+                      ? _T("Du hast alles einmal gelernt. Wiederhole jetzt jeden Tag deine fälligen Karten und mach eine Probeprüfung.")
+                      : E.days > E.rest && E.rest > 0
+                        ? _T("Bis {0} neue Lektionen, danach {1} nur wiederholen.", fmtDay(calStr(new Date(Date.now() + 864e5 * (E.learn - 1)))), remDays(E.rest))
+                        : _T("Jeden Tag neue Lektionen bis zur Prüfung."),
+                    E.T > 7 && React.createElement("b", { "data-exam-much": "1", style: { display: "block", marginTop: 5, color: C.badText } }, _T("Das sind viele Lektionen am Tag. Wähle weniger Themen oder einen späteren Termin.")),
+                  ),
+                  React.createElement(
+                    "div",
+                    { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } },
+                    due > 0 && chip(_T("Jetzt wiederholen"), rev, "review", !0),
+                    (E.open === 0 || E.days <= E.rest) && chip(_T("Probeprüfung"), exam, "exam"),
+                    chip(_T("Themen wählen"), () => setPick(new Set(P.u || (g ? W.map((v) => v.unit.id) : UNITS.map((u) => u.id)))), "topics"),
+                    chip(_T("Termin ändern"), () => (setDt(P.ex), setEd(!0)), "edit"),
+                  ),
+                ),
+              E.days === 0 && React.createElement("div", { style: { fontSize: 14.5, lineHeight: 1.45, color: C.ink, marginTop: 6 } }, _T("Du hast {0} von {1} Lektionen geschafft. Ich drück dir die Daumen!", E.done, E.all)),
+            ),
+      ),
+    ),
+    way = g &&
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(SectionLabel, { top: wd.w > 0 }, _T("DEIN LERNWEG")),
+        React.createElement(
+          "div",
+          { style: { ...card, padding: "2px 14px" } },
+          W.map((v, i) => {
+            const d = v.lessons.filter((l) => s.best[l.id] != null).length,
+              full = d === v.lessons.length,
+              now = nx && nx.step === v,
+              o = open === v.key;
+            return React.createElement(
+              "div",
+              { key: v.key, "data-step-unit": v.key, style: { borderTop: i ? `1px solid ${C.line}` : "none" } },
+              React.createElement(
+                "button",
+                { type: "button", "aria-expanded": o, onClick: () => setOpen(o ? null : v.key), className: "ana-body", style: { display: "flex", alignItems: "center", gap: 11, width: "100%", minHeight: 52, textAlign: "left", padding: "9px 0", border: "none", background: "none", cursor: "pointer" } },
+                React.createElement("span", { className: "ana-display", style: { flex: "0 0 30px", width: 30, height: 30, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, background: full ? C.goodDark : now ? v.unit.color : C.mute, color: full ? "#fff" : now ? textOn(v.unit.color) : C.inkSoft } }, full ? React.createElement(Check, { size: 17, color: "#fff", strokeWidth: 3.2 }) : i + 1),
+                React.createElement(
+                  "span",
+                  { style: { flex: 1, minWidth: 0 } },
+                  now && React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: 0.7, color: inkOf(v.unit.color) } }, _T("ALS NÄCHSTES")),
+                  React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: full ? C.inkSoft : C.ink } }, v.unit.icon + " " + v.unit.title),
+                ),
+                React.createElement("span", { style: { fontSize: 13, color: C.inkSoft, whiteSpace: "nowrap" } }, d + "/" + v.lessons.length),
+                React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 17, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
+              ),
+              o &&
+                React.createElement(
+                  "div",
+                  { style: { padding: "0 0 8px 8px" } },
+                  v.lessons.map((l, k) =>
+                    React.createElement(
+                      "div",
+                      { key: l.id, style: { borderTop: k ? `1px solid ${C.line}` : "none" } },
+                      React.createElement(LessonRow, { lesson: l, index: k, best: s.best[l.id], color: v.unit.color, known: knownIn(s, l).size, locked: !lessonOpen(s, UNITS, l.id), onOpen: () => go(l.id) }),
+                    ),
+                  ),
+                  full && !(((s.tests || {})[v.unit.id] || 0) >= 0.8) && React.createElement("div", { style: { paddingTop: 6 } }, chip("\u{1F3C1} " + _T("Themen-Test"), () => tst(v.unit.id), "test")),
+                ),
+            );
+          }),
+        ),
+      );
+  return React.createElement(
+    "div",
+    { "data-plan-page": P.g || "none", style: { minHeight: PAGE_H, paddingBottom: 26 } },
+    React.createElement(TopBar, { onBack: x }, React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Dein Lernplan"))),
+    wd.w > 0 && way ? beside(!0, React.createElement(React.Fragment, null, goals, ex), way) : React.createElement(React.Fragment, null, goals, ex, way),
+  );
+}
 // a small tile on "Lernen": what waits now
 function NowTile({ icon: ic, head: h, text: t, hot, ...p }) {
   return React.createElement(
@@ -24250,7 +24760,7 @@ function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: 
   const lv = s.level || "alle",
     VU = levelUnits(UNITS, lv),
     c = dueCount(s),
-    m = Object.keys(s.errors || {}).length,
+    m = errorCount(s),
     cf = confPairs(s).length,
     // challenges done since last shown: they pop up once; today's challenges are kept for the day
     [dfr] = useState(() => (dailyFresh(s) || { ids: [] }).ids),
@@ -24442,6 +24952,8 @@ function HomeScreen({
   onUnlock: unlock,
   onUnlockAll: unlockAll,
   onShopFor: shopFor,
+  onPlan: goPlan,
+  onPlanOff: planOff,
   pendUnlock: pend,
   onAccount: goAccount,
   onGuest: guestSet,
@@ -24841,6 +25353,7 @@ function HomeScreen({
                     index: K,
                     best: s.best[T.id],
                     color: v.color,
+                    known: knownIn(s, T).size,
                     locked: !g(T.id),
                     onLocked: () => setUk(T.id),
                     tokens: s.tokens || 0,
@@ -25151,6 +25664,8 @@ function HomeScreen({
                   }),
               ),
           ),
+          // the goal and the exam
+          goPlan && React.createElement(PlanCard, { progress: s, onOpen: goPlan, onOff: planOff }),
           // a guest: what an account is good for
           goAccount &&
             guestCard(s) &&
@@ -26998,9 +27513,16 @@ function DeckSetupScreen({ progress: s, onExit: r, onStart: o }) {
         return allIds.every((id) => S2.has(id)) ? null : new Set(allIds.filter((id) => S2.has(id)));
       }),
     learned = allIds.filter((id) => s.best && s.best[id] != null),
-    d = cardsForRegion(e).filter((x) => e === "alle" || isOn(x.lesson.id)),
+    // each structure once, though several of the lessons have it
+    d = (() => {
+      const seen = new Set();
+      return cardsForRegion(e).filter((x) => {
+        const k = sameCards(cardKey(x.lesson.id, x.item.id))[0];
+        return (e === "alle" || isOn(x.lesson.id)) && !seen.has(k) && seen.add(k);
+      });
+    })(),
     c = s.srs || {},
-    m = i ? d.filter((x) => !c[cardKey(x.lesson.id, x.item.id)]) : d,
+    m = i ? d.filter((x) => !srsOf(c, cardKey(x.lesson.id, x.item.id))) : d,
     h = m.length,
     y = a === "alle" ? h : Math.min(a, h),
     rl = (REGIONS.find((x) => x.id === e) || {}).label,
@@ -27999,8 +28521,13 @@ const quizChip = (r, e) =>
     },
     _T("Zum Quiz \u203A"),
   );
-function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, coach: ch = null }) {
-  const [a, n] = useState(0),
+// known: the structures learnt in another lesson already (item id -> that lesson): marked, and to be left out if one likes
+function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1, coach: ch = null, known: kn0 = null }) {
+  // (as it was when the lesson was opened)
+  const [kn] = useState(() => kn0 || new Map()),
+    [skip, setSkip] = useState(!1),
+    s = useMemo(() => (skip ? { ...s0, items: s0.items.filter((x) => !kn.has(x.id)) } : s0), [s0, skip]),
+    [a, n] = useState(0),
     i = s.items[a],
     l = !!s.model,
     d = platesFor(s.id),
@@ -28046,7 +28573,7 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
           TopBar,
           {
             onBack: o,
-            right: dn ? quizChip(r, e) : null,
+            right: dn || kn.size === s0.items.length ? quizChip(r, e) : null,
             report: () => ({
               kind: "learn",
               what: _T("{0} \xB7 Karte {1} von {2}", s.title, a + 1, s.items.length),
@@ -28067,6 +28594,34 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
           ),
         ),
         ch,
+        // some are known from other lessons: they can be left out
+        a === 0 &&
+          kn.size > 0 &&
+          !ch &&
+          React.createElement(
+            "div",
+            {
+              "data-known": kn.size,
+              className: "ana-body",
+              style: { display: "flex", alignItems: "center", gap: 10, padding: "7px 7px 7px 13px", marginBottom: 10, borderRadius: 14, background: C.okBg, border: `1.5px solid ${C.good}`, fontSize: 13.5, fontWeight: 700, color: C.okText, lineHeight: 1.3 },
+            },
+            React.createElement(
+              "span",
+              { style: { flex: 1, minWidth: 0 } },
+              kn.size === s0.items.length ? _T("Alle {0} Strukturen kennst du schon aus anderen Lektionen.", kn.size) : skip ? _T("Nur die neuen Karten") : _T("{0} von {1} kennst du schon aus anderen Lektionen.", kn.size, s0.items.length),
+            ),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: kn.size === s0.items.length ? e : () => (haptic("pick"), setSkip(!skip), n(0)),
+                "data-known-skip": skip ? "on" : "off",
+                className: "ana-display",
+                style: { flex: "0 0 auto", padding: "8px 13px", borderRadius: 999, border: "none", background: C.goodDark, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" },
+              },
+              kn.size === s0.items.length ? _T("Gleich zum Quiz") : skip ? _T("Alle zeigen") : _T("Überspringen"),
+            ),
+          ),
         // (on a phone the two boxes around are not there: the card, the text and the buttons stand in the page's column)
         React.createElement(
           "div",
@@ -28152,6 +28707,13 @@ function LearnScreen({ lesson: s, unit: r, onExit: o, onQuiz: e, done: dn = !1, 
                 { className: "ana-display", style: { fontSize: wd.w ? 17.5 : 15.5, fontWeight: 600, color: inkOf(r.color), margin: wd.w ? "4px 0 10px" : "2px 0 8px" } },
                 deOf(i),
               ),
+              kn.has(i.id) &&
+                React.createElement(
+                  "div",
+                  { "data-known-card": "1", className: "ana-body", style: { display: "flex", alignItems: "center", gap: 6, margin: "-2px 0 8px", fontSize: 13, fontWeight: 700, color: C.okText, lineHeight: 1.3 } },
+                  React.createElement(Check, { size: 15, color: C.okText, strokeWidth: 3, style: { flex: "0 0 auto" } }),
+                  React.createElement("span", null, _T("Kennst du schon aus „{0}“", (kn.get(i.id) || {}).title || "")),
+                ),
               React.createElement("div", { className: "ana-body", style: { fontSize: wd.w ? 17 : 15.5, color: C.ink, lineHeight: 1.5 } }, i.fact),
               (() => {
                 const mu = muscleOf(i, s, TERM_LANG);
@@ -29987,12 +30549,15 @@ function ResultScreen({
   level: lvl,
   onLevelSeen: lSeen,
   bonus: bo = 0,
+  // the exam with today's portion (examPlan)
+  plan: pl0,
   // a guest's recommendation (mood, title, text), when one is due
   tip: tp0,
   onTip: tSeen,
   onAccount: goAccount,
 }) {
-  const [tp] = useState(tp0);
+  const [tp] = useState(tp0),
+    [pl] = useState(pl0);
   const d = starsFor(r),
     c = s !== "test" || e,
     [dl] = useState(dly),
@@ -30087,6 +30652,16 @@ function ResultScreen({
         _T("\u2705 davon "),
         bo,
         _T(" XP Serien-Bonus"),
+      ),
+    // the exam: what is done of today's portion
+    pl &&
+      pl.days > 0 &&
+      pl.T > 0 &&
+      React.createElement(
+        "div",
+        { "data-plan-result": pl.k + "/" + pl.T, className: "ana-body", style: { width: "100%", maxWidth: 340, boxSizing: "border-box", padding: "10px 14px", marginBottom: 14, borderRadius: 14, border: `1.5px solid ${pl.k >= pl.T ? C.good : C.line}`, background: pl.k >= pl.T ? C.okBg : C.card, textAlign: "left" } },
+        React.createElement("div", { className: "ana-display", style: { fontSize: 14.5, fontWeight: 700, lineHeight: 1.3, color: pl.k >= pl.T ? C.okText : C.ink } }, pl.k >= pl.T ? _T("✓ Tagesziel geschafft") : _T("Tagesziel: {0} von {1} Lektionen", pl.k, pl.T)),
+        React.createElement("div", { style: { fontSize: 13, color: pl.k >= pl.T ? C.okText2 : C.inkSoft, marginTop: 1 } }, daysTo(pl.days)),
       ),
     lvn && React.createElement(LevelBanner, { n: lvn }),
     sg && React.createElement(StreakGiftBanner, { note: sg }),
@@ -30965,33 +31540,70 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
 // ---------- mnemonics ----------
 const MNEMONICS = [
     { id: "carpus", region: "arm", title: _T("Handwurzelknochen"), text: _T("Ein Schiffchen fuhr im Mondenschein dreieckig um das Erbsenbein, Vieleck gro\xDF, Vieleck klein, der Kopf, der muss beim Haken sein."), explain: _T("Proximale Reihe von radial: Os scaphoideum (Kahnbein), lunatum (Mondbein), triquetrum (Dreiecksbein), pisiforme (Erbsenbein). Distale Reihe von radial: trapezium (gro\xDFes Vieleckbein), trapezoideum (kleines Vieleckbein), capitatum (Kopfbein), hamatum (Hakenbein)."), it: /\bos (scaphoideum|lunatum|triquetrum|pisiforme|trapezium|trapezoideum|capitatum|hamatum)\b|^ossa carpi$|^carpus$|^handwurzelknochen$/i },
-    { id: "tarsus", region: "bein", title: _T("Fu\xDFwurzelknochen"), text: _T("Tiger Cubs Need MILC"), explain: _T("Talus, Calcaneus, Naviculare, Cuneiforme Mediale, Intermedium und Laterale, Cuboideum – die sieben Fu\xDFwurzelknochen."), it: /^talus$|^calcaneus$|^os naviculare$|^os cuboideum$|^ossa? cuneiform|^ossa tarsi$|^fu(\xDF|ss)wurzelknochen$/i },
+    { id: "tarsus", region: "bein", title: _T("Fu\xDFwurzelknochen"), text: _T("Sprung auf die Ferse, dann in den Kahn, drei Keile und ein Würfel hängen hinten dran."), explain: _T("Sprungbein (Talus), Fersenbein (Calcaneus), Kahnbein (Naviculare), drei Keilbeine (Cuneiforme mediale, intermedium, laterale) und Würfelbein (Cuboideum) – die sieben Fußwurzelknochen."), it: /^talus$|^calcaneus$|^os naviculare$|^os cuboideum$|^ossa? cuneiform|^ossa tarsi$|^fu(\xDF|ss)wurzelknochen$/i },
     { id: "wirbel", region: "ruecken", title: _T("Anzahl der Wirbel"), text: _T("Fr\xFChst\xFCck um 7, Mittagessen um 12, Abendbrot um 5."), explain: _T("7 Halswirbel, 12 Brustwirbel, 5 Lendenwirbel – darunter Kreuzbein (5 verschmolzene) und Stei\xDFbein."), it: /^vertebrae (cervicales|thoracicae|lumbales)$|^columna vertebralis$|^os sacrum$|^os coccygis$/i },
     { id: "hn-namen", region: "neuro", title: _T("Hirnnerven der Reihe nach"), text: _T("Onkel Otto orgelt t\xE4glich, Tante Anna feiert viele ganz verr\xFCckte Abende hier."), explain: _T("I Olfactorius, II Opticus, III Oculomotorius, IV Trochlearis, V Trigeminus, VI Abducens, VII Facialis, VIII Vestibulocochlearis, IX Glossopharyngeus, X Vagus, XI Accessorius, XII Hypoglossus."), it: /^n\. (olfactorius|opticus|oculomotorius|trochlearis|trigeminus|abducens|facialis|vestibulocochlearis|glossopharyngeus|vagus|accessorius|hypoglossus)( \([ivx]+\))?$|^nervi craniales$|^hirnnerven$/i, gen: 1 },
-    { id: "hn-qual", region: "neuro", title: _T("Hirnnerven: sensorisch oder motorisch?"), text: _T("Some Say Marry Money, But My Brother Says Big Brains Matter More."), explain: _T("S = sensorisch, M = motorisch, B = beides (both), in der Reihenfolge I bis XII: I S, II S, III M, IV M, V B, VI M, VII B, VIII S, IX B, X B, XI M, XII M."), it: /^n\. (olfactorius|opticus|oculomotorius|trochlearis|trigeminus|abducens|facialis|vestibulocochlearis|glossopharyngeus|vagus|accessorius|hypoglossus)( \([ivx]+\))?$|^nervi craniales$|^hirnnerven$/i, gen: 1 },
+    { id: "hn-qual", region: "neuro", title: _T("Hirnnerven: sensorisch oder motorisch?"), text: _T("Seltsam: Sechs Mäuse mögen Butter, mögen Brot, Speck bekommt bloß meine Mieze."), explain: _T("S = sensorisch, M = motorisch, B = beides, in der Reihenfolge I bis XII: I S, II S, III M, IV M, V B, VI M, VII B, VIII S, IX B, X B, XI M, XII M."), it: /^n\. (olfactorius|opticus|oculomotorius|trochlearis|trigeminus|abducens|facialis|vestibulocochlearis|glossopharyngeus|vagus|accessorius|hypoglossus)( \([ivx]+\))?$|^nervi craniales$|^hirnnerven$/i, gen: 1 },
     { id: "augenmuskeln", region: "kopf", title: _T("Innervation der Augenmuskeln"), text: _T("LR6 SO4, Rest 3"), explain: _T("M. rectus lateralis – N. abducens (VI), M. obliquus superior – N. trochlearis (IV), alle \xFCbrigen \xE4u\xDFeren Augenmuskeln – N. oculomotorius (III)."), it: /\bm\. rectus (superior|inferior|lateralis|medialis)\b|\bm\. obliquus (superior|inferior)\b|^n\. (abducens|trochlearis|oculomotorius)( \([ivx]+\))?$|^musculi (externi )?bulbi$/i },
-    { id: "trigeminus", region: "kopf", title: _T("Austritt der Trigeminus-\xC4ste"), text: _T("Standing Room Only"), explain: _T("V1 durch die Fissura orbitalis Superior, V2 durch das Foramen Rotundum, V3 durch das Foramen Ovale."), it: /^n\. (ophthalmicus|maxillaris|mandibularis|trigeminus)( \([ivx]+\))?$|^ganglion trigeminale$|^foramen (rotundum|ovale)$|^fissura orbitalis superior$/i, rg: ["kopf", "neuro"] },
-    { id: "facialis", region: "kopf", title: _T("\xC4ste des N. facialis im Gesicht"), text: _T("To Zanzibar By Motor Car"), explain: _T("Rr. Temporales, Rr. Zygomatici, Rr. Buccales, R. Marginalis mandibulae, R. Colli (Cervicalis) – von oben nach unten."), it: /^n\. facialis( \(vii\))?$|^rr?\. (temporales|zygomatici|buccales|colli|marginalis mandibulae)\b.*facialis|^r\. marginalis mandibulae|^plexus intraparotideus$/i },
+    { id: "trigeminus", region: "kopf", title: _T("Austritt der Trigeminus-\xC4ste"), text: _T("Sehr runde Ovale"), explain: _T("V1 durch die Fissura orbitalis Superior, V2 durch das Foramen Rotundum, V3 durch das Foramen Ovale."), it: /^n\. (ophthalmicus|maxillaris|mandibularis|trigeminus)( \([ivx]+\))?$|^ganglion trigeminale$|^foramen (rotundum|ovale)$|^fissura orbitalis superior$/i, rg: ["kopf", "neuro"] },
+    { id: "facialis", region: "kopf", title: _T("\xC4ste des N. facialis im Gesicht"), text: _T("Tante Zenzi backt mir Croissants."), explain: _T("Rr. Temporales, Rr. Zygomatici, Rr. Buccales, R. Marginalis mandibulae, R. Colli (Cervicalis) – von oben nach unten."), it: /^n\. facialis( \(vii\))?$|^rr?\. (temporales|zygomatici|buccales|colli|marginalis mandibulae)\b.*facialis|^r\. marginalis mandibulae|^plexus intraparotideus$/i },
     { id: "scalp", region: "kopf", title: _T("Schichten der Kopfhaut"), text: _T("SCALP"), explain: _T("Skin (Haut), Connective tissue (Unterhaut mit Gef\xE4\xDFen), Aponeurosis (Galea aponeurotica), Loose tissue (lockeres Bindegewebe), Pericranium (Knochenhaut)."), it: /^galea aponeurotica$|^aponeurosis epicranialis$|^m\. epicranius$|^m\. occipitofrontalis|^pericranium$/i },
     { id: "meningen", region: "neuro", title: _T("Hirnh\xE4ute von innen nach au\xDFen"), text: _T("PAD"), explain: _T("Pia mater (liegt dem Gehirn direkt auf), Arachnoidea (Spinnengewebshaut), Dura mater (harte Hirnhaut)."), it: /^dura mater|^arachnoidea mater$|^pia mater$|^spatium (subarachnoideum|subdurale|epidurale)|^meninges$/i },
-    { id: "plexus", region: "arm", title: _T("Gliederung des Plexus brachialis"), text: _T("Randy Travis Drinks Cold Beer"), explain: _T("Roots (Wurzeln C5–Th1), Trunks (Trunci superior, medius, inferior), Divisions (Divisiones), Cords (Fasciculi lateralis, posterior, medialis), Branches (End\xE4ste)."), it: /^plexus brachialis$|^fasciculus (lateralis|medialis|posterior)$|^truncus (superior|medius|inferior)$|^pars (supra|infra)clavicularis/i },
+    { id: "plexus", region: "arm", title: _T("Gliederung des Plexus brachialis"), text: _T("Will Susi das Fahrrad erben?"), explain: _T("Wurzeln (C5–Th1), Stämme (Trunci superior, medius, inferior), Divisionen, Faszikel (lateralis, posterior, medialis), Endäste."), it: /^plexus brachialis$|^fasciculus (lateralis|medialis|posterior)$|^truncus (superior|medius|inferior)$|^pars (supra|infra)clavicularis/i },
     { id: "sits", region: "arm", title: _T("Rotatorenmanschette"), text: _T("SITS"), explain: _T("M. Supraspinatus, M. Infraspinatus, M. Teres minor, M. Subscapularis – sie zentrieren den Oberarmkopf in der Pfanne."), it: /^m\. (supraspinatus|infraspinatus|teres minor|subscapularis)$|^rotatorenmanschette$/i },
     { id: "mat", region: "arm", title: _T("Ellenbeuge von medial nach lateral"), text: _T("MAT"), explain: _T("N. Medianus, A. brachialis (Arterie), Bizepssehne (Tendo) – von innen nach au\xDFen in der Fossa cubitalis."), it: /^fossa cubitalis$|^a\. brachialis$|^n\. medianus$|^aponeurosis (m\. )?bicipit|^tendo (m\. )?bicipit/i },
     { id: "supination", region: "arm", title: _T("Supination und Pronation"), text: _T("Bei der Supination tr\xE4gt man die Suppe."), explain: _T("Supination: Handfl\xE4che nach oben (wie beim Tragen eines Suppentellers). Pronation: Handfl\xE4che nach unten. Hauptsupinator ist der M. biceps brachii, wichtigster Pronator der M. pronator quadratus."), it: /^m\. supinator$|^m\. pronator (teres|quadratus)$|pronatoris teretis|^articulatio radioulnaris|^m\. biceps brachii$/i },
     { id: "thenar", region: "arm", title: _T("Daumenballenmuskeln"), text: "A-O-F-A", explain: _T("M. Abductor pollicis brevis, M. Opponens pollicis, M. Flexor pollicis brevis, M. Adductor pollicis."), it: /^m\. (abductor pollicis brevis|opponens pollicis|flexor pollicis brevis|adductor pollicis)$|^thenar$/i },
     { id: "interossei", region: "arm", title: _T("Mm. interossei"), text: _T("PAD und DAB"), explain: _T("Palmare Interossei ADduzieren die Finger, Dorsale Interossei ABduzieren sie (jeweils bezogen auf den Mittelfinger)."), it: /^mm\. interossei\b/i },
     { id: "ivan", region: "bein", title: _T("Leiste: Gef\xE4\xDFe und Nerv"), text: _T("IVAN"), explain: _T("Von Innen (medial) nach au\xDFen: V. femoralis, A. femoralis, N. femoralis. Wichtig f\xFCr Punktionen in der Leiste."), it: /^(a|v|n)\. femoralis$|^lacuna (vasorum|musculorum)|^trigonum femorale|^canalis femoralis$/i },
-    { id: "pes", region: "bein", title: _T("Pes anserinus"), text: _T("Say Grace before Tea"), explain: _T("M. Sartorius, M. Gracilis, M. semiTendinosus – ihre Sehnen setzen gemeinsam als G\xE4nsefu\xDF innen unterhalb des Knies an (von vorn nach hinten)."), it: /^pes anserinus|^m\. (sartorius|gracilis|semitendinosus)$/i },
+    { id: "pes", region: "bein", title: _T("Pes anserinus"), text: _T("Schöne Gänse schnattern."), explain: _T("M. Sartorius, M. Gracilis, M. Semitendinosus – ihre Sehnen setzen gemeinsam als Gänsefuß innen unterhalb des Knies an (von vorn nach hinten)."), it: /^pes anserinus|^m\. (sartorius|gracilis|semitendinosus)$/i },
     { id: "van", region: "thorax", title: _T("Zwischenrippenraum"), text: _T("VAN von oben"), explain: _T("Am Unterrand jeder Rippe liegen von oben nach unten Vene, Arterie und Nerv. Deshalb punktiert man am Oberrand der unteren Rippe."), it: /^(aa?|vv?|nn?)\. intercostal|^vasa intercostalia|^spatium intercostale$|^sulcus costae$/i },
     { id: "auskultation", region: "thorax", title: _T("Auskultationspunkte des Herzens"), text: _T("Anton Pulmonalis trinkt Milch um 22:45."), explain: _T("Aortenklappe 2. ICR rechts parasternal, Pulmonalklappe 2. ICR links parasternal, Trikuspidalklappe 4. ICR rechts parasternal, Mitralklappe 5. ICR links medioklavikul\xE4r."), it: /^valva (aortae|trunci pulmonalis|tricuspidalis|mitralis|bicuspidalis|atrioventricularis)/i },
-    { id: "klappen", region: "thorax", title: _T("Reihenfolge der Herzklappen im Blutfluss"), text: _T("Try Pulling My Aorta"), explain: _T("Trikuspidalklappe → Pulmonalklappe → Mitralklappe → Aortenklappe."), it: /^valva (aortae|trunci pulmonalis|tricuspidalis|mitralis|bicuspidalis|atrioventricularis)/i },
-    { id: "zwerchfell", region: "thorax", title: _T("Durchtritte durch das Zwerchfell"), text: _T("I 8 10 Eggs At 12"), explain: _T("V. cava Inferior auf H\xF6he Th8, Esophagus (\xD6sophagus) auf Th10, Aorta auf Th12."), it: /^diaphragma$|hiatus (oesophageus|aorticus)$|foramen venae cavae$|^centrum tendineum$|^crus (dextrum|sinistrum) diaphragmatis$/i },
+    { id: "klappen", region: "thorax", title: _T("Reihenfolge der Herzklappen im Blutfluss"), text: _T("Trink Punsch mit Anna!"), explain: _T("Trikuspidalklappe → Pulmonalklappe → Mitralklappe → Aortenklappe."), it: /^valva (aortae|trunci pulmonalis|tricuspidalis|mitralis|bicuspidalis|atrioventricularis)/i },
+    { id: "zwerchfell", region: "thorax", title: _T("Durchtritte durch das Zwerchfell"), text: _T("Um 8 ist die Hohlvene wach, um 10 rutscht das Essen nach, um 12 macht die Aorta Krach."), explain: _T("Die V. cava inferior tritt auf Höhe Th8 durch das Zwerchfell, die Speiseröhre auf Th10, die Aorta auf Th12."), it: /^diaphragma$|hiatus (oesophageus|aorticus)$|foramen venae cavae$|^centrum tendineum$|^crus (dextrum|sinistrum) diaphragmatis$/i },
     { id: "phrenicus", region: "thorax", title: _T("N. phrenicus"), text: _T("C3, 4, 5 h\xE4lt das Zwerchfell am Leben."), explain: _T("Der N. phrenicus entspringt aus C3–C5 (Plexus cervicalis) und ist der einzige motorische Nerv des Zwerchfells."), it: /^n\. phrenicus|^diaphragma$/i },
     { id: "abc", region: "thorax", title: _T("Abg\xE4nge des Aortenbogens"), text: _T("ABC'S"), explain: _T("Aortenbogen → Brachiocephalicus (Truncus), linke Carotis communis, linke Subclavia – von rechts nach links."), it: /^arcus aortae$|^truncus brachiocephalicus$/i },
-    { id: "carotis", region: "kopf", title: _T("\xC4ste der A. carotis externa"), text: _T("Some Anatomists Like Freaking Out Poor Medical Students"), explain: _T("A. thyroidea Superior, A. pharyngea Ascendens, A. Lingualis, A. Facialis, A. Occipitalis, A. auricularis Posterior, A. Maxillaris, A. temporalis Superficialis."), it: /^a\. carotis externa$|^a\. (thyroidea superior|pharyngea ascendens|lingualis|facialis|occipitalis|auricularis posterior|maxillaris|temporalis superficialis)$/i },
+    { id: "carotis", region: "kopf", title: _T("\xC4ste der A. carotis externa"), text: _T("Theo Lingen fabriziert phantastische Ochsenschwanzsuppe aus toten Mäusen."), explain: _T("A. Thyroidea superior, A. Lingualis, A. Facialis, A. Pharyngea ascendens, A. Occipitalis, A. Auricularis posterior, A. Temporalis superficialis, A. Maxillaris."), it: /^a\. carotis externa$|^a\. (thyroidea superior|pharyngea ascendens|lingualis|facialis|occipitalis|auricularis posterior|maxillaris|temporalis superficialis)$/i },
     { id: "lunge", region: "thorax", title: _T("Lungenlappen"), text: _T("Rechts drei, links zwei – links braucht das Herz Platz."), explain: _T("Die rechte Lunge hat Ober-, Mittel- und Unterlappen, die linke nur Ober- und Unterlappen; daf\xFCr hat sie die Incisura cardiaca f\xFCr das Herz."), it: /^lobus (superior|medius|inferior)( pulmonis( dextri| sinistri)?)?$|^fissura (obliqua|horizontalis)$|^lingula pulmonis|^pulmo (dexter|sinister)$/i },
-    { id: "sadpucker", region: "abdomen", title: _T("Retroperitoneale Organe"), text: _T("SAD PUCKER"), explain: _T("Suprarenale Dr\xFCsen (Nebennieren), Aorta und V. cava, Duodenum (Teil 2–4), Pankreas (au\xDFer Schwanz), Ureter, Colon ascendens und descendens, Kidneys (Nieren), Esophagus (Bauchteil), Rectum."), it: /^glandula suprarenalis$|^ren(es)?( dexter| sinister)?$|^ureter$|^duodenum$|^pancreas$|^colon (ascendens|descendens)$|^aorta abdominalis$|^v\. cava inferior$|retroperitoneal/i, rg: ["abdomen"] },
+    { id: "sadpucker", region: "abdomen", title: _T("Retroperitoneale Organe"), text: _T("Niere, Nebenniere, Harnleiter, Aorta, Hohlvene und so weiter, Duodenum, Pankreas – hinterm Bauchfell haben alle Spaß."), explain: _T("Hinter dem Bauchfell liegen Nieren, Nebennieren, Harnleiter, Aorta und V. cava, dazu Duodenum (Teil 2–4), Pankreas (außer dem Schwanz), Colon ascendens und descendens und das Rektum."), it: /^glandula suprarenalis$|^ren(es)?( dexter| sinister)?$|^ureter$|^duodenum$|^pancreas$|^colon (ascendens|descendens)$|^aorta abdominalis$|^v\. cava inferior$|retroperitoneal/i, rg: ["abdomen"] },
     { id: "dermatome", region: "neuro", title: _T("Wichtige Dermatome"), text: _T("C6 Daumen, C7 Mittelfinger, C8 Kleinfinger – L5 Gro\xDFzehe, S1 Sohlenrand."), explain: _T("Bei Bandscheibenvorf\xE4llen hilft das, die betroffene Wurzel einzugrenzen: L4 zieht \xFCber das Knie zur Innenseite des Unterschenkels, L5 zur Gro\xDFzehe, S1 zum \xE4u\xDFeren Fu\xDFrand und zur Fu\xDFsohle."), it: /^n\. spinalis|^nervi spinales$|dermatom/i },
+    { id: "radius", region: "arm", title: _T("Speiche und Daumen"), text: _T("Daumen hoch fürs Rad: Der Radius liegt am Daumen."), explain: _T("Die Speiche (Radius) liegt auf der Daumenseite. Sie dreht sich beim Wenden der Hand um die Elle, wie ein Rad um seine Achse."), it: /^radius$|^caput radii$|^proc\. styloideus radii$/i },
+    { id: "ulna", region: "arm", title: _T("Elle und Ellenbogen"), text: _T("Die Elle macht den Ellenbogen."), explain: _T("Der Ellenbogen, auf den du dich stützt, ist das Olecranon – das obere Ende der Elle (Ulna). Die Elle liegt auf der Kleinfingerseite."), it: /^ulna$|^olecranon$/i },
+    { id: "fibula", region: "bein", title: _T("Wadenbein: innen oder außen?"), text: _T("FibuLA liegt LAteral."), explain: _T("Das Wadenbein (Fibula) liegt außen, das Schienbein (Tibia) innen. Der Außenknöchel gehört also zum Wadenbein, der Innenknöchel zum Schienbein."), it: /^fibula$|^malleolus lateralis$|^caput fibulae$/i },
+    { id: "atlas", region: "ruecken", title: _T("Atlas und Axis"), text: _T("Der Atlas trägt den Kopf wie der Riese die Welt, die Axis ist seine Achse."), explain: _T("C1 heißt Atlas nach dem Riesen, der den Himmel trägt. C2 heißt Axis (Achse): Um ihren Zahn (Dens) dreht sich der Atlas mitsamt dem Kopf."), it: /^atlas( \(c1\))?$|^axis( \(c2\))?$|^dens axis$/i },
+    { id: "janein", region: "ruecken", title: _T("Kopfgelenke: Ja und Nein"), text: _T("Oben sagt der Kopf Ja, unten Nein."), explain: _T("Im oberen Kopfgelenk (Schädel – Atlas) nickst du, im unteren (Atlas – Axis) drehst du den Kopf hin und her."), it: /^articulatio(nes)? (atlantooccipitalis|atlantoaxialis)|^condylus occipitalis$/i },
+    { id: "atmung", region: "thorax", title: _T("Zwischenrippenmuskeln und Atmung"), text: _T("Externus = Einatmen."), explain: _T("Die äußeren Zwischenrippenmuskeln heben die Rippen: Der Brustkorb wird weiter, du atmest ein. Die inneren senken sie beim Ausatmen."), it: /^mm?\. intercostales? (externi|externus|interni|internus)$/i },
+    { id: "segel", region: "thorax", title: _T("Wie viele Segel hat welche Klappe?"), text: _T("Rechts drei, links zwei – wie bei den Lungenlappen."), explain: _T("Zwischen rechtem Vorhof und rechter Kammer liegt die Trikuspidalklappe mit drei Segeln, links die Mitralklappe mit zwei."), it: /^valva (tricuspidalis|mitralis|bicuspidalis|atrioventricularis)/i },
+    { id: "artven", region: "thorax", title: _T("Arterie oder Vene?"), text: _T("Arterie = Abfahrt vom Herzen, Vene = von überall zurück."), explain: _T("Es kommt auf die Richtung an, nicht auf den Sauerstoff: Die Lungenarterien führen sauerstoffarmes Blut vom Herzen weg, die Lungenvenen sauerstoffreiches zurück."), it: /^arteriae?$|^venae?$/i },
+    { id: "duenndarm", region: "abdomen", title: _T("Abschnitte des Dünndarms"), text: _T("Der Junge isst."), explain: _T("Duodenum (Zwölffingerdarm), Jejunum (Leerdarm), Ileum (Krummdarm) – in dieser Reihenfolge ab dem Magen."), it: /^(duodenum|jejunum|ileum|intestinum tenue)$|^jejunum & ileum$/i },
+    { id: "dickdarm", region: "abdomen", title: _T("Abschnitte des Dickdarms"), text: _T("Clever aß Tante Doris sieben Rosinen."), explain: _T("Caecum, Colon ascendens, Colon transversum, Colon descendens, Colon sigmoideum, Rektum."), it: /^(caecum|intestinum crassum|rectum)$|^colon( (ascendens|transversum|descendens|sigmoideum))?$/i },
+    { id: "wurzel", region: "neuro", title: _T("Rückenmark: rein und raus"), text: _T("Hinten rein, vorne raus."), explain: _T("Gefühl kommt über die Hinterwurzel ins Rückenmark (sensibel), der Befehl zum Muskel verlässt es über die Vorderwurzel (motorisch)."), it: /^radix (anterior|posterior)( |$)|^cornu (anterius|posterius)( |$)|^ganglion spinale$/i },
+    { id: "lappen", region: "neuro", title: _T("Was können die Hirnlappen?"), text: _T("Die Stirn plant, der Scheitel fühlt, die Schläfe hört, das Hinterhaupt sieht."), explain: _T("Frontallappen: Planen und Bewegen. Parietallappen: Tasten und Körpergefühl. Temporallappen: Hören und Gedächtnis. Okzipitallappen: Sehen."), it: /^lobus (frontalis|parietalis|temporalis|occipitalis)$/i },
+    { id: "zentral", region: "neuro", title: _T("Vor und hinter der Zentralfurche"), text: _T("Prä macht Power, Post bringt Gefühle."), explain: _T("Gyrus precentralis: Hier beginnt die Bewegung (Motorik). Gyrus postcentralis: Hier kommt das Gefühl aus dem Körper an (Sensibilität)."), it: /^gyrus (precentralis|postcentralis)$|^sulcus centralis$/i },
+    { id: "hn-ort", region: "neuro", title: _T("Wo treten die Hirnnerven aus?"), text: _T("2 – 2 – 4 – 4"), explain: _T("I und II gehören zum Großhirn und Zwischenhirn, III und IV zum Mittelhirn, V bis VIII zur Brücke, IX bis XII zum verlängerten Mark."), it: /^truncus encephali$|^mesencephalon$|^pons$|^medulla oblongata$|^nervi craniales$/i },
+    { id: "ohr", region: "kopf", title: _T("Gehörknöchelchen von außen nach innen"), text: _T("HAST du gehört?"), explain: _T("Hammer, Amboss, STeigbügel: In dieser Reihenfolge geben sie den Schall vom Trommelfell zum Innenohr weiter."), it: /^(malleus|incus|stapes)$|^ossicula auditus$|^cavitas tympani$/i },
+    { id: "magen", region: "abdomen", title: _T("Abschnitte des Magens"), text: _T("Kleine Frösche können auch pupsen."), explain: _T("Kardia (Mageneingang), Fundus (Kuppel), Korpus (Körper), Antrum, Pylorus (Pförtner) – in Richtung der Nahrung."), it: /^gaster$|^(cardia|fundus gastricus|corpus gastricum|antrum pyloricum|pylorus)$/i },
+    { id: "ureter", region: "abdomen", title: _T("Was kreuzt der Harnleiter?"), text: _T("Wasser unter der Brücke."), explain: _T("Der Harnleiter (Wasser) zieht im Becken unter der A. uterina hindurch, beim Mann unter dem Samenleiter. Wichtig bei Operationen an der Gebärmutter."), it: /^ureter$|^a\. uterina$|^ductus deferens$/i, rg: ["abdomen"] },
+    { id: "leiste", region: "abdomen", title: _T("Wände des Leistenkanals"), text: _T("MALT"), explain: _T("Oben Muskeln (innerer schräger und querer Bauchmuskel), vorn Aponeurose des äußeren schrägen Bauchmuskels, unten Leistenband, hinten Transversalisfaszie."), it: /^canalis inguinalis$|^lig\. inguinale/i },
+    { id: "hosentasche", region: "abdomen", title: _T("Fasern des äußeren schrägen Bauchmuskels"), text: _T("Hände in die Hosentaschen!"), explain: _T("So wie deine Finger dann zeigen – schräg nach vorn unten –, laufen die Fasern des M. obliquus externus. Die des Internus laufen quer dazu."), it: /^m\. obliquus externus abdominis/i },
+    { id: "meniskus", region: "bein", title: _T("Form der Menisken"), text: _T("CIAO: C innen, außen O"), explain: _T("Der Innenmeniskus ist wie ein C geformt und mit dem Innenband verwachsen – er reißt häufiger. Der Außenmeniskus ist fast ein geschlossener Ring (O)."), it: /^meniscus (medialis|lateralis)$/i },
+    { id: "tarsaltunnel", region: "bein", title: _T("Hinter dem Innenknöchel"), text: _T("Timo denkt an viele nette Hasen."), explain: _T("Von vorn nach hinten: M. Tibialis posterior, M. flexor Digitorum longus, A. und V. tibialis posterior, N. tibialis, M. flexor Hallucis longus."), it: /^m\. (tibialis posterior|flexor digitorum longus|flexor hallucis longus)$|^malleolus medialis$|^retinaculum musculorum flexorum \(fu(\xDF|ss)\)$|^canalis malleolaris/i },
+    { id: "handnerven", region: "arm", title: _T("Welcher Nerv, welche Hand?"), text: _T("Ich schwöre beim heiligen Medianus, kralle mit der Ulna und falle vom Rad."), explain: _T("Schwurhand: N. medianus. Krallenhand: N. ulnaris. Fallhand: N. radialis."), it: /^n\. (medianus|ulnaris|radialis)$/i },
+    { id: "tipped", region: "bein", title: _T("N. tibialis und N. fibularis am Fuß"), text: _T("TIP – PED"), explain: _T("Tibialis: Inversion und Plantarflexion (Zehenstand). Peroneus (so heißt der Fibularis auch): Eversion und Dorsalextension (Fuß heben)."), it: /^n\. (tibialis|fibularis communis|fibularis profundus|fibularis superficialis)$/i },
+    { id: "zahnformel", region: "kopf", title: _T("Zahnformel"), text: _T("2 – 1 – 2 – 3"), explain: _T("In jeder Kieferhälfte von vorn: 2 Schneidezähne, 1 Eckzahn, 2 Vormahlzähne, 3 Mahlzähne. Zusammen 8, mal 4 sind 32 Zähne."), it: /^dentes( permanentes)?$|^zahnformel$|^dentes (incisivi|premolares|molares)$|^dens caninus$/i },
+    { id: "parotis", region: "kopf", title: _T("Wo liegt die Parotis?"), text: _T("Par-otis: neben dem Ohr."), explain: _T("Griechisch „para“ heißt neben, „ous, otos“ heißt Ohr. Die Ohrspeicheldrüse liegt vor und unter dem Ohr."), it: /^gl(\.|andula) parotidea$|^ductus parotideus$/i },
+    { id: "milz", region: "abdomen", title: _T("Größe der Milz"), text: _T("4711 – wie das Kölnisch Wasser"), explain: _T("Die Milz misst etwa 4 × 7 × 11 cm. Sie liegt links unter den Rippen 9 bis 11."), it: /^splen$/i },
+    { id: "chiasma", region: "neuro", title: _T("Welche Sehfasern kreuzen?"), text: _T("Nur die Nasen kreuzen sich."), explain: _T("Im Chiasma wechseln nur die Fasern der nasalen Netzhauthälften die Seite, die von der Schläfenseite bleiben. Darum sieht die rechte Hirnhälfte das linke Gesichtsfeld."), it: /^chiasma opticum$|^tractus opticus$/i },
+    { id: "sympathikus", region: "neuro", title: _T("Sympathikus oder Parasympathikus?"), text: _T("Sympathikus = Schreck: Augen auf, Herz schnell. Parasympathikus = Pause."), explain: _T("Der Sympathikus macht die Pupille weit (M. dilatator pupillae), der Parasympathikus macht sie eng (M. sphincter pupillae)."), it: /^m\. (dilatator|sphincter) pupillae$|^truncus sympathicus|^ganglion (cervicale superius|stellatum|ciliare)$/i },
+    { id: "trendelenburg", region: "bein", title: _T("Trendelenburg-Zeichen"), text: _T("Die gesunde Seite sinkt."), explain: _T("Steht jemand auf dem Bein mit gelähmtem M. gluteus medius, kippt das Becken zur anderen, gesunden Seite ab."), it: /^m\. gluteus (medius|minimus)|^n\. gluteus superior$/i },
+    { id: "leberpforte", region: "abdomen", title: _T("Im Lig. hepatoduodenale"), text: _T("DAV: Ductus, Arterie, Vene"), explain: _T("Vorn rechts der Ductus choledochus, vorn links die A. hepatica propria, dahinter die Pfortader (V. portae hepatis)."), it: /^lig\. hepatoduodenale$|^porta hepatis$|^ductus choledochus$|^a\. hepatica propria$/i },
+    { id: "nierenhilus", region: "abdomen", title: _T("Am Nierenhilus von vorn nach hinten"), text: _T("VAU"), explain: _T("Vene, Arterie, Ureter (mit dem Nierenbecken): Die V. renalis liegt am weitesten vorn."), it: /^hilum renale$|^(a|v)\. renalis$|^pelvis renalis$/i },
+    { id: "lungenhilus", region: "thorax", title: _T("Lungenarterie am Hilus"), text: _T("RALS: rechts anterior, links superior"), explain: _T("So liegt die Lungenarterie zum Hauptbronchus: rechts vor ihm, links über ihm."), it: /^hilum pulmonis$|^radix pulmonis$|^a\. pulmonalis/i },
+    { id: "aspiration", region: "thorax", title: _T("Wohin rutscht Verschlucktes?"), text: _T("Rechts geht’s rasch runter."), explain: _T("Der rechte Hauptbronchus ist weiter, kürzer und steiler als der linke. Eingeatmete Fremdkörper landen deshalb meist rechts."), it: /^bronchus principalis (dexter|sinister)$|^bifurcatio tracheae/i },
+    { id: "fontanelle", region: "kopf", title: _T("Große und kleine Fontanelle"), text: _T("Vorn viereckig und spät, hinten dreieckig und früh."), explain: _T("Die große Fontanelle vorn schließt sich bis Ende des 2. Lebensjahres, die kleine hinten schon in den ersten 2–3 Monaten."), it: /^fonticulus (anterior|posterior)$/i },
+    { id: "genikulatum", region: "neuro", title: _T("Kniehöcker im Thalamus"), text: _T("Lateral = Licht, Medial = Musik"), explain: _T("Das Corpus geniculatum laterale gehört zur Sehbahn, das mediale zur Hörbahn."), it: /^corpus geniculatum (laterale|mediale)$|^thalamus$|^colliculus (superior|inferior)$/i },
+    { id: "dorsal", region: "alle", title: _T("Dorsal und ventral"), text: _T("Dorsal wie die Rückenflosse des Hais."), explain: _T("Dorsal heißt zum Rücken hin. Ventral heißt zum Bauch hin – denk an den Bauchredner (Ventriloquist)."), it: /^dorsalis \/ posterior$|^ventralis \/ anterior$/i },
+    { id: "adduktion", region: "alle", title: _T("Adduktion oder Abduktion?"), text: _T("ADDuktion: Es wird zum Körper ADDiert."), explain: _T("Adduktion führt Arm oder Bein zum Körper heran, Abduktion spreizt sie ab."), it: /^adductio$|^abductio$|^mm\. adductores$|^m\. adductor (longus|brevis|magnus)$/i },
   ],
   // a mnemonic sits on the card of the structure it is about (Latin or German name), not on every card of a
   // lesson; rg keeps an ambiguous one to lessons of these regions, gen ones come after the specific ones
@@ -31000,7 +31612,7 @@ const MNEMONICS = [
       g = regionOf(s);
     return MNEMONICS.filter((o) => (!o.rg || o.rg.includes(g)) && t.some((n) => o.it.test(n)))
       .sort((o, n) => (o.gen || 0) - (n.gen || 0))
-      .slice(0, 2);
+      .slice(0, 3);
   };
 function MnemonicCard({ m: s, color: r = "#F59F00", open: o = !1 }) {
   const [e, t] = useState(o);
@@ -31268,6 +31880,18 @@ const   REM_TX = {
       ["Dein Ged\xE4chtnis klopft an \u{1F6AA}", "{3} Begriffe sind bereit zur Wiederholung. Nur ein paar Minuten!"],
       ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen."],
     ],
+    // an exam is near ({0}: the days left as text, {1}: today's lessons as text)
+    p: [
+      ["Noch {0} bis zur Prüfung \u{1F4C5}", "Heute dran: {1}. Das schaffst du!"],
+      ["Prüfung in Sicht! \u{1F3AF}", "Noch {0}. Jede Lektion heute macht es dir morgen leichter."],
+      ["Wir ziehen das durch! \u{1F4AA}", "Noch {0} bis zur Prüfung. Heute auf dem Plan: {1}."],
+      ["Dein Plan für heute \u{1F4CB}", "{1}, dann bist du im Zeitplan. Noch {0} bis zur Prüfung!"],
+    ],
+    // the day of the exam
+    q: [
+      ["Heute ist dein Tag! \u{1F340}", "Du hast so viel gelernt. Ich glaub an dich – viel Erfolg bei der Prüfung!"],
+      ["Viel Erfolg! \u{1F4AA}", "Tief durchatmen. Alle 206 Knochen drücken dir die Daumen!"],
+    ],
     // a guest: an account keeps the progress ({0}: the XP)
     k: [
       ["Sicher ist sicher! \u{1F512}", "Dein Fortschritt ist nur auf diesem Ger\xE4t. Leg dir ein kostenloses Konto an!"],
@@ -31302,9 +31926,9 @@ const   REM_TX = {
     h ^= h >>> 16;
     return Math.round(((h >>> 0) / 4294967296) * (early + late)) - early;
   },
-  REM_LEVEL = { m: 0, k: 1, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
+  REM_LEVEL = { m: 0, p: 1, q: 1, k: 1, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
   // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
-  REM_MOOD = { k: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  REM_MOOD = { p: "happy", q: "cheer", k: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
   REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
   // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
   REM_BACK = {
@@ -31362,7 +31986,8 @@ const   REM_TX = {
           ...(k === "k" ? { kind: "account" } : {}),
         });
       };
-    const acc = cloudGuest() && !syFresh(s);
+    const acc = cloudGuest() && !syFresh(s),
+      ex = examPlan(s);
     let due = 0;
     try {
       due = dueCards(s, 999).length;
@@ -31377,6 +32002,9 @@ const   REM_TX = {
       const dn = Math.floor(at(d, 12, 0) / 864e5);
       // a guest: every third day in the early afternoon, also when the day's lesson is done; not to someone who stays away
       acc && d < 9 && dn % 3 === 0 && push(d, 14, 15, "k", dn / 3, [fmtN(s.xp)], [50, 40, 40]);
+      // the exam: a word on some of the days before it, and luck on its morning
+      if (ex && ex.days === d) push(d, 7, 0, "q", dn, [], [60, 15, 15]);
+      else if (ex && [30, 21, 14, 10, 7, 5, 4, 3, 2, 1].includes(ex.days - d)) push(d, 16, 45, "p", dn, [remDays(ex.days - d), ex.open ? lessonsN(Math.max(1, ex.T)) : _T("deine fälligen Karten")], [61, 30, 30]);
       if (d === 0 && done) continue;
       if (n > 0) {
         // the lesson open on this day: the whole series (the morning after a Serien-Schutz, a milestone in the
@@ -31835,7 +32463,7 @@ function StatTile({ icon: s, value: r, label: o, onClick: c }) {
 function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
   const o = ALL_LESSONS.filter((v) => s.best[v.id] != null),
     e = Object.values(s.best || {}).filter((v) => v >= 0.999).length,
-    t = Object.values(s.srs || {}),
+    t = [...new Set(Object.keys(s.srs || {}).map((k) => sameCards(k)[0]))].map((k) => srsOf(s.srs, k)),
     a = t.filter((v) => (v.box || 0) >= 4).length,
     n = s.ans || {},
     i = EXAM_REGIONS.map((v) => {
@@ -32724,6 +33352,13 @@ function AnatomiaApp() {
         return (saveProgress(f), f);
       });
     },
+    // the plan: what changes of it (u)
+    setPlan = (u) => {
+      r((p) => {
+        const f = { ...p, plan: { ...planOf(p), ...u, t: Date.now() } };
+        return (saveProgress(f), f);
+      });
+    },
     setSecOpen = (u) => {
       r((p) => {
         const f = { ...p, secOpen: u };
@@ -32769,7 +33404,7 @@ function AnatomiaApp() {
   const i = (u) => e({ name: "learn", lessonId: u }),
     l = (u) => {
       const p = findLesson(u);
-      e({ name: "quiz", lessonId: u, questions: buildLessonQuiz(p, 8) });
+      e({ name: "quiz", lessonId: u, questions: buildLessonQuiz(p, 8, knownIn(s, p)) });
     },
     d = (u) => e({ name: "flash", ...u }),
     c = (u) => {
@@ -32878,7 +33513,10 @@ function AnatomiaApp() {
       const k = cardKey(u, p);
       r((g) => {
         const w = { ...(g.errors || {}) };
-        f ? delete w[k] : (w[k] = { n: ((w[k] && w[k].n) || 0) + 1, last: dayNum() });
+        // (the error book has a structure once, whichever of its cards was asked)
+        const c = sameCards(k),
+          ek = c.find((x) => w[x]) || k;
+        f ? c.forEach((x) => delete w[x]) : (w[ek] = { n: ((w[ek] && w[ek].n) || 0) + 1, last: dayNum() });
         const L = findLesson(u),
           R = L ? regionOf(L) : null,
           Q = { ...(g.ans || {}) };
@@ -32889,7 +33527,7 @@ function AnatomiaApp() {
     },
     b = (u) => {
       const p = UNITS.find((f) => f.id === u),
-        q = { ...p, lessons: testLessons(p, s.level) };
+        q = { ...p, lessons: testLessonsFor(s, p) };
       e({ name: "test", unitId: u, questions: buildUnitTest(q, testSize(q.lessons.length)) });
     },
     x = (u, p, f) => (u === "lesson" ? 20 + (p >= 0.999 ? 40 : 0) : u === "test" ? (p >= 0.8 ? 100 : 20) : f || 0),
@@ -32900,7 +33538,7 @@ function AnatomiaApp() {
         w = (p * 10 + (g === 1 ? 20 : 0) + bo) * bx,
         M = n(s);
       t(
-        { ...s, xp: s.xp + w, ...M, coins: (s.coins || 0) + x("lesson", g), best: { ...s.best, [u]: Math.max(s.best[u] || 0, g) }, lastLesson: u },
+        { ...s, xp: s.xp + w, ...M, coins: (s.coins || 0) + x("lesson", g), best: { ...s.best, [u]: Math.max(s.best[u] || 0, g) }, lastLesson: u, ...(s.best[u] == null && { planDay: { d: todayStr(), ids: [...todayIds(s), u] } }) },
         { lessons: 1, perfect: g >= 0.999 ? 1 : 0, region: regionOf(k) },
       );
       e({ name: "result", kind: "quiz", lessonId: u, pct: g, xpGain: w, boosted: bx > 1, color: k.color, dark: k.dark, wrong: wr || [], bonus: bo * bx });
@@ -33048,9 +33686,21 @@ function AnatomiaApp() {
                 onUnlock: unlockLesson,
                 onUnlockAll: unlockTopic,
                 onShopFor: (u) => e({ name: "shop", focus: "tokens", pend: u }),
+                onPlan: () => e({ name: "plan" }),
+                onPlanOff: () => setPlan({ off: 1 }),
                 pendUnlock: o.unlock,
               });
-  } else if (o.name === "account")
+  } else if (o.name === "plan")
+    A = React.createElement(PlanScreen, {
+      progress: s,
+      onSet: setPlan,
+      onOpenLesson: i,
+      onTest: b,
+      onReview: () => d({ cards: dueCards(s, 30), title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "plan" }),
+      onExam: goExam,
+      onExit: () => e({ name: "home" }),
+    });
+  else if (o.name === "account")
     A = React.createElement(AccountScreen, {
       mode: o.mode,
       onSignedOut: () => e({ name: "home", tab: "learn" }),
@@ -33226,6 +33876,7 @@ function AnatomiaApp() {
       onExit: () => e({ name: "home" }),
       onQuiz: () => l(u.id),
       done: s.best[u.id] != null,
+      known: knownIn(s, u),
     });
   } else if (o.name === "quiz") {
     const u = findLesson(o.lessonId),
@@ -33400,7 +34051,7 @@ function AnatomiaApp() {
       onRate: (u, p) => y(u.lesson.id, u.item.id, p, 1),
       onExit: () =>
         e(
-          o.back === "errors" ? { name: "errors" } : o.back === "deck" ? { name: "deck" } : { name: "home" },
+          o.back === "errors" || o.back === "deck" || o.back === "plan" ? { name: o.back } : { name: "home" },
         ),
       onFinish: (u) => {
         const p = n(s),
@@ -33438,7 +34089,9 @@ function AnatomiaApp() {
     // passed already); after a passed test on to the next topic
     const u = o.kind === "quiz" && o.lessonId ? findLesson(o.lessonId) : null,
       tu = o.kind === "test" && o.passed ? levelUnits(UNITS, s.level).find((k) => k.id === o.unitId) : null,
-      p = u ? nextLessonAfter(u.id, s.level) : tu ? nextLessonAfter(tu.lessons[tu.lessons.length - 1].id, s.level) : null,
+      // (with a goal: the next lesson of its path)
+      pn = (u || tu) && pathNext(s),
+      p = pn ? findLesson(pn.lesson.id) : u ? nextLessonAfter(u.id, s.level) : tu ? nextLessonAfter(tu.lessons[tu.lessons.length - 1].id, s.level) : null,
       f = p && p.unitId !== (u ? u.unitId : o.unitId) ? UNITS.find((k) => k.id === p.unitId) : null,
       T = u && (!p || p.unitId !== u.unitId) && !(((s.tests || {})[u.unitId] || 0) >= 0.8) ? UNITS.find((k) => k.id === u.unitId) : null;
     A = React.createElement(ResultScreen, {
@@ -33461,7 +34114,8 @@ function AnatomiaApp() {
       onRetry: () => b(o.unitId),
       next: p && !T ? { title: p.title, topic: f ? f.title : null } : null,
       onNext: p && !T ? () => i(p.id) : void 0,
-      test: T ? { title: T.title, n: testSizeOf(T.id, s.level) } : null,
+      test: T ? { title: T.title, n: testSize(testLessonsFor(s, T).length) } : null,
+      plan: u ? examPlan(s) : null,
       onTest: T ? () => b(T.id) : void 0,
       // after a lesson the cards due for review are on offer, ten at a time
       due: o.kind === "quiz" ? dueCards(s, 999).length : 0,
