@@ -27,7 +27,8 @@ struct ReminderMessage: Decodable {
 
 /// One reminder: when (ms since 1970), what it says, the mascot's mood (for its picture), how pressing (0 ... 6).
 /// "kind": "account" for the word to someone who learns without an account that one keeps the progress: it has a button
-/// of its own and no badge, and a tap opens the form of a new account.
+/// of its own and no badge, and a tap opens the form of a new account; "versus" for a duel or a joint challenge with a
+/// friend: a tap opens their page.
 struct ReminderItem: Decodable {
     var id: String
     var at: Double
@@ -208,7 +209,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private func add(id: String, item: ReminderItem) {
         let content = Self.content(title: item.title, body: item.body, mood: item.mood)
         content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
-        content.userInfo = ["at": item.at]
+        content.userInfo = ["at": item.at, "kind": item.kind ?? ""]
         if item.kind == "account" {
             content.categoryIdentifier = Self.accountCategory
             content.badge = nil
@@ -293,10 +294,11 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         ])
     }
 
-    /// A tap on the word on an account opens the form of a new account, one on the widget "Lernen" or the cards due: at once
-    /// or, when the tap has only just started the app, with the page's first message (handle).
+    /// A tap on the word on an account opens the form of a new account, one on a duel or joint challenge their page, one on
+    /// the widget "Lernen" or the cards due: at once or, when the tap has only just started the app, with the page's first
+    /// message (handle).
     func open(_ page: String) {
-        guard ["account", "learn", "review"].contains(page) else { return }
+        guard ["account", "learn", "review", "versus"].contains(page) else { return }
         DispatchQueue.main.async {
             self.wish = page
             self.tellWish()
@@ -405,6 +407,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         } else if response.notification.request.content.categoryIdentifier == Self.accountCategory,
                   response.actionIdentifier != UNNotificationDismissActionIdentifier {
             open("account")
+        } else if response.notification.request.content.userInfo["kind"] as? String == "versus",
+                  response.actionIdentifier != UNNotificationDismissActionIdentifier {
+            open("versus")
         }
         completionHandler()
     }

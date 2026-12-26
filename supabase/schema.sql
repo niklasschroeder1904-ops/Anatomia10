@@ -787,3 +787,267 @@ $$;
 revoke execute on function public.tidy() from public, anon, authenticated;
 create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule('anatomia-tidy', '23 3 * * *', 'select public.tidy()');
+
+
+-- ---- 11. with friends: duels (the same questions for both, who has more points) and joint challenges (both together
+-- collect XP or learn on the same days, then both get Taler) ----
+
+-- a duel: made by a for b; qs: the questions (the app's keys of the cards, no texts); a_res and b_res: what each reached,
+-- once: { p points, r right answers, ms time, s [points of each question] }; a_took, b_took: the Taler were handed over
+create table if not exists public.duels (
+  id uuid primary key default gen_random_uuid(),
+  a uuid not null references auth.users (id) on delete cascade,
+  b uuid not null references auth.users (id) on delete cascade,
+  topic text not null check (topic ~ '^[a-z0-9-]{1,24}$'),
+  qs jsonb not null check (jsonb_typeof(qs) = 'array' and jsonb_array_length(qs) between 5 and 15 and pg_column_size(qs) < 12000),
+  a_res jsonb,
+  b_res jsonb,
+  a_took boolean not null default false,
+  b_took boolean not null default false,
+  created_at timestamptz not null default now(),
+  ends_at timestamptz not null default now() + interval '3 days',
+  check (a <> b)
+);
+create index if not exists duels_a on public.duels (a, created_at desc);
+create index if not exists duels_b on public.duels (b, created_at desc);
+
+-- a joint challenge: asked by a, running once b accepted (first_day to last_day, in the days the app writes); kind 'xp':
+-- goal XP together, 'days': goal days on which both learnt. Reached once is reached: when the first of the two took the
+-- Taler, the other gets them as well, whatever becomes of the progress
+create table if not exists public.teams (
+  id uuid primary key default gen_random_uuid(),
+  a uuid not null references auth.users (id) on delete cascade,
+  b uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('xp', 'days')),
+  goal integer not null check (goal between 1 and 20000),
+  days integer not null check (days between 1 and 31),
+  coins integer not null check (coins between 1 and 1000),
+  first_day date,
+  last_day date,
+  a_took boolean not null default false,
+  b_took boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (a <> b)
+);
+create index if not exists teams_a on public.teams (a, created_at desc);
+create index if not exists teams_b on public.teams (b, created_at desc);
+
+-- (both read and written only through the functions below)
+alter table public.duels enable row level security;
+alter table public.teams enable row level security;
+revoke all on public.duels, public.teams from anon, authenticated;
+
+create or replace function public.is_friend(other uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.friends where user_id = auth.uid() and friend_id = other);
+$$;
+
+-- the XP an account collected on each of these days (log: lessons, xlog: everything else), at most 5000 a day
+create or replace function public.day_xp(uid uuid, a date, z date) returns table (day text, xp bigint)
+language sql stable security definer set search_path = '' as $$
+  select l.key, least(5000, sum(public.num(l.value)))::bigint
+    from public.progress g,
+         lateral (select * from jsonb_each_text(case when jsonb_typeof(g.data -> 'log') = 'object' then g.data -> 'log' else '{}'::jsonb end)
+                  union all
+                  select * from jsonb_each_text(case when jsonb_typeof(g.data -> 'xlog') = 'object' then g.data -> 'xlog' else '{}'::jsonb end)) l
+   where g.user_id = uid and l.key between to_char(a, 'YYYY-MM-DD') and to_char(z, 'YYYY-MM-DD')
+   group by l.key
+  having sum(public.num(l.value)) > 0;
+$$;
+
+-- how far a joint challenge is: what each of the two did, and both together
+create or replace function public.team_state(t public.teams, out a_n bigint, out b_n bigint, out n bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if t.first_day is null then a_n := 0; b_n := 0; n := 0; return; end if;
+  if t.kind = 'xp' then
+    select coalesce(sum(xp), 0) into a_n from public.day_xp(t.a, t.first_day, t.last_day);
+    select coalesce(sum(xp), 0) into b_n from public.day_xp(t.b, t.first_day, t.last_day);
+    n := a_n + b_n;
+  else
+    select count(*) into a_n from public.day_xp(t.a, t.first_day, t.last_day);
+    select count(*) into b_n from public.day_xp(t.b, t.first_day, t.last_day);
+    select count(*) into n from public.day_xp(t.a, t.first_day, t.last_day) x join public.day_xp(t.b, t.first_day, t.last_day) y on x.day = y.day;
+  end if;
+end $$;
+
+-- all my duels and joint challenges with friends, each from my side. A duel tells the other's points only once I have
+-- played; its questions come until then
+create or replace function public.versus() returns json
+language sql stable security definer set search_path = '' as $$
+  with me as (select auth.uid() as id),
+  d as (
+    select d.*, d.a = me.id as mine, case when d.a = me.id then d.b else d.a end as other
+      from public.duels d, me where me.id in (d.a, d.b)
+  ),
+  t as (
+    select t.*, t.a = me.id as mine, case when t.a = me.id then t.b else t.a end as other, s.a_n, s.b_n, s.n
+      from me, public.teams t, lateral public.team_state(t) s where me.id in (t.a, t.b)
+  )
+  select json_build_object(
+    'now', now(),
+    'duels', coalesce((select json_agg(json_build_object(
+        'id', d.id, 'mine', d.mine, 'friend', d.other, 'name', p.name, 'look', coalesce(s.look, '{}'::jsonb), 'topic', d.topic, 'at', d.created_at, 'ends', d.ends_at,
+        'me', case when d.mine then d.a_res else d.b_res end,
+        'they', case when (case when d.mine then d.a_res else d.b_res end) is not null or d.ends_at < now() then case when d.mine then d.b_res else d.a_res end end,
+        'played', (case when d.mine then d.b_res else d.a_res end) is not null,
+        'took', case when d.mine then d.a_took else d.b_took end,
+        'qs', case when (case when d.mine then d.a_res else d.b_res end) is null and d.ends_at > now() then d.qs end) order by d.created_at desc)
+      from d join public.profiles p on p.id = d.other left join public.stats s on s.user_id = d.other), '[]'::json),
+    'teams', coalesce((select json_agg(json_build_object(
+        'id', t.id, 'mine', t.mine, 'friend', t.other, 'name', p.name, 'look', coalesce(s.look, '{}'::jsonb), 'kind', t.kind, 'goal', t.goal, 'days', t.days, 'coins', t.coins,
+        'first', t.first_day, 'last', t.last_day, 'at', t.created_at, 'n', t.n, 'won', t.a_took or t.b_took or (t.first_day is not null and t.n >= t.goal), 'me', case when t.mine then t.a_n else t.b_n end, 'they', case when t.mine then t.b_n else t.a_n end,
+        'took', case when t.mine then t.a_took else t.b_took end) order by t.created_at desc)
+      from t join public.profiles p on p.id = t.other left join public.stats s on s.user_id = t.other), '[]'::json))
+  from me where me.id is not null;
+$$;
+
+-- the lessons both of us have done: a duel asks about those
+create or replace function public.duel_lessons(friend uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select json_agg(k.key) from public.progress g, public.progress h,
+                          lateral jsonb_object_keys(case when jsonb_typeof(g.data -> 'best') = 'object' then g.data -> 'best' else '{}'::jsonb end) k(key)
+                    where g.user_id = auth.uid() and h.user_id = friend and jsonb_typeof(h.data -> 'best') = 'object' and h.data -> 'best' ? k.key), '[]'::json)
+   where public.is_friend(friend);
+$$;
+
+-- a new duel with a friend: at most three open ones with the same friend, 30 in all
+create or replace function public.duel_start(friend uuid, topic text, qs jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); i uuid;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  if not public.is_friend(friend) then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if (select count(*) from public.duels d where d.ends_at > now() and (d.a_res is null or d.b_res is null)
+        and ((d.a = me and d.b = friend) or (d.a = friend and d.b = me))) >= 3 then return json_build_object('ok', false, 'error', 'open'); end if;
+  if (select count(*) from public.duels d where d.ends_at > now() and (d.a_res is null or d.b_res is null) and me in (d.a, d.b)) >= 30 then
+    return json_build_object('ok', false, 'error', 'many'); end if;
+  insert into public.duels (a, b, topic, qs) values (me, friend, duel_start.topic, duel_start.qs) returning id into i;
+  return json_build_object('ok', true, 'id', i);
+end $$;
+
+-- what I reached in a duel: once, while it is open. Only numbers that can be reached count
+create or replace function public.duel_play(duel uuid, res jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); d public.duels; k integer; r jsonb;
+begin
+  select * into d from public.duels where id = duel and me in (a, b) for update;
+  if d.id is null then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if (case when d.a = me then d.a_res else d.b_res end) is not null then return json_build_object('ok', false, 'error', 'done'); end if;
+  if d.ends_at < now() then return json_build_object('ok', false, 'error', 'late'); end if;
+  k := jsonb_array_length(d.qs);
+  r := jsonb_build_object('p', least(public.num(res ->> 'p'), 150 * k), 'r', least(public.num(res ->> 'r'), k), 'ms', least(public.num(res ->> 'ms'), 3600000),
+         's', coalesce((select jsonb_agg(least(150, public.num(x.value))) from (select value from jsonb_array_elements_text(case when jsonb_typeof(res -> 's') = 'array' then res -> 's' else '[]'::jsonb end) limit 15) x), '[]'::jsonb));
+  update public.duels set a_res = case when a = me then r else a_res end, b_res = case when b = me then r else b_res end where id = duel;
+  return json_build_object('ok', true);
+end $$;
+
+-- the Taler of a duel, once: when both have played (won 25, drawn 15, lost 5), or when the other did not play in time (10)
+create or replace function public.duel_take(duel uuid) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); d public.duels; m bigint; t bigint; c integer := 0;
+begin
+  select * into d from public.duels where id = duel and me in (a, b) for update;
+  if d.id is null then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if (case when d.a = me then d.a_took else d.b_took end) then return json_build_object('ok', false, 'error', 'took'); end if;
+  if (d.a_res is null or d.b_res is null) and d.ends_at > now() then return json_build_object('ok', false, 'error', 'open'); end if;
+  m := public.num((case when d.a = me then d.a_res else d.b_res end) ->> 'p'); t := public.num((case when d.a = me then d.b_res else d.a_res end) ->> 'p');
+  if (case when d.a = me then d.a_res else d.b_res end) is not null then
+    c := case when (case when d.a = me then d.b_res else d.a_res end) is null then 10 when m > t then 25 when m = t then 15 else 5 end;
+  end if;
+  update public.duels set a_took = a_took or a = me, b_took = b_took or b = me where id = duel;
+  return json_build_object('ok', true, 'coins', c);
+end $$;
+
+-- a duel not wanted (or taken back), as long as I have not played it
+create or replace function public.duel_drop(duel uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.duels where id = duel and ((a = auth.uid() and a_res is null) or (b = auth.uid() and b_res is null));
+$$;
+
+-- the sizes of the joint challenges: days, goal, Taler for each
+create or replace function public.team_size(kind text, size text, out days integer, out goal integer, out coins integer)
+language sql immutable set search_path = '' as $$
+  select v.d, v.g, v.c from (values
+    ('xp', 's', 3, 600, 40), ('xp', 'm', 7, 1500, 100), ('xp', 'l', 14, 4000, 250),
+    ('days', 's', 3, 3, 40), ('days', 'm', 7, 5, 80), ('days', 'l', 14, 12, 220)) v(k, s, d, g, c)
+   where v.k = kind and v.s = size;
+$$;
+
+-- asking a friend for a joint challenge: one with the same friend at a time (asked or running), ten in all
+create or replace function public.team_start(friend uuid, kind text, size text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); z record; i uuid;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  if not public.is_friend(friend) then return json_build_object('ok', false, 'error', 'gone'); end if;
+  select * into z from public.team_size(team_start.kind, team_start.size);
+  if z.goal is null then return json_build_object('ok', false, 'error', 'size'); end if;
+  if exists (select 1 from public.teams t where (t.last_day is null or t.last_day >= public.berlin_today() - 1)
+               and ((t.a = me and t.b = friend) or (t.a = friend and t.b = me)) and not (t.a_took or t.b_took or (t.first_day is not null and (select n from public.team_state(t)) >= t.goal))) then
+    return json_build_object('ok', false, 'error', 'open'); end if;
+  if (select count(*) from public.teams t where (t.last_day is null or t.last_day >= public.berlin_today() - 1) and me in (t.a, t.b)) >= 10 then
+    return json_build_object('ok', false, 'error', 'many'); end if;
+  insert into public.teams (a, b, kind, goal, days, coins) values (me, friend, team_start.kind, z.goal, z.days, z.coins) returning id into i;
+  return json_build_object('ok', true, 'id', i);
+end $$;
+
+-- the answer of the one asked: yes starts it today (the day of the phone, at most one off from Germany's)
+create or replace function public.team_answer(team uuid, yes boolean, today date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare t public.teams; d date := greatest(public.berlin_today() - 1, least(public.berlin_today() + 1, coalesce(today, public.berlin_today())));
+begin
+  select * into t from public.teams where id = team and b = auth.uid() and first_day is null for update;
+  if t.id is null then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if not yes then delete from public.teams where id = team; return json_build_object('ok', true, 'state', 'declined'); end if;
+  update public.teams set first_day = d, last_day = d + t.days - 1 where id = team;
+  return json_build_object('ok', true, 'state', 'running');
+end $$;
+
+-- the Taler of a joint challenge reached, once for each of the two
+create or replace function public.team_take(team uuid) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); t public.teams;
+begin
+  select * into t from public.teams where id = team and me in (a, b) for update;
+  if t.id is null then return json_build_object('ok', false, 'error', 'gone'); end if;
+  if (case when t.a = me then t.a_took else t.b_took end) then return json_build_object('ok', false, 'error', 'took'); end if;
+  if t.first_day is null or (not t.a_took and not t.b_took and (select n from public.team_state(t)) < t.goal) then return json_build_object('ok', false, 'error', 'open'); end if;
+  update public.teams set a_took = a_took or a = me, b_took = b_took or b = me where id = team;
+  return json_build_object('ok', true, 'coins', t.coins);
+end $$;
+
+-- a joint challenge taken back or ended (for both)
+create or replace function public.team_drop(team uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.teams where id = team and auth.uid() in (a, b);
+$$;
+
+-- no longer friends (also when one blocks the other): what was between us goes too
+create or replace function public.remove_friend(friend uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.friends
+   where (user_id = auth.uid() and friend_id = friend) or (user_id = friend and friend_id = auth.uid());
+  delete from public.friend_requests
+   where (from_id = auth.uid() and to_id = friend) or (from_id = friend and to_id = auth.uid());
+  delete from public.duels where (a = auth.uid() and b = friend) or (a = friend and b = auth.uid());
+  delete from public.teams where (a = auth.uid() and b = friend) or (a = friend and b = auth.uid());
+$$;
+
+revoke execute on function public.is_friend(uuid), public.day_xp(uuid, date, date), public.team_state(public.teams), public.team_size(text, text),
+  public.versus(), public.duel_lessons(uuid), public.duel_start(uuid, text, jsonb), public.duel_play(uuid, jsonb), public.duel_take(uuid), public.duel_drop(uuid),
+  public.team_start(uuid, text, text), public.team_answer(uuid, boolean, date), public.team_take(uuid), public.team_drop(uuid) from public, anon, authenticated;
+grant execute on function public.versus(), public.duel_lessons(uuid), public.duel_start(uuid, text, jsonb), public.duel_play(uuid, jsonb), public.duel_take(uuid), public.duel_drop(uuid),
+  public.team_start(uuid, text, text), public.team_answer(uuid, boolean, date), public.team_take(uuid), public.team_drop(uuid) to authenticated;
+
+-- kept only for a time: duels a month, joint challenges two months, questions to a friend without an answer two weeks
+create or replace function public.tidy() returns void
+language sql security definer set search_path = '' as $$
+  update public.reports set ip_hash = null where ip_hash is not null and created_at < now() - interval '1 day';
+  delete from public.reports where created_at < now() - interval '1 year';
+  delete from public.name_reports where created_at < now() - interval '1 year';
+  delete from public.duels where created_at < now() - interval '1 month';
+  delete from public.teams where created_at < now() - interval '2 months' or (first_day is null and created_at < now() - interval '14 days');
+  delete from auth.users where email_confirmed_at is null and last_sign_in_at is null and created_at < now() - interval '30 days';
+$$;
+revoke execute on function public.tidy() from public, anon, authenticated;

@@ -22,6 +22,8 @@ Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).
 | `blocks` | wer wen blockiert hat | niemand direkt, nur über die Funktionen |
 | `name_reports` | gemeldete Spitznamen (wer, wen, welchen Namen, wann) | niemand |
 | `stats` | XP gesamt, XP der Woche, Serie, Avatar (`look`: Aussehen und Kleidung) – bei jedem Abgleich aus dem Fortschritt berechnet | niemand direkt, nur über die Ranglisten |
+| `duels` | Duelle: wer gegen wen, Thema, die zehn Fragen (nur die Kürzel der Karten), was jeder erreicht hat, ob die Taler abgeholt sind – ein Monat | niemand direkt, nur über die Funktionen |
+| `teams` | gemeinsame Challenges: wer mit wem, Art, Ziel, Tage, Taler, von wann bis wann – zwei Monate | niemand direkt, nur über die Funktionen |
 
 Funktionen: `add_friend(code)` (schickt eine Freundschaftsanfrage; hat die andere Person mich schon angefragt, gilt das als Ja), `friend_requests()` (die Anfragen an mich und von mir), `answer_friend(id, yes)` (annehmen: beide werden Freunde; ablehnen: die Anfrage verschwindet), `remove_friend(id)` (Freund entfernen, auch eine offene Anfrage in beide Richtungen zurückziehen), `leaderboard(week_start, today)`
 (Spitzname, XP gesamt, XP der Woche, Serie und Avatar von mir und meinen Freunden),
@@ -30,6 +32,21 @@ Woche ab Montag nach deutscher Zeit), `group_board(period)` (die Gruppen – Med
 Ärztinnen & Ärzte, Zahnmedizin, Pflege, Physiotherapie, Rettungsdienst, andere Gesundheitsberufe,
 Selbststudium – nach XP pro Person, die gelernt hat; dazu mein Platz in meiner Gruppe),
 `delete_account()`, `block_user(id)`, `unblock_user(id)`, `blocked_users()`.
+
+Mit Freunden (Abschnitt 11 in `schema.sql`): `versus()` (alle meine Duelle und gemeinsamen Challenges, jeweils aus meiner
+Sicht), `duel_lessons(id)` (die Lektionen, die wir beide schon gemacht haben: danach fragt das Duell), `duel_start(id, topic, qs)`,
+`duel_play(duel, res)` (mein Ergebnis, einmal), `duel_take(duel)` (die Taler, einmal: gewonnen 25, unentschieden 15, verloren 5,
+die andere Person hat nicht rechtzeitig gespielt 10), `duel_drop(duel)`, `team_start(id, kind, size)`, `team_answer(team, yes, today)`,
+`team_take(team)`, `team_drop(team)`.
+
+- Duell: zehn Fragen, für beide dieselben, drei Tage Zeit. Am Server liegen nur die Kürzel der Karten, die Texte schreibt jedes
+  Gerät in seiner Sprache. Die Punkte der anderen Person kommen erst, wenn man selbst gespielt hat. Höchstens drei offene mit
+  derselben Person.
+- Gemeinsame Challenge: zusammen XP sammeln (`xp`) oder an denselben Tagen lernen (`days`), in drei Größen (`team_size`). Sie läuft
+  ab dem Tag, an dem die andere Person annimmt; gezählt wird aus den Fortschritten der beiden (`log`, `xlog`), höchstens 5000 XP am Tag. Einmal
+  erreicht ist erreicht. Eine gleichzeitig mit derselben Person.
+- Wer die Freundschaft beendet, blockiert oder das Konto löscht, löscht damit auch diese Einträge.
+- Kennt ein Server diese Funktionen nicht, zeigt die App davon nichts (`CLOUD.vsOff`).
 
 In den Ranglisten „Weltweit“ und „Gruppen“ steht nur, wer mitmacht (`profiles.public`, bei neuen Konten aus, bis man es
 ankreuzt; `public_at`: wann man sich entschieden hat, leer: noch nicht gefragt, dann fragt die App dort einmal). Wer nicht

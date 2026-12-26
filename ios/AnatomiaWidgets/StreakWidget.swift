@@ -300,7 +300,8 @@ struct StreakBlock: View {
 
     var body: some View {
         GeometryReader { box in
-            let side = box.size.height * (cards ? 0.66 : 0.7)
+            // (its head stays below the line under the number: in the small widget, and beside the longer line from 22:00)
+            let side = box.size.height * (cards || entry.mood == .last ? 0.6 : 0.7)
             ZStack(alignment: .bottomTrailing) {
                 PosePicture(name: entry.pose.name)
                     .frame(width: side, height: side)

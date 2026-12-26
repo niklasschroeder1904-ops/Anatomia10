@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v271";
+window.ANA_V = "anatomia-v272";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5628,6 +5628,30 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
       React.createElement("path", { d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" }),
       React.createElement("path", { d: "M9 18h6" }),
       React.createElement("path", { d: "M10 22h4" }),
+    ),
+  ),
+  Swords = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M14.5 17.5 3 6V3h3l11.5 11.5" }),
+      React.createElement("path", { d: "m13 19 6-6" }),
+      React.createElement("path", { d: "m16 16 4 4" }),
+      React.createElement("path", { d: "m19 21 2-2" }),
+      React.createElement("path", { d: "M14.5 6.5 18 3h3v3l-3.5 3.5" }),
+      React.createElement("path", { d: "m5 14 4 4" }),
+      React.createElement("path", { d: "m7 17-3 3" }),
+      React.createElement("path", { d: "m3 19 2 2" }),
+    ),
+  ),
+  Users = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }),
+      React.createElement("circle", { cx: 9, cy: 7, r: 4 }),
+      React.createElement("path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" }),
+      React.createElement("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }),
     ),
   ),
   FONT_CSS = `
@@ -11812,6 +11836,17 @@ const itemByLabel = (s, r) => {
     r = r.replace(/\.$/, "").trim();
     return r.length > 90 ? r.slice(0, 88).replace(/\s+\S*$/, "") + " \u2026" : r;
   };
+// what is asked about a mark in a picture (K: the kind asked for, markKind; ask: a question mark stands in the name's place)
+const markAsk = (r, K, ask) =>
+  ask
+    ? K
+      ? _T("Welches {0} gehört an die Stelle des Fragezeichens?", K)
+      : _T("Was geh\xF6rt an die Stelle des Fragezeichens?")
+    : K
+      ? _T("Welches {0} ist im Bild markiert?", K)
+      : r.term
+        ? _T("Was ist im Bild markiert?")
+        : _T("Welche Struktur ist im Bild markiert?");
 function makeQuestion(s, r, o) {
   const e = r.items.filter((i) => i.id !== s.id),
     t = (e.length < 5 || Math.random() < 0.3 ? sample(siblingItems(r, s), 6) : []).map((i) => ({ ...i, __pen: 0.5 })),
@@ -11837,16 +11872,7 @@ function makeQuestion(s, r, o) {
         ...n,
         kind: "ringpick",
         lang: c ? "de" : "la",
-        prompt:
-          i.li != null
-            ? K
-              ? _T("Welches {0} gehört an die Stelle des Fragezeichens?", K)
-              : _T("Was geh\xF6rt an die Stelle des Fragezeichens?")
-            : K
-              ? _T("Welches {0} ist im Bild markiert?", K)
-              : r.term
-                ? _T("Was ist im Bild markiert?")
-                : _T("Welche Struktur ist im Bild markiert?"),
+        prompt: markAsk(r, K, i.li != null),
         sub: c ? nameAsk() : void 0,
         showFig: !1,
         mark: i,
@@ -11969,6 +11995,109 @@ function makeQuestion(s, r, o) {
         options: optionsOf([{ label: s.de, correct: !0 }, ...pickD([...a, ...kinFor(s, r, "de")], s, (i) => i.de, 3, r.items).map((i) => ({ label: i.de, correct: !1 }))], !0, "de"),
       };
 }
+// ---- duels: ten questions, the same for both ----
+// A question goes to the server as [kind, "lesson/card", [the three wrong ones as "lesson/card"], place of the right one]: no
+// texts, each phone writes them in its own languages. Kinds: p q a mark in a picture, s t a drawing, f g the definition, l d the
+// name in the other language; each with answers in the language of the terms (first) or of the names (second)
+const DUEL_N = 10,
+  // seconds for a question
+  DUEL_SEC = 20,
+  // the structures a topic needs at least
+  DUEL_MIN = 12,
+  // the points of a right answer: 100, and up to 50 for a quick one (all of them within two seconds)
+  duelPts = (ms) => 100 + Math.round(50 * Math.max(0, Math.min(1, (DUEL_SEC * 1e3 - ms) / (DUEL_SEC * 1e3 - 2e3)))),
+  duelSpec = (q, r) => {
+    const O = q.options || [],
+      at = O.findIndex((o) => o.correct),
+      W = O.filter((o) => !o.correct).map((o) => itemRefByLabel(r, o.orig || o.label));
+    if (at < 0 || O.length !== 4 || W.some((w) => !w) || (q.kind && q.kind !== "ringpick")) return null;
+    const n = O[at].orig || O[at].label,
+      de = q.lang ? q.lang === "de" : n === q.item.de && n !== q.item.la;
+    return [(q.kind ? "pq" : q.showFig ? "st" : q.byFact ? "fg" : "ld")[de ? 1 : 0], cardKey(r.id, q.item.id), W.map((w) => cardKey(w.lessonId, w.itemId)), at];
+  },
+  // the question as this phone shows it; null when it does not know one of the cards (an older version of the app)
+  duelQ = (x) => {
+    if (!Array.isArray(x) || typeof x[0] != "string" || x[0].length !== 1 || !"pqstfgld".includes(x[0]) || !Array.isArray(x[2]) || x[2].length !== 3) return null;
+    const F = [x[1], ...x[2]].map((k) => (typeof k == "string" ? findItem(k) : null));
+    if (F.some((f) => !f)) return null;
+    const { lesson: r, item: s } = F[0],
+      I = F.map((f) => f.item),
+      at = Math.max(0, Math.min(3, Math.floor(+x[3]) || 0)),
+      // four names that differ (in another language two of them may be the same word)
+      ok = (d) => I.every((i) => i[d]) && new Set(I.map((i) => bareLabel(i[d]).toLowerCase())).size === 4,
+      want = "qtgd".includes(x[0]) ? "de" : "la",
+      d = ok(want) ? want : ok("la") ? "la" : ok("de") ? "de" : want,
+      m = (quizMarksFor(r.id) || {})[s.id],
+      P = platesFor(r.id),
+      G = markKind(s);
+    let K = "pq".includes(x[0]) ? "p" : "st".includes(x[0]) ? "s" : "fg".includes(x[0]) ? "f" : "n";
+    ((K === "p" && !(m && P.length)) || (K === "s" && !(r.figure && s.hl && s.hl.length)) || (K === "n" && s.fact && twinNames(s.de, s.la))) && (K = "f");
+    const o = I.slice(1).map((i) => ({ label: i[d], correct: !1 }));
+    o.splice(at, 0, { label: s[d], correct: !0 });
+    return {
+      figure: r.figure,
+      hl: s.hl,
+      explain: `${bothNames(s)}. ${s.fact}`,
+      item: s,
+      lesson: r,
+      lang: d,
+      showFig: K === "s",
+      ...(K === "p"
+        ? { kind: "ringpick", mark: m, plates: P, prompt: markAsk(r, G, m.li != null), sub: d === "de" ? nameAsk() : void 0 }
+        : K === "s"
+          ? { prompt: G ? _T("Welches {0} ist markiert?", G) : r.term ? _T("Was ist markiert?") : _T("Welche Struktur ist markiert?"), sub: d === "de" ? nameAsk() : void 0 }
+          : K === "f"
+            ? { byFact: !0, prompt: quizFact(s, d === "de") || quizFact(s, !1) || quizFact(s, !1, !0) || maskFact(s, d === "de"), sub: d === "de" ? nameWhat(whatQ(r)) : whatQ(r) }
+            : { prompt: d === "de" ? _T("Was bedeutet „{0}“?", bareName(s.la, "la")) : _T("Wie lautet der {0} für „{1}“?", r.term || termNameWord(), bareName(s.de, "de")) }),
+      options: optionsOf(o, !1, d),
+    };
+  },
+  // questions about the cards of these lessons: each structure once, the lessons taking turns, more than half on a picture
+  duelSpecs = (L, n = DUEL_N) => {
+    const out = [],
+      seen = new Set(),
+      R = shuffle(L).map((l) => ({ l, q: shuffle(l.items) }));
+    for (let go = !0; go && out.length < n; ) {
+      go = !1;
+      for (const { l, q } of R) {
+        const i = q.pop();
+        if (!i || out.length >= n) continue;
+        go = !0;
+        const S = sameCards(cardKey(l.id, i.id));
+        if (S.some((c) => seen.has(c))) continue;
+        const pic = ((quizMarksFor(l.id) || {})[i.id] && platesFor(l.id).length) || (l.figure && i.hl && i.hl.length),
+          T = shuffle(["fact", "term-la", "term-de"]);
+        for (const k of pic ? (Math.random() < 0.65 ? ["fig", ...T] : [...T, "fig"]) : T) {
+          const x = duelSpec(makeQuestion(i, l, k), l);
+          if (x && duelQ(x)) {
+            (out.push(x), S.forEach((c) => seen.add(c)));
+            break;
+          }
+        }
+      }
+    }
+    return shuffle(out);
+  },
+  // how many structures these lessons have, each counted once
+  duelCount = (L) => {
+    const seen = new Set();
+    let n = 0;
+    L.forEach((l) =>
+      l.items.forEach((i) => {
+        const S = sameCards(cardKey(l.id, i.id));
+        S.some((c) => seen.has(c)) || (n++, S.forEach((c) => seen.add(c)));
+      }),
+    );
+    return n;
+  },
+  duelTopicName = (t) => (t === "mix" ? _T("Gemischt") : t === "basis" || t === "alle" ? _T("Grundlagen") : (REGIONS.find((r) => r.id === t) || { label: _T("Gemischt") }).label),
+  // what a duel can be about: the regions with enough structures from lessons both have done (ids), all of them mixed; when they
+  // have too little in common the basics, which are known the soonest
+  duelTopics = (ids) => {
+    const L = [...new Set(ids)].map(findLesson).filter(Boolean),
+      R = REGIONS.map((r) => ({ id: r.id, lessons: L.filter((l) => regionOf(l) === r.id) })).filter((r) => r.lessons.length && duelCount(r.lessons) >= DUEL_MIN);
+    return duelCount(L) >= DUEL_MIN ? [{ id: "mix", lessons: L }, ...(R.length > 1 || (R[0] && R[0].lessons.length < L.length) ? R : [])] : [{ id: "basis", lessons: UNITS.slice(0, 2).flatMap((u) => u.lessons.map((l) => findLesson(l.id))) }];
+  };
 const ABBR_FULL = [
     [/\bmm\./g, "musculi "], [/\bm\./g, "musculus "], [/\baa\./g, "arteriae "], [/\ba\./g, "arteria "], [/\bvv\./g, "venae "], [/\bv\./g, "vena "],
     [/\bnn\./g, "nervi "], [/\bn\./g, "nervus "], [/\bligg\./g, "ligamenta "], [/\blig\./g, "ligamentum "], [/\bprocc\./g, "processus "], [/\bproc\./g, "processus "],
@@ -14779,6 +14908,11 @@ const STORAGE_KEY = "anatomia-v1",
     { id: "a-t15", icon: "\u{1F947}", name: _T("Examensreif"), desc: _T("15 Themen-Tests bestanden"), goal: () => 15, val: (s) => Object.values(s.tests || {}).filter((r) => r >= 0.8).length, reward: 1e3 },
     { id: "a-u1", icon: "\u{1F9E9}", name: _T("Thema komplett"), desc: _T("Alle Lektionen eines Themas geschafft"), goal: () => 1, val: (s) => UNITS.filter((r) => r.lessons.every((o) => s.best[o.id] != null)).length, reward: 150 },
     { id: "a-u10", icon: "\u{1F5FA}\uFE0F", name: _T("Kartograf des K\xF6rpers"), desc: _T("10 Themen komplett"), goal: () => 10, val: (s) => UNITS.filter((r) => r.lessons.every((o) => s.best[o.id] != null)).length, reward: 900 },
+    // with friends (vs in the progress: w duels won, t joint challenges reached, each counted when its Taler are collected)
+    { id: "a-v1", icon: "\u2694\uFE0F", name: _T("Duellant"), desc: _T("1 Duell gegen Freunde gewonnen"), goal: () => 1, val: (s) => (s.vs && s.vs.w) || 0, reward: 50 },
+    { id: "a-v10", icon: "\u{1F93A}", name: _T("Duell-Champion"), desc: _T("10 Duelle gegen Freunde gewonnen"), goal: () => 10, val: (s) => (s.vs && s.vs.w) || 0, reward: 300 },
+    { id: "a-g1", icon: "\u{1F91D}", name: _T("Gutes Team"), desc: _T("1 gemeinsame Challenge geschafft"), goal: () => 1, val: (s) => (s.vs && s.vs.t) || 0, reward: 50 },
+    { id: "a-g5", icon: "\u{1FAC2}", name: _T("Unzertrennlich"), desc: _T("5 gemeinsame Challenges geschafft"), goal: () => 5, val: (s) => (s.vs && s.vs.t) || 0, reward: 400 },
   ],
   achState = (s, r) => {
     const o = r.goal(),
@@ -15086,7 +15220,7 @@ const cloudLoad = () =>
         cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u) });
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
-        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, status: "off" });
+        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, status: "off" });
       });
       return c;
     })().catch((e) => ((CLOUD.started = null), Promise.reject(e)))),
@@ -15172,7 +15306,7 @@ const cloudLoad = () =>
       await cloudSync();
     } catch {}
     const c = await cloudClient();
-    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, status: "off" }));
+    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, vs: null, status: "off" }));
   },
   cloudForgot = async (email) => {
     const c = await cloudClient(),
@@ -15200,7 +15334,7 @@ const cloudLoad = () =>
     try {
       localStorage.removeItem(CLOUD_META);
     } catch {}
-    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, status: "off" }));
+    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, vs: null, status: "off" }));
   },
   // a date as the app writes it (2026-11-25), and this week's Monday
   ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
@@ -15303,6 +15437,72 @@ const cloudLoad = () =>
       { data: d, error: e } = await c.rpc("blocked_users");
     if (e) throw e;
     cloudSet({ blocked: Array.isArray(d) ? d : [] });
+  },
+  // ---- with friends: duels and joint challenges (supabase/schema.sql, 11.) ----
+  // small notes of this device about them: duel (the round being played), out (results not sent yet), take (Taler asked for)
+  vsMem = (k) => {
+    try {
+      const v = JSON.parse(localStorage.getItem("anatomia-vs-" + k) || "null");
+      return isObj(v) ? v : {};
+    } catch {
+      return {};
+    }
+  },
+  vsMemSet = (k, v) => {
+    try {
+      Object.keys(v).length ? localStorage.setItem("anatomia-vs-" + k, JSON.stringify(v)) : localStorage.removeItem("anatomia-vs-" + k);
+    } catch {}
+  },
+  vsRpc = async (fn, args) => {
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc(fn, args);
+    if (e) throw e;
+    CLOUD.vsAt = 0;
+    return d || {};
+  },
+  // results of duels that could not be sent when they were played
+  vsFlush = async () => {
+    for (const [id, x] of Object.entries(vsMem("out"))) {
+      if (!CLOUD.user || x.u !== CLOUD.user.id) continue;
+      // (an answer of the server, also "had it already", ends it; without one it is tried again)
+      await vsRpc("duel_play", { duel: id, res: x.r });
+      const M = vsMem("out");
+      (delete M[id], vsMemSet("out", M));
+    }
+  },
+  // what there is between me and my friends, each from my side: { duels, teams, off: how far the server's clock is ahead }.
+  // vsOff: this server does not have them, the app then shows nothing of it
+  cloudVersus = async (force) => {
+    if (!CLOUD.user || CLOUD.vsOff) return null;
+    if (!force && CLOUD.vs && Date.now() - CLOUD.vsAt < 6e4) return CLOUD.vs;
+    // (my own progress first: the joint challenges count it)
+    await cloudSync();
+    await vsFlush();
+    const c = await cloudClient(),
+      { data: d, error: e } = await c.rpc("versus");
+    if (e && e.code === "PGRST202") return (cloudSet({ vs: null, vsOff: !0 }), null);
+    if (e) throw e;
+    const L = (x) => (Array.isArray(x) ? x.filter((y) => isObj(y) && y.id && y.name) : []),
+      v = { duels: L(d && d.duels), teams: L(d && d.teams), off: (Date.parse(d && d.now) || Date.now()) - Date.now() };
+    return (cloudSet({ vs: v, vsAt: Date.now() }), v);
+  },
+  // the result of a duel just played: kept until the server has it
+  vsSend = (id, r) => {
+    (vsMemSet("out", { ...vsMem("out"), [id]: { u: CLOUD.user && CLOUD.user.id, r } }), cloudSet({}));
+    return cloudVersus(!0).catch(() => cloudSet({}));
+  },
+  // the Taler of a duel or a joint challenge (kind "duel", "team"), handed out by the server once. That they were asked for is
+  // noted before: should the answer get lost on the way, they are "taken" at the next try and counted all the same (n)
+  vsTake = async (kind, id, n) => {
+    const k = kind + "-" + id,
+      was = vsMem("take")[k];
+    vsMemSet("take", { ...vsMem("take"), [k]: 1 });
+    const d = await vsRpc(kind + "_take", { [kind]: id }),
+      M = vsMem("take");
+    (delete M[k], vsMemSet("take", M));
+    // shown as collected at once
+    CLOUD.vs && cloudSet({ vs: { ...CLOUD.vs, [kind + "s"]: CLOUD.vs[kind + "s"].map((x) => (x.id === id ? { ...x, took: !0 } : x)) } });
+    return d.ok ? syN(d.coins) : d.error === "took" && was ? n : 0;
   };
 // ---- light or dark: like the phone (scheme "auto", the default: dark in the evening when the phone is), or "light" or
 // "dark" fixed in the settings. In "auto" the moon button switches for now (schemeOver: the look it set and the
@@ -15838,7 +16038,7 @@ function useWinH() {
 }
 // how wide a screen may get on a tablet and on a computer: the screens with lists, tiles or a picture take the room there is,
 // texts and forms stay as wide as is good to read
-const PAGE_W = { home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
+const PAGE_W = { duel: 1120, home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
   // equal columns
   cols = (n, gap = 8) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }),
   // a list on n columns that grow on their own (what opens in one does not push the others down), read row by row
@@ -22639,7 +22839,7 @@ function GroupsView({ gb, week, busy, loading, pick, setPick, setGrp, line, name
 }
 // the leaderboards: of your friends, of the groups (medical students, nursing, ...) or of everyone; this week or all
 // time. Friends: add one by code, invite with your own. Groups: compared by the XP per person, with your place in yours
-function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
+function FriendsScreen({ onExit: r, onAccount: ac, look: myLook, onVersus, onVersusNew }) {
   const cl = useCloud(),
     u = cl.user,
     [week, setWeek] = useState(!0),
@@ -22669,7 +22869,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
           ? cloudGlobal(week ? "week" : "all", force)
           : groups
             ? cloudGroups(week ? "week" : "all", force)
-            : Promise.all([cloudBoard(force), cloudRequests(force).catch(() => null)]));
+            : Promise.all([cloudBoard(force), cloudRequests(force).catch(() => null), cloudVersus(force).catch(() => null)]));
       } catch (e) {
         setBad(cloudErr(e));
       } finally {
@@ -22891,6 +23091,23 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
           React.Fragment,
           null,
           card.friend &&
+            cl.vs &&
+            React.createElement(
+              "div",
+              { style: { display: "flex", gap: 8, marginTop: 12 } },
+              [
+                ["duel", Swords, _T("Duell")],
+                ["team", Users, _T("Challenge")],
+              ].map(([k, I, t]) =>
+                React.createElement(
+                  "button",
+                  { key: k, onClick: () => onVersusNew(k, card.id), "data-card-versus": k, className: "ana-display", style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, padding: "11px 8px", borderRadius: 13, border: "none", background: fillOf(VS_COLOR), color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer" } },
+                  React.createElement(I, { size: 18, strokeWidth: 2.4 }),
+                  t,
+                ),
+              ),
+            ),
+          card.friend &&
             React.createElement(
               "button",
               { onClick: () => (setCard(null), drop(card)), disabled: busy, "data-drop-friend": "1", className: "ana-body", style: { marginTop: 10, background: "none", border: `1.5px solid ${C.bad}`, color: C.bad, borderRadius: 10, padding: "7px 12px", fontSize: 13.5, cursor: "pointer" } },
@@ -23046,6 +23263,7 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
                 ),
               ),
             ),
+          list.length > 1 && React.createElement(VersusCard, { onOpen: onVersus }),
           cloudBox(
             { "data-board": list.length, style: { padding: "6px 8px" } },
             list.length
@@ -23100,6 +23318,645 @@ function FriendsScreen({ onExit: r, onAccount: ac, look: myLook }) {
         ),
   );
 }
+// ==== with friends: duels and joint challenges ====
+// A duel: ten questions, the same for both; each plays when there is time for it, within three days, and who reaches more points
+// wins. A joint challenge: both together collect XP, or learn on the same days; once it is reached both get the Taler
+const VS_COLOR = "#E8590C",
+  VS_DARK = "#B8470A",
+  // the Taler as the server pays them: for a duel by what became of it (duelState); for a joint challenge by its kind and size
+  // the days, the goal and the Taler for each of the two
+  DUEL_COINS = { won: 25, drawn: 15, lost: 5, alone: 10 },
+  TEAM_SIZES = { xp: { s: [3, 600, 40], m: [7, 1500, 100], l: [14, 4000, 250] }, days: { s: [3, 3, 40], m: [7, 5, 80], l: [14, 12, 220] } },
+  vsNow = () => Date.now() + ((CLOUD.vs && CLOUD.vs.off) || 0),
+  // a duel with my points on it from the moment it is played (out: the server does not have them yet)
+  duelOf = (d) => {
+    const o = d.me ? null : vsMem("out")[d.id];
+    return o && o.r ? { ...d, me: o.r, out: 1 } : d;
+  },
+  // "play" my turn, "wait" the other's, "late" both have played, the other's points are on their way; over: "won", "lost", "drawn",
+  // "alone" (the other did not play in time), "missed" (I did not)
+  duelState = (d) => {
+    const over = Date.parse(d.ends) <= vsNow();
+    return !d.me ? (over ? "missed" : "play") : !d.they ? (d.out || d.played ? "late" : over ? "alone" : "wait") : d.me.p > d.they.p ? "won" : d.me.p < d.they.p ? "lost" : "drawn";
+  },
+  // "ask" the friend asks me, "asked" I asked, "run", "won" (its Taler wait), "done" (they are taken), "over" (not reached in time)
+  teamState = (t) => (!t.first ? (t.mine ? "asked" : "ask") : t.won ? (t.took ? "done" : "won") : t.last < todayStr() ? "over" : "run"),
+  teamName = (t) => (t.kind === "xp" ? _T("Zusammen {0} XP sammeln", fmtN(t.goal)) : _T("An {0} Tagen beide lernen", t.goal)),
+  // what waits for me: duels to play and challenges to answer (n, who: the friend of the first one), Taler to take (c)
+  vsNews = (v) => {
+    const D = ((v && v.duels) || []).map(duelOf),
+      T = (v && v.teams) || [],
+      w = [...D.filter((d) => duelState(d) === "play"), ...T.filter((t) => teamState(t) === "ask")],
+      c = D.filter((d) => !d.took && DUEL_COINS[duelState(d)]).length + T.filter((t) => teamState(t) === "won").length;
+    return { n: w.length, c, who: w.length ? w[0].name : null };
+  },
+  vsNewsText = ({ n, c, who }) => (n === 1 ? _T("{0} wartet auf dich", who) : n ? _T("{0} warten auf dich", n) : c ? _T("Taler zum Abholen") : null),
+  // with nothing waiting: how far the joint challenge is that ends first
+  vsRunText = (v) => {
+    const t = ((v && v.teams) || []).filter((x) => teamState(x) === "run").sort((x, y) => String(x.last).localeCompare(String(y.last)))[0];
+    return t ? (t.kind === "xp" ? _T("{0} von {1} XP mit {2}", fmtN(t.n), fmtN(t.goal), t.name) : _T("{0} von {1} Tagen mit {2}", t.n, t.goal, t.name)) : null;
+  },
+  // the time left, in words
+  vsLeft = (ms) => (ms > 36 * 36e5 ? remDays(Math.round(ms / 864e5)) : remLeft(ms)),
+  teamLeft = (t) => {
+    const n = Math.round((new Date(t.last + "T12:00:00") - new Date(todayStr() + "T12:00:00")) / 864e5) + 1;
+    return n > 1 ? _T("noch {0}", remDays(n)) : _T("letzter Tag");
+  },
+  // two avatars, one a little over the other
+  vsPair = (a, b, size = 38) =>
+    React.createElement(
+      "span",
+      { style: { display: "flex", flex: "0 0 auto" } },
+      React.createElement("span", { style: { display: "flex", borderRadius: "50%", boxShadow: `0 0 0 2px ${C.card}`, zIndex: 1 } }, React.createElement(AvatarBadge, { look: a, size })),
+      React.createElement("span", { style: { display: "flex", marginLeft: -Math.round(size / 3.5) } }, React.createElement(AvatarBadge, { look: b, size })),
+    ),
+  // the gold button that collects Taler. The coins start where it was: it is gone once the server has answered
+  vsTakeBtn = ({ kind, id, n, busy, onBusy, onBad, onCoins, style }) =>
+    React.createElement(
+      "button",
+      {
+        disabled: busy,
+        "data-vs-take": n,
+        "aria-label": _T("{0} Taler abholen", n),
+        className: "ana-display ana-claim-glow",
+        onClick: async (ev) => {
+          const b = ev.currentTarget.getBoundingClientRect();
+          (onBusy(!0), onBad(null));
+          try {
+            const c = await vsTake(kind, id, n);
+            c > 0 && (coinFx({ getBoundingClientRect: () => b }, c), onCoins(c, kind === "team" ? "t" : n === DUEL_COINS.won ? "w" : null));
+          } catch (e) {
+            onBad(cloudErr(e));
+          } finally {
+            onBusy(!1);
+          }
+        },
+        style: { padding: "9px 14px 10px", borderRadius: 12, border: "1.5px solid transparent", background: C.gold, color: C.onGold, fontSize: 15, fontWeight: 700, lineHeight: 1.2, cursor: "pointer", whiteSpace: "nowrap", opacity: busy ? 0.6 : 1, ...style },
+      },
+      _T("🪙 +{0} Taler abholen", n),
+    ),
+  // a small text button of a card (decline, take back, end)
+  vsLink = (p, t) => React.createElement("button", { ...p, className: "ana-body", style: { padding: "6px 2px 2px", background: "none", border: "none", color: C.inkSoft, fontSize: 13, textDecoration: "underline", cursor: "pointer", ...p.style } }, t);
+// how the questions went for one of the two: green with a tick, red with a cross
+function DuelDots({ res: r, n, label }) {
+  return React.createElement(
+    "div",
+    { role: "img", "aria-label": label, "data-duel-dots": r ? r.s.filter((x) => x > 0).length : "", style: { display: "grid", gridTemplateColumns: "repeat(5, 17px)", gap: 4, justifyContent: "center", marginTop: 7 } },
+    Array.from({ length: n }, (_, i) => {
+      const k = r && r.s[i] > 0;
+      return React.createElement(
+        "span",
+        { key: i, style: { width: 17, height: 17, borderRadius: 6, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: !r ? C.mute : k ? C.good : C.badBg, border: r && !k ? `1.5px solid ${C.bad}` : "none" } },
+        r && React.createElement(k ? Check : X, { size: 11, color: k ? "#fff" : C.badText, strokeWidth: 3.6 }),
+      );
+    }),
+  );
+}
+// both of a duel side by side with their points, what became of it, its Taler; party: just played (with confetti when won)
+function DuelHead({ duel: d0, look: my, onCoins, onAgain, party }) {
+  const e = React.createElement,
+    cl = useCloud(),
+    d = duelOf(((cl.vs && cl.vs.duels) || []).find((x) => x.id === d0.id) || d0),
+    st = duelState(d),
+    n = (d.me && d.me.s && d.me.s.length) || DUEL_N,
+    pay = DUEL_COINS[st] || 0,
+    [busy, setBusy] = useState(!1),
+    [bad, setBad] = useState(null),
+    side = (look, name, r, crown) =>
+      e(
+        "div",
+        { style: { flex: "1 1 0", minWidth: 0, textAlign: "center" } },
+        e(
+          "span",
+          { style: { position: "relative", display: "inline-flex", borderRadius: "50%", boxShadow: crown ? `0 0 0 4px ${C.gold}` : "none", marginTop: 24 } },
+          e(AvatarBadge, { look, size: 84 }),
+          crown && e("span", { "aria-hidden": "true", className: "ana-pop", style: { position: "absolute", top: -23, left: 0, right: 0, fontSize: 27, lineHeight: 1 } }, "\u{1F451}"),
+        ),
+        e("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, name),
+        e("div", { className: "ana-display", "data-duel-p": r ? r.p : "", style: { fontSize: 25, fontWeight: 700, lineHeight: 1.15, color: r ? C.ink : C.faint } }, r ? fmtN(r.p) : "?"),
+        e(DuelDots, { res: r && r.s ? r : null, n, label: r ? _T("{0}: {1} von {2} richtig", name, r.r, n) : _T("{0} hat noch nicht gespielt", name) }),
+      );
+  useEffect(() => {
+    party && (st === "won" ? (sfx("win", !0), haptic("win", 3)) : st === "drawn" ? haptic("five") : st === "lost" ? haptic("again") : st === "wait" && haptic("sent"));
+  }, [st]);
+  return e(
+    "div",
+    { "data-duel-head": st, style: { width: "100%", maxWidth: 340 } },
+    party && st === "won" && e(FxBurst),
+    party && e(
+      "div",
+      { className: "ana-display", role: "status", style: { fontSize: 24, fontWeight: 700, color: st === "won" ? C.okText : C.ink, textAlign: "center", lineHeight: 1.2 } },
+      st === "won"
+        ? _T("Gewonnen! \u{1F389}")
+        : st === "lost"
+          ? _T("Diesmal gewinnt {0}", d.name)
+          : st === "drawn"
+            ? _T("Unentschieden!")
+            : st === "alone"
+              ? _T("{0} hat nicht gespielt", d.name)
+              : st === "late"
+                ? _T("Wer hat gewonnen?")
+                : _T("Jetzt ist {0} dran", d.name),
+    ),
+    e("div", { style: { display: "flex", alignItems: "flex-start", gap: 6, margin: "4px 0 10px" } }, side(my, _T("Du"), d.me, st === "won"), e("span", { "aria-hidden": "true", className: "ana-display", style: { alignSelf: "center", fontSize: 17, fontWeight: 700, color: C.inkSoft } }, ":"), side(avLook(d.look, !0), d.name, d.they, st === "lost")),
+    (st === "wait" || st === "late" || st === "alone") &&
+      e(
+        "div",
+        { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, lineHeight: 1.45, textAlign: "center", margin: "0 0 10px" } },
+        st === "wait"
+          ? _T("Sobald {0} gespielt hat, siehst du hier, wer gewonnen hat.", d.name)
+          : st === "alone"
+            ? _T("Die Zeit ist um. F\xFCr deine Runde bekommst du trotzdem Taler.")
+            : navigator.onLine === !1
+              ? _T("Dein Ergebnis wird geschickt, sobald du wieder Internet hast.")
+              : _T("wird geladen …"),
+      ),
+    pay > 0 &&
+      (d.took
+        ? e("div", { className: "ana-display", "data-vs-took": pay, style: { textAlign: "center", fontSize: 14.5, fontWeight: 700, color: C.okText, margin: "0 0 12px" } }, _T("✓ +{0} Taler eingesammelt", pay))
+        : e("div", { style: { display: "flex", justifyContent: "center", margin: "0 0 12px" } }, vsTakeBtn({ kind: "duel", id: d.id, n: pay, busy, onBusy: setBusy, onBad: setBad, onCoins }))),
+    bad && e(CloudMsg, { bad }),
+    onAgain && pay > 0 && e(Btn, { ghost: !0, color: VS_COLOR, onClick: onAgain, "data-duel-again": "1", style: { padding: "10px 8px", fontSize: 15, marginBottom: 12 } }, st === "lost" ? _T("Revanche!") : _T("Noch ein Duell")),
+  );
+}
+// the page of the duels and joint challenges: start one, what waits for me, what is running, what became of the others
+function VersusScreen({ look: my, coins, note, onExit, onNew, onPlay, onFriends, onCoins }) {
+  const e = React.createElement,
+    cl = useCloud(),
+    u = cl.user,
+    v = cl.vs,
+    [busy, setBusy] = useState(!1),
+    [good, setGood] = useState(note || null),
+    [bad, setBad] = useState(null),
+    [open, setOpen] = useState(null),
+    [loading, setLoading] = useState(!1),
+    load = async (force) => {
+      if (!CLOUD.user) return;
+      setLoading(!0);
+      try {
+        // (asked anew each time the page is opened: a friend may just have played)
+        await Promise.all([cloudVersus(force || Date.now() - (CLOUD.vsAt || 0) > 5e3), cloudBoard(!1)]);
+      } catch (x) {
+        setBad(cloudErr(x));
+      } finally {
+        setLoading(!1);
+      }
+    },
+    act = async (f) => {
+      (setBusy(!0), setBad(null), setGood(null));
+      try {
+        (await f(), await cloudVersus(!0));
+      } catch (x) {
+        setBad(cloudErr(x));
+      } finally {
+        setBusy(!1);
+      }
+    },
+    drop = (kind, x, q) => window.confirm(q) && act(() => vsRpc(kind + "_drop", { [kind]: x.id })),
+    answer = (t, yes) =>
+      act(async () => {
+        const d = await vsRpc("team_answer", { team: t.id, yes, today: todayStr() });
+        d.ok ? yes && (haptic("friend"), setGood(_T("Los geht’s! Alles, was ihr ab heute lernt, z\xE4hlt."))) : setBad(_T("Diese Challenge gibt es nicht mehr."));
+      });
+  useEffect(() => {
+    cloudHas() &&
+      cloudStart()
+        .then(() => load(!1))
+        .catch(() => {});
+    // and when the app comes back
+    const f = () => document.visibilityState === "visible" && load(!1);
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [u && u.id]);
+  const D = ((v && v.duels) || []).map(duelOf).map((d) => ({ d, st: duelState(d) })),
+    T = ((v && v.teams) || []).map((t) => ({ t, st: teamState(t) })),
+    pal = (cl.board || []).filter((f) => !f.me).length,
+    now = vsNow(),
+    of = (L, ...k) => L.filter((x) => k.includes(x.st)),
+    // (over: only for a while; a duel neither of us played is not worth a line)
+    fin = D.filter((x) => DUEL_COINS[x.st] || (x.st === "missed" && x.d.they)),
+    row = (key, attr, pic, head, sub, right, under, last) =>
+      e(
+        "div",
+        { key, ...attr, style: { padding: "10px 2px", borderBottom: last ? "none" : `1px solid ${C.line}` } },
+        e(
+          "div",
+          { style: { display: "flex", alignItems: "center", gap: 10 } },
+          pic,
+          e(
+            "span",
+            { style: { flex: 1, minWidth: 0 } },
+            e("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: C.ink } }, head),
+            e("span", { className: "ana-body", style: { display: "block", fontSize: 13, lineHeight: 1.35, color: C.inkSoft, marginTop: 1 } }, sub),
+          ),
+          right,
+        ),
+        under,
+      ),
+    small = (p, t, ghost) => e("button", { ...p, disabled: busy, className: "ana-display", style: { flex: "0 0 auto", padding: "9px 14px", borderRadius: 11, border: ghost ? `1.5px solid ${C.line}` : "none", background: ghost ? "none" : fillOf(VS_COLOR), color: ghost ? C.inkSoft : "#fff", fontSize: 14.5, fontWeight: 700, cursor: "pointer" } }, t),
+    face = (x) => e(AvatarBadge, { look: avLook(x.look, !0), size: 42 }),
+    box = (label, L, attr) => L.length > 0 && e(React.Fragment, { key: label }, e(SectionLabel, null, label), cloudBox({ ...attr, style: { padding: "2px 12px" } }, ...L)),
+    turn = [
+      ...of(D, "play").map(({ d }) => (last) =>
+        row(
+          d.id,
+          { "data-duel-row": "play" },
+          face(d),
+          d.mine ? _T("Dein Duell gegen {0}", d.name) : _T("{0} fordert dich heraus!", d.name),
+          `${duelTopicName(d.topic)} \xB7 ${_T("noch {0}", vsLeft(Date.parse(d.ends) - now))}`,
+          small({ onClick: () => onPlay(d), "data-duel-play": d.id }, _T("Spielen")),
+          vsLink({ disabled: busy, "data-duel-drop": d.id, onClick: () => drop("duel", d, d.mine ? _T("Dein Duell gegen {0} zur\xFCckziehen?", d.name) : _T("Das Duell mit {0} ablehnen?", d.name)), style: { marginLeft: 52 } }, d.mine ? _T("Zur\xFCckziehen") : _T("Ablehnen")),
+          last,
+        ),
+      ),
+      ...of(T, "ask").map(({ t }) => (last) =>
+        row(
+          t.id,
+          { "data-team-row": "ask" },
+          face(t),
+          _T("{0} l\xE4dt dich ein", t.name),
+          `${teamName(t)} \xB7 ${remDays(t.days)} \xB7 ${_T("{0} Taler für jeden", t.coins)}`,
+          null,
+          e("div", { style: { display: "flex", gap: 8, margin: "8px 0 2px 52px" } }, small({ onClick: () => answer(t, !0), "data-team-yes": t.id }, _T("Annehmen")), small({ onClick: () => answer(t, !1), "data-team-no": t.id }, _T("Ablehnen"), !0)),
+          last,
+        ),
+      ),
+    ],
+    joint = of(T, "won", "run", "over", "done").map(({ t, st }) => (last) => {
+      const f = Math.min(1, t.n / t.goal);
+      return row(
+        t.id,
+        { "data-team-row": st },
+        vsPair(my, avLook(t.look, !0), 36),
+        teamName(t),
+        `${_T("mit {0}", t.name)} \xB7 ${st === "run" ? teamLeft(t) : st === "over" ? _T("Zeit vorbei") : _T("geschafft \u{1F389}")}`,
+        st === "run" ? e("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.goldInk, background: C.goldBg, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" } }, `\u{1FA99} ${t.coins}`) : null,
+        e(
+          "div",
+          { style: { padding: "8px 0 3px" } },
+          st !== "done" &&
+            e(
+              React.Fragment,
+              null,
+              e("div", { role: "img", "aria-label": _T("{0} von {1}", fmtN(Math.min(t.n, t.goal)), fmtN(t.goal)), style: { display: "flex", alignItems: "center", gap: 9 } }, e(ProgressBar, { value: f, min: 0, color: st === "won" ? C.good : st === "over" ? C.faint : VS_COLOR }), e("span", { className: "ana-display", "data-team-n": t.n, style: { fontSize: 13, fontWeight: 700, color: C.ink, whiteSpace: "nowrap" } }, `${fmtN(t.n)} / ${fmtN(t.goal)}`)),
+              e("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 4 } }, t.kind === "xp" ? _T("Du {0} XP \xB7 {1} {2} XP", fmtN(t.me), t.name, fmtN(t.they)) : _T("Du {0} \xB7 {1} {2}", remDays(t.me), t.name, remDays(t.they))),
+            ),
+          st === "won" && e("div", { style: { marginTop: 8 } }, vsTakeBtn({ kind: "team", id: t.id, n: t.coins, busy, onBusy: setBusy, onBad: setBad, onCoins })),
+          st === "done" && e("div", { className: "ana-display", style: { fontSize: 13.5, fontWeight: 700, color: C.okText } }, _T("✓ +{0} Taler eingesammelt", t.coins)),
+          st === "run" && vsLink({ disabled: busy, "data-team-drop": t.id, onClick: () => drop("team", t, _T("Die Challenge mit {0} f\xFCr euch beide beenden?", t.name)) }, _T("Beenden")),
+        ),
+        last,
+      );
+    }),
+    wait = [
+      ...of(D, "wait", "late").map(({ d, st }) => (last) =>
+        row(d.id, { "data-duel-row": st }, face(d), st === "wait" ? _T("{0} ist dran", d.name) : _T("Duell mit {0}", d.name), st === "wait" ? `${_T("Du hast {0} Punkte", fmtN(d.me.p))} \xB7 ${_T("noch {0}", vsLeft(Date.parse(d.ends) - now))}` : navigator.onLine === !1 ? _T("Dein Ergebnis wird geschickt, sobald du wieder Internet hast.") : _T("wird geladen …"), null, null, last),
+      ),
+      ...of(T, "asked").map(({ t }) => (last) =>
+        row(t.id, { "data-team-row": "asked" }, face(t), _T("{0} muss noch annehmen", t.name), `${teamName(t)} \xB7 ${remDays(t.days)}`, null, vsLink({ disabled: busy, "data-team-drop": t.id, onClick: () => drop("team", t, _T("Die Einladung an {0} zur\xFCckziehen?", t.name)), style: { marginLeft: 52 } }, _T("Zur\xFCckziehen")), last),
+      ),
+    ],
+    done = fin.map(({ d, st }) => (last) => {
+      const o = open === d.id,
+        c = !d.took && DUEL_COINS[st];
+      return e(
+        "div",
+        { key: d.id, "data-duel-row": st, style: { padding: "10px 2px", borderBottom: last ? "none" : `1px solid ${C.line}` } },
+        e(
+          "button",
+          { onClick: () => setOpen(o ? null : d.id), "aria-expanded": o, className: "ana-body", style: { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: 0, background: "none", border: "none", textAlign: "left", cursor: "pointer", color: C.ink } },
+          face(d),
+          e(
+            "span",
+            { style: { flex: 1, minWidth: 0 } },
+            e("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: st === "won" ? C.okText : C.ink } }, st === "won" ? _T("Gewonnen gegen {0}", d.name) : st === "lost" ? _T("Verloren gegen {0}", d.name) : st === "drawn" ? _T("Unentschieden mit {0}", d.name) : st === "alone" ? _T("{0} hat nicht gespielt", d.name) : _T("Nicht gespielt: Duell mit {0}", d.name)),
+            e("span", { style: { display: "block", fontSize: 13, color: C.inkSoft, marginTop: 1 } }, st === "alone" || st === "missed" ? duelTopicName(d.topic) : `${fmtN(d.me.p)} : ${fmtN(d.they.p)} \xB7 ${duelTopicName(d.topic)}`),
+          ),
+          c && !o ? e("span", { className: "ana-display ana-claim", style: { flex: "0 0 auto", fontSize: 13, fontWeight: 700, color: C.onGold, background: C.gold, borderRadius: 12, padding: "5px 10px", whiteSpace: "nowrap" } }, `\u{1FA99} +${c}`) : e("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 18, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
+        ),
+        o && st !== "missed" && e("div", { style: { display: "flex", justifyContent: "center", paddingTop: 10 } }, e(DuelHead, { duel: d, look: my, onCoins, onAgain: () => onNew("duel", d.friend, d.topic) })),
+      );
+    }),
+    each = (L) => L.map((f, i) => f(i === L.length - 1)),
+    start = (mode, icon, t, x) =>
+      e(
+        "button",
+        { onClick: () => onNew(mode), "data-vs-new": mode, className: "ana-body", style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 14px", marginBottom: 10, borderRadius: 16, ...sides(`2px solid ${VS_COLOR}`, { borderBottom: `5px solid ${VS_DARK}` }), background: C.card, color: C.ink, cursor: "pointer" } },
+        e("span", { style: { width: 42, height: 42, flex: "0 0 42px", borderRadius: 13, background: fillOf(VS_COLOR), display: "flex", alignItems: "center", justifyContent: "center" } }, e(icon, { size: 23, color: "#fff", strokeWidth: 2.3 })),
+        e("span", { style: { flex: 1, minWidth: 0 } }, e("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, t), e("span", { style: { display: "block", fontSize: 13, lineHeight: 1.35, color: C.inkSoft, marginTop: 1 } }, x)),
+        e("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 22, color: inkOf(VS_COLOR) } }, "\u203A"),
+      );
+  return e(
+    "div",
+    { "data-versus": v ? "1" : "0", style: { minHeight: PAGE_H, paddingBottom: 30 } },
+    e(
+      TopBar,
+      { onBack: onExit, right: e("span", { "data-coin-target": "1", className: "ana-display", "aria-label": _T("{0} Taler", fmtN(coins)), style: { padding: "5px 11px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: C.goldBg, color: C.goldInk, fontWeight: 700, whiteSpace: "nowrap" } }, e(CoinCount, { value: coins })) },
+      e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Duelle & Challenges")),
+    ),
+    e(CloudMsg, { good, bad }),
+    !v
+      ? !bad && cloudBox({ style: { padding: 14 } }, e("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, navigator.onLine === !1 ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.") : _T("wird geladen …")))
+      : e(
+          React.Fragment,
+          null,
+          box(_T("DU BIST DRAN"), each(turn), { "data-vs-turn": turn.length }),
+          turn.length > 0 && e(SectionLabel, null, _T("NEU STARTEN")),
+          pal || !cl.board
+            ? e(
+                React.Fragment,
+                null,
+                start("duel", Swords, _T("Duell starten"), _T("Gleiche Fragen f\xFCr euch beide: Wer holt mehr Punkte?")),
+                start("team", Users, _T("Gemeinsame Challenge"), _T("Schafft zusammen ein Ziel, dann bekommt ihr beide Taler.")),
+              )
+            : cloudBox(
+                { "data-vs-alone": "1", style: { textAlign: "center", padding: "20px 16px" } },
+                e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, marginBottom: 5 } }, _T("Zu zweit macht es mehr Spa\xDF")),
+                e("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, lineHeight: 1.45, marginBottom: 14 } }, _T("F\xFCge zuerst einen Freund mit seinem Code hinzu. Dann k\xF6nnt ihr euch duellieren oder zusammen Taler verdienen.")),
+                e(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: onFriends, "data-vs-friends": "1" }, _T("Freunde einladen")),
+              ),
+          box(_T("GEMEINSAME CHALLENGES"), each(joint), { "data-vs-joint": joint.length }),
+          box(_T("WARTET AUF DEINE FREUNDE"), each(wait), { "data-vs-wait": wait.length }),
+          box(_T("LETZTE DUELLE"), each(done), { "data-vs-done": done.length }),
+          loading && e("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, textAlign: "center" } }, _T("wird geladen …")),
+        ),
+  );
+}
+// a new duel or joint challenge: with whom, about what or how long; a duel is played at once
+function VersusNewScreen({ mode, friend: f0, topic: t0, look: my, onExit, onDuel, onTeam }) {
+  const e = React.createElement,
+    cl = useCloud(),
+    duel = mode === "duel",
+    F = (cl.board || []).filter((x) => !x.me),
+    [who, setWho] = useState(f0 || null),
+    f = F.find((x) => x.id === who) || (F.length === 1 ? F[0] : null),
+    // the topics for each friend asked about so far
+    [T, setT] = useState({}),
+    [tp, setTp] = useState(t0 || "mix"),
+    [kind, setKind] = useState("xp"),
+    [size, setSize] = useState("m"),
+    [busy, setBusy] = useState(!1),
+    [bad, setBad] = useState(null),
+    tops = f && T[f.id],
+    top = tops && (tops.find((x) => x.id === tp) || tops[0]),
+    run = async (g) => {
+      (setBusy(!0), setBad(null));
+      try {
+        await g();
+      } catch (x) {
+        setBad(cloudErr(x));
+      } finally {
+        setBusy(!1);
+      }
+    },
+    no = (d) =>
+      setBad(
+        d.error === "gone"
+          ? _T("Ihr seid nicht mehr befreundet.")
+          : d.error === "many"
+            ? _T("Du hast schon sehr viele offene. Bring erst ein paar davon zu Ende.")
+            : d.error === "open"
+              ? duel
+                ? _T("Mit {0} laufen schon drei Duelle. Spielt erst eins davon zu Ende.", f.name)
+                : _T("Mit {0} l\xE4uft schon eine gemeinsame Challenge.", f.name)
+              : cloudErr(d.error),
+      ),
+    go = () =>
+      run(async () => {
+        if (duel) {
+          const qs = duelSpecs(top.lessons),
+            d = await vsRpc("duel_start", { friend: f.id, topic: top.id, qs });
+          if (!d.ok) return no(d);
+          const at = vsNow();
+          (haptic("sent"), onDuel({ id: d.id, mine: !0, friend: f.id, name: f.name, look: f.look, topic: top.id, at: new Date(at).toISOString(), ends: new Date(at + 3 * 864e5).toISOString(), me: null, they: null, played: !1, took: !1, qs }));
+        } else {
+          const d = await vsRpc("team_start", { friend: f.id, kind, size });
+          if (!d.ok) return no(d);
+          (haptic("sent"), await cloudVersus(!0).catch(() => {}), onTeam(f.name));
+        }
+      });
+  useEffect(() => {
+    cloudHas() &&
+      cloudStart()
+        .then(() => cloudBoard(!1))
+        .catch((x) => setBad(cloudErr(x)));
+  }, []);
+  useEffect(() => {
+    if (!duel || !f || T[f.id]) return;
+    const id = f.id;
+    let live = !0;
+    vsRpc("duel_lessons", { friend: id }).then(
+      (x) => live && setT((o) => ({ ...o, [id]: duelTopics(Array.isArray(x) ? x : []) })),
+      (x) => live && setBad(cloudErr(x)),
+    );
+    return () => {
+      live = !1;
+    };
+  }, [duel, f && f.id]);
+  const chip = (p, on, k) =>
+      e("button", { ...p, "aria-pressed": on ? "true" : "false", className: "ana-body", style: { minWidth: 0, borderRadius: 14, border: `2px solid ${on ? VS_COLOR : C.line}`, background: on ? (C.dim ? "#3A2416" : "#FFF1E8") : C.card, color: C.ink, cursor: "pointer", ...p.style } }, k),
+    S = TEAM_SIZES[kind][size];
+  return e(
+    "div",
+    { "data-vs-setup": mode, style: { minHeight: PAGE_H, paddingBottom: 30 } },
+    e(TopBar, { onBack: onExit }, e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, duel ? _T("Duell starten") : _T("Gemeinsame Challenge"))),
+    e(SectionLabel, { top: 1 }, duel ? _T("GEGEN WEN?") : _T("MIT WEM?")),
+    !cl.board
+      ? cloudBox({ style: { padding: 14 } }, e("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, bad || _T("wird geladen …")))
+      : e(
+          "div",
+          { role: "group", "aria-label": duel ? _T("GEGEN WEN?") : _T("MIT WEM?"), style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 8, marginBottom: 6 } },
+          F.map((x) =>
+            chip(
+              { key: x.id, onClick: () => (setWho(x.id), setBad(null)), "data-vs-friend": x.name, style: { padding: "9px 6px 8px", textAlign: "center" } },
+              f && x.id === f.id,
+              e(React.Fragment, null, e(AvatarBadge, { look: avLook(x.look, !0), size: 52 }), e("span", { className: "ana-display", style: { display: "block", fontSize: 13.5, fontWeight: 700, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.name)),
+            ),
+          ),
+        ),
+    duel
+      ? e(
+          React.Fragment,
+          null,
+          e(SectionLabel, null, _T("WELCHES THEMA?")),
+          tops
+            ? e(
+                "div",
+                { role: "group", "aria-label": _T("WELCHES THEMA?"), "data-duel-topics": tops.length, style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+                tops.map((x) => chip({ key: x.id, onClick: () => setTp(x.id), "data-duel-topic": x.id, style: { padding: "9px 14px", fontSize: 15, fontWeight: 700 } }, top.id === x.id, duelTopicName(x.id))),
+              )
+            : e("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, padding: "2px 2px 6px" } }, f ? _T("wird geladen …") : _T("W\xE4hle zuerst, gegen wen du spielst.")),
+          e(
+            "div",
+            { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.45, margin: "10px 2px 14px" } },
+            tops && tops[0].id === "basis" ? _T("Ihr habt noch keine gemeinsamen Lektionen, darum geht es um die Grundlagen.") + " " : tops ? _T("Gefragt wird, was ihr beide schon gelernt habt.") + " " : "",
+            _T("{0} Fragen, {1} Sekunden f\xFCr jede.", DUEL_N, DUEL_SEC),
+            f ? " " + _T("Du spielst sofort, {0} hat drei Tage Zeit.", f.name) : "",
+          ),
+        )
+      : e(
+          React.Fragment,
+          null,
+          e(SectionLabel, null, _T("WAS WOLLT IHR SCHAFFEN?")),
+          e(
+            "div",
+            { role: "group", "aria-label": _T("WAS WOLLT IHR SCHAFFEN?"), style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+            [
+              ["xp", Zap, _T("XP sammeln"), _T("Alle XP von euch beiden z\xE4hlen")],
+              ["days", Flame, _T("Dranbleiben"), _T("Tage, an denen ihr beide lernt")],
+            ].map(([k, I, t, x]) =>
+              chip(
+                { key: k, onClick: () => setKind(k), "data-team-kind": k, style: { padding: "11px 12px", textAlign: "left" } },
+                kind === k,
+                e(React.Fragment, null, e(I, { size: 20, color: inkOf(VS_COLOR), strokeWidth: 2.4 }), e("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, marginTop: 3 } }, t), e("span", { style: { display: "block", fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft } }, x)),
+              ),
+            ),
+          ),
+          e(SectionLabel, null, _T("WIE LANGE?")),
+          e(
+            "div",
+            { role: "group", "aria-label": _T("WIE LANGE?"), style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 } },
+            ["s", "m", "l"].map((k) => {
+              const [d, g, c] = TEAM_SIZES[kind][k];
+              return chip(
+                { key: k, onClick: () => setSize(k), "data-team-size": k, style: { padding: "11px 4px", textAlign: "center" } },
+                size === k,
+                e(React.Fragment, null, e("span", { className: "ana-display", style: { display: "block", fontSize: 16, fontWeight: 700 } }, remDays(d)), e("span", { style: { display: "block", fontSize: 13, color: C.inkSoft } }, kind === "xp" ? `${fmtN(g)} XP` : _T("{0} von {1}", g, d)), e("span", { className: "ana-display", style: { display: "block", fontSize: 13.5, fontWeight: 700, color: C.goldInk, marginTop: 2 } }, `\u{1FA99} ${c}`)),
+              );
+            }),
+          ),
+          e("div", { className: "ana-body", "data-team-say": "1", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.45, margin: "10px 2px 14px" } }, kind === "xp" ? _T("Sammelt in {0} Tagen zusammen {1} XP, dann bekommt jeder von euch {2} Taler.", S[0], fmtN(S[1]), S[2]) : _T("Lernt innerhalb von {0} Tagen an {1} Tagen beide, dann bekommt jeder von euch {2} Taler.", S[0], S[1], S[2]), f ? " " + _T("Los geht es, sobald {0} annimmt.", f.name) : ""),
+        ),
+    bad && cl.board && e(CloudMsg, { bad }),
+    e(Btn, { color: VS_COLOR, dark: VS_DARK, disabled: busy || !f || (duel && !top), onClick: go, "data-vs-go": "1" }, duel ? _T("Duell starten") : f ? _T("Einladung an {0} schicken", f.name) : _T("Einladung schicken")),
+  );
+}
+// a duel being played: first who against whom and the rules (its pictures load meanwhile), three - two - one, then the questions. A question
+// that was on show is used up, also when the app is closed over it: played on, the next one comes
+function DuelScreen({ duel: d, look: my, onAnswer, onConfuse, onExit, onDone }) {
+  const e = React.createElement,
+    [Q] = useState(() => (Array.isArray(d.qs) ? d.qs : []).map(duelQ)),
+    fit = Q.length >= 5 && Q.every(Boolean),
+    // s: the points of each question so far, ms: the time taken, on: a question is open
+    mem = useRef(null);
+  if (!mem.current) {
+    const M = vsMem("duel");
+    mem.current = M.id === d.id && Array.isArray(M.s) ? { id: d.id, s: M.on ? [...M.s, 0] : M.s, ms: syN(M.ms) + (M.on ? DUEL_SEC * 1e3 : 0) } : { id: d.id, s: [], ms: 0 };
+  }
+  const m = mem.current,
+    keep = () => vsMemSet("duel", m),
+    sum = m.s.reduce((a, b) => a + b, 0),
+    [ph, setPh] = useState("ready"),
+    [n, setN] = useState(3),
+    [img, setImg] = useState(!1),
+    [, again] = useState(0),
+    [at] = useState(m.s.length),
+    end = (bo) => {
+      const s = m.s.slice(0, Q.length);
+      while (s.length < Q.length) s.push(0);
+      vsMemSet("duel", {});
+      // (listed as unsure: all without points, also those from before a break)
+      onDone({ p: s.reduce((a, b) => a + b, 0), r: s.filter((x) => x > 0).length, ms: m.ms, s }, Q.filter((q, i) => !s[i]).map((q) => ({ lessonId: q.lesson.id, itemId: q.item.id })), bo || 0);
+    };
+  // the pictures of the questions, so that none eats into the time
+  useEffect(() => {
+    let live = !0;
+    const S = [...new Set(Q.filter((q) => q && q.mark).map((q) => q.plates[Math.min(q.mark.i || 0, q.plates.length - 1)].src))],
+      t = setTimeout(() => live && setImg(!0), 8e3);
+    Promise.all(
+      S.map(
+        (u) =>
+          new Promise((ok) => {
+            const i = new Image();
+            ((i.onload = i.onerror = ok), (i.src = u));
+          }),
+      ),
+    ).then(() => live && setImg(!0));
+    return () => {
+      ((live = !1), clearTimeout(t));
+    };
+  }, []);
+  // three - two - one
+  useEffect(() => {
+    if (ph !== "count") return;
+    haptic("pick");
+    const t = setTimeout(() => (n > 1 ? setN(n - 1) : setPh("play")), 650);
+    return () => clearTimeout(t);
+  }, [ph, n]);
+  if (ph === "play")
+    return e(QuizScreen, {
+      questions: Q,
+      unit: { color: VS_COLOR, dark: VS_DARK },
+      heartsEnabled: !1,
+      title: _T("Duell"),
+      jokers: 0,
+      onAnswer,
+      onConfuse,
+      duel: {
+        at,
+        sec: DUEL_SEC,
+        sum,
+        start: () => ((m.on = 1), keep()),
+        done: (p, ms) => ((m.s = [...m.s, p]), (m.ms += ms), delete m.on, keep(), again((x) => x + 1)),
+      },
+      onExit: () => (!m.on || window.confirm(_T("Duell unterbrechen? Diese Frage z\xE4hlt dann als falsch. Mit den anderen kannst du sp\xE4ter weitermachen."))) && onExit(),
+      onFinish: (r, k, wr, bo) => end(bo),
+      onFail: () => {},
+    });
+  const left = Q.length - at;
+  return e(
+    "div",
+    { "data-duel": fit ? ph : "old", style: { minHeight: PAGE_H, display: "flex", flexDirection: "column" } },
+    e(TopBar, { onBack: onExit }, e("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Duell"))),
+    e(
+      "div",
+      { style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 6px 24px" } },
+      ph === "count"
+        ? e("div", { key: n, role: "status", className: "ana-display ana-pop", "data-duel-count": n, style: { fontSize: 120, fontWeight: 700, lineHeight: 1, color: inkOf(VS_COLOR) } }, n)
+        : e(
+            React.Fragment,
+            null,
+            e("div", { style: { display: "flex", justifyContent: "center", width: "100%", maxWidth: 340, background: `linear-gradient(180deg, ${C.blueBg}, ${C.paper})`, borderRadius: 18, padding: "14px 0 6px" } }, e(AvatarPair, { me: my, friend: avLook(d.look, !0), kind: "fist", size: 230, title: _T("Du und {0}", d.name) })),
+            e("div", { className: "ana-display", style: { fontSize: 23, fontWeight: 700, color: C.ink, marginTop: 10 } }, _T("Du gegen {0}", d.name)),
+            e("div", { className: "ana-body", style: { fontSize: 14.5, color: C.inkSoft, marginTop: 2 } }, duelTopicName(d.topic)),
+            fit
+              ? e(
+                  "div",
+                  { className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, maxWidth: 340, margin: "14px 0 18px" } },
+                  at
+                    ? left === 1
+                      ? _T("Weiter geht’s: Du hast {0} Punkte, eine Frage kommt noch.", fmtN(sum))
+                      : left > 0
+                        ? _T("Weiter geht’s: Du hast {0} Punkte, {1} Fragen kommen noch.", fmtN(sum), left)
+                        : _T("Geschafft! Du hast {0} Punkte.", fmtN(sum))
+                    : _T("{0} Fragen, {1} Sekunden f\xFCr jede. Jede richtige Antwort bringt 100 Punkte und bis zu 50 dazu, wenn du schnell bist.", Q.length, DUEL_SEC),
+                )
+              : e("div", { className: "ana-body", "data-duel-old": "1", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, maxWidth: 340, margin: "14px 0 18px" } }, _T("Dieses Duell passt nicht zu deiner Version der App. Schlie\xDFe die App ganz, \xF6ffne sie neu und versuche es noch einmal.")),
+            fit && e("div", { style: { width: "100%", maxWidth: 340 } }, e(Btn, { color: VS_COLOR, dark: VS_DARK, disabled: !img, onClick: () => (left > 0 ? setPh("count") : end(0)), "data-duel-go": "1" }, img ? (left > 0 ? _T("Los!") : _T("Zum Ergebnis")) : _T("Bilder werden geladen …"))),
+          ),
+    ),
+  );
+}
+// the way to the page of the duels, over the friends' leaderboard
+function VersusCard({ onOpen }) {
+  const cl = useCloud(),
+    w = vsNews(cl.vs),
+    t = vsNewsText(w);
+  if (!cl.user || cl.vsOff) return null;
+  return React.createElement(
+    "button",
+    { onClick: onOpen, "data-versus-card": w.n + w.c, className: "ana-body", style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "11px 14px", marginBottom: 12, borderRadius: 16, ...sides(`2px solid ${VS_COLOR}`, { borderBottom: `5px solid ${VS_DARK}` }), background: C.card, color: C.ink, cursor: "pointer" } },
+    React.createElement("span", { style: { width: 40, height: 40, flex: "0 0 40px", borderRadius: 12, background: fillOf(VS_COLOR), display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement(Swords, { size: 22, color: "#fff", strokeWidth: 2.3 })),
+    React.createElement(
+      "span",
+      { style: { flex: 1, minWidth: 0 } },
+      React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, _T("Duelle & Challenges")),
+      React.createElement("span", { style: { display: "block", fontSize: 13, lineHeight: 1.3, color: t ? inkOf(VS_COLOR) : C.inkSoft, fontWeight: t ? 700 : 400 } }, t || vsRunText(cl.vs) || _T("Gegeneinander spielen oder zusammen Taler verdienen")),
+    ),
+    w.n + w.c > 0 && React.createElement("span", { className: "ana-display", "aria-hidden": "true", style: { minWidth: 22, height: 22, padding: "0 6px", borderRadius: 11, background: C.bad, color: "#fff", fontSize: 13, fontWeight: 700, lineHeight: "22px", textAlign: "center" } }, w.n + w.c),
+    React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 22, color: inkOf(VS_COLOR) } }, "\u203A"),
+  );
+}
 // the leaderboards on "Profil": your place among everyone (all time), your friends this week; locked for a guest
 function FriendsHomeCard({ onOpen: op }) {
   const cl = useCloud(),
@@ -23111,7 +23968,9 @@ function FriendsHomeCard({ onOpen: op }) {
     gr = myg && (gw.groups || []).find((x) => x.grp === myg.id);
   useEffect(() => cloudNews(), [u && u.id]);
   // friend requests to answer: said on the card, with their number on the cup
-  const nIn = (u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0;
+  const nIn = (u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0,
+    nv = vsNews(u && cl.vs),
+    nAll = nIn + nv.n + nv.c;
   const i = b ? b.findIndex((x) => x.me) : -1,
     fr = b && b.length > 1,
     top3 = fr
@@ -23126,6 +23985,8 @@ function FriendsHomeCard({ onOpen: op }) {
       ? nIn === 1
         ? _T("1 neue Freundschaftsanfrage")
         : _T("{0} neue Freundschaftsanfragen", nIn)
+      : nAll
+      ? _T("Duelle & Challenges: {0}", vsNewsText(nv))
       : guest
       ? _T("Nur mit Konto. Es sichert auch deinen Fortschritt.")
       : !u
@@ -23153,18 +24014,18 @@ function FriendsHomeCard({ onOpen: op }) {
       "span",
       { style: { position: "relative", width: 40, height: 40, borderRadius: "50%", background: guest ? C.mute : CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 21 } },
       guest ? React.createElement(Lock, { size: 19, color: C.inkSoft, strokeWidth: 2.4 }) : "\u{1F3C6}",
-      nIn > 0 &&
+      nAll > 0 &&
         React.createElement(
           "span",
           { className: "ana-display", "aria-hidden": "true", style: { position: "absolute", top: -4, right: -6, minWidth: 19, height: 19, padding: "0 5px", borderRadius: 10, background: C.bad, color: "#fff", fontSize: 11.5, fontWeight: 700, lineHeight: "19px", textAlign: "center", border: `2px solid ${C.card}`, boxSizing: "content-box" } },
-          nIn > 9 ? "9+" : nIn,
+          nAll > 9 ? "9+" : nAll,
         ),
     ),
     React.createElement(
       "span",
       { style: { flex: 1, minWidth: 0 } },
       React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 16.5, fontWeight: 700 } }, line),
-      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nIn ? inkOf(CLOUD_BLUE) : C.inkSoft, fontWeight: nIn ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: guest ? "normal" : "nowrap" } }, sub),
+      React.createElement("span", { style: { display: "block", fontSize: 12.5, color: nAll ? inkOf(CLOUD_BLUE) : C.inkSoft, fontWeight: nAll ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: guest ? "normal" : "nowrap" } }, sub),
     ),
     val != null && React.createElement("span", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: inkOf(CLOUD_BLUE), whiteSpace: "nowrap" } }, `${fmtN(val)} XP`),
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: guest ? C.inkSoft : inkOf(CLOUD_BLUE) } }, "›"),
@@ -23257,7 +24118,7 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
                 ? q.steps.map((x) => ({ label: x.t, correct: !0 }))
                 : q.choices,
     ),
-    picked: pick != null ? pick : void 0,
+    picked: pick >= 0 && pick != null ? pick : void 0,
     typed: typed || void 0,
     answered: !!done,
     right: done ? !!right : void 0,
@@ -24282,19 +25143,20 @@ const BAR_H = 55,
     }
     return null;
   },
-  // the boards and the friend requests, each asked for again once it is a minute old
+  // the boards, the friend requests and the duels, each asked for again once it is a minute old
   cloudNews = () => {
-    CLOUD.user && CLOUD.ready && [cloudBoard(!1), cloudGlobal("all", !1), cloudGroups("week", !1), cloudRequests(!1)].forEach((p) => p.catch(() => {}));
+    CLOUD.user && CLOUD.ready && [cloudBoard(!1), cloudGlobal("all", !1), cloudGroups("week", !1), cloudRequests(!1), cloudVersus(!1)].forEach((p) => p.catch(() => {}));
   };
 // on: shown (else it only waits, the avatar's picture drawn). Marked on it: on "Üben" the cards due or, without any, Taler to
-// collect; on "Profil" achievements to collect and friend requests
+// collect; on "Profil" achievements to collect, friend requests and what waits from duels and joint challenges
 function TabBar({ on, tab: t, onTab: go, progress: s }) {
   const cl = useCloud(),
     wd = useWide(),
     u = cl.user,
     due = on ? dueCount(s) : 0,
     coins = on && !due && dailyRest(s).taler > 0,
-    news = on ? claimableCount(s) + ((u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0) : 0,
+    nv = on && u ? vsNews(cl.vs) : null,
+    news = on ? claimableCount(s) + ((u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0) + (nv ? nv.n + nv.c : 0) : 0,
     mark = (n, bg, fg) =>
       React.createElement(
         "span",
@@ -24783,7 +25645,7 @@ function NowTile({ icon: ic, head: h, text: t, hot, ...p }) {
   );
 }
 // "Üben": the cards due, today's challenges, and the kinds of practice to choose from
-function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: e, onDue: t, onCases: a, onPics: pics, onErrors: n, onExam: goExam, onReview: review, onDailySync: dSync, onDailyClaim: dClaim, onStreak, onXpLog, onShop }) {
+function PracticeTab({ onVersus, progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: e, onDue: t, onCases: a, onPics: pics, onErrors: n, onExam: goExam, onReview: review, onDailySync: dSync, onDailyClaim: dClaim, onStreak, onXpLog, onShop }) {
   const lv = s.level || "alle",
     VU = levelUnits(UNITS, lv),
     c = dueCount(s),
@@ -24791,6 +25653,8 @@ function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: 
     cf = confPairs(s).length,
     // challenges done since last shown: they pop up once; today's challenges are kept for the day
     [dfr] = useState(() => (dailyFresh(s) || { ids: [] }).ids),
+    cl = useCloud(),
+    nv = vsNews(cl.user && cl.vs),
     wd = useWide();
   useEffect(() => {
     dSync && dSync();
@@ -24871,6 +25735,7 @@ function PracticeTab({ progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: 
             onClick: n,
           }),
           React.createElement(AreaTile, { color: ATLAS_COLOR, icon: ImageIcon, title: _T("Bilder-Test"), sub: _T("10 Fragen zu einem Bild"), onClick: pics }),
+          !cl.vsOff && React.createElement(AreaTile, { color: VS_COLOR, icon: Swords, title: _T("Mit Freunden"), sub: vsNewsText(nv) || vsRunText(cl.user && cl.vs) || _T("Duelle und Challenges"), n: nv.n + nv.c, onClick: onVersus }),
         ),
       ),
     ),
@@ -30023,6 +30888,21 @@ function AnswerPicture({ q: s, color: r, chosen: ch, k: kk = 1 }) {
 }
 // kinds answered in their own way, not by one of a few answers
 const OWN_ANSWER = new Set(["type", "point", "multi", "pairs", "error", "swipe", "order"]);
+// the time left for a question of a duel: a bar that shrinks, green, then gold, red for the last five seconds
+function DuelClock({ left: s, sec: r, still: o }) {
+  const n = Math.ceil(s * r),
+    c = n <= 5 ? C.bad : n <= 10 ? C.gold : C.good;
+  return React.createElement(
+    "div",
+    { role: "timer", "aria-label": _T("Noch {0} Sekunden", n), "data-duel-clock": n, style: { display: "flex", alignItems: "center", gap: 10, padding: "0 2px 8px", opacity: o ? 0.45 : 1 } },
+    React.createElement(
+      "div",
+      { style: { flex: 1, height: 9, borderRadius: 5, background: C.mute, overflow: "hidden" } },
+      React.createElement("div", { style: { width: s * 100 + "%", height: "100%", borderRadius: 5, background: c, transition: o ? "none" : "width .1s linear, background .3s" } }),
+    ),
+    React.createElement("span", { className: "ana-display", "aria-hidden": "true", style: { minWidth: 22, textAlign: "right", fontSize: 15, fontWeight: 700, color: n <= 5 ? C.badText : C.inkSoft } }, n),
+  );
+}
 function QuizScreen({
   questions: s,
   unit: r,
@@ -30041,8 +30921,11 @@ function QuizScreen({
   onPair: op,
   retryWrong: rw = !1,
   coach: cch = null,
+  // a duel: { at: the question to begin with, sec: seconds for each, sum: the points so far, start(): a question is on show,
+  // done(points, ms): it was answered, or its time is up (0) }
+  duel: du = null,
 }) {
-  const [m, h] = useState(0),
+  const [m, h] = useState(du ? du.at : 0),
     [y, b] = useState(l),
     [x, S] = useState([]),
     [B, A] = useState(0),
@@ -30060,12 +30943,17 @@ function QuizScreen({
     [cb, setCb] = useState(null),
     // what an answer to several parts at once came to, in place of the question's own explanation
     [nt, setNt] = useState(""),
+    // (a duel) when the question came on show, how much of its time is left (1 to 0), the points it brought
+    t0 = useRef(0),
+    [left, setLeft] = useState(1),
+    [pt, setPt] = useState(0),
     M = qs[m],
     z = OWN_ANSWER.has(M.kind),
     I = z ? f != null : u != null,
-    F = z ? f === !0 : u != null && M.options[u].correct,
+    // (u -1: the time was up)
+    F = z ? f === !0 : u >= 0 && u != null && M.options[u].correct,
     // a wrong pick in a normal choice question: which structure it was, and a hint when it was nearly right
-    CL = !z && M.item && M.options && u != null && !F ? M.options[u].label : null,
+    CL = !z && M.item && M.options && u >= 0 && u != null && !F ? M.options[u].label : null,
     CH = CL ? M.options[u].it || itemByLabel(M.lesson, M.options[u].orig || CL) : null,
     NM = CL ? nearMissHint(M.options.find((E) => E.correct).label, CL) : null,
     // each: the structures of a question that asks several, each with whether it was right
@@ -30087,8 +30975,15 @@ function QuizScreen({
       // (some kinds ask another one of theirs then: the answer to the same one is known)
       rw && !E && setQs((N) => [...N, { ...((M.again && M.again()) || M), retry: !0, options: M.options && M.options.length ? shuffle(M.options) : M.options, choices: M.choices && shuffle(M.choices) }]);
     },
+    // (a duel) an answer: its time, its points
+    timed = (E) => {
+      const N = Math.min(du.sec * 1e3, Date.now() - t0.current),
+        K = E ? duelPts(N) : 0;
+      (setPt(K), setLeft(1 - N / (du.sec * 1e3)), du.done(K, N));
+    },
     D = (E) => {
       if (I) return;
+      du && timed(M.options[E].correct);
       (p(E), H(M.options[E].correct));
       // a wrong pick: remember the pair of terms for the training of mix-ups (in the training itself onPair counts it)
       if (!M.options[E].correct && oc && !M.pair && M.item && M.lesson) {
@@ -30117,6 +31012,20 @@ function QuizScreen({
     };
   useNextPicture(qs[m + 1] && qs[m + 1].lesson, qs[m + 1] && qs[m + 1].item);
   useScrollTop(m);
+  // a duel's clock: it runs while the question is open, also with the app in the background; the last five seconds tick
+  useEffect(() => {
+    if (!du || I) return;
+    const all = du.sec * 1e3;
+    let tick = 6;
+    ((t0.current = Date.now()), setLeft(1), du.start());
+    const id = setInterval(() => {
+      const E = all - (Date.now() - t0.current),
+        N = Math.ceil(E / 1e3);
+      if (E <= 0) return (clearInterval(id), timed(!1), p(-1), H(!1));
+      (setLeft(E / all), N < tick && ((tick = N), haptic("clock", N)));
+    }, 100);
+    return () => clearInterval(id);
+  }, [m, I]);
   // a wide window: the answers beside the question (not in the tour; a question answered in the picture has none), larger
   // pictures
   const wd0 = useWide(),
@@ -30139,7 +31048,9 @@ function QuizScreen({
         swipe: !1,
         right: o
           ? React.createElement(Hearts, { n: y, max: l })
-          : // a long title (a topic's test) on up to two lines, the progress bar keeps its room
+          : du
+            ? React.createElement("span", { className: "ana-display", "data-duel-sum": du.sum, style: { fontSize: 16, fontWeight: 700, color: C.ink, whiteSpace: "nowrap" } }, _T("{0} Punkte", fmtN(du.sum)))
+            : // a long title (a topic's test) on up to two lines, the progress bar keeps its room
             React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 600, color: C.inkSoft, maxWidth: "46%", textAlign: "right", lineHeight: 1.25, ...CLAMP2 } }, e),
         report: () => ({
           kind: "question",
@@ -30162,6 +31073,7 @@ function QuizScreen({
           run,
         ),
     ),
+    du && React.createElement(DuelClock, { left, sec: du.sec, still: I }),
     qBody(
       side,
       { key: m, pad: wd.side ? 190 : I && !F ? 300 : 210, max: wd.side ? 800 : void 0 },
@@ -30349,8 +31261,9 @@ function QuizScreen({
               React.createElement(
                 "span",
                 { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: F ? C.okText : C.badText } },
-                F ? _T("Richtig!") : _T("Nicht ganz."),
+                F ? _T("Richtig!") : u === -1 ? _T("Die Zeit ist um.") : _T("Nicht ganz."),
               ),
+              du && F && React.createElement("span", { className: "ana-display ana-pop", "data-duel-pts": pt, style: { marginLeft: "auto", fontSize: 17, fontWeight: 700, color: C.okText } }, _T("+{0} Punkte", pt)),
             ),
             // a run of right answers reached 5, 10 or 15: its bonus
             F &&
@@ -30578,6 +31491,8 @@ function ResultScreen({
   bonus: bo = 0,
   // the exam with today's portion (examPlan)
   plan: pl0,
+  // a duel's own top, in place of the cup, the title and the share of right answers
+  head: hd,
   // a guest's recommendation (mood, title, text), when one is due
   tip: tp0,
   onTip: tSeen,
@@ -30592,7 +31507,8 @@ function ResultScreen({
     // a new XP level reached with this round
     [lvn] = useState(lvl),
     // something to celebrate
-    ok = !!lvn || (c && r >= 0.5);
+    // (a duel celebrates by itself, once it is won)
+    ok = !!lvn || (c && r >= 0.5 && !hd);
   useEffect(() => {
     (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen(), tp && tSeen && tSeen());
     (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : sg ? "streak" : ok ? "win" : "", s === "quiz" ? d : 0, !!(sg && sg.pack)));
@@ -30612,6 +31528,8 @@ function ResultScreen({
     },
     // the effect bought in the shop, else simple confetti
     ok && (fxKind ? React.createElement(FxRain, { kind: fxKind }) : React.createElement(FxBurst)),
+    hd,
+    !hd &&
     React.createElement(
       "div",
       {
@@ -30636,6 +31554,7 @@ function ResultScreen({
         { "data-stars": d, style: { display: "flex", gap: 4, marginBottom: 6 } },
         React.createElement(StarRow, { n: d }),
       ),
+    !hd &&
     React.createElement(
       "div",
       { className: "ana-display", style: { fontSize: 24, fontWeight: 700, color: C.ink } },
@@ -30655,6 +31574,7 @@ function ResultScreen({
               ? _T("Selbsttest geschafft!")
               : _T("Lektion abgeschlossen!"),
     ),
+    !hd &&
     React.createElement(
       "div",
       { className: "ana-body", style: { fontSize: 16, color: C.inkSoft, margin: "6px 0 2px" } },
@@ -31919,6 +32839,26 @@ const   REM_TX = {
       ["Heute ist dein Tag! \u{1F340}", "Du hast so viel gelernt. Ich glaub an dich – viel Erfolg bei der Prüfung!"],
       ["Viel Erfolg! \u{1F4AA}", "Tief durchatmen. Alle 206 Knochen drücken dir die Daumen!"],
     ],
+    // a duel waits to be played ({0}: the friend, {1}: the Taler for the winner)
+    v: [
+      ["{0} wartet auf dich \u2694\uFE0F", "Dein Duell ist noch offen. Zeig, was du drauf hast!"],
+      ["Wer weiß mehr: du oder {0}? \u{1F914}", "Spiel dein Duell, bevor die Zeit abläuft. Es geht um {1} Taler!"],
+      ["Duell-Zeit! \u2694\uFE0F", "10 Fragen gegen {0}. Das schaffst du in drei Minuten!"],
+      ["Traust du dich? \u{1F60F}", "Dein Duell gegen {0} wartet. Kneifen gilt nicht!"],
+    ],
+    // an invitation to a joint challenge ({1}: the Taler for each); the middle of a running one; its last day
+    w: [
+      ["{0} braucht dich \u{1F91D}", "Nimm die gemeinsame Challenge an: {1} Taler warten auf euch beide!"],
+      ["Zusammen schafft ihr das! \u{1F4AA}", "{0} hat dich zu einer Challenge eingeladen. Sag Ja und legt los!"],
+    ],
+    y: [
+      ["Halbzeit mit {0}! \u{1F91D}", "Jede Lektion heute bringt euch den {1} Talern näher."],
+      ["Dein Team zählt auf dich \u{1F4AA}", "Lern heute mit {0} weiter: Eure Challenge läuft noch!"],
+    ],
+    z: [
+      ["Endspurt mit {0}! \u{1F3C1}", "Heute ist der letzte Tag eurer Challenge. Holt euch die {1} Taler!"],
+      ["Jetzt oder nie! \u23F0", "Eure Challenge endet heute um Mitternacht. {0} zählt auf dich!"],
+    ],
     // a guest: an account keeps the progress ({0}: the XP)
     k: [
       ["Sicher ist sicher! \u{1F512}", "Dein Fortschritt ist nur auf diesem Ger\xE4t. Leg dir ein kostenloses Konto an!"],
@@ -31953,9 +32893,9 @@ const   REM_TX = {
     h ^= h >>> 16;
     return Math.round(((h >>> 0) / 4294967296) * (early + late)) - early;
   },
-  REM_LEVEL = { m: 0, p: 1, q: 1, k: 1, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
+  REM_LEVEL = { m: 0, p: 1, q: 1, k: 1, v: 2, w: 2, y: 2, z: 3, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
   // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
-  REM_MOOD = { p: "happy", q: "cheer", k: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  REM_MOOD = { p: "happy", q: "cheer", k: "worried", v: "cheer", w: "happy", y: "cheer", z: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
   REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
   // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
   REM_BACK = {
@@ -31973,7 +32913,7 @@ const   REM_TX = {
   // the latest progress, the page on show, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
   REM = { s: null, at: "", t: 0, status: null },
   // a tap on the widget does not lead away from these pages
-  REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest"],
+  REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest", "duel"],
   remBridge = () => {
     try {
       const h = typeof window < "u" && window.webkit && window.webkit.messageHandlers;
@@ -32012,8 +32952,25 @@ const   REM_TX = {
           mood: REM_MOOD[k],
           level: REM_LEVEL[k],
           // (its own button, and a tap opens the form of a new account)
-          ...(k === "k" ? { kind: "account" } : {}),
+          // (a tap leads to the page of the duels and challenges)
+          ...(k === "k" ? { kind: "account" } : "vwyz".includes(k) ? { kind: "versus" } : {}),
         });
+      },
+      // from friends, one word a day at most: the last day of a joint challenge not reached yet, a duel to play, an invitation, the
+      // middle of a challenge
+      V = CLOUD.user && CLOUD.vs,
+      friends = (d) => {
+        const day = calStr(new Date(at(d, 12, 0))),
+          D = V.duels
+            .map(duelOf)
+            .filter((x) => duelState(x) === "play" && Date.parse(x.ends) - V.off > at(d, 17, 50))
+            .sort((x, y) => Date.parse(x.ends) - Date.parse(y.ends)),
+          R = V.teams.filter((x) => teamState(x) === "run"),
+          A = d < 3 ? V.teams.filter((x) => teamState(x) === "ask") : [],
+          Z = R.find((x) => x.last === day),
+          H = R.find((x) => x.days > 3 && calStr(new Date(new Date(x.first + "T12:00:00").getTime() + Math.floor(x.days / 2) * 864e5)) === day),
+          [k, x] = Z ? ["z", Z] : D.length ? ["v", D[0]] : A.length ? ["w", A[0]] : H ? ["y", H] : [];
+        k && push(d, 17, 15, k, Math.floor(at(d, 12, 0) / 864e5), [x.name, k === "v" ? DUEL_COINS.won : x.coins], [62, 30, 30]);
       };
     const acc = cloudGuest() && !syFresh(s),
       ex = examPlan(s);
@@ -32038,6 +32995,7 @@ const   REM_TX = {
       const dn = Math.floor(at(d, 12, 0) / 864e5);
       // a guest: every third day in the early afternoon, also when the day's lesson is done; not to someone who stays away
       acc && d < 9 && dn % 3 === 0 && push(d, 14, 15, "k", dn / 3, [fmtN(s.xp)], [50, 40, 40]);
+      V && d < 14 && friends(d);
       // the exam: a word on some of the days before it, and luck on its morning
       if (ex && ex.days === d) push(d, 7, 0, "q", dn, [], [60, 15, 15]);
       else if (ex && [30, 21, 14, 10, 7, 5, 4, 3, 2, 1].includes(ex.days - d)) push(d, 16, 45, "p", dn, [remDays(ex.days - d), ex.open ? lessonsN(Math.max(1, ex.T)) : _T("deine fälligen Karten")], [61, 30, 30]);
@@ -33197,14 +34155,15 @@ function AnatomiaApp() {
     }),
     useEffect(() => {
       s && remPost(s);
-    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.plan, s && s.level, !!cl.user]),
-    // the iPhone app calls this: a tap on a guest's notification opens the form of a new account, one on the widget the
-    // cards due or "Lernen" (not in the middle of a lesson or a round)
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.plan, s && s.level, !!cl.user, cl.vs]),
+    // the iPhone app calls this: a tap on a guest's notification opens the form of a new account, one on a word from the friends the
+    // duels and challenges, one on the widget the cards due or "Lernen" (not in the middle of a lesson or a round)
     useEffect(() => {
       window.__anaOpen = (k) => {
         if (k === "account") return cloudGuest() && go({ name: "account", from: "home", mode: "up" });
         const S = REM.s;
         if (!S || !S.tut || REM_STAY.includes(REM.at)) return;
+        if (k === "versus") return cloudHas() && go({ name: "versus" });
         const c = k === "review" ? dueCards(S, 10) : [];
         c.length ? go({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), go({ name: "home" }));
       };
@@ -33624,6 +34583,20 @@ function AnatomiaApp() {
       t({ ...s, xp: s.xp + M, ...z, tests: I, coins: (s.coins || 0) + x("test", g) }, { test: w ? 1 : 0 });
       e({ name: "result", kind: "test", pct: g, xpGain: M, boosted: bx > 1, passed: w, unitId: u, color: k.color, dark: k.dark, wrong: wr || [], bonus: bo * bx });
     };
+  // a duel's round is played: its points go to the server, the right answers bring XP like in any round
+  const vsCoins = (u, k) =>
+      // Taler from a duel or a joint challenge; k: what is counted for the achievements ("w" a duel won, "t" a challenge reached)
+      r((p) => {
+        const f = { ...p, coins: (p.coins || 0) + u, ...(k && { vs: { ...(p.vs || {}), [k]: ((p.vs || {})[k] || 0) + 1 } }) };
+        return (saveProgress(f), f);
+      }),
+    duelDone = (D, R, wr, bo, from) => {
+    const bx = xm(),
+      f = (R.r * 6 + bo) * bx;
+    t({ ...s, xp: s.xp + f, ...n(s) }, {});
+    vsSend(D.id, R);
+    e({ name: "result", kind: "duel", duel: { ...D, me: R }, pct: R.r / R.s.length, xpGain: f, boosted: bx > 1, color: VS_COLOR, dark: VS_DARK, wrong: wr, bonus: bo * bx, back: { name: "versus", from }, backLabel: _T("Zu den Duellen") });
+  };
   let A = null;
   // new on this device and not signed in: the app starts with the welcome page (o.gate: from there to an account's form);
   // just signed in, while the account's progress comes: a moment's wait before
@@ -33701,6 +34674,7 @@ function AnatomiaApp() {
             // go: straight into a mixed round (the day's challenge), else to the page with the regions
             onCases: (go) => e({ name: "cases", ...(go === !0 ? { cases: caseRound(s, null) } : {}) }),
             onPics: () => e({ name: "pictest" }),
+            onVersus: () => e({ name: cloudGuest() ? "friends" : "versus" }),
             onErrors: () => e({ name: "errors" }),
             onExam: goExam,
             onDailySync: dailyShown,
@@ -33777,7 +34751,45 @@ function AnatomiaApp() {
       onFriends: () => e({ name: "friends" }),
     });
   else if (o.name === "friends")
-    A = React.createElement(FriendsScreen, { look: avLook(s), onExit: () => e({ name: "home" }), onAccount: (k) => e({ name: "account", from: "friends", mode: k }) });
+    A = React.createElement(FriendsScreen, {
+      look: avLook(s),
+      onExit: () => e({ name: "home" }),
+      onAccount: (k) => e({ name: "account", from: "friends", mode: k }),
+      onVersus: () => e({ name: "versus", from: "friends" }),
+      onVersusNew: (mode, friend) => e({ name: "vsnew", mode, friend, from: "friends", back: "friends" }),
+    });
+  // with friends; from: "friends" when the way led over their page
+  else if (o.name === "versus")
+    A = React.createElement(VersusScreen, {
+      look: avLook(s),
+      coins: s.coins || 0,
+      note: o.note,
+      onExit: () => e({ name: o.from === "friends" ? "friends" : "home" }),
+      onNew: (mode, friend, topic) => e({ name: "vsnew", mode, friend, topic, from: o.from }),
+      onPlay: (u) => e({ name: "duel", duel: u, from: o.from }),
+      onFriends: () => e({ name: "friends" }),
+      onCoins: vsCoins,
+    });
+  else if (o.name === "vsnew")
+    A = React.createElement(VersusNewScreen, {
+      mode: o.mode,
+      friend: o.friend,
+      topic: o.topic,
+      look: avLook(s),
+      onExit: () => e({ name: o.back || "versus", from: o.from }),
+      onDuel: (u) => e({ name: "duel", duel: u, from: o.from }),
+      onTeam: (u) => e({ name: "versus", from: o.from, note: _T("Einladung geschickt. Sobald {0} annimmt, geht es los.", u) }),
+    });
+  else if (o.name === "duel")
+    A = React.createElement(DuelScreen, {
+      key: o.duel.id,
+      duel: o.duel,
+      look: avLook(s),
+      onAnswer: y,
+      onConfuse: confuse,
+      onExit: () => e({ name: "versus", from: o.from }),
+      onDone: (R, wr, bo) => duelDone(o.duel, R, wr, bo, o.from),
+    });
   else if (o.name === "settings")
     A = React.createElement(SettingsScreen, {
       progress: s,
@@ -34180,6 +35192,7 @@ function AnatomiaApp() {
       boosted: !!o.boosted,
       onHome: () => e({ name: "home" }),
       onBack: o.back && o.back.name ? () => e(o.back) : void 0,
+      head: o.kind === "duel" ? React.createElement(DuelHead, { duel: o.duel, look: avLook(s), onCoins: vsCoins, party: 1, onAgain: () => e({ name: "vsnew", mode: "duel", friend: o.duel.friend, topic: o.duel.topic, from: o.back.from }) }) : null,
       onRetry: () => b(o.unitId),
       next: p && !T ? { title: p.title, topic: f ? f.title : null } : null,
       onNext: p && !T ? () => i(p.id) : void 0,

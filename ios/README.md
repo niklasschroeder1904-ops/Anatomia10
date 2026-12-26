@@ -88,6 +88,10 @@ Wer ohne Konto lernt, bekommt außerdem alle drei Tage am frühen Nachmittag den
 den Fortschritt sichert. Er hat den Knopf „Konto anlegen“ und keinen roten Punkt; ein Tipp darauf öffnet
 in der App das Formular. Mit Konto kommt er nicht mehr.
 
+Mit Konto kommt dafür höchstens einmal am Tag (gegen 17:15 Uhr) ein Wort von den Freunden: ein Duell oder eine
+Einladung wartet, Halbzeit einer gemeinsamen Challenge, ihr letzter Tag. Ein Tipp darauf öffnet die Seite „Duelle &
+Challenges“. Die App weiß davon, was sie beim letzten Öffnen gesehen hat (es gibt keinen Push-Dienst).
+
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
 lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
 geöffnet wird und die Lektion noch fehlt. Ist die Lektion gemacht, zeigt sie 2 Minuten lang
