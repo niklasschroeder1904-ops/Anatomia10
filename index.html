@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v270";
+window.ANA_V = "anatomia-v271";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7354,6 +7354,26 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
       t.sort((n, i) => n.box - i.box),
       [...t, ...shuffle(a)].slice(0, r)
     );
+  },
+  // how many cards are due on each of the next n days when nothing is reviewed in between (999 at most), today first: for
+  // the iPhone's widget
+  dueByDay = (s, n) => {
+    const o = dayNum(),
+      e = s.srs || {},
+      seen = new Set(),
+      N = Array(n).fill(0);
+    ALL_LESSONS.forEach((L) =>
+      L.items.forEach((i) => {
+        const k = cardKey(L.id, i.id);
+        if (seen.has(k)) return;
+        const c = sameCards(k),
+          d = srsOf(e, k);
+        c.forEach((x) => seen.add(x));
+        if (!d && !c.some((x) => s.best[x.split("/")[0]] != null)) return;
+        for (let j = d ? Math.max(0, (d.due || 0) - o) : 0; j < n; j++) N[j]++;
+      }),
+    );
+    return N.map((x) => Math.min(999, x));
   },
   // the structures of a lesson not done yet that are known from another one (right the last time they were asked): item id ->
   // the lesson they were learnt in
@@ -23927,6 +23947,13 @@ function RemindCard({ progress: s, onSet: o }) {
         live && st.live !== !1 && st.auto && note(_T("Damit der Countdown jeden Abend von selbst kommt, auch ohne die App zu \xF6ffnen: In der Kurzbefehle-App unter \u201EAutomation\u201C eine neue anlegen \u2013 \u201ETageszeit\u201C 22:00, t\xE4glich, \u201ESofort ausf\xFChren\u201C \u2013 und als Aktion \u201ECountdown starten\u201C von Anatomigo w\xE4hlen."), "auto"),
         live && st.live !== !1 && st.auto && btn(_T("Kurzbefehle \xF6ffnen"), () => remAsk("shortcuts"), "shortcuts"),
       ),
+    React.createElement(
+      "div",
+      { "data-remind-widget": "1", style: box },
+      head(_T("Widget"), _T("Deine Serie und die f\xE4lligen Karten auf einen Blick, auf dem Home-Bildschirm und dem Sperrbildschirm.")),
+      note(_T("Home-Bildschirm: Finger auf eine freie Stelle halten, oben links auf \u201EBearbeiten\u201C und \u201EWidget hinzuf\xFCgen\u201C tippen, dann nach Anatomigo suchen."), "widget"),
+      note(_T("Sperrbildschirm: Finger darauf halten, \u201EAnpassen\u201C und dann \u201EWidgets hinzuf\xFCgen\u201C tippen."), "widget-lock"),
+    ),
   );
 }
 // can this device vibrate in patterns? The iPhone app (it says so for an iPad, which has nothing to vibrate with), a phone
@@ -31943,8 +31970,10 @@ const   REM_TX = {
     20: [[18, 30, "c"]],
     29: [[18, 30, "c"]],
   },
-  // the latest progress, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
-  REM = { s: null, t: 0, status: null },
+  // the latest progress, the page on show, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
+  REM = { s: null, at: "", t: 0, status: null },
+  // a tap on the widget does not lead away from these pages
+  REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest"],
   remBridge = () => {
     try {
       const h = typeof window < "u" && window.webkit && window.webkit.messageHandlers;
@@ -31988,10 +32017,17 @@ const   REM_TX = {
       };
     const acc = cloudGuest() && !syFresh(s),
       ex = examPlan(s);
-    let due = 0;
+    // the next lesson (for the widget)
+    let nx = null;
     try {
-      due = dueCards(s, 999).length;
+      nx = nextOpen(s, levelUnits(UNITS, s.level || "alle"));
     } catch {}
+    // the cards due today and on the days after
+    let dues = [];
+    try {
+      dues = dueByDay(s, 14);
+    } catch {}
+    const due = dues[0] || 0;
     let n = done ? s.streak || 0 : liveStreak(s),
       f = settled.freezes || 0,
       iced = !1,
@@ -32046,9 +32082,26 @@ const   REM_TX = {
     // the countdown of today and the next 13 days, for "Countdown starten" (an automation of the Shortcuts app starts
     // it without the app open): from 22:00 while that day's lesson is open, with the streak as it stands then (a
     // Serien-Schutz keeps it over a day without a lesson, else it is lost)
-    const days = [];
+    const days = [],
+      // the widget on the home screen and the lock screen: the same days with their cards due and the exam. Its texts for
+      // the day (calm), from 18:00 (late) and from 22:00 (last) while the day's lesson is open
+      wid = [];
     for (let d = 0, m = n0, g = settled.freezes || 0; d < 14; d++) {
-      const dd = d === 0 && done;
+      const dd = d === 0 && done,
+        du = dues[d] || 0,
+        calm = dd ? _T("F\xFCr heute geschafft!") : m > 0 ? _T("Heute fehlt noch eine Lektion") : _T("Starte heute deine Serie!");
+      wid.push({
+        day: calStr(new Date(at(d, 12, 0))),
+        streak: m,
+        done: dd,
+        unit: m === 1 ? _T("Tag Serie") : _T("Tage Serie"),
+        calm,
+        late: !dd && m > 0 ? _T("Serie in Gefahr!") : calm,
+        last: !dd && m > 0 ? _T("Rette deine Serie!") : calm,
+        due: du,
+        cards: du === 1 ? _T("1 Karte f\xE4llig") : du ? _T("{0} Karten f\xE4llig", du) : _T("Keine Karten f\xE4llig"),
+        exam: ex && ex.days >= d ? daysTo(ex.days - d) : "",
+      });
       days.push({
         day: calStr(new Date(at(d, 12, 0))),
         want: !dd && (m > 0 || ever),
@@ -32074,6 +32127,14 @@ const   REM_TX = {
       done,
       items,
       days,
+      widget: {
+        next: (nx && nx.lesson.title) || "",
+        nextLabel: _T("ALS N\xC4CHSTES"),
+        review: _T("Wiederholen"),
+        // two weeks without the app: it knows no more
+        away: _T("Lange nicht gesehen! \xD6ffne Anatomigo."),
+        days: wid,
+      },
       snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!") },
       actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern"), account: _T("Konto anlegen") },
       example: { title: _T("So erinnere ich dich \u{1F44B}"), body: _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}") },
@@ -33132,13 +33193,21 @@ function AnatomiaApp() {
     // Serien-Schutz, the XP (a round done: the cards due) or the switches change, and whenever the app comes or goes
     useEffect(() => {
       s && (REM.s = s);
+      REM.at = o.name;
     }),
     useEffect(() => {
       s && remPost(s);
-    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, !!cl.user]),
-    // a tap on a guest's notification opens the form of a new account (the iPhone app calls this)
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.plan, s && s.level, !!cl.user]),
+    // the iPhone app calls this: a tap on a guest's notification opens the form of a new account, one on the widget the
+    // cards due or "Lernen" (not in the middle of a lesson or a round)
     useEffect(() => {
-      window.__anaOpen = (k) => k === "account" && cloudGuest() && go({ name: "account", from: "home", mode: "up" });
+      window.__anaOpen = (k) => {
+        if (k === "account") return cloudGuest() && go({ name: "account", from: "home", mode: "up" });
+        const S = REM.s;
+        if (!S || !S.tut || REM_STAY.includes(REM.at)) return;
+        const c = k === "review" ? dueCards(S, 10) : [];
+        c.length ? go({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), go({ name: "home" }));
+      };
       return () => {
         delete window.__anaOpen;
       };

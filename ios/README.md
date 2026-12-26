@@ -14,6 +14,8 @@ Was die App kann, was Safari nicht kann:
 - **Erinnerungen fürs Lernen** mit dem Maskottchen (die Figur von „Alle“ auf der Startseite) und
   ein **Countdown auf dem Sperrbildschirm** (Live-Aktivität, auch in der Dynamic Island) – mehr dazu
   unten.
+- Ein **Widget** für den Home-Bildschirm und den Sperrbildschirm mit Serie, fälligen Karten, nächster Lektion und
+  Prüfung – mehr dazu unten.
 - Sonst ist alles gleich wie im Browser (gleiche Lektionen, gleiches Aussehen).
 
 ## Vorbereitung (vor dem Termin am Mac)
@@ -38,7 +40,7 @@ Was die App kann, was Safari nicht kann:
 3. `ios/Anatomia.xcodeproj` doppelklicken (öffnet Xcode).
 4. Xcode → Settings → **Accounts** → „+“ → Apple-ID anmelden. Danach Xcode beenden.
 5. Im Finder im Ordner `ios` **Aktualisieren.command** doppelklicken. Es sucht dein Team (deine
-   Apple-ID), trägt es für die App und ihre Live-Aktivität ein und öffnet Xcode. Findet es das Team
+   Apple-ID), trägt es für die App und ihre Widgets ein und öffnet Xcode. Findet es das Team
    nicht, steht im Fenster, was zu tun ist: einmal in Xcode das Team wählen, dann das Skript noch
    einmal starten. (Aus einem ZIP heraus fragt macOS vielleicht, ob es das Skript öffnen darf:
    Rechtsklick → Öffnen.)
@@ -64,8 +66,8 @@ die neueste Version und öffnet Xcode wieder), dann ▶︎ drücken. Aus einem Z
 dort das Skript starten, deine Einstellungen kommen mit.
 
 **Team und Bundle ID** stehen in `ios/Local.xcconfig`. Die Datei gibt es nur bei dir (nicht in git),
-und sie gilt für beide Teile der App: die App selbst und die Live-Aktivität (**AnatomiaWidgets**, sie
-bekommt die Bundle ID der App mit `.widgets` dahinter). Darum bleibt Xcodes Projektdatei so, wie sie
+und sie gilt für beide Teile der App: die App selbst und den Teil mit Widget und Live-Aktivität
+(**AnatomiaWidgets**, er bekommt die Bundle ID der App mit `.widgets` dahinter). Darum bleibt Xcodes Projektdatei so, wie sie
 im Repo ist, und `git pull` klappt immer. In Xcode unter Signing & Capabilities also nichts ändern:
 Das schriebe es wieder in die Projektdatei. Ist es doch passiert, räumt `Aktualisieren.command` das
 beim nächsten Mal auf.
@@ -111,6 +113,23 @@ geschafften Lektion fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erla
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.
+
+## Widget
+
+Das Widget zeigt die Serie, das Maskottchen und wie viele Karten fällig sind. Es gibt es klein und mittelgroß für den
+Home-Bildschirm und in drei Formen für den Sperrbildschirm. Das mittlere zeigt dazu die nächste Lektion und den
+Prüfungstermin; ein Tipp auf die fälligen Karten startet gleich das Wiederholen.
+
+- **Farbe und Gesicht gehen mit dem Tag:** ruhig, solange noch Zeit ist, orange ab 18 Uhr, rot mit Countdown ab 22 Uhr,
+  grün, sobald die Lektion des Tages gemacht ist.
+- **Hinzufügen:** Finger auf eine freie Stelle des Home-Bildschirms halten → oben links „Bearbeiten“ → „Widget
+  hinzufügen“ → nach Anatomigo suchen. Sperrbildschirm: Finger darauf halten → „Anpassen“ → „Widgets hinzufügen“.
+- **Woher es seine Zahlen hat:** Die App plant beim Öffnen und nach jeder Lektion zwei Wochen im Voraus und legt den Plan
+  in einen Ordner, den sie mit dem Widget teilt (App Group `group.<Team>.<Bundle ID>`, `ios/Signing.xcconfig`). Xcode
+  meldet die App Group beim ersten Bauen selbst bei Apple an, auch mit einer kostenlosen Apple-ID. Bleibt die App länger
+  als zwei Wochen zu, bittet das Widget darum, sie zu öffnen.
+- **Prüfen ohne iPhone:** GitHub fotografiert das Widget bei jeder Änderung in allen Größen, Stimmungen und Sprachen
+  („iPhone-App prüfen“ → Artifacts → „widget-bilder“).
 
 ## In den App Store
 

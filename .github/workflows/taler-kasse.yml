@@ -6,9 +6,9 @@ name: Taler-Kasse prüfen
 on:
   push:
     branches: [main]
-    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/**", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
+    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/TalerStoreTests.swift", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
   pull_request:
-    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/**", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
+    paths: ["ios/Anatomia/TalerStore.swift", "ios/AnatomiaTests/TalerStoreTests.swift", "ios/Taler.storekit", ".github/workflows/taler-kasse.yml"]
   workflow_dispatch:
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project ios/Anatomia.xcodeproj -scheme Anatomia -destination "id=$UDID" -derivedDataPath dd \
-            -resultBundlePath kauf.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || E=$?
+            -only-testing:AnatomiaTests/TalerStoreTests -resultBundlePath kauf.xcresult CODE_SIGNING_ALLOWED=NO > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep -q "Executed 6 tests, with 0 failures" test.log || { echo "nicht alle sechs Prüfungen gelaufen"; exit 1; }

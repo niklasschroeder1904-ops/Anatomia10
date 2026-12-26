@@ -104,7 +104,7 @@ An account is only needed to sync progress and for friends and leaderboards. Tes
 
 The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
 
-Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
+Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
 
 Pictures and 3D models are used under free licences (OpenStax CC BY 4.0, BodyParts3D CC BY 4.0, Z-Anatomy CC BY-SA 4.0, W. Spalteholz 1903 public domain): Profile > Settings > Sources and licences.
 ```
