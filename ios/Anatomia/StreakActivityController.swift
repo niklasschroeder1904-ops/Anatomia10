@@ -92,13 +92,34 @@ enum StreakActivityController {
             head: a.head,
             chip: a.chip,
             pose: a.pose,
-            next: a.next,
+            next: soft(a.next, language: a.lang),
             button: a.button,
             saved: a.saved,
             lostChip: a.lostChip,
             lostPose: a.lostPose,
             lostButton: a.lostButton
         )
+    }
+
+    /// Soft hyphens in long words ("Richtungs-bezeichnungen"), where iOS would break them in that language: the next lesson has
+    /// a narrow place beside the button. Unseen unless a line ends there.
+    static func soft(_ text: String?, language: String?) -> String? {
+        guard let text = text, let language = language else { return text }
+        let locale = Locale(identifier: language) as CFLocale
+        guard CFStringIsHyphenationAvailableForLocale(locale) else { return text }
+        return text.split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+            guard word.count > 14 else { return String(word) }
+            let whole = String(word) as CFString
+            let parts = NSMutableString(string: String(word))
+            var end = CFStringGetLength(whole)
+            while end > 0 {
+                let cut = CFStringGetHyphenationLocationBeforeIndex(whole, end, CFRange(location: 0, length: CFStringGetLength(whole)), 0, locale, nil)
+                guard cut != kCFNotFound, cut > 2, cut < end else { break }
+                parts.insert("\u{AD}", at: cut)
+                end = cut
+            }
+            return parts as String
+        }.joined(separator: " ")
     }
 
     private static func update(_ wanted: ReminderActivity?, on: Bool) async {

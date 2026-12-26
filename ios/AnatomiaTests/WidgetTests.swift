@@ -285,6 +285,10 @@ final class WidgetTests: XCTestCase {
         day.next = "Leitungsbahnen des Unterarms und der Hand, Teil 2"
         try shoot(day, "de-lang", width: 344, island: true)
         try shoot(day, "de-breit", width: 408)
+        day.next = "Lage- und Richtungsbezeichnungen"
+        try shoot(day, "de-langes-wort")
+        day.next = "Lage- und Rich\u{AD}tungs\u{AD}be\u{AD}zeich\u{AD}nun\u{AD}gen"
+        try shoot(day, "de-langes-wort-getrennt")
         for language in ["en", "es", "sv", "nb"] {
             let plan = try XCTUnwrap(plans[language])
             for step in [0, 3, 8] { try shoot(plan.days[step], "\(language)-nacht-\(step)", width: 344, island: step == 0) }

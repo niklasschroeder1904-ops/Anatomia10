@@ -207,13 +207,20 @@ struct StreakLockScreen: View {
         HStack(spacing: 8) {
             LiveButton(face: face)
             Text(face.next)
-                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .font(.system(size: Self.size(face.next), weight: .semibold, design: .rounded))
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .opacity(0.92)
         }
         .frame(height: 30)
         .padding(.top, 5)
+    }
+
+    /// The letters of the next lesson beside the button (about 90 pt wide): smaller for a long word that has no soft hyphens
+    /// (StreakActivityController.soft), so that it does not break anywhere.
+    static func size(_ next: String) -> CGFloat {
+        let longest = next.split { $0 == " " || $0 == "-" || $0 == "\u{AD}" }.map(\.count).max() ?? 0
+        return longest > 14 ? max(8.5, 11.5 * 14 / CGFloat(longest)) : 11.5
     }
 
     @ViewBuilder private func outcome(_ face: LiveFace) -> some View {
@@ -462,7 +469,7 @@ struct IslandBottom: View {
                         .foregroundColor(.white.opacity(0.95))
                         .lineLimit(face.running ? 1 : 2)
                         .minimumScaleFactor(0.75)
-                    if !face.next.isEmpty {
+                    if face.running && !face.next.isEmpty {
                         Text(face.next)
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.7))

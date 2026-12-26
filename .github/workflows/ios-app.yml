@@ -97,13 +97,13 @@ jobs:
                   // the second start: the plan of someone who learnt is enough for iOS's question about notifications
                   // (in the first start, before any lesson, it does not come); after it the example
                   if (n === 2) { remPost(REM.s, true); d.textContent += " · Plan"; }
-                  // the last start: a countdown planned for a minute from now, to see it appear by itself (iOS 26)
-                  else if (n === 7) {
+                  // the start after the German one: a countdown planned for a minute from now, to see it appear by itself (iOS 26)
+                  else if (n === 4) {
                     var P = remindPlan(REM.s), t = Date.now();
                     P.items = []; P.activity = null; P.days = [Object.assign({}, P.days[0], { want: true, done: false, day: "ci", at: t + 60000, start: t - 1200000, deadline: t + 6000000 })];
-                    // (the example of the start before goes first)
+                    // (the example of the start before goes first; without REM.s the page sends no plan of its own as the app goes)
                     h.reminders.postMessage(JSON.stringify(Object.assign({}, P, { live: false })));
-                    setTimeout(function () { h.reminders.postMessage(JSON.stringify(P)); d.textContent += " · Countdown in 60 s"; }, 1500);
+                    setTimeout(function () { h.reminders.postMessage(JSON.stringify(P)); d.textContent += " · Countdown in 60 s"; REM.s = null; }, 1500);
                   }
                   else { remAsk("test"); d.textContent += " · Beispiel"; }
                 } catch (e) { d.textContent += " · reminders Fehler " + e; }
@@ -273,8 +273,8 @@ jobs:
           # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
           xs 240 spawn "$UDID" log show --last 6m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
-          PLAN=nein; ! grep -q "Countdown: planned for 20[0-9-]*, 20[0-9-]*, 20" countdown.txt || PLAN=ja
-          echo "Countdown für die nächsten Abende geplant: $PLAN"
+          PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
+          echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
           xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
@@ -282,8 +282,23 @@ jobs:
           # started anew, the app still knows what it has planned (else it would plan the same evenings twice)
           xs 240 spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown2.txt 2>/dev/null || true
           grep -o "Countdown: .*" countdown2.txt | cut -c1-300 | head -n 6 || true
-          KNOWN=nein; ! grep -q "Countdown: waiting so far: 20[0-9-]*, 20[0-9-]*, 20" countdown2.txt || KNOWN=ja
-          echo "Geplante Abende nach dem Neustart bekannt: $KNOWN"
+          KNOWN=nein; ! grep -q "Countdown: waiting so far: 20" countdown2.txt || KNOWN=ja
+          echo "Geplanter Abend nach dem Neustart bekannt: $KNOWN"
+          # the countdown that appears by itself: planned for a minute from now, then the app goes into the background. iOS
+          # opens the Dynamic Island for a moment when it starts: one photo after the other
+          xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
+          sleep 3
+          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE || echo "App nicht gestartet"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+            sleep 4
+            xs 60 spawn "$UDID" log show --last 1m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown: planned for ci"' 2>/dev/null | grep -q "planned for ci" && break
+          done
+          xs 60 io "$UDID" screenshot shots/8-geplant.png > /dev/null 2>&1 || true
+          xs 120 launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
+          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
+            sleep 2
+            xs 60 io "$UDID" screenshot "shots/8-von-selbst-$i.png" > /dev/null 2>&1 || true
+          done
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
           xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(sv)" -AppleLocale sv_SE
@@ -301,21 +316,6 @@ jobs:
           xs 120 launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
           sleep 5
           xs 60 io "$UDID" screenshot shots/7-live-activity.png > /dev/null 2>&1 || echo "kein Foto der Live-Aktivität"
-          # the countdown that appears by itself: planned for a minute from now, then the app goes into the background. iOS
-          # opens the Dynamic Island for a moment when it starts: one photo after the other
-          xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
-          sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
-            sleep 4
-            xs 60 spawn "$UDID" log show --last 1m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown: planned for ci"' 2>/dev/null | grep -q "planned for ci" && break
-          done
-          xs 60 io "$UDID" screenshot shots/8-geplant.png > /dev/null 2>&1 || true
-          xs 120 launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
-          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
-            sleep 2
-            xs 60 io "$UDID" screenshot "shots/8-von-selbst-$i.png" > /dev/null 2>&1 || true
-          done
           sips --resampleHeight 1300 shots/8-*.png > /dev/null 2>&1 || true
           ls shots
           test "$SAFARI" = ja || { echo "Der Link in der App hat Safari nicht geöffnet"; exit 1; }
@@ -389,7 +389,9 @@ jobs:
             -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
-          grep -q "Executed 14 tests, with 0 failures" test.log || { echo "nicht alle vierzehn Prüfungen gelaufen"; exit 1; }
+          grep "^Trennung:" test.log || true
+          grep "^Von selbst gestartet:" test.log || true
+          grep -q "Executed 16 tests, with 0 failures" test.log || { echo "nicht alle sechzehn Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
       - name: Bilder des Widgets aufheben

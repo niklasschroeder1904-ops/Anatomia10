@@ -115,6 +115,7 @@ struct ReminderActivity: Codable {
     var chip: String?
     var pose: String?
     var next: String?
+    var lang: String?
     var button: String?
     var saved: Bool?
     var lostChip: String?
@@ -416,8 +417,14 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         let more = then.isEmpty ? "" : "\n" + then
         // (its own sounds only when the question had one)
         let own = (sound ?? "").isEmpty || sound == "off" ? sound : right ? "juhu" : "tag"
-        return content(ReminderText(title: right ? quiz.yes : quiz.no, body: quiz.why + more, pic: right ? "gold-thumb" : "tag-book", sound: own),
-                       mood: right ? "cheer" : "happy")
+        let answer = Self.content(ReminderText(title: right ? quiz.yes : quiz.no, body: quiz.why + more, pic: right ? "gold-thumb" : "tag-book", sound: own),
+                                  mood: right ? "cheer" : "happy")
+        // the red badge stands for today's lesson: it stays as it is. The buttons only while there is a lesson left
+        answer.badge = nil
+        answer.threadIdentifier = "ana.mini"
+        answer.userInfo["kind"] = "mini"
+        if done { answer.categoryIdentifier = "" }
+        return answer
     }
 
     static func quiz(of content: UNNotificationContent) -> ReminderQuiz? {

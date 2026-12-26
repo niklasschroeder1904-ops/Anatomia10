@@ -33491,6 +33491,8 @@ const   REM_TX = {
           chip: m > 0 ? "\u{1F525} " + remDays(m) : "\u{1F331} " + _T("Tag {0}", 1),
           pose,
           next,
+          // (the language of the words, for iOS to break a long one)
+          lang: UI_LANG,
           button: _T("Jetzt lernen"),
           until: _T("bis Mitternacht"),
           saved,

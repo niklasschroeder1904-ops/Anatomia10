@@ -69,12 +69,30 @@ final class ReminderTests: XCTestCase {
             XCTAssertTrue(right.body.contains(quiz.why) && right.body.contains(quiz.then ?? "?"))
             let later = Reminders.reply(to: quiz, right: true, sound: "tag", done: true)
             XCTAssertEqual(later.body, quiz.why, "today's lesson done: nothing left to do")
+            XCTAssertEqual([right.categoryIdentifier, later.categoryIdentifier], [Reminders.category, ""])
+            XCTAssertNil(right.badge)
             XCTAssertEqual(right.attachments.count, 1)
             XCTAssertNil(Reminders.reply(to: quiz, right: true, sound: "off").sound)
             XCTAssertEqual(Reminders.reply(to: quiz, right: true, sound: "").sound, .default)
             XCTAssertNotNil(plan.actions?.yes)
             XCTAssertNotNil(plan.actions?.no)
         }
+    }
+
+    func testLongWordsMayBreakWhereTheirLanguageDoes() {
+        let long = "Lage- und Richtungsbezeichnungen"
+        let soft = StreakActivityController.soft(long, language: "de") ?? ""
+        XCTAssertEqual(soft.replacingOccurrences(of: "\u{AD}", with: ""), long)
+        XCTAssertTrue(soft.contains("tungs\u{AD}be") || soft.contains("\u{AD}"), soft)
+        XCTAssertFalse(soft.hasPrefix("La\u{AD}"), "short words stay whole")
+        print("Trennung:", soft.replacingOccurrences(of: "\u{AD}", with: "|"))
+        for (word, language) in [("temporomandibular", "en"), ("riktningsbeteckningar", "sv"), ("Biskjoldbruskkjertlene", "nb"), ("intertrocantéreas", "es")] {
+            let parts = StreakActivityController.soft(word, language: language) ?? ""
+            XCTAssertEqual(parts.replacingOccurrences(of: "\u{AD}", with: ""), word)
+            print("Trennung:", parts.replacingOccurrences(of: "\u{AD}", with: "|"))
+        }
+        XCTAssertEqual(StreakActivityController.soft("Herzklappen", language: "de"), "Herzklappen")
+        XCTAssertNil(StreakActivityController.soft(nil, language: "de"))
     }
 
     /// iOS 26: tonight's and the next evenings' countdowns, one a day, replaced by every new plan.
@@ -119,6 +137,32 @@ final class ReminderTests: XCTestCase {
         // switched off
         await apply(false)
         XCTAssertEqual(planned(), [])
+    }
+
+    /// iOS 26: planned for a moment from now, the countdown starts without the app doing anything. (What the test Mac's
+    /// simulator does is only told, not required: it is iOS's part.)
+    func testAPlannedCountdownStartsByItself() async throws {
+        guard StreakActivityController.canPlan else { throw XCTSkip("planned from iOS 26 on") }
+        try await aside()
+        var a = try XCTUnwrap(plans()["de"]?.days?.first)
+        let now = Date().timeIntervalSince1970 * 1000
+        a.day = "gleich"
+        a.at = now + 45_000
+        a.start = now - 600_000
+        a.deadline = now + 3_600_000
+        StreakActivityController.apply(nil, days: [a], tone: "off", enabled: true)
+        await StreakActivityController.settled()
+        func state() -> String { Activity<Anatomia.StreakAttributes>.activities.first { $0.attributes.day == "gleich" }.map { "\($0.activityState)" } ?? "weg" }
+        XCTAssertEqual(state(), "pending")
+        var after = 0
+        while state() == "pending", after < 120 {
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+            after += 3
+        }
+        print("Von selbst gestartet:", state(), "nach", after, "s (geplant: nach 45 s)")
+        StreakActivityController.apply(nil, days: [], tone: "off", enabled: false)
+        await StreakActivityController.settled()
+        XCTAssertNotEqual(state(), "pending")
     }
 
     /// The app's own page would send its plan (of someone new) into the test: away with it.
