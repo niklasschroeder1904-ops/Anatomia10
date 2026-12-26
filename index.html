@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v265";
+window.ANA_V = "anatomia-v266";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -20815,6 +20815,33 @@ function AccountCard({ onOpen: op }) {
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: C.inkSoft } }, "›"),
   );
 }
+// asked once more before the account is deleted (on the account's page and in the settings)
+const cloudDeleteAsk = () => window.confirm(_T("Konto wirklich l\xF6schen? Spitzname, Freundesliste und der Fortschritt im Konto werden gel\xF6scht. Auf diesem Ger\xE4t bleibt dein Fortschritt."));
+// "Konto löschen" at the end of the settings, so that nobody has to look for it on the account's page; when it is done,
+// its place says so
+function DeleteAccount() {
+  const cl = useCloud(),
+    [busy, setBusy] = useState(!1),
+    [msg, setMsg] = useState(null),
+    del = async () => {
+      if (!cloudDeleteAsk()) return;
+      (setBusy(!0), setMsg(null));
+      try {
+        (await cloudDelete(), setMsg({ good: _T("Dein Konto ist gel\xF6scht.") }));
+      } catch (e) {
+        setMsg({ bad: cloudErr(e) });
+      }
+      setBusy(!1);
+    };
+  if (!cl.user && !msg) return null;
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(SectionLabel, null, _T("KONTO")),
+    msg && React.createElement(CloudMsg, msg),
+    cl.user && React.createElement(Btn, { ghost: !0, color: C.bad, disabled: busy, onClick: del, "data-delete-account": "settings" }, _T("Konto l\xF6schen")),
+  );
+}
 // ---- a guest (cloudGuest) is reminded that an account keeps the progress: a card on the menu ("Später" puts it off until
 // tomorrow), a box on the result page after the first lesson and then every third one, the mascot over the menu every
 // third day and at a streak's milestones (not on the first day), and on the iPhone a notification every third day
@@ -21257,9 +21284,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
           color: C.bad,
           disabled: busy,
           "data-delete-account": "1",
-          onClick: () =>
-            window.confirm(_T("Konto wirklich l\xF6schen? Spitzname, Freundesliste und der Fortschritt im Konto werden gel\xF6scht. Auf diesem Ger\xE4t bleibt dein Fortschritt.")) &&
-            run(() => cloudDelete(), _T("Dein Konto ist gel\xF6scht.")),
+          onClick: () => cloudDeleteAsk() && run(() => cloudDelete(), _T("Dein Konto ist gel\xF6scht.")),
         },
         _T("Konto l\xF6schen"),
       ),
@@ -22875,6 +22900,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
     React.createElement(SectionLabel, null, _T("FORTSCHRITT")),
     React.createElement(ProgressMove, null),
     React.createElement(Btn, { ghost: !0, color: C.bad, onClick: t, "data-reset": "1" }, _T("\u21BA App zur\xFCcksetzen")),
+    React.createElement(DeleteAccount, null),
     React.createElement(
       "div",
       { className: "ana-body", style: { color: C.inkSoft, fontSize: 12, textAlign: "center", padding: "18px 4px 10px", lineHeight: 1.45 } },

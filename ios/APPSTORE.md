@@ -100,7 +100,7 @@ Anatomigo is an education app for learning anatomy. It is not a medical device: 
 
 No account is needed: on the first screen tap "Try it without an account" ("Ohne Konto ausprobieren"). All lessons work offline, the content is part of the app.
 
-An account is only needed to sync progress and for friends and leaderboards. Test account: see the sign-in information above. Account deletion: Profile > Settings > Account > Delete account.
+An account is only needed to sync progress and for friends and leaderboards. Test account: see the sign-in information above. Account deletion: Profile > Settings > Delete account (at the bottom).
 
 The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
 
