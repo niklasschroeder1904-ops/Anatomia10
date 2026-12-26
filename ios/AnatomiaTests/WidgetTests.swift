@@ -246,15 +246,19 @@ final class WidgetTests: XCTestCase {
             try write(StreakLockScreen(state: state, stale: stale).frame(width: width).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)), "sperre-" + name)
             guard island else { return }
             let face = LiveFace(state, stale: stale)
-            try write(VStack(spacing: 4) {
-                HStack(alignment: .top, spacing: 10) {
-                    IslandPose(face: face)
-                    IslandTitle(face: face).padding(.top, 14)
-                    IslandTime(face: face, state: state)
+            // as iOS lays it out (seen in the simulator): the two sides get the same width, the title stands under the camera,
+            // and the corners of the content are cut off round
+            let side: CGFloat = face.running ? max(60, 10 + CGFloat(face.chip.count) * 7) : 60
+            try write(VStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    IslandPose(face: face).frame(width: side, alignment: .leading)
+                    IslandTitle(face: face).padding(.top, 19)
+                    IslandSide(face: face, state: state).frame(width: side, height: 60, alignment: .trailing)
                 }
                 IslandBottom(face: face, state: state)
             }
-            .padding(EdgeInsets(top: 8, leading: 18, bottom: 12, trailing: 18)).frame(width: 371).background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(17.5).frame(width: 371).background(Color.black)
             .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous)), "insel-" + name)
             try write(HStack(spacing: 0) {
                 IslandDays(face: face, state: state)
