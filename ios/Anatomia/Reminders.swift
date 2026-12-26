@@ -19,36 +19,71 @@ struct ReminderMessage: Decodable {
     var example: ReminderText?
     var activity: ReminderActivity?
     var demo: ReminderActivity?
-    /// the countdown of today and the next days, for "Countdown starten" (StartCountdownIntent) without the app open
+    /// the countdown of today and the next days: planned for the next evenings (iOS 26), or for "Countdown starten"
+    /// (StartCountdownIntent) without the app open
     var days: [ReminderActivity]?
+    /// the countdown's sound when it appears by itself: "ios" the iPhone's, "off" none, else the mascot's
+    var tone: String?
     /// what the widget shows today and on the next days
     var widget: WidgetPlan?
 }
 
-/// One reminder: when (ms since 1970), what it says, the mascot's mood (for its picture), how pressing (0 ... 6).
-/// "kind": "account" for the word to someone who learns without an account that one keeps the progress: it has a button
-/// of its own and no badge, and a tap opens the form of a new account; "versus" for a duel or a joint challenge with a
-/// friend: a tap opens their page.
+/// One reminder: when (ms since 1970), what it says (sub: a line between title and text), its picture ("nacht-please": a scene and
+/// the mascot's pose, in the folder Mitteilungen; else the mascot's mood) and sound ("abend": ana-abend.wav, "" the iPhone's,
+/// "off" none), how pressing (0 ... 6).
+/// "kind": where a tap leads, "" to "Lernen". "account" for the word to someone who learns without an account that one keeps the
+/// progress: it has a button of its own and no badge; "versus" for a duel or a joint challenge with a friend, "review" for the
+/// cards due, "plan" for the exam, "stats" for the week; "mini" for the small question with its two buttons (quiz).
 struct ReminderItem: Decodable {
     var id: String
     var at: Double
     var title: String
     var body: String
+    var sub: String?
     var mood: String?
     var level: Int?
     var kind: String?
+    var pic: String?
+    var sound: String?
+    var quiz: ReminderQuiz?
+
+    var text: ReminderText { ReminderText(title: title, body: body, sub: sub, pic: pic, sound: sound, quiz: quiz) }
 }
 
 struct ReminderText: Codable {
     var title: String
     var body: String
+    var sub: String?
+    var pic: String?
+    var sound: String?
+    var quiz: ReminderQuiz?
 }
 
-/// The two buttons of a reminder: learn now, remind me in 30 minutes; and the one of the word on an account.
+/// The small question in a notification ("Stimmt das?"): what is right, the titles of the answer to a right and a wrong tap,
+/// its words, and what is still to do today. id: the day, once per day its XP (none for an example).
+struct ReminderQuiz: Codable {
+    var id: String
+    var ok: Bool
+    var yes: String
+    var no: String
+    var why: String
+    var then: String?
+}
+
+/// An answer given in a notification, for the page (which gives the XP).
+struct ReminderAnswer: Codable, Equatable {
+    var id: String
+    var ok: Bool
+}
+
+/// The two buttons of a reminder: learn now, remind me in 30 minutes; the one of the word on an account; those of the small
+/// question.
 struct ReminderActions: Codable {
     var learn: String
     var later: String
     var account: String?
+    var yes: String?
+    var no: String?
 }
 
 /// What "Countdown starten" needs when it runs without the app open: the switches and the page's countdown per day.
@@ -59,9 +94,11 @@ struct SavedCountdown: Codable {
 }
 
 /// The streak's Live Activity as the page plans it (times in ms since 1970). "keep": a countdown already shown stays
-/// (started before 22:00 by the automation), "day": the day it is for ("2026-12-15", in the plan's "days").
+/// (started before 22:00 by the automation), "day": the day it is for ("2026-12-15"), "at": when it appears by itself (about
+/// 22:00, iOS 26). The rest are its words and pictures (StreakAttributes).
 struct ReminderActivity: Codable {
     var day: String?
+    var at: Double?
     var want: Bool
     var keep: Bool?
     var done: Bool
@@ -74,13 +111,25 @@ struct ReminderActivity: Codable {
     var until: String
     var lostTitle: String
     var lostMessage: String
+    var head: String?
+    var chip: String?
+    var pose: String?
+    var next: String?
+    var lang: String?
+    var button: String?
+    var saved: Bool?
+    var lostChip: String?
+    var lostPose: String?
+    var lostButton: String?
 }
 
 /// The mascot's reminders for the streak: local notifications as the page plans them, mild in the morning and more and
-/// more pressing towards midnight while the day's lesson is open, each at about its time (the page moves it some minutes), with the mascot's picture, the buttons "learn now"
-/// and "remind me in 30 minutes" and the red badge on the app's icon. Every plan replaces the one before (unchanged
-/// reminders stay as they are); once the day's lesson is done, the reminders already shown go and the badge with them.
-/// The streak's Live Activity goes with the plan (StreakActivityController).
+/// more pressing towards midnight while the day's lesson is open, each at about its time (the page moves it some minutes), with a
+/// picture of the mascot that fits the words and the time of the day, sounds of their own, the buttons "learn now" (straight into
+/// the next lesson) and "remind me in 30 minutes" and the red badge on the app's icon; now and then a small question that is
+/// answered right there. Every plan replaces the one before (unchanged reminders stay as they are); once the day's lesson is
+/// done, the reminders already shown go and the badge with them. The streak's Live Activity goes with the plan
+/// (StreakActivityController).
 final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Reminders()
     static let category = "ana.streak"
@@ -88,10 +137,18 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     static let laterAction = "ana.later"
     static let accountCategory = "ana.account"
     static let accountAction = "ana.account.open"
-    /// the planned reminders ("ana.r.<day>-<time>"), the ones of the 30-minute button and the example
+    static let quizCategory = "ana.quiz"
+    static let yesAction = "ana.quiz.yes"
+    static let noAction = "ana.quiz.no"
+    /// the planned reminders ("ana.r.<day>-<time>"), the ones of the 30-minute button, the answers to a small question and the
+    /// example
     static let planPrefix = "ana.r."
     static let laterPrefix = "ana.s."
+    static let answerPrefix = "ana.a."
     static let testPrefix = "ana.test."
+    /// what the page may count on (window.__anaRemind): 2 has the pictures, the sounds, the small question and the way straight
+    /// into the next lesson
+    static let version = 2
 
     private let center = UNUserNotificationCenter.current()
     /// the page, to tell it what iOS allows
@@ -118,6 +175,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         default: reportStatus()
         }
         tellWish()
+        tellAnswers()
     }
 
     /// The widget's plan into the folder it shares with the app; what changed is drawn at once.
@@ -142,11 +200,15 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             Self.save(snooze, key: "ana.remind.snooze")
         }
         let on = plan.on ?? true
+        if plan.done == true, let today = plan.activity?.day {
+            for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix(Self.doneKey) { UserDefaults.standard.removeObject(forKey: key) }
+            UserDefaults.standard.set(true, forKey: Self.doneKey + today)
+        }
         if let days = plan.days {
             Self.save(SavedCountdown(on: on, live: plan.live ?? true, days: days), key: Self.countdownKey)
         }
         if #available(iOS 16.2, *) {
-            StreakActivityController.apply(plan.activity, enabled: on && (plan.live ?? true))
+            StreakActivityController.apply(plan.activity, days: plan.days ?? [], tone: plan.tone, enabled: on && (plan.live ?? true))
         }
         guard on else {
             clear(pending: true)
@@ -194,10 +256,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             }
             self.center.removePendingNotificationRequests(withIdentifiers: stale)
             for (id, item) in wanted {
-                // unchanged (same text, same time): stays as it is
-                if let content = have[id], content.title == item.title, content.body == item.body,
-                   (content.userInfo["at"] as? Double) == item.at { continue }
-                self.add(id: id, item: item)
+                // unchanged (same words, picture, sound and time): stays as it is
+                if let content = have[id], content.userInfo["sign"] as? String == Self.sign(item) { continue }
+                self.center.add(Self.request(id: id, item: item))
             }
         }
         if done {
@@ -206,38 +267,59 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    private func add(id: String, item: ReminderItem) {
-        let content = Self.content(title: item.title, body: item.body, mood: item.mood)
-        content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
-        content.userInfo = ["at": item.at, "kind": item.kind ?? ""]
-        if item.kind == "account" {
-            content.categoryIdentifier = Self.accountCategory
-            content.badge = nil
-        }
-        let date = Date(timeIntervalSince1970: item.at / 1000)
-        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-        center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    /// What a planned reminder says, to see whether a new plan changes it.
+    private static func sign(_ item: ReminderItem) -> String {
+        [String(item.at), item.title, item.sub ?? "", item.body, item.pic ?? "", item.sound ?? "-", item.kind ?? "", item.quiz.map { "\($0.ok)\($0.why)" } ?? ""].joined(separator: "|")
     }
 
-    private static func content(title: String, body: String, mood: String?) -> UNMutableNotificationContent {
+    static func request(id: String, item: ReminderItem) -> UNNotificationRequest {
+        let content = Self.content(item.text, mood: item.mood, kind: item.kind ?? "")
+        content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
+        content.userInfo["at"] = item.at
+        content.userInfo["sign"] = sign(item)
+        let date = Date(timeIntervalSince1970: item.at / 1000)
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        return UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+    }
+
+    static func content(_ text: ReminderText, mood: String?, kind: String = "") -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .default
-        content.badge = 1
-        content.threadIdentifier = "ana.streak"
-        content.categoryIdentifier = category
-        if let picture = mascot(mood) {
+        content.title = text.title
+        content.subtitle = text.sub ?? ""
+        content.body = text.body
+        content.sound = sound(text.sound)
+        content.userInfo = ["kind": kind]
+        // the badge stands for today's lesson
+        content.badge = ["", "review", "mini"].contains(kind) ? 1 : nil
+        content.threadIdentifier = "ana." + (kind.isEmpty || kind == "review" ? "streak" : kind)
+        if let quiz = text.quiz, let data = try? JSONEncoder().encode(quiz) {
+            content.userInfo["quiz"] = String(decoding: data, as: UTF8.self)
+            content.userInfo["sound"] = text.sound ?? ""
+            content.categoryIdentifier = quizCategory
+        } else if kind == "account" {
+            content.categoryIdentifier = accountCategory
+        } else if kind.isEmpty || kind == "review" {
+            content.categoryIdentifier = category
+        }
+        if let picture = scene(text.pic) ?? mascot(mood) {
             content.attachments = [picture]
         }
         return content
     }
 
-    /// Takes away the reminders already shown and, with `pending`, the planned ones too.
+    /// The app's sounds (ana-<name>.wav): the mascot's heart and some notes, by day, in the evening, before midnight, for good news.
+    static func sound(_ name: String?) -> UNNotificationSound? {
+        guard let name = name, !name.isEmpty else { return .default }
+        return name == "off" ? nil : UNNotificationSound(named: UNNotificationSoundName("ana-\(name).wav"))
+    }
+
+    /// Takes away the reminders already shown and, with `pending`, the planned ones too (all of them; else only the ones for
+    /// today's lesson: a question, a friend's challenge or the week's review stay).
     private func clear(pending: Bool) {
         center.getDeliveredNotifications { delivered in
-            let ids = delivered.map { $0.request.identifier }.filter(Self.isReminder)
+            let ids = delivered.map { $0.request }
+                .filter { Self.isReminder($0.identifier) && (pending || ["", "review"].contains($0.content.userInfo["kind"] as? String ?? "")) }
+                .map { $0.identifier }
             self.center.removeDeliveredNotifications(withIdentifiers: ids)
         }
         guard pending else { return }
@@ -248,7 +330,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private static func isReminder(_ id: String) -> Bool {
-        id.hasPrefix(planPrefix) || id.hasPrefix(laterPrefix)
+        id.hasPrefix(planPrefix) || id.hasPrefix(laterPrefix) || id.hasPrefix(answerPrefix)
     }
 
     private func setBadge(_ count: Int) {
@@ -261,17 +343,28 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// The mascot's picture for a notification (the picture of its mood where the app has one), as a copy: iOS moves
-    /// an attachment's file into its own store. The small picture beside the text shows the mascot's face.
+    /// The picture of a notification ("nacht-please"): the mascot in a pose that fits the words, in a scene of the time of the day.
+    /// Beside the text its middle is shown.
+    static func scene(_ name: String?) -> UNNotificationAttachment? {
+        guard let name = name, !name.isEmpty,
+              let source = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Mitteilungen") else { return nil }
+        return attachment(source, small: CGRect(x: 0.125, y: 0, width: 0.75, height: 1))
+    }
+
+    /// Without a scene: the picture of the mascot's mood, beside the text its face.
     static func mascot(_ mood: String?) -> UNNotificationAttachment? {
         guard let web = Bundle.main.resourceURL?.appendingPathComponent("Web", isDirectory: true) else { return nil }
         let names = (mood.map { ["remind-\($0).jpg"] } ?? []) + ["remind-mascot.jpg"]
         guard let source = names.map({ web.appendingPathComponent($0) })
             .first(where: { FileManager.default.fileExists(atPath: $0.path) }) else { return nil }
+        return attachment(source, small: CGRect(x: 0.26, y: 0.02, width: 0.48, height: 0.48))
+    }
+
+    /// The picture as a copy: iOS moves an attachment's file into its own store.
+    private static func attachment(_ source: URL, small face: CGRect) -> UNNotificationAttachment? {
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("ana-mascot-\(UUID().uuidString).jpg")
         do {
             try FileManager.default.copyItem(at: source, to: copy)
-            let face = CGRect(x: 0.26, y: 0.02, width: 0.48, height: 0.48)
             return try UNNotificationAttachment(identifier: "mascot", url: copy, options: [
                 UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg",
                 UNNotificationAttachmentOptionsThumbnailClippingRectKey: face.dictionaryRepresentation,
@@ -288,17 +381,20 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         let learn = UNNotificationAction(identifier: Self.learnAction, title: actions.learn, options: [.foreground])
         let later = UNNotificationAction(identifier: Self.laterAction, title: actions.later, options: [])
         let account = UNNotificationAction(identifier: Self.accountAction, title: actions.account ?? "Konto anlegen", options: [.foreground])
+        let yes = UNNotificationAction(identifier: Self.yesAction, title: actions.yes ?? "Stimmt ✅", options: [])
+        let no = UNNotificationAction(identifier: Self.noAction, title: actions.no ?? "Stimmt nicht ❌", options: [])
         center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.quizCategory, actions: [yes, no], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: Self.category, actions: [learn, later], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: Self.accountCategory, actions: [account], intentIdentifiers: [], options: []),
         ])
     }
 
-    /// A tap on the word on an account opens the form of a new account, one on a duel or joint challenge their page, one on
-    /// the widget "Lernen" or the cards due: at once or, when the tap has only just started the app, with the page's first
-    /// message (handle).
+    /// A tap leads to its page: the word on an account to the form of a new one, a duel or joint challenge to theirs, the widget
+    /// to "Lernen" or the cards due, "Jetzt lernen" (on a reminder or on the lock screen) straight into the next lesson: at once
+    /// or, when the tap has only just started the app, with the page's first message (handle).
     func open(_ page: String) {
-        guard ["account", "learn", "review", "versus"].contains(page) else { return }
+        guard ["account", "learn", "lesson", "review", "versus", "plan", "stats"].contains(page) else { return }
         DispatchQueue.main.async {
             self.wish = page
             self.tellWish()
@@ -309,6 +405,59 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         guard let page = wish, let view = webView else { return }
         view.evaluateJavaScript("!!window.__anaOpen && (window.__anaOpen(\"\(page)\"), true)") { result, _ in
             if (result as? Bool) == true { self.wish = nil }
+        }
+    }
+
+    // MARK: - the small question
+
+    /// The answer to a small question: right or not, and what is right, as a notification of its own at once; and what is left to
+    /// do, unless today's lesson is done by now.
+    static func reply(to quiz: ReminderQuiz, right: Bool, sound: String?, done: Bool = false) -> UNMutableNotificationContent {
+        let then = done ? "" : quiz.then ?? ""
+        let more = then.isEmpty ? "" : "\n" + then
+        // (its own sounds only when the question had one)
+        let own = (sound ?? "").isEmpty || sound == "off" ? sound : right ? "juhu" : "tag"
+        let answer = Self.content(ReminderText(title: right ? quiz.yes : quiz.no, body: quiz.why + more, pic: right ? "gold-thumb" : "tag-book", sound: own),
+                                  mood: right ? "cheer" : "happy")
+        // the red badge stands for today's lesson: it stays as it is. The buttons only while there is a lesson left
+        answer.badge = nil
+        answer.threadIdentifier = "ana.mini"
+        answer.userInfo["kind"] = "mini"
+        if done { answer.categoryIdentifier = "" }
+        return answer
+    }
+
+    static func quiz(of content: UNNotificationContent) -> ReminderQuiz? {
+        guard let text = content.userInfo["quiz"] as? String else { return nil }
+        return try? JSONDecoder().decode(ReminderQuiz.self, from: Data(text.utf8))
+    }
+
+    /// One of its two buttons (`said`: "Stimmt"). The page gives the XP when the app is opened next (tellAnswers).
+    private func answer(_ content: UNNotificationContent, said: Bool, then finish: @escaping () -> Void) {
+        guard let quiz = Self.quiz(of: content) else {
+            finish()
+            return
+        }
+        if !quiz.id.isEmpty {
+            Self.save((Self.load(Self.answersKey) ?? [ReminderAnswer]()) + [ReminderAnswer(id: quiz.id, ok: said == quiz.ok)], key: Self.answersKey)
+        }
+        let reply = Self.reply(to: quiz, right: said == quiz.ok, sound: content.userInfo["sound"] as? String,
+                               done: UserDefaults.standard.bool(forKey: Self.doneKey + quiz.id))
+        center.add(UNNotificationRequest(identifier: Self.answerPrefix + UUID().uuidString, content: reply, trigger: nil)) { _ in finish() }
+    }
+
+    static let answersKey = "ana.remind.answers"
+    /// with the day behind it: that day's lesson is done
+    static let doneKey = "ana.remind.done."
+
+    /// The answers given since the app was open last, to the page; once it has them they are forgotten here.
+    private func tellAnswers() {
+        guard let list: [ReminderAnswer] = Self.load(Self.answersKey), !list.isEmpty, let view = webView,
+              let data = try? JSONEncoder().encode(list) else { return }
+        view.evaluateJavaScript("!!window.__anaMini && window.__anaMini(\(String(decoding: data, as: UTF8.self)))") { result, _ in
+            guard (result as? Bool) == true else { return }
+            let now: [ReminderAnswer] = Self.load(Self.answersKey) ?? []
+            Self.save(now.filter { !list.contains($0) }, key: Self.answersKey)
         }
     }
 
@@ -323,7 +472,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
         let wait = when.timeIntervalSince(now)
         guard wait > 30 else { return }
-        let content = Self.content(title: text.title, body: text.body, mood: "worried")
+        let content = Self.content(text, mood: "worried")
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
         center.add(UNNotificationRequest(identifier: Self.laterPrefix + UUID().uuidString, content: content, trigger: trigger))
     }
@@ -335,7 +484,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
         let text = message.example ?? ReminderText(title: "Anatomigo", body: "🔥")
         let send = {
-            let content = Self.content(title: text.title, body: text.body, mood: "happy")
+            let content = Self.content(text, mood: "happy", kind: text.quiz == nil ? "" : "mini")
             content.badge = nil
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
             self.center.add(UNNotificationRequest(identifier: Self.testPrefix + UUID().uuidString, content: content, trigger: trigger))
@@ -368,8 +517,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Tells the page whether notifications are allowed ("on", "denied", "ask"), Live Activities on, and whether the
-    /// action "Countdown starten" is there for the Shortcuts app ("auto": iOS 17 and later).
+    /// Tells the page whether notifications are allowed ("on", "denied", "ask"), Live Activities on, whether the action
+    /// "Countdown starten" is there for the Shortcuts app ("auto": iOS 17 and later), and whether the countdown comes by itself
+    /// ("plan": iOS 26 and later).
     func reportStatus() {
         center.getNotificationSettings { settings in
             let auth: String
@@ -379,37 +529,45 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             default: auth = "on"
             }
             var live = true
+            var plan = false
             if #available(iOS 16.2, *) {
                 live = StreakActivityController.enabled
+                plan = StreakActivityController.canPlan
             }
             var auto = false
             if #available(iOS 17.0, *) {
                 auto = true
             }
             DispatchQueue.main.async {
-                self.webView?.evaluateJavaScript("window.__anaRemindStatus && window.__anaRemindStatus({auth: \"\(auth)\", live: \(live), auto: \(auto)})")
+                self.webView?.evaluateJavaScript("window.__anaRemindStatus && window.__anaRemindStatus({auth: \"\(auth)\", live: \(live), auto: \(auto), plan: \(plan)})")
             }
         }
     }
 
     // MARK: - UNUserNotificationCenterDelegate
 
-    /// While the app is open: the example shows, a reminder does not (the lesson is right there).
+    /// While the app is open: the example and the answer to a question show, a reminder does not (the lesson is right there).
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler(notification.request.identifier.hasPrefix(Self.testPrefix) ? [.banner, .list, .sound] : [])
+        let id = notification.request.identifier
+        completionHandler(id.hasPrefix(Self.testPrefix) || id.hasPrefix(Self.answerPrefix) ? [.banner, .list, .sound] : [])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.actionIdentifier == Self.laterAction {
-            remindLater()
-        } else if response.notification.request.content.categoryIdentifier == Self.accountCategory,
-                  response.actionIdentifier != UNNotificationDismissActionIdentifier {
-            open("account")
-        } else if response.notification.request.content.userInfo["kind"] as? String == "versus",
-                  response.actionIdentifier != UNNotificationDismissActionIdentifier {
-            open("versus")
+        let content = response.notification.request.content
+        switch response.actionIdentifier {
+        case Self.yesAction, Self.noAction:
+            answer(content, said: response.actionIdentifier == Self.yesAction, then: completionHandler)
+            return
+        case Self.laterAction: remindLater()
+        case Self.learnAction: open("lesson")
+        case Self.accountAction: open("account")
+        case UNNotificationDismissActionIdentifier: break
+        default:
+            // the notification itself: to its page, else to "Lernen"
+            let kind = content.userInfo["kind"] as? String ?? ""
+            open(kind.isEmpty || kind == "mini" ? "learn" : kind)
         }
         completionHandler()
     }

@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poselastscream.png"
+      "filename": "poselastscream.png",
+      "scale": "3x"
     }
   ],
   "info": {

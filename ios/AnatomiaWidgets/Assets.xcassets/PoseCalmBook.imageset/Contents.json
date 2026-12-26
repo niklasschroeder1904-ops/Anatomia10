@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "posecalmbook.png"
+      "filename": "posecalmbook.png",
+      "scale": "3x"
     }
   ],
   "info": {

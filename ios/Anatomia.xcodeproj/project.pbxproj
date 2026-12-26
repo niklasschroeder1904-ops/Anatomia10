@@ -35,6 +35,14 @@
 		A10000000000000000000140 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
 		A10000000000000000000141 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
 		A10000000000000000000142 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
+		A10000000000000000000150 /* Mitteilungen in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000240 /* Mitteilungen */; };
+		A10000000000000000000151 /* ana-tag.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000241 /* ana-tag.wav */; };
+		A10000000000000000000152 /* ana-abend.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000242 /* ana-abend.wav */; };
+		A10000000000000000000153 /* ana-alarm.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000243 /* ana-alarm.wav */; };
+		A10000000000000000000154 /* ana-juhu.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000244 /* ana-juhu.wav */; };
+		A10000000000000000000155 /* ana-still.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000245 /* ana-still.wav */; };
+		A10000000000000000000156 /* ReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000246 /* ReminderTests.swift */; };
+		A10000000000000000000157 /* plan.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000247 /* plan.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -101,6 +109,14 @@
 		A10000000000000000000234 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A10000000000000000000235 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A10000000000000000000236 /* StreakLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakLiveActivity.swift; sourceTree = "<group>"; };
+		A10000000000000000000240 /* Mitteilungen */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Mitteilungen; sourceTree = "<group>"; };
+		A10000000000000000000241 /* ana-tag.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-tag.wav"; path = "Klang/ana-tag.wav"; sourceTree = "<group>"; };
+		A10000000000000000000242 /* ana-abend.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-abend.wav"; path = "Klang/ana-abend.wav"; sourceTree = "<group>"; };
+		A10000000000000000000243 /* ana-alarm.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-alarm.wav"; path = "Klang/ana-alarm.wav"; sourceTree = "<group>"; };
+		A10000000000000000000244 /* ana-juhu.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-juhu.wav"; path = "Klang/ana-juhu.wav"; sourceTree = "<group>"; };
+		A10000000000000000000245 /* ana-still.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-still.wav"; path = "Klang/ana-still.wav"; sourceTree = "<group>"; };
+		A10000000000000000000246 /* ReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000247 /* plan.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = plan.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -152,6 +168,12 @@
 				A10000000000000000000210 /* CountdownIntent.swift */,
 				A10000000000000000000217 /* TalerStore.swift */,
 				A10000000000000000000203 /* Assets.xcassets */,
+				A10000000000000000000240 /* Mitteilungen */,
+				A10000000000000000000241 /* ana-tag.wav */,
+				A10000000000000000000242 /* ana-abend.wav */,
+				A10000000000000000000243 /* ana-alarm.wav */,
+				A10000000000000000000244 /* ana-juhu.wav */,
+				A10000000000000000000245 /* ana-still.wav */,
 				A10000000000000000000216 /* PrivacyInfo.xcprivacy */,
 				A10000000000000000000205 /* Info.plist */,
 				A10000000000000000000223 /* Anatomia.entitlements */,
@@ -197,7 +219,9 @@
 			children = (
 				A10000000000000000000219 /* TalerStoreTests.swift */,
 				A10000000000000000000225 /* WidgetTests.swift */,
+				A10000000000000000000246 /* ReminderTests.swift */,
 				A10000000000000000000226 /* widgets.json */,
+				A10000000000000000000247 /* plan.json */,
 			);
 			path = AnatomiaTests;
 			sourceTree = "<group>";
@@ -310,6 +334,12 @@
 			files = (
 				A10000000000000000000103 /* Assets.xcassets in Resources */,
 				A10000000000000000000116 /* PrivacyInfo.xcprivacy in Resources */,
+				A10000000000000000000150 /* Mitteilungen in Resources */,
+				A10000000000000000000151 /* ana-tag.wav in Resources */,
+				A10000000000000000000152 /* ana-abend.wav in Resources */,
+				A10000000000000000000153 /* ana-alarm.wav in Resources */,
+				A10000000000000000000154 /* ana-juhu.wav in Resources */,
+				A10000000000000000000155 /* ana-still.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -329,6 +359,7 @@
 				A10000000000000000000122 /* Taler.storekit in Resources */,
 				A10000000000000000000138 /* Assets.xcassets in Resources */,
 				A10000000000000000000139 /* widgets.json in Resources */,
+				A10000000000000000000157 /* plan.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,6 +422,7 @@
 			files = (
 				A10000000000000000000121 /* TalerStoreTests.swift in Sources */,
 				A10000000000000000000135 /* WidgetTests.swift in Sources */,
+				A10000000000000000000156 /* ReminderTests.swift in Sources */,
 				A10000000000000000000136 /* WidgetPlan.swift in Sources */,
 				A10000000000000000000137 /* StreakWidget.swift in Sources */,
 				A10000000000000000000141 /* StreakLiveActivity.swift in Sources */,

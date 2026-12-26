@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poseawaybroken.png"
+      "filename": "poseawaybroken.png",
+      "scale": "3x"
     }
   ],
   "info": {

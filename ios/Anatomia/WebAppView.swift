@@ -30,7 +30,7 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(HapticBridge(), name: HapticBridge.name)
         // an iPad has nothing to vibrate with: the page then leaves the vibration out of its settings
         config.userContentController.addUserScript(WKUserScript(
-            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0); window.__anaRemind = \(Reminders.version)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)

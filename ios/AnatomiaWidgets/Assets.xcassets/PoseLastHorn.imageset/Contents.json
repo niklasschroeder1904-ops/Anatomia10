@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poselasthorn.png"
+      "filename": "poselasthorn.png",
+      "scale": "3x"
     }
   ],
   "info": {

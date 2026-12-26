@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poseawaytissue.png"
+      "filename": "poseawaytissue.png",
+      "scale": "3x"
     }
   ],
   "info": {

@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "posedonecool.png"
+      "filename": "posedonecool.png",
+      "scale": "3x"
     }
   ],
   "info": {
