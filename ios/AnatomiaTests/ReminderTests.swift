@@ -145,9 +145,13 @@ final class ReminderTests: XCTestCase {
         guard StreakActivityController.canPlan else { throw XCTSkip("planned from iOS 26 on") }
         try await aside()
         var a = try XCTUnwrap(plans()["de"]?.days?.first)
+        // asked for the first time, iOS can take more than 15 seconds to answer on a slow Mac. The app plans only what is at
+        // least 30 seconds away: so the clock runs from after that first answer
+        StreakActivityController.apply(nil, days: [], tone: "off", enabled: false)
+        await StreakActivityController.settled()
         let now = Date().timeIntervalSince1970 * 1000
         a.day = "gleich"
-        a.at = now + 45_000
+        a.at = now + 60_000
         a.start = now - 600_000
         a.deadline = now + 3_600_000
         StreakActivityController.apply(nil, days: [a], tone: "off", enabled: true)
@@ -155,11 +159,11 @@ final class ReminderTests: XCTestCase {
         func state() -> String { Activity<Anatomia.StreakAttributes>.activities.first { $0.attributes.day == "gleich" }.map { "\($0.activityState)" } ?? "weg" }
         XCTAssertEqual(state(), "pending")
         var after = 0
-        while state() == "pending", after < 120 {
+        while state() == "pending", after < 150 {
             try await Task.sleep(nanoseconds: 3_000_000_000)
             after += 3
         }
-        print("Von selbst gestartet:", state(), "nach", after, "s (geplant: nach 45 s)")
+        print("Von selbst gestartet:", state(), "nach", after, "s (geplant: nach 60 s)")
         StreakActivityController.apply(nil, days: [], tone: "off", enabled: false)
         await StreakActivityController.settled()
         XCTAssertNotEqual(state(), "pending")
