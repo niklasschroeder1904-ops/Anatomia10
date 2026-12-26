@@ -1,9 +1,10 @@
 // The marks on the pictures in Safari's engine (Playwright's WebKit; ENGINE=chromium: in Chrome's): some cards of the lessons,
 // each up close and as the whole picture, one after the other in the same place, so that every line is measured anew after a
-// change of size. Fails when the blue line around a marked structure, its name or the line between them is not to be seen,
-// or when the line lies over the structure. Photos in the folder "bilder".
+// change of size. Fails when no marked structure is in view, or the blue line around it (rand: how much of it, in percent) or
+// its blue name (schrift: its points) is not to be seen. Only told: how much of the structure is blue (darauf; a vein is, by
+// itself). Photos in the folder "bilder".
 const pw = require("playwright"), fs = require("fs");
-const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], ["atl-2101-2", "gaster-intestinum"], ["arm-arterien", "a-brach"], ["atl-1122-4", "mm-adductores"], ["wirbelsaeule", "hws"], ["mimik-kau", "zygom"], ["atl-815-1", "ossa-carpi"], ["speicheldruesen", "sp-parotis"], ["hohlvenen-pfortader", "vcs"]];
+const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], ["atl-2101-2", "gaster-intestinum"], ["arm-arterien", "a-brach"], ["atl-1122-4", "mm-adductores"], ["wirbelsaeule", "hws"], ["mimik-kau", "zygom"], ["atl-815-1", "ossa-carpi"], ["speicheldruesen", "sp-parotis"], ["hohlvenen-pfortader", "vcs"], ["atl-704-4", "septum-nasi"], ["basalganglien", "bg-striat"]];
 (async () => {
   const b = await pw[process.env.ENGINE || "webkit"].launch(), p = await b.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 }), er = [];
   p.on("pageerror", (e) => er.push(e.message));
@@ -54,7 +55,7 @@ const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], [
         return { rand: all ? Math.round((100 * on) / all) : 0, punkte: all, darauf: inn ? Math.round((100 * over) / inn) : 0, schrift: text, name: [...document.querySelectorAll("#k [data-lit]")].map((q) => q.textContent).join(", ").slice(0, 40), linie: document.querySelectorAll("#k [data-litline] polyline").length };
       }, "data:image/png;base64," + png.toString("base64"));
       n++;
-      const ok = r.rand >= 80 && r.punkte > 20;
+      const ok = r.rand >= 80 && r.punkte > 20 && r.name !== "" && r.schrift > 300;
       ok || bad++;
       console.log(ok ? "ok  " : "FAIL", name.padEnd(46), JSON.stringify(r));
     }
