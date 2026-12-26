@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v273";
+window.ANA_V = "anatomia-v274";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5398,7 +5398,8 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
   latIn = (s) => (UI_LANG === "de" || !s ? s : I18N_T["la|" + s] || s),
   // first letter small / capital (a kind word inside a sentence; the start of a question, also after "\xBF")
   lowFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s),
-  capFirst = (s) => String(s == null ? "" : s).replace(/\p{L}/u, (c) => c.toUpperCase()),
+  // the first letter large, unless a number stands before it ("3\u20135 m D\xFCnndarm")
+  capFirst = (s) => String(s == null ? "" : s).replace(/^[^\p{L}\p{N}]*\p{L}/u, (c) => c.toUpperCase()),
   // a percentage as written in the app's language ("80 %", in English "80%")
   PCT = UI_LANG === "en" ? "%" : " %",
   // accents off, for comparing typed answers ("m\xFAsculo" as "musculo"; \xE4 as a, as before)
@@ -15603,7 +15604,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -24846,11 +24847,12 @@ function SchemeCard({ progress: s, onScheme: os }) {
       ),
   );
 }
-// the reminders in the settings (iPhone app only): on or off, the countdown on the lock screen, what iOS allows, an
-// example to see
+// the reminders in the settings (iPhone app only): on or off, how insistent, their sound, the countdown on the lock screen, what
+// iOS allows, examples to see
 function RemindCard({ progress: s, onSet: o }) {
   const [, setN] = useState(0),
-    [sent, setSent] = useState(!1);
+    // the examples shown so far: each tap brings another one
+    [sent, setSent] = useState(0);
   useEffect(() => {
     const f = () => setN((n) => n + 1);
     window.addEventListener("ana-remind", f);
@@ -24861,6 +24863,9 @@ function RemindCard({ progress: s, onSet: o }) {
   const st = REM.status || {},
     on = s.remind !== !1,
     live = s.remindLive !== !1,
+    how = REM_HOW[s.remindK] ? s.remindK : "",
+    tone = s.remindTone === "ios" || s.remindTone === "off" ? s.remindTone : "",
+    hab = habitOf(s),
     box = { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "11px 12px", marginBottom: 6 },
     head = (t, d) =>
       React.createElement(
@@ -24871,6 +24876,45 @@ function RemindCard({ progress: s, onSet: o }) {
       ),
     note = (t, k, bad) =>
       React.createElement("div", { className: "ana-body", "data-remind-note": k, style: { fontSize: 12.5, color: bad ? C.badText : C.inkSoft, lineHeight: 1.35, marginTop: 8 } }, t),
+    // one of a few: a small heading and the choices side by side
+    seg = (label, cur, list, f, k) =>
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("div", { className: "ana-display", style: { fontSize: 13.5, fontWeight: 700, color: C.ink, marginTop: 12 } }, label),
+        React.createElement(
+          "div",
+          { role: "radiogroup", "aria-label": label, style: { display: "flex", gap: 2, borderRadius: 999, padding: 3, background: C.mute, marginTop: 5 } },
+          list.map(([v, n]) =>
+            React.createElement(
+              "button",
+              {
+                key: v,
+                type: "button",
+                role: "radio",
+                "aria-checked": cur === v ? "true" : "false",
+                ["data-remind-" + k]: v || "std",
+                onClick: () => (haptic("pick"), f(v || null)),
+                className: "ana-display",
+                style: {
+                  flex: "1 1 auto",
+                  minWidth: 0,
+                  padding: "7px 5px",
+                  borderRadius: 999,
+                  border: "none",
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: cur === v ? C.card : "transparent",
+                  color: cur === v ? C.ink : C.inkSoft,
+                  boxShadow: cur === v ? "0 1px 3px rgba(16,24,40,0.18)" : "none",
+                },
+              },
+              n,
+            ),
+          ),
+        ),
+      ),
     btn = (t, f, k) =>
       React.createElement(
         "button",
@@ -24899,13 +24943,44 @@ function RemindCard({ progress: s, onSet: o }) {
           { style: { width: 46, height: 46, borderRadius: 12, overflow: "hidden", flexShrink: 0, background: "#1E2836" } },
           React.createElement("img", { src: "remind-mascot.jpg", alt: "", style: { width: "100%", height: "100%", display: "block", transform: "scale(2)", transformOrigin: "50% 8%" } }),
         ),
-        head(_T("Erinnerungen"), _T("Ich erinnere dich jeden Tag an deine Serie \u2013 abends immer hartn\xE4ckiger, bis du gelernt hast.")),
+        head(_T("Erinnerungen"), _T("Ich erinnere dich jeden Tag an deine Serie, bis du gelernt hast.")),
         React.createElement(Switch, { on, onChange: (n) => o({ remind: n }), label: _T("Erinnerungen") }),
       ),
       on && st.auth === "denied" && note(_T("Mitteilungen sind f\xFCr Anatomigo ausgeschaltet."), "denied", !0),
       on && st.auth === "denied" && btn(_T("iPhone-Einstellungen \xF6ffnen"), () => remAsk("settings"), "settings"),
-      on && st.auth !== "denied" && btn(_T("Beispiel ansehen"), () => (remAsk("test"), setSent(!0)), "test"),
-      on && sent && st.auth !== "denied" && note(_T("Gleich kommt eine Beispiel-Erinnerung. Sperr dein iPhone, um auch den Countdown zu sehen."), "sent"),
+      on &&
+        st.auth !== "denied" &&
+        React.createElement(
+          React.Fragment,
+          null,
+          seg(
+            _T("Wie hartn\xE4ckig?"),
+            how,
+            [
+              ["soft", _T("Sanft")],
+              ["mid", _T("Normal")],
+              ["", _T("Hartn\xE4ckig")],
+            ],
+            (v) => o({ remindK: v }),
+            "how",
+          ),
+          note(how === "soft" ? _T("3 am Tag, die letzte gegen halb neun.") : how === "mid" ? _T("6 am Tag, abends dr\xE4ngender, die letzte gegen halb zw\xF6lf.") : _T("Bis zu 11 am Tag, abends immer dr\xE4ngender, bis kurz vor Mitternacht."), "how"),
+          remVer() > 1 &&
+            seg(
+              _T("Ton"),
+              tone,
+              [
+                ["", _T("Herzschlag")],
+                ["ios", _T("iPhone-Ton")],
+                ["off", _T("Lautlos")],
+              ],
+              (v) => o({ remindTone: v }),
+              "tone",
+            ),
+          hab != null && note(_T("Du lernst meistens gegen {0} Uhr. Dann melde ich mich auch.", String(Math.floor(hab / 60)).padStart(2, "0") + ":" + String(Math.floor((hab % 60) / 15) * 15).padStart(2, "0")), "habit"),
+          btn(sent ? _T("N\xE4chstes Beispiel") : _T("Beispiel ansehen"), () => (remAsk("test", sent), setSent(sent + 1)), "test"),
+          sent > 0 && note(_T("Gleich kommt eine Beispiel-Erinnerung. Sperr dein iPhone, um auch den Countdown zu sehen."), "sent"),
+        ),
     ),
     on &&
       React.createElement(
@@ -24914,13 +24989,14 @@ function RemindCard({ progress: s, onSet: o }) {
         React.createElement(
           "div",
           { style: { display: "flex", alignItems: "center", gap: 12 } },
-          head(_T("Countdown auf dem Sperrbildschirm"), _T("Ab etwa 22 Uhr zeigt eine Live-Aktivit\xE4t, wie lange deine Serie heute noch Zeit hat.")),
+          head(_T("Countdown auf dem Sperrbildschirm"), st.plan ? _T("Fehlt deine Lektion noch, erscheint er gegen 22 Uhr von selbst und zeigt, wie lange deine Serie noch Zeit hat.") : _T("Ab etwa 22 Uhr zeigt eine Live-Aktivit\xE4t, wie lange deine Serie heute noch Zeit hat.")),
           React.createElement(Switch, { on: live, onChange: (n) => o({ remindLive: n }), label: _T("Countdown auf dem Sperrbildschirm") }),
         ),
         live && st.live === !1 && note(_T("Live-Aktivit\xE4ten sind in den iPhone-Einstellungen ausgeschaltet."), "live-off", !0),
-        // iOS starts a Live Activity only from the open app, or from the app's action "Countdown starten" in an automation
-        live && st.live !== !1 && st.auto && note(_T("Damit der Countdown jeden Abend von selbst kommt, auch ohne die App zu \xF6ffnen: In der Kurzbefehle-App unter \u201EAutomation\u201C eine neue anlegen \u2013 \u201ETageszeit\u201C 22:00, t\xE4glich, \u201ESofort ausf\xFChren\u201C \u2013 und als Aktion \u201ECountdown starten\u201C von Anatomigo w\xE4hlen."), "auto"),
-        live && st.live !== !1 && st.auto && btn(_T("Kurzbefehle \xF6ffnen"), () => remAsk("shortcuts"), "shortcuts"),
+        // until iOS 26 a Live Activity starts only from the open app, or from the app's action "Countdown starten" in an automation;
+        // from iOS 26 on the app plans the next evenings by itself (st.plan)
+        live && st.live !== !1 && st.auto && !st.plan && note(_T("Damit der Countdown jeden Abend von selbst kommt, auch ohne die App zu \xF6ffnen: In der Kurzbefehle-App unter \u201EAutomation\u201C eine neue anlegen \u2013 \u201ETageszeit\u201C 22:00, t\xE4glich, \u201ESofort ausf\xFChren\u201C \u2013 und als Aktion \u201ECountdown starten\u201C von Anatomigo w\xE4hlen."), "auto"),
+        live && st.live !== !1 && st.auto && !st.plan && btn(_T("Kurzbefehle \xF6ffnen"), () => remAsk("shortcuts"), "shortcuts"),
       ),
     React.createElement(
       "div",
@@ -27110,6 +27186,29 @@ function TalerNote() {
         { role: "status", "data-till-late": g.good, className: "ana-display ana-pop", style: { position: "fixed", top: "calc(12px + env(safe-area-inset-top))", left: "50%", marginLeft: -130, width: 260, boxSizing: "border-box", textAlign: "center", zIndex: 80, background: C.gold, color: C.onGold, borderRadius: 999, padding: "9px 14px", fontSize: 15, fontWeight: 700, boxShadow: "0 4px 14px rgba(20,26,36,0.25)" } },
         "\u{1FA99} ",
         _T("Danke! +{0} Taler", fmtNum(g.good)),
+      )
+    : null;
+}
+// the small question of a notification answered right: its XP, said once when the app is opened
+function MiniNote({ note: s, onEnd: r }) {
+  useEffect(() => {
+    if (!s) return;
+    haptic("ok", 3);
+    const id = setTimeout(r, 5e3);
+    return () => clearTimeout(id);
+  }, [s]);
+  return s
+    ? React.createElement(
+        "div",
+        {
+          role: "status",
+          "data-mini-note": s.xp,
+          onClick: r,
+          className: "ana-display ana-pop",
+          style: { position: "fixed", top: "calc(12px + env(safe-area-inset-top))", left: "50%", marginLeft: -150, width: 300, boxSizing: "border-box", textAlign: "center", zIndex: 80, background: C.goldBg, border: `1.5px solid ${C.gold}`, color: C.goldInk, borderRadius: 16, padding: "10px 14px", fontSize: 15, fontWeight: 700, boxShadow: "0 8px 24px rgba(16,24,40,0.22)" },
+        },
+        "\u{1F389} ",
+        _T("Frage in der Mitteilung gel\xF6st: +{0} XP", s.xp),
       )
     : null;
 }
@@ -32822,198 +32921,246 @@ const calStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 // notifications and starts or ends the Live Activity; every plan replaces the one before. A plan assumes that nothing
 // more is learnt: a day with the lesson open gets the whole series, a missed day takes a Serien-Schutz or ends the
 // streak (then: the loss, a new start, a comeback over the days after). Texts: {0} days of the streak, {1} "12 Tage",
-// {2} the time left until midnight, {3} cards due, {4} the streak's day with today's lesson
+// {2} the time left until midnight, {3} cards due, {4} the streak's day with today's lesson, {5} the next lesson, {6} ... {9}
+// see there. The last word of each is its picture: the mascot's pose, with a scene of its own ("tag-wave") where it is not
+// the one of the time (REM_SCENE); the iPhone app has them all as "<scene>-<pose>.jpg"
 const   REM_TX = {
     // morning
     m: [
-      ["Guten Morgen! \u2600\uFE0F", "Mein Gehirn ist schon wach \u2013 deins auch? Eine Lektion, und Tag {4} deiner Serie ist gesichert."],
-      ["Fr\xFChst\xFCck f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn verbraucht etwa ein F\xFCnftel deiner Energie. Gib ihm heute noch etwas Anatomie dazu!"],
-      ["Neuer Tag, neue Knochen \u{1F9B4}", "206 Knochen warten auf dich. Fang mit ein paar davon an \u2013 deine Serie z\xE4hlt auf dich."],
-      ["Hey, du! \u{1F44B}", "Ich hab meine Muskeln schon gedehnt. Jetzt bist du dran: eine Lektion, 3 Minuten."],
-      ["Tag {4} wartet \u{1F525}", "{1} am St\xFCck hast du schon. Mach deine Serie heute noch l\xE4nger!"],
-      ["Morgenstund hat Gold im Mund \u{1F9B7}", "\u2026 und 32 Z\xE4hne. Kennst du sie alle? Finden wir's heraus!"],
-      ["Bereit f\xFCr heute? \u{1F4AA}", "Wer morgens lernt, hat abends frei. Leg gleich los!"],
-      ["Kleiner Tipp \u{1F4A1}", "Ausgeruht merkt man sich am meisten. Nutz den Morgen f\xFCr eine schnelle Runde!"],
-      ["Mein Herz schl\xE4gt f\xFCr dich \u2764\uFE0F", "Rund 100.000 Mal am Tag. Schenk mir heute ein paar Minuten Anatomie!"],
-      ["Guten Morgen, Doc! \u{1FA7A}", "Deine Serie will heute weitergehen: \u{1F525} {0}. Ich glaub an dich!"],
+      ["Guten Morgen! \u2600\uFE0F", "Mein Gehirn ist schon wach \u2013 deins auch? Eine Lektion, und Tag {4} deiner Serie ist gesichert.", "wave"],
+      ["Fr\xFChst\xFCck f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn verbraucht etwa ein F\xFCnftel deiner Energie. Gib ihm heute noch etwas Anatomie dazu!", "mug"],
+      ["Neuer Tag, neue Knochen \u{1F9B4}", "206 Knochen warten auf dich. Fang mit ein paar davon an \u2013 deine Serie z\xE4hlt auf dich.", "bone"],
+      ["Hey, du! \u{1F44B}", "Ich hab meine Muskeln schon gedehnt. Jetzt bist du dran: eine Lektion, 3 Minuten.", "you"],
+      ["Tag {4} wartet \u{1F525}", "{1} am St\xFCck hast du schon. Mach deine Serie heute noch l\xE4nger!", "strong"],
+      ["Morgenstund hat Gold im Mund \u{1F9B7}", "\u2026 und 32 Z\xE4hne. Kennst du sie alle? Finden wir's heraus!", "yawn"],
+      ["Bereit f\xFCr heute? \u{1F4AA}", "Wer morgens lernt, hat abends frei. Leg gleich los!", "cool"],
+      ["Kleiner Tipp \u{1F4A1}", "Ausgeruht merkt man sich am meisten. Nutz den Morgen f\xFCr eine schnelle Runde!", "idea"],
+      ["Mein Herz schl\xE4gt f\xFCr dich \u2764\uFE0F", "Rund 100.000 Mal am Tag. Schenk mir heute ein paar Minuten Anatomie!", "heart"],
+      ["Guten Morgen, Doc! \u{1FA7A}", "Deine Serie will heute weitergehen: \u{1F525} {0}. Ich glaub an dich!", "thumb"],
     ],
     // midday
     d: [
-      ["Mittagspause? \u{1F96A}", "Perfekt f\xFCr eine kurze Lektion! Dein Magen verdaut, dein Gehirn lernt."],
-      ["Kurz Zeit? \u23F1\uFE0F", "Eine Runde dauert nur 3 Minuten \u2013 und deine Serie ist f\xFCr heute gerettet."],
-      ["Ich warte noch auf dich \u{1F440}", "Heute hast du noch nicht gelernt. Eine Lektion, und deine Serie lebt weiter!"],
-      ["Halbzeit! \u26BD", "Der Tag ist halb vorbei, deine Serie noch nicht gesichert. Jetzt w\xE4re ein guter Moment."],
-      ["Knochenarbeit gef\xE4llig? \u{1F9B4}", "Ein paar Fragen, und der Tag ist gerettet. Komm, wir schaffen das!"],
-      ["Psst \u2026 \u{1F92B}", "Deine Serie fragt nach dir. {1} hat sie schon geschafft \u2013 jetzt will sie Tag {4}."],
-      ["Futter f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn wiegt etwa 1,4 kg \u2013 und es hat Hunger auf Wissen!"],
-      ["Nicht vergessen! \u{1F4CC}", "Heute fehlt noch deine Lektion. Je fr\xFCher, desto entspannter der Abend!"],
-      ["Wie w\xE4r's jetzt? \u{1F60A}", "Ein paar Minuten Anatomie zwischendurch \u2013 dein zuk\xFCnftiges Ich dankt dir."],
-      ["Kleine Pause, gro\xDFer Effekt \u{1F680}", "Eine Lektion jetzt, und du musst heute Abend nicht mehr dran denken."],
+      ["Mittagspause? \u{1F96A}", "Perfekt f\xFCr eine kurze Lektion! Dein Magen verdaut, dein Gehirn lernt.", "mug"],
+      ["Kurz Zeit? \u23F1\uFE0F", "Eine Runde dauert nur 3 Minuten \u2013 und deine Serie ist f\xFCr heute gerettet.", "you"],
+      ["Ich warte noch auf dich \u{1F440}", "Heute hast du noch nicht gelernt. Eine Lektion, und deine Serie lebt weiter!", "think"],
+      ["Halbzeit! \u26BD", "Der Tag ist halb vorbei, deine Serie noch nicht gesichert. Jetzt w\xE4re ein guter Moment.", "thumb"],
+      ["Knochenarbeit gef\xE4llig? \u{1F9B4}", "Ein paar Fragen, und der Tag ist gerettet. Komm, wir schaffen das!", "bone"],
+      ["Psst \u2026 \u{1F92B}", "Deine Serie fragt nach dir. {1} hat sie schon geschafft \u2013 jetzt will sie Tag {4}.", "think"],
+      ["Futter f\xFCrs Gehirn \u{1F9E0}", "Dein Gehirn wiegt etwa 1,4 kg \u2013 und es hat Hunger auf Wissen!", "book"],
+      ["Nicht vergessen! \u{1F4CC}", "Heute fehlt noch deine Lektion. Je fr\xFCher, desto entspannter der Abend!", "idea"],
+      ["Wie w\xE4r's jetzt? \u{1F60A}", "Ein paar Minuten Anatomie zwischendurch \u2013 dein zuk\xFCnftiges Ich dankt dir.", "wave"],
+      ["Kleine Pause, gro\xDFer Effekt \u{1F680}", "Eine Lektion jetzt, und du musst heute Abend nicht mehr dran denken.", "cool"],
     ],
     // afternoon
     a: [
-      ["Hast du mich vergessen? \u{1F97A}", "Ich sitz hier mit all meinen Organen und warte. Eine Lektion, bitte!"],
-      ["Deine Serie wird nerv\xF6s \u{1F62C}", "\u{1F525} {0} \u2013 und heute noch nichts gelernt. Lass sie nicht h\xE4ngen!"],
-      ["Nachmittagstief? \u2615", "Eine Runde Anatomie macht wacher als Kaffee. Probier's aus!"],
-      ["Heute noch nichts gelernt \u{1F4DA}", "Das l\xE4sst sich \xE4ndern \u2013 in nur 3 Minuten. Los geht's!"],
-      ["Kleine Erinnerung \u{1F514}", "Deine Serie braucht heute noch eine Lektion. Hol dir Tag {4}!"],
-      ["Ich z\xE4hl auf dich! \u{1F590}\uFE0F", "Mit allen 27 Knochen meiner Hand. Mach heute noch eine Lektion!"],
-      ["Wo bleibst du? \u{1F9D0}", "Deine Muskeln trainierst du \u2013 und dein Ged\xE4chtnis? Eine Runde Anatomie!"],
-      ["Mach mich stolz! \u{1F3C5}", "Tag {4} deiner Serie ist heute drin. Hol ihn dir!"],
-      ["Zeit f\xFCr Anatomie \u23F0", "Noch genug Energie, und der Abend bleibt frei. Perfekter Moment!"],
-      ["Ein Herz f\xFCr deine Serie \u2764\uFE0F\u200D\u{1F525}", "{1} hat sie durchgehalten. Heute braucht sie dich wieder."],
+      ["Hast du mich vergessen? \u{1F97A}", "Ich sitz hier mit all meinen Organen und warte. Eine Lektion, bitte!", "web"],
+      ["Deine Serie wird nerv\xF6s \u{1F62C}", "\u{1F525} {0} \u2013 und heute noch nichts gelernt. Lass sie nicht h\xE4ngen!", "nails"],
+      ["Nachmittagstief? \u2615", "Eine Runde Anatomie macht wacher als Kaffee. Probier's aus!", "mug"],
+      ["Heute noch nichts gelernt \u{1F4DA}", "Das l\xE4sst sich \xE4ndern \u2013 in nur 3 Minuten. Los geht's!", "book"],
+      ["Kleine Erinnerung \u{1F514}", "Deine Serie braucht heute noch eine Lektion. Hol dir Tag {4}!", "idea"],
+      ["Ich z\xE4hl auf dich! \u{1F590}\uFE0F", "Mit allen 27 Knochen meiner Hand. Mach heute noch eine Lektion!", "wave"],
+      ["Wo bleibst du? \u{1F9D0}", "Deine Muskeln trainierst du \u2013 und dein Ged\xE4chtnis? Eine Runde Anatomie!", "search"],
+      ["Mach mich stolz! \u{1F3C5}", "Tag {4} deiner Serie ist heute drin. Hol ihn dir!", "medal"],
+      ["Zeit f\xFCr Anatomie \u23F0", "Noch genug Energie, und der Abend bleibt frei. Perfekter Moment!", "watch"],
+      ["Ein Herz f\xFCr deine Serie \u2764\uFE0F\u200D\u{1F525}", "{1} hat sie durchgehalten. Heute braucht sie dich wieder.", "heart"],
     ],
     // evening
     e: [
-      ["Du hast heute noch nicht gelernt \u{1F61F}", "Deine Serie ist in Gefahr: \u{1F525} {0}. Eine Lektion reicht!"],
-      ["Ich mach mir Sorgen \u{1F630}", "Mein Herz rast schon. Noch hast du Zeit, deine Serie zu retten."],
-      ["Fast Feierabend! \u{1F3C1}", "Nur noch eine kleine Lektion, dann ist deine Serie sicher."],
-      ["Deine Serie zittert \u{1F976}", "Willst du {1} am St\xFCck verlieren? Gib ihr heute noch etwas W\xE4rme!"],
-      ["Nicht schlappmachen! \u{1F4AA}", "Meine Muskeln verkrampfen schon vor Sorge. Mach eine Runde!"],
-      ["Das Abendessen kann warten \u{1F35D}", "Deine Serie nicht. 3 Minuten Anatomie \u2013 jetzt!"],
-      ["Ernsthaft? Noch nichts? \u{1F928}", "Du hast {1} durchgezogen. Heute aufzuh\xF6ren w\xE4re echt schade."],
-      ["Dein Gehirn ruft an \u{1F4DE}", "Es sagt: \u201EIch will heute noch was lernen!\u201C Gehst du ran?"],
-      ["Ich warte immer noch \u2026 \u23F3", "Schon den ganzen Tag. Eine Lektion, und ich bin gl\xFCcklich!"],
-      ["Rettungseinsatz! \u{1F691}", "Deine Serie braucht Erste Hilfe. Eine Lektion, und sie ist stabil."],
-      ["Kein Druck. Okay, ein bisschen. \u{1F605}", "Deine Serie soll heute nicht enden. Hilf ihr!"],
-      ["Abendrunde? \u{1F306}", "Was du abends lernst, festigt dein Gehirn im Schlaf. Lern jetzt, behalt's morgen!"],
+      ["Du hast heute noch nicht gelernt \u{1F61F}", "Deine Serie ist in Gefahr: \u{1F525} {0}. Eine Lektion reicht!", "watch"],
+      ["Ich mach mir Sorgen \u{1F630}", "Mein Herz rast schon. Noch hast du Zeit, deine Serie zu retten.", "nails"],
+      ["Fast Feierabend! \u{1F3C1}", "Nur noch eine kleine Lektion, dann ist deine Serie sicher.", "cool"],
+      ["Deine Serie zittert \u{1F976}", "Willst du {1} am St\xFCck verlieren? Gib ihr heute noch etwas W\xE4rme!", "flame"],
+      ["Nicht schlappmachen! \u{1F4AA}", "Meine Muskeln verkrampfen schon vor Sorge. Mach eine Runde!", "strong"],
+      ["Das Abendessen kann warten \u{1F35D}", "Deine Serie nicht. 3 Minuten Anatomie \u2013 jetzt!", "please"],
+      ["Ernsthaft? Noch nichts? \u{1F928}", "Du hast {1} durchgezogen. Heute aufzuh\xF6ren w\xE4re echt schade.", "think"],
+      ["Dein Gehirn ruft an \u{1F4DE}", "Es sagt: \u201EIch will heute noch was lernen!\u201C Gehst du ran?", "bone"],
+      ["Ich warte immer noch \u2026 \u23F3", "Schon den ganzen Tag. Eine Lektion, und ich bin gl\xFCcklich!", "watch"],
+      ["Rettungseinsatz! \u{1F691}", "Deine Serie braucht Erste Hilfe. Eine Lektion, und sie ist stabil.", "horn"],
+      ["Kein Druck. Okay, ein bisschen. \u{1F605}", "Deine Serie soll heute nicht enden. Hilf ihr!", "thumb"],
+      ["Abendrunde? \u{1F306}", "Was du abends lernst, festigt dein Gehirn im Schlaf. Lern jetzt, behalt's morgen!", "book"],
     ],
     // late evening
     l: [
-      ["\u26A0\uFE0F Deine Serie ist in Gefahr!", "Nur noch {2} bis Mitternacht. Rette sie \u2013 jetzt!"],
-      ["Mir zittern die Knie \u{1F9B5}", "Alle vier Knieb\xE4nder bibbern um deine Serie. Bitte lern noch was!"],
-      ["Willst du {1} wegwerfen? \u{1F631}", "Eine einzige Lektion reicht. Komm schon!"],
-      ["Ich geb nicht auf. Du auch nicht! \u{1F525}", "Noch {2}. Das reicht locker f\xFCr eine Runde."],
-      ["Mein Herz bricht gleich \u{1F494}", "Bitte lass deine Serie nicht sterben. Ein paar Minuten, mehr brauch ich nicht."],
-      ["Alarmstufe Rot \u{1F6A8}", "Deine Serie h\xE4ngt am seidenen Faden: \u{1F525} {0}. \xD6ffne die App!"],
-      ["Letzte Abendrunde! \u{1F319}", "Bevor du die Augen zumachst: eine Lektion. Deal?"],
-      ["Ich kann nicht schlafen \u{1F635}", "Nicht, solange deine Serie nicht gesichert ist. Hilf mir!"],
-      ["Die Couch kann warten \u{1F6CB}\uFE0F", "Deine Serie nicht. Erst eine Lektion, dann ausruhen!"],
-      ["Nur 3 Minuten! \u23F1\uFE0F", "So lange dauert eine Lektion. So lange dauert es, {1} zu retten."],
-      ["Mir stehen die Haare zu Berge! \u{1F628}", "Okay, ich hab keine. Aber wenn, dann jetzt. Rette deine Serie!"],
-      ["Du schaffst das noch! \u{1F64F}", "Noch {2}. \xD6ffne Anatomigo und mach eine Runde."],
+      ["\u26A0\uFE0F Deine Serie ist in Gefahr!", "Nur noch {2} bis Mitternacht. Rette sie \u2013 jetzt!", "horn"],
+      ["Mir zittern die Knie \u{1F9B5}", "Alle vier Knieb\xE4nder bibbern um deine Serie. Bitte lern noch was!", "nails"],
+      ["Willst du {1} wegwerfen? \u{1F631}", "Eine einzige Lektion reicht. Komm schon!", "scream"],
+      ["Ich geb nicht auf. Du auch nicht! \u{1F525}", "Noch {2}. Das reicht locker f\xFCr eine Runde.", "flame"],
+      ["Mein Herz bricht gleich \u{1F494}", "Bitte lass deine Serie nicht sterben. Ein paar Minuten, mehr brauch ich nicht.", "broken"],
+      ["Alarmstufe Rot \u{1F6A8}", "Deine Serie h\xE4ngt am seidenen Faden: \u{1F525} {0}. \xD6ffne die App!", "alarm"],
+      ["Letzte Abendrunde! \u{1F319}", "Bevor du die Augen zumachst: eine Lektion. Deal?", "yawn"],
+      ["Ich kann nicht schlafen \u{1F635}", "Nicht, solange deine Serie nicht gesichert ist. Hilf mir!", "yawn"],
+      ["Die Couch kann warten \u{1F6CB}\uFE0F", "Deine Serie nicht. Erst eine Lektion, dann ausruhen!", "please"],
+      ["Nur 3 Minuten! \u23F1\uFE0F", "So lange dauert eine Lektion. So lange dauert es, {1} zu retten.", "watch"],
+      ["Mir stehen die Haare zu Berge! \u{1F628}", "Okay, ich hab keine. Aber wenn, dann jetzt. Rette deine Serie!", "scream"],
+      ["Du schaffst das noch! \u{1F64F}", "Noch {2}. \xD6ffne Anatomigo und mach eine Runde.", "please"],
     ],
     // before midnight
     u: [
-      ["\u{1F6A8} Noch {2}!", "Dann ist deine Serie weg: \u{1F525} {0}. Jetzt oder nie!"],
-      ["Es wird knapp! \u23F0", "Nur noch {2} bis Mitternacht. Eine Lektion rettet alles."],
-      ["Bitte, bitte, bitte! \u{1F97A}", "Ich flehe dich an: Lass deine Flamme nicht ausgehen! \u{1F525} {0}"],
-      ["Gleich ist Schluss \u{1F630}", "Noch {2}. Du hast schon so viel geschafft \u2013 gib jetzt nicht auf!"],
-      ["Mein Puls: 180 \u{1F493}", "Deine Serie l\xE4uft in {2} ab. Bitte rette sie!"],
-      ["SOS! \u{1F198}", "Deine Serie sendet Notsignale. Noch {2}, um sie zu retten."],
-      ["Ich steh hier und warte \u2026 \u{1F9CD}", "Mit allen 206 Knochen. Noch {2}. Eine Lektion, bitte!"],
-      ["Gleich ist es zu sp\xE4t! \u231B", "Noch {2}, dann f\xE4ngt deine Serie wieder bei 0 an."],
-      ["{1} \u2013 einfach weg? \u{1F62D}", "Das muss nicht sein. Du hast noch {2}!"],
-      ["Handy hoch, Lektion an! \u{1F4F1}", "Noch {2} bis Mitternacht. In 3 Minuten ist es geschafft."],
+      ["\u{1F6A8} Noch {2}!", "Dann ist deine Serie weg: \u{1F525} {0}. Jetzt oder nie!", "alarm"],
+      ["Es wird knapp! \u23F0", "Nur noch {2} bis Mitternacht. Eine Lektion rettet alles.", "alarm"],
+      ["Bitte, bitte, bitte! \u{1F97A}", "Ich flehe dich an: Lass deine Flamme nicht ausgehen! \u{1F525} {0}", "please"],
+      ["Gleich ist Schluss \u{1F630}", "Noch {2}. Du hast schon so viel geschafft \u2013 gib jetzt nicht auf!", "nails"],
+      ["Mein Puls: 180 \u{1F493}", "Deine Serie l\xE4uft in {2} ab. Bitte rette sie!", "fire"],
+      ["SOS! \u{1F198}", "Deine Serie sendet Notsignale. Noch {2}, um sie zu retten.", "horn"],
+      ["Ich steh hier und warte \u2026 \u{1F9CD}", "Mit allen 206 Knochen. Noch {2}. Eine Lektion, bitte!", "watch"],
+      ["Gleich ist es zu sp\xE4t! \u231B", "Noch {2}, dann f\xE4ngt deine Serie wieder bei 0 an.", "scream"],
+      ["{1} \u2013 einfach weg? \u{1F62D}", "Das muss nicht sein. Du hast noch {2}!", "tissue"],
+      ["Handy hoch, Lektion an! \u{1F4F1}", "Noch {2} bis Mitternacht. In 3 Minuten ist es geschafft.", "horn"],
     ],
     // last call
     x: [
-      ["\u23F0 NOCH {2}!", "Um Mitternacht ist deine Serie weg. JETZT lernen!"],
-      ["Letzter Aufruf! \u{1F4E2}", "Noch {2}. Danach ist alles weg. Bitte!"],
-      ["Allerletzte Chance! \u{1F525}", "In {2} ist deine Serie Geschichte. \xD6ffne die App!"],
-      ["Ich halte die Luft an \u{1F62E}\u200D\u{1F4A8}", "Meine Lunge platzt gleich. Noch {2} \u2013 rette deine Serie!"],
-      ["Countdown l\xE4uft! \u23F3", "{2}. Eine Lektion. Deine Serie: \u{1F525} {0}. Los!"],
-      ["Bitte nicht! \u{1F631}", "Noch {2}, dann ist deine Serie verloren. Du kannst sie noch retten!"],
-      ["Jede Minute z\xE4hlt! \u23F1\uFE0F", "Nur noch {2}. Schnell, eine Runde Anatomie!"],
-      ["Mitternacht naht \u{1F311}", "Noch {2}, dann geht deine Flamme aus. Halt sie am Leben!"],
+      ["\u23F0 NOCH {2}!", "Um Mitternacht ist deine Serie weg. JETZT lernen!", "alarm"],
+      ["Letzter Aufruf! \u{1F4E2}", "Noch {2}. Danach ist alles weg. Bitte!", "horn"],
+      ["Allerletzte Chance! \u{1F525}", "In {2} ist deine Serie Geschichte. \xD6ffne die App!", "fire"],
+      ["Ich halte die Luft an \u{1F62E}\u200D\u{1F4A8}", "Meine Lunge platzt gleich. Noch {2} \u2013 rette deine Serie!", "scream"],
+      ["Countdown l\xE4uft! \u23F3", "{2}. Eine Lektion. Deine Serie: \u{1F525} {0}. Los!", "alarm"],
+      ["Bitte nicht! \u{1F631}", "Noch {2}, dann ist deine Serie verloren. Du kannst sie noch retten!", "scream"],
+      ["Jede Minute z\xE4hlt! \u23F1\uFE0F", "Nur noch {2}. Schnell, eine Runde Anatomie!", "watch"],
+      ["Mitternacht naht \u{1F311}", "Noch {2}, dann geht deine Flamme aus. Halt sie am Leben!", "flame"],
     ],
     // no streak: start one
     s: [
-      ["Starte heute deine Serie! \u{1F525}", "Eine Lektion am Tag \u2013 mehr braucht es nicht. Fang jetzt an!"],
-      ["Tag 1 wartet \u{1F331}", "Jede lange Serie hat mit einem einzigen Tag angefangen. Heute ist deiner!"],
-      ["Lust auf Anatomie? \u{1F9E0}", "Ich zeig dir heute ein paar spannende Knochen. Kommst du mit?"],
-      ["Hey, ich bin's! \u{1F44B}", "Dein Anatomie-Kumpel. Eine kurze Lektion, und wir starten eine Serie!"],
-      ["3 Minuten f\xFCr dein Gehirn \u23F1\uFE0F", "Mehr brauchst du nicht f\xFCr eine Lektion. Probier's aus!"],
-      ["Heute ist ein guter Tag \u{1F31E}", "Um eine Serie zu starten. Ich z\xE4hl die Tage f\xFCr dich!"],
-      ["Lern mich kennen! \u{1FAC0}", "Herz, Lunge, Leber \u2013 ich hab alles dabei. Eine Lektion?"],
-      ["Noch keine Serie? \u{1F914}", "Das \xE4ndern wir heute. Eine Lektion, und die Flamme brennt!"],
-      ["Wissen w\xE4chst t\xE4glich \u{1F4C8}", "Schon ein paar Minuten am Tag machen einen riesigen Unterschied."],
-      ["Ich warte auf dich \u{1F97A}", "Komm vorbei und lern heute eine Lektion mit mir!"],
+      ["Starte heute deine Serie! \u{1F525}", "Eine Lektion am Tag \u2013 mehr braucht es nicht. Fang jetzt an!", "strong"],
+      ["Tag 1 wartet \u{1F331}", "Jede lange Serie hat mit einem einzigen Tag angefangen. Heute ist deiner!", "you"],
+      ["Lust auf Anatomie? \u{1F9E0}", "Ich zeig dir heute ein paar spannende Knochen. Kommst du mit?", "bone"],
+      ["Hey, ich bin's! \u{1F44B}", "Dein Anatomie-Kumpel. Eine kurze Lektion, und wir starten eine Serie!", "wave"],
+      ["3 Minuten f\xFCr dein Gehirn \u23F1\uFE0F", "Mehr brauchst du nicht f\xFCr eine Lektion. Probier's aus!", "watch"],
+      ["Heute ist ein guter Tag \u{1F31E}", "Um eine Serie zu starten. Ich z\xE4hl die Tage f\xFCr dich!", "cool"],
+      ["Lern mich kennen! \u{1FAC0}", "Herz, Lunge, Leber \u2013 ich hab alles dabei. Eine Lektion?", "heart"],
+      ["Noch keine Serie? \u{1F914}", "Das \xE4ndern wir heute. Eine Lektion, und die Flamme brennt!", "think"],
+      ["Wissen w\xE4chst t\xE4glich \u{1F4C8}", "Schon ein paar Minuten am Tag machen einen riesigen Unterschied.", "book"],
+      ["Ich warte auf dich \u{1F97A}", "Komm vorbei und lern heute eine Lektion mit mir!", "web"],
     ],
     // a Serien-Schutz saved the streak
     f: [
-      ["Puh, gerettet! \u{1F9CA}", "Ein Serien-Schutz hat gestern deine Serie gerettet. Heute musst du aber selbst ran!"],
-      ["Gl\xFCck gehabt! \u{1F340}", "Dein Serien-Schutz hat eingegriffen. Mach heute eine Lektion, damit es nicht wieder knapp wird."],
-      ["Serien-Schutz hat gehalten \u2744\uFE0F", "Deine Serie lebt noch: \u{1F525} {0}. Heute bitte wieder selbst lernen!"],
-      ["Das war knapp! \u{1F62E}\u200D\u{1F4A8}", "Gestern hat dich ein Serien-Schutz gerettet. Heute z\xE4hlt's wieder!"],
+      ["Puh, gerettet! \u{1F9CA}", "Ein Serien-Schutz hat gestern deine Serie gerettet. Heute musst du aber selbst ran!", "thumb"],
+      ["Gl\xFCck gehabt! \u{1F340}", "Dein Serien-Schutz hat eingegriffen. Mach heute eine Lektion, damit es nicht wieder knapp wird.", "cool"],
+      ["Serien-Schutz hat gehalten \u2744\uFE0F", "Deine Serie lebt noch: \u{1F525} {0}. Heute bitte wieder selbst lernen!", "strong"],
+      ["Das war knapp! \u{1F62E}\u200D\u{1F4A8}", "Gestern hat dich ein Serien-Schutz gerettet. Heute z\xE4hlt's wieder!", "mug"],
     ],
     // the streak broke
     o: [
-      ["Deine Serie ist gerissen \u{1F494}", "{1} am St\xFCck \u2013 vorbei. Aber hey: Heute kannst du eine neue starten!"],
-      ["Das tut weh \u{1F622}", "Deine Serie ist weg. Mir tun alle 206 Knochen weh. Fang heute neu an!"],
-      ["Neuer Anfang \u{1F331}", "Gestern ist vorbei. Heute ist Tag 1 deiner n\xE4chsten Serie. Los!"],
-      ["Ich bin traurig \u{1F61E}", "Aber nicht lange \u2013 wenn du heute wieder lernst!"],
-      ["Kopf hoch! \u{1F64C}", "Auch Profis verlieren mal eine Serie. Wichtig ist, dass du weitermachst."],
-      ["Revanche? \u{1F525}", "Hol dir deine Serie zur\xFCck \u2013 diesmal l\xE4nger als {1}!"],
+      ["Deine Serie ist gerissen \u{1F494}", "{1} am St\xFCck \u2013 vorbei. Aber hey: Heute kannst du eine neue starten!", "broken"],
+      ["Das tut weh \u{1F622}", "Deine Serie ist weg. Mir tun alle 206 Knochen weh. Fang heute neu an!", "tissue"],
+      ["Neuer Anfang \u{1F331}", "Gestern ist vorbei. Heute ist Tag 1 deiner n\xE4chsten Serie. Los!", "tag-wave"],
+      ["Ich bin traurig \u{1F61E}", "Aber nicht lange \u2013 wenn du heute wieder lernst!", "tissue"],
+      ["Kopf hoch! \u{1F64C}", "Auch Profis verlieren mal eine Serie. Wichtig ist, dass du weitermachst.", "tag-strong"],
+      ["Revanche? \u{1F525}", "Hol dir deine Serie zur\xFCck \u2013 diesmal l\xE4nger als {1}!", "tag-you"],
     ],
     // days away: come back
     c: [
-      ["Ich vermisse dich \u{1F97A}", "Es ist so still hier ohne dich. Eine Lektion?"],
-      ["Lange nicht gesehen! \u{1F440}", "Deine Knochen setzen schon Staub an. Zeit f\xFCr eine Auffrischung!"],
-      ["Alles okay bei dir? \u{1F917}", "Ich hab mir Sorgen gemacht. Komm doch kurz vorbei!"],
-      ["Dein Gehirn vergisst \u2026 \u{1F9E0}\u{1F4A8}", "Ohne Wiederholung verblasst Wissen schnell. Frisch es jetzt auf!"],
-      ["Ich hab neue Fragen f\xFCr dich \u2753", "Und ich verspreche: Sie sind spannend. Probier eine Lektion!"],
-      ["Ein Herz wartet auf dich \u2764\uFE0F", "Meins. Es schl\xE4gt immer noch f\xFCr Anatomie. Und deins?"],
-      ["Comeback-Zeit! \u{1F680}", "Starte heute eine neue Serie. Ich z\xE4hl wieder mit!"],
-      ["Nur eine Lektion? \u{1F64F}", "Mehr verlang ich gar nicht. 3 Minuten, versprochen!"],
-      ["Wo steckst du? \u{1F50E}", "Ich hab \xFCberall gesucht \u2013 sogar im D\xFCnndarm, und der ist mehrere Meter lang!"],
-      ["Deine Flamme ist aus \u{1F56F}\uFE0F", "Z\xFCnde sie heute wieder an \u2013 mit einer einzigen Lektion."],
+      ["Ich vermisse dich \u{1F97A}", "Es ist so still hier ohne dich. Eine Lektion?", "tissue"],
+      ["Lange nicht gesehen! \u{1F440}", "Deine Knochen setzen schon Staub an. Zeit f\xFCr eine Auffrischung!", "web"],
+      ["Alles okay bei dir? \u{1F917}", "Ich hab mir Sorgen gemacht. Komm doch kurz vorbei!", "please"],
+      ["Dein Gehirn vergisst \u2026 \u{1F9E0}\u{1F4A8}", "Ohne Wiederholung verblasst Wissen schnell. Frisch es jetzt auf!", "web"],
+      ["Ich hab neue Fragen f\xFCr dich \u2753", "Und ich verspreche: Sie sind spannend. Probier eine Lektion!", "tag-idea"],
+      ["Ein Herz wartet auf dich \u2764\uFE0F", "Meins. Es schl\xE4gt immer noch f\xFCr Anatomie. Und deins?", "tag-heart"],
+      ["Comeback-Zeit! \u{1F680}", "Starte heute eine neue Serie. Ich z\xE4hl wieder mit!", "tag-strong"],
+      ["Nur eine Lektion? \u{1F64F}", "Mehr verlang ich gar nicht. 3 Minuten, versprochen!", "please"],
+      ["Wo steckst du? \u{1F50E}", "Ich hab \xFCberall gesucht \u2013 sogar im D\xFCnndarm, und der ist mehrere Meter lang!", "search"],
+      ["Deine Flamme ist aus \u{1F56F}\uFE0F", "Z\xFCnde sie heute wieder an \u2013 mit einer einzigen Lektion.", "broken"],
     ],
     // a milestone today
     g: [
-      ["Gleich {4} Tage! \u{1F3C6}", "Nur noch eine Lektion bis zu {4} Tagen am St\xFCck. Hol dir den Meilenstein!"],
-      ["Meilenstein in Sicht! \u{1F3AF}", "Heute knackst du {4} Tage. Lass dir das nicht entgehen!"],
-      ["Rekordverd\xE4chtig! \u{1F947}", "{4} Tage am St\xFCck \u2013 nur eine Lektion entfernt."],
-      ["Tag {4} = Meilenstein \u{1F389}", "Mach heute eine Lektion und feier mit mir!"],
+      ["Gleich {4} Tage! \u{1F3C6}", "Nur noch eine Lektion bis zu {4} Tagen am St\xFCck. Hol dir den Meilenstein!", "cup"],
+      ["Meilenstein in Sicht! \u{1F3AF}", "Heute knackst du {4} Tage. Lass dir das nicht entgehen!", "medal"],
+      ["Rekordverd\xE4chtig! \u{1F947}", "{4} Tage am St\xFCck \u2013 nur eine Lektion entfernt.", "party"],
+      ["Tag {4} = Meilenstein \u{1F389}", "Mach heute eine Lektion und feier mit mir!", "thumb"],
     ],
     // cards due
     r: [
-      ["{3} Karten warten \u{1F5C2}\uFE0F", "Deine Wiederholungen sind f\xE4llig. Jetzt merkst du sie dir am besten!"],
-      ["Wiederholung f\xE4llig \u{1F501}", "{3} Karten wollen wiederholt werden, bevor du sie vergisst."],
-      ["Dein Ged\xE4chtnis klopft an \u{1F6AA}", "{3} Begriffe sind bereit zur Wiederholung. Nur ein paar Minuten!"],
-      ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen."],
+      ["{3} Karten warten \u{1F5C2}\uFE0F", "Deine Wiederholungen sind f\xE4llig. Jetzt merkst du sie dir am besten!", "book"],
+      ["Wiederholung f\xE4llig \u{1F501}", "{3} Karten wollen wiederholt werden, bevor du sie vergisst.", "idea"],
+      ["Dein Ged\xE4chtnis klopft an \u{1F6AA}", "{3} Begriffe sind bereit zur Wiederholung. Nur ein paar Minuten!", "think"],
+      ["Frisch halten! \u{1F9CA}", "{3} Karten sind f\xE4llig. Wiederholen sch\xFCtzt vor dem Vergessen.", "bone"],
     ],
     // an exam is near ({0}: the days left as text, {1}: today's lessons as text)
     p: [
-      ["Noch {0} bis zur Prüfung \u{1F4C5}", "Heute dran: {1}. Das schaffst du!"],
-      ["Prüfung in Sicht! \u{1F3AF}", "Noch {0}. Jede Lektion heute macht es dir morgen leichter."],
-      ["Wir ziehen das durch! \u{1F4AA}", "Noch {0} bis zur Prüfung. Heute auf dem Plan: {1}."],
-      ["Dein Plan für heute \u{1F4CB}", "{1}, dann bist du im Zeitplan. Noch {0} bis zur Prüfung!"],
+      ["Noch {0} bis zur Prüfung \u{1F4C5}", "Heute dran: {1}. Das schaffst du!", "book"],
+      ["Prüfung in Sicht! \u{1F3AF}", "Noch {0}. Jede Lektion heute macht es dir morgen leichter.", "you"],
+      ["Wir ziehen das durch! \u{1F4AA}", "Noch {0} bis zur Prüfung. Heute auf dem Plan: {1}.", "strong"],
+      ["Dein Plan für heute \u{1F4CB}", "{1}, dann bist du im Zeitplan. Noch {0} bis zur Prüfung!", "idea"],
     ],
     // the day of the exam
     q: [
-      ["Heute ist dein Tag! \u{1F340}", "Du hast so viel gelernt. Ich glaub an dich – viel Erfolg bei der Prüfung!"],
-      ["Viel Erfolg! \u{1F4AA}", "Tief durchatmen. Alle 206 Knochen drücken dir die Daumen!"],
+      ["Heute ist dein Tag! \u{1F340}", "Du hast so viel gelernt. Ich glaub an dich – viel Erfolg bei der Prüfung!", "thumb"],
+      ["Viel Erfolg! \u{1F4AA}", "Tief durchatmen. Alle 206 Knochen drücken dir die Daumen!", "strong"],
     ],
     // a duel waits to be played ({0}: the friend, {1}: the Taler for the winner)
     v: [
-      ["{0} wartet auf dich \u2694\uFE0F", "Dein Duell ist noch offen. Zeig, was du drauf hast!"],
-      ["Wer weiß mehr: du oder {0}? \u{1F914}", "Spiel dein Duell, bevor die Zeit abläuft. Es geht um {1} Taler!"],
-      ["Duell-Zeit! \u2694\uFE0F", "10 Fragen gegen {0}. Das schaffst du in drei Minuten!"],
-      ["Traust du dich? \u{1F60F}", "Dein Duell gegen {0} wartet. Kneifen gilt nicht!"],
+      ["{0} wartet auf dich \u2694\uFE0F", "Dein Duell ist noch offen. Zeig, was du drauf hast!", "cool"],
+      ["Wer weiß mehr: du oder {0}? \u{1F914}", "Spiel dein Duell, bevor die Zeit abläuft. Es geht um {1} Taler!", "think"],
+      ["Duell-Zeit! \u2694\uFE0F", "10 Fragen gegen {0}. Das schaffst du in drei Minuten!", "watch"],
+      ["Traust du dich? \u{1F60F}", "Dein Duell gegen {0} wartet. Kneifen gilt nicht!", "you"],
     ],
     // an invitation to a joint challenge ({1}: the Taler for each); the middle of a running one; its last day
     w: [
-      ["{0} braucht dich \u{1F91D}", "Nimm die gemeinsame Challenge an: {1} Taler warten auf euch beide!"],
-      ["Zusammen schafft ihr das! \u{1F4AA}", "{0} hat dich zu einer Challenge eingeladen. Sag Ja und legt los!"],
+      ["{0} braucht dich \u{1F91D}", "Nimm die gemeinsame Challenge an: {1} Taler warten auf euch beide!", "please"],
+      ["Zusammen schafft ihr das! \u{1F4AA}", "{0} hat dich zu einer Challenge eingeladen. Sag Ja und legt los!", "strong"],
     ],
     y: [
-      ["Halbzeit mit {0}! \u{1F91D}", "Jede Lektion heute bringt euch den {1} Talern näher."],
-      ["Dein Team zählt auf dich \u{1F4AA}", "Lern heute mit {0} weiter: Eure Challenge läuft noch!"],
+      ["Halbzeit mit {0}! \u{1F91D}", "Jede Lektion heute bringt euch den {1} Talern näher.", "thumb"],
+      ["Dein Team zählt auf dich \u{1F4AA}", "Lern heute mit {0} weiter: Eure Challenge läuft noch!", "strong"],
     ],
     z: [
-      ["Endspurt mit {0}! \u{1F3C1}", "Heute ist der letzte Tag eurer Challenge. Holt euch die {1} Taler!"],
-      ["Jetzt oder nie! \u23F0", "Eure Challenge endet heute um Mitternacht. {0} zählt auf dich!"],
+      ["Endspurt mit {0}! \u{1F3C1}", "Heute ist der letzte Tag eurer Challenge. Holt euch die {1} Taler!", "horn"],
+      ["Jetzt oder nie! \u23F0", "Eure Challenge endet heute um Mitternacht. {0} zählt auf dich!", "watch"],
     ],
     // a guest: an account keeps the progress ({0}: the XP)
     k: [
-      ["Sicher ist sicher! \u{1F512}", "Dein Fortschritt ist nur auf diesem Ger\xE4t. Leg dir ein kostenloses Konto an!"],
-      ["Du oder deine Freunde? \u{1F3C6}", "Wer lernt mehr? Mit einem Konto siehst du es in der Rangliste!"],
-      ["Was, wenn dein Handy weg ist? \u{1F631}", "Dann sind auch deine {0} XP weg. Mit einem Konto bleiben sie dir!"],
-      ["Psst, kleiner Tipp \u{1F92B}", "Mit einem Konto lernst du auf all deinen Ger\xE4ten weiter. Es dauert nur eine Minute!"],
-      ["Noch ohne Konto? \u{1F914}", "L\xF6schst du die App, ist alles weg. Sichere deine {0} XP in einer Minute!"],
-      ["Dein Platz ist noch frei \u{1F3C5}", "In der Rangliste fehlst nur noch du. Leg ein Konto an und zeig, was du kannst!"],
-      ["Ich merk mir alles! \u{1F9E0}", "Aber nur mit Konto auch auf einem neuen Handy. Es ist kostenlos!"],
+      ["Sicher ist sicher! \u{1F512}", "Dein Fortschritt ist nur auf diesem Ger\xE4t. Leg dir ein kostenloses Konto an!", "idea"],
+      ["Du oder deine Freunde? \u{1F3C6}", "Wer lernt mehr? Mit einem Konto siehst du es in der Rangliste!", "gold-cup"],
+      ["Was, wenn dein Handy weg ist? \u{1F631}", "Dann sind auch deine {0} XP weg. Mit einem Konto bleiben sie dir!", "nails"],
+      ["Psst, kleiner Tipp \u{1F92B}", "Mit einem Konto lernst du auf all deinen Ger\xE4ten weiter. Es dauert nur eine Minute!", "think"],
+      ["Noch ohne Konto? \u{1F914}", "L\xF6schst du die App, ist alles weg. Sichere deine {0} XP in einer Minute!", "think"],
+      ["Dein Platz ist noch frei \u{1F3C5}", "In der Rangliste fehlst nur noch du. Leg ein Konto an und zeig, was du kannst!", "medal"],
+      ["Ich merk mir alles! \u{1F9E0}", "Aber nur mit Konto auch auf einem neuen Handy. Es ist kostenlos!", "book"],
+    ],
+    // the next lesson by its name
+    next: [
+      ["Heute dran \u{1F4CD}", "\u201E{5}\u201C. Drei Minuten, und Tag {4} deiner Serie ist gesichert!", "book"],
+      ["Neugierig? \u{1F440}", "\u201E{5}\u201C wartet schon auf dich. Fang den Tag damit an!", "you"],
+      ["Ein H\xE4ppchen Anatomie \u{1F34E}", "Heute auf der Karte: \u201E{5}\u201C. Guten Appetit, Gehirn!", "mug"],
+      ["Ich hab was f\xFCr dich \u{1F381}", "Deine n\xE4chste Lektion: \u201E{5}\u201C. Packen wir sie aus?", "idea"],
+    ],
+    // something to wonder about
+    fact: [
+      ["Wusstest du das? \u{1F9B4}", "Dein kleinster Knochen sitzt im Ohr und ist nur etwa 3 mm gro\xDF. Wei\xDFt du, wie er hei\xDFt?", "idea"],
+      ["Flei\xDFiges Herz \u2764\uFE0F", "Dein Herz pumpt in Ruhe rund 5 Liter Blut pro Minute. Das ist fast dein ganzes Blut!", "heart"],
+      ["Einmal kr\xE4ftig kauen \u{1F34F}", "Der M. masseter geh\xF6rt zu den st\xE4rksten Muskeln im K\xF6rper. Wei\xDFt du, wo er ansetzt?", "think"],
+      ["Der L\xE4ngste von allen \u{1F4CF}", "Ein einziger Knochen macht rund ein Viertel deiner K\xF6rpergr\xF6\xDFe aus. Welcher ist es?", "bone"],
+      ["Ganz sch\xF6n lang \u{1F9F5}", "Dein D\xFCnndarm misst mehrere Meter und hat drei Abschnitte. Kennst du alle drei?", "think"],
+      ["Ferngesteuert \u{1F590}\uFE0F", "Die Kraft deiner Finger kommt vor allem aus dem Unterarm. Lange Sehnen ziehen bis in die Hand.", "wave"],
+      ["Links ist anders als rechts \u{1FAC1}", "Deine rechte Lunge hat drei Lappen, die linke nur zwei. Wei\xDFt du, warum?", "think"],
+      ["Dein gr\xF6\xDFtes Organ \u{1F9E5}", "Es ist die Haut: ausgebreitet rund 1,5 bis 2 Quadratmeter. Zieh dich warm an!", "cool"],
+      ["Babys haben mehr davon \u{1F476}", "Ein Neugeborenes hat mehr Knochen als du. Wei\xDFt du, wo die anderen geblieben sind?", "idea"],
+      ["Ganz ohne Blut \u{1F441}\uFE0F", "Die Hornhaut deines Auges hat keine Blutgef\xE4\xDFe. Sauerstoff bekommt sie vor allem aus der Luft.", "search"],
+      ["Schwerarbeit \u{1F4AA}", "Deine Nieren filtern rund 180 Liter Prim\xE4rharn am Tag. \xDCbrig bleiben etwa 1,5 Liter.", "strong"],
+      ["Nervensache \u26A1", "Dein dickster Nerv ist der N. ischiadicus: an seinem Anfang etwa so dick wie ein Finger.", "book"],
+    ],
+    // about when one usually learns
+    time: [
+      ["Deine Zeit ist da \u23F0", "Um diese Zeit lernst du meistens. Bereit f\xFCr eine Runde?", "watch"],
+      ["Wie immer um diese Zeit? \u{1F60A}", "Unsere Runde Anatomie wartet. Ich hab schon alles vorbereitet!", "wave"],
+      ["Verabredet! \u{1F91D}", "Du und ich und \u201E{5}\u201C. Wie so oft um diese Zeit.", "you"],
+      ["Gleiche Zeit, gleiche Runde \u{1F501}", "Feste Zeiten machen das Lernen leichter. Dein Gehirn wei\xDF schon Bescheid!", "strong"],
+    ],
+    // a level nearly reached ({6}: the XP missing, {7}: its title), a topic nearly done ({8}: the lessons missing, {9}: its name)
+    title: [
+      ["So kurz davor! \u{1F3AF}", "Nur noch {6} XP bis zum n\xE4chsten Level: \u201E{7}\u201C. Das schaffst du heute!", "strong"],
+      ["\u201E{7}\u201C klingt gut, oder? \u{1F60E}", "Nur noch {6} XP, dann tr\xE4gst du diesen Titel.", "cool"],
+      ["Gleich steigst du auf \u{1F4C8}", "Dir fehlen nur {6} XP bis \u201E{7}\u201C. Eine Runde, und du bist ganz nah dran!", "medal"],
+    ],
+    topic: [
+      ["Endspurt \u{1F3C1}", "Nur noch {8} bei \u201E{9}\u201C. Dann ist das ganze Thema geschafft!", "strong"],
+      ["Fast komplett! \u{1F9E9}", "\u201E{9}\u201C: noch {8} bis zum Ziel. Mach den Deckel drauf!", "cool"],
+      ["Nur noch ein kleines St\xFCck \u{1FA9C}", "Noch {8}, und \u201E{9}\u201C geh\xF6rt dir. Holst du es dir heute?", "thumb"],
+    ],
+    // Sunday evening: the week ({0}: "5 Tage", {1}: its XP)
+    week: [
+      ["Deine Woche in Zahlen \u{1F4CA}", "{0} gelernt, {1} XP gesammelt. Schau dir an, was du geschafft hast!", "cup"],
+      ["Was f\xFCr eine Woche! \u{1F389}", "{0} mit Lektionen und {1} XP. Dein Gehirn hat ordentlich trainiert!", "strong"],
+      ["Wochenr\xFCckblick \u{1F5D3}\uFE0F", "Diese Woche: {0} gelernt, {1} XP geholt. N\xE4chste Woche noch mehr?", "medal"],
     ],
   },
   // a day with the lesson open: about when (hour, minute), the texts, and how many minutes earlier and later it may
@@ -33039,9 +33186,109 @@ const   REM_TX = {
     h ^= h >>> 16;
     return Math.round(((h >>> 0) / 4294967296) * (early + late)) - early;
   },
-  REM_LEVEL = { m: 0, p: 1, q: 1, k: 1, v: 2, w: 2, y: 2, z: 3, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
-  // the mascot's face in the notification (its pictures remind-<mood>.jpg; "happy" is remind-mascot.jpg)
-  REM_MOOD = { p: "happy", q: "cheer", k: "worried", v: "cheer", w: "happy", y: "cheer", z: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
+  // how insistent ("Wie hartnäckig?" in the settings): which of these a day gets; all of them unless chosen otherwise
+  REM_HOW = { soft: [1, 3, 5], mid: [0, 1, 3, 5, 7, 9] },
+  // the scene behind the mascot in the picture, and the sound (ana-<sound>.wav of the iPhone app, else "tag")
+  REM_SCENE = { m: "morgen", next: "morgen", d: "tag", a: "tag", s: "tag", r: "tag", p: "tag", k: "tag", time: "tag", e: "abend", topic: "abend", l: "nacht", u: "alarm", x: "alarm", f: "eis", o: "grau", c: "grau", g: "gold", q: "gold", title: "gold", week: "gold", v: "team", w: "team", y: "team", z: "team", fact: "quiz", mini: "quiz" },
+  REM_SOUND = { e: "abend", topic: "abend", l: "abend", o: "abend", c: "abend", u: "alarm", x: "alarm", g: "juhu", q: "juhu", title: "juhu", week: "juhu", v: "juhu", w: "juhu", y: "juhu", z: "juhu" },
+  remPic = (k, p) => (p.includes("-") ? p : REM_SCENE[k] + "-" + p),
+  remSound = (s, k) => (s.remindTone === "off" ? "off" : s.remindTone === "ios" ? "" : REM_SOUND[k] || "tag"),
+  // where a tap leads: a guest to the form of an account, a duel or joint challenge to its page, the cards due, the plan and the
+  // statistics to theirs; the others to "Lernen"
+  REM_KIND = { k: "account", v: "versus", w: "versus", y: "versus", z: "versus", r: "review", p: "plan", week: "stats", mini: "mini" },
+  // what the iPhone app understands: from 2 on it has the pictures, the sounds, the small question with its two buttons and the
+  // way straight into the next lesson
+  remVer = () => (typeof window < "u" && window.__anaRemind) || 1,
+  // the words of the countdown on the lock screen, each with the mascot's pose; they take turns from day to day. on: a streak to
+  // save, none: no streak yet, done: learnt, lost: midnight has passed
+  LIVE_TX = {
+    on: [
+      ["LateWatch", "Nur 3 Minuten bis zur Rettung!"],
+      ["LatePlease", "Bitte, bitte: nur eine Lektion!"],
+      ["LastAlarm", "H\xF6rst du die Uhr ticken?"],
+      ["LateNails", "Ich kau schon an den N\xE4geln!"],
+      ["LastScream", "Nein, nicht unsere Serie!"],
+      ["LateFlame", "Ich halt deine Flamme warm!"],
+      ["LastHorn", "Achtung: Serie in Gefahr!"],
+      ["LastFire", "Noch brennt sie. Rette sie!"],
+      ["LateWatch", "Das schaffst du locker noch!"],
+      ["LatePlease", "Lass mich nicht h\xE4ngen!"],
+      ["LastAlarm", "Erst lernen, dann schlafen!"],
+      ["LateNails", "Mir zittern schon die Knie!"],
+      ["LastScream", "Heute noch nichts gelernt?!"],
+      ["LateFlame", "Eine Lektion h\xE4lt sie am Leben!"],
+      ["LastHorn", "Handy hoch, Lektion an!"],
+      ["LastFire", "Jede Minute z\xE4hlt!"],
+    ],
+    none: [
+      ["CalmWave", "Starte heute noch deine Serie!"],
+      ["CalmYou", "Tag 1 wartet auf dich!"],
+      ["DoneStrong", "F\xFCr Tag 1 reicht eine Lektion!"],
+    ],
+    done: [
+      ["DoneThumb", "Starke Leistung. Bis morgen!"],
+      ["DoneCup", "Den Pokal hast du dir verdient!"],
+      ["DoneCool", "L\xE4uft bei dir. Bis morgen!"],
+      ["DoneHeart", "Mein Herz schl\xE4gt f\xFCr dich!"],
+      ["DoneParty", "Das wird gefeiert!"],
+      ["DoneSleep", "Jetzt schlafen wir beide gut."],
+      ["DoneStrong", "Dein Gehirn hat trainiert!"],
+      ["DoneMedal", "Gold f\xFCr dich! Bis morgen."],
+    ],
+    lost: [
+      ["AwayBroken", "Kopf hoch: Heute fangen wir neu an!"],
+      ["AwayTissue", "Das tut weh. Starten wir eine neue?"],
+    ],
+  },
+  liveSay = (k, dn) => LIVE_TX[k][((dn % LIVE_TX[k].length) + LIVE_TX[k].length) % LIVE_TX[k].length],
+  // chance that comes out the same for the same number (for a question that stays the day's)
+  withSeed = (n, f) => {
+    const r = Math.random;
+    let x = ((Math.imul(n, 48271) >>> 0) % 2147483646) + 1;
+    Math.random = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    try {
+      return f();
+    } finally {
+      Math.random = r;
+    }
+  },
+  // the small question in a notification ("Stimmt das?", with two buttons): a statement on a structure of a lesson already done
+  // (swipeCard), short enough to be read there; the same for a day however often the plan is made. Right: MINI_XP
+  MINI_XP = 5,
+  MINI = new Map(),
+  miniOf = (s, dn) => {
+    const ids = Object.keys(s.best || {}).filter((id) => s.best[id] != null).sort(),
+      key = dn + "|" + ids.length + "|" + ids[dn % (ids.length || 1)];
+    if (!ids.length) return null;
+    if (!MINI.has(key))
+      MINI.set(
+        key,
+        withSeed(dn, () => {
+          for (let k = 0; k < 14; k++) {
+            const L = findLesson(ids[Math.floor(Math.random() * ids.length)]);
+            if (!L || L.term || !L.items || L.items.length < 4) continue;
+            try {
+              const c = swipeCard(L.items[Math.floor(Math.random() * L.items.length)], L);
+              // (a bare "in the midline" is no question)
+              if (c && c.how !== "name" && c.head.length <= 70 && c.body.length <= 110 && c.why.length <= 150 && (c.how !== "fact" || c.body.length >= 34)) return c;
+            } catch {}
+          }
+          return null;
+        }),
+      );
+    return MINI.get(key);
+  },
+  // about when (minute of the day) someone usually learns: the middle of the last days' first rounds, once there are four and at
+  // least half of them lie near it; null without such a habit, or when it lies in the night
+  habitOf = (s) => {
+    const a = (Array.isArray(s.remAt) ? s.remAt : []).filter((m) => m >= 0 && m < 1440).slice(-10).sort((x, y) => x - y),
+      m = a[a.length >> 1];
+    return a.length >= 4 && m >= 360 && m <= 1260 && a.filter((x) => Math.abs(x - m) <= 75).length * 2 >= a.length ? m : null;
+  },
+  REM_LEVEL = { next: 0, fact: 1, mini: 1, week: 1, time: 2, title: 2, topic: 3, m: 0, p: 1, q: 1, k: 1, v: 2, w: 2, y: 2, z: 3, d: 1, r: 1, s: 1, a: 2, g: 2, f: 2, c: 2, e: 3, o: 3, l: 4, u: 5, x: 6 },
+  // the mascot's face in the notification of an app without the scenes (its pictures remind-<mood>.jpg; "happy" is
+  // remind-mascot.jpg)
+  REM_MOOD = { next: "happy", fact: "happy", mini: "happy", time: "happy", title: "cheer", topic: "cheer", week: "cheer", p: "happy", q: "cheer", k: "worried", v: "cheer", w: "happy", y: "cheer", z: "worried", m: "happy", d: "happy", r: "happy", s: "happy", g: "cheer", a: "worried", f: "worried", e: "worried", c: "sad", o: "sad", l: "sad", u: "panic", x: "panic" },
   REM_MILES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000],
   // the days without a streak (after a loss, or before the first one): the reminders on the k-th of them
   REM_BACK = {
@@ -33070,8 +33317,10 @@ const   REM_TX = {
   },
   remDays = (n) => (n === 1 ? _T("1 Tag") : _T("{0} Tage", n)),
   remLeft = (ms) => {
-    const m = Math.max(1, Math.round(ms / 6e4));
-    return m >= 120 ? _T("{0} Stunden", Math.floor(m / 60)) : m === 60 ? _T("1 Stunde") : m === 1 ? _T("1 Minute") : _T("{0} Minuten", m);
+    const n = Math.max(1, Math.round(ms / 6e4)),
+      // over an hour in steps of five minutes
+      m = n > 60 ? Math.round(n / 5) * 5 : n;
+    return m > 60 && m < 120 ? _T("1 Stunde und {0} Minuten", m - 60) : m >= 120 ? _T("{0} Stunden", Math.floor(m / 60)) : m === 60 ? _T("1 Stunde") : m === 1 ? _T("1 Minute") : _T("{0} Minuten", m);
   },
   // the plan from now on: the notifications (60 at most, iOS keeps 64) and today's Live Activity
   remindPlan = (s, now = new Date()) => {
@@ -33083,23 +33332,24 @@ const   REM_TX = {
       done = s.lastDay === todayStr(),
       ever = !!s.lastDay || Object.keys(s.log || {}).length > 0,
       settled = settleStreak(s) || {},
-      // a reminder about h:m on day d (moved by its jitter j = [slot, early, late]); the texts' values from its time
-      push = (d, h, m, k, seed, args, j) => {
-        const ms = at(d, h, m) + (j ? remJitter(Math.floor(at(d, 12, 0) / 864e5), j[0], j[1], j[2]) * 6e4 : 0);
+      // a reminder about h:m on day d (moved by its jitter j = [slot, early, late], about another time t when it has one); the
+      // texts' values from its time. x: what to say instead of one of the texts (the small question)
+      push = (d, h, m, k, seed, args, j, t = null, x = null) => {
+        const ms = (t == null ? at(d, h, m) : at(d, 0, t)) + (j ? remJitter(Math.floor(at(d, 12, 0) / 864e5), j[0], j[1], j[2]) * 6e4 : 0);
         if (ms < now.getTime() + 6e4 || items.length >= 60) return;
         const p = REM_TX[k],
-          [ti, bo] = p[seed % p.length],
+          [ti, bo, po] = p ? p[seed % p.length] : [],
           a = typeof args == "function" ? args(ms) : args;
         items.push({
           id: calStr(new Date(at(d, h, m))) + "-" + String(h).padStart(2, "0") + String(m).padStart(2, "0"),
           at: ms,
-          title: _T(ti, ...a),
-          body: _T(bo, ...a),
+          ...(p ? { title: _T(ti, ...a), body: _T(bo, ...a) } : {}),
           mood: REM_MOOD[k],
           level: REM_LEVEL[k],
-          // (its own button, and a tap opens the form of a new account)
-          // (a tap leads to the page of the duels and challenges)
-          ...(k === "k" ? { kind: "account" } : "vwyz".includes(k) ? { kind: "versus" } : {}),
+          pic: po ? remPic(k, po) : "",
+          sound: remSound(s, k),
+          ...(REM_KIND[k] ? { kind: REM_KIND[k] } : {}),
+          ...x,
         });
       },
       // from friends, one word a day at most: the last day of a joint challenge not reached yet, a duel to play, an invitation, the
@@ -33120,11 +33370,24 @@ const   REM_TX = {
       };
     const acc = cloudGuest() && !syFresh(s),
       ex = examPlan(s);
-    // the next lesson (for the widget)
-    let nx = null;
+    // the next lesson, and how many of its topic are missing (a topic nearly done is worth a word)
+    let nx = null,
+      left = 0;
     try {
       nx = nextOpen(s, levelUnits(UNITS, s.level || "alle"));
+      const u = nx && levelUnits(UNITS, s.level || "alle").find((v) => v.lessons.some((l) => l.id === nx.lesson.id)),
+        n = u ? u.lessons.filter((l) => s.best[l.id] == null).length : 0;
+      u && n <= 3 && u.lessons.length >= n + 3 && ((left = n), (nx = { ...nx, topic: u.title }));
     } catch {}
+    const next = (nx && nx.lesson.title) || "",
+      lvl = xpLevel(s.xp),
+      near = !!lvl.next && lvl.left <= 150 && ever,
+      // how insistent, and the reminder that comes at the usual time instead of its own (the nearest one, until 20:30)
+      how = REM_HOW[s.remindK] || REM_SERIES.map((x, i) => i),
+      few = s.remindK === "soft" ? 1 : s.remindK === "mid" ? 2 : 3,
+      hab = habitOf(s),
+      slot = (i) => Math.abs(REM_SERIES[i][0] * 60 + REM_SERIES[i][1] - hab),
+      habI = hab == null ? -1 : how.filter((i) => i <= 5).sort((a, b) => slot(a) - slot(b))[0];
     // the cards due today and on the days after
     let dues = [];
     try {
@@ -33145,20 +33408,61 @@ const   REM_TX = {
       // the exam: a word on some of the days before it, and luck on its morning
       if (ex && ex.days === d) push(d, 7, 0, "q", dn, [], [60, 15, 15]);
       else if (ex && [30, 21, 14, 10, 7, 5, 4, 3, 2, 1].includes(ex.days - d)) push(d, 16, 45, "p", dn, [remDays(ex.days - d), ex.open ? lessonsN(Math.max(1, ex.T)) : _T("deine fälligen Karten")], [61, 30, 30]);
+      // Sunday evening: the week, once two days of it are learnt
+      if (d < 7 && new Date(at(d, 12, 0)).getDay() === 0) {
+        const W = [0, 1, 2, 3, 4, 5, 6].map((j) => calStr(new Date(at(d - j, 12, 0)))),
+          nd = W.filter((x) => (s.log || {})[x] != null).length,
+          xp = W.reduce((v, x) => v + dayXp(s, x), 0);
+        nd >= 2 && xp > 0 && push(d, 18, 45, "week", dn, [remDays(nd), fmtN(xp)], [63, 12, 12]);
+      }
       if (d === 0 && done) continue;
       if (n > 0) {
         // the lesson open on this day: the whole series (the morning after a Serien-Schutz, a milestone in the
         // afternoon, the cards due at midday today)
-        const mid = at(d + 1, 0, 0);
+        // midday: the cards due (today from 5 on, on other days when they are many), else in turn a small question, something to
+        // wonder about, a plain word. In the morning now and then the next lesson by its name; in the afternoon a level or a
+        // topic nearly reached; about the usual time a word on that
+        const mid = at(d + 1, 0, 0),
+          du = dues[d] || 0,
+          mini = remVer() > 1 && dn % 3 === 0 ? miniOf(s, dn) : null,
+          ga = how.includes(2) ? 2 : 3;
         REM_SERIES.forEach(([h, m, k, e, l], i) => {
-          const kk = k === "m" && iced ? "f" : k === "a" && REM_MILES.includes(n + 1) ? "g" : k === "d" && d === 0 && due >= 5 ? "r" : k;
-          push(d, h, m, kk, dn * 7 + i * 3, (ms) => [n, remDays(n), remLeft(mid - ms), due, n + 1], [i, e, l]);
+          if (!how.includes(i)) return;
+          let kk = k;
+          if (i === 0) kk = iced ? "f" : next && dn % 3 === 0 ? "next" : k;
+          else if (i === 1) kk = (d === 0 && du >= 5) || (du >= 10 && dn % 3 === 2) ? "r" : mini ? "mini" : dn % 3 === 1 ? "fact" : k;
+          else if (i === ga && REM_MILES.includes(n + 1)) kk = "g";
+          else if (i === ga && near && dn % 2) kk = "title";
+          else if (i === 3 && left && dn % 2 === 0) kk = "topic";
+          const own = i === habI;
+          own && dn % 3 !== 2 && next && !["f", "g", "r", "mini", "title", "topic"].includes(kk) && (kk = "time");
+          const why = kk === "mini" && mini.head + (/\?$/.test(mini.head) ? " " : mini.cap && !mini.why.startsWith(mini.cap) ? " \xB7 " + mini.cap + ": " : ": ") + mini.why;
+          push(
+            d,
+            h,
+            m,
+            kk,
+            dn * 7 + i * 3,
+            (ms) => [n, remDays(n), remLeft(mid - ms), du, n + 1, next, lvl.left, lvl.next ? lvl.next.title : "", lessonsN(left), (nx && nx.topic) || ""],
+            own ? [i, 10, 10] : [i, e, l],
+            own ? hab : null,
+            kk === "mini"
+              ? {
+                  title: _T("Stimmt das? \u{1F914}"),
+                  sub: mini.head + (mini.cap ? " \xB7 " + mini.cap : ""),
+                  body: mini.body + "\n" + _T("\u{1F447} Halte die Mitteilung gedr\xFCckt und antworte."),
+                  pic: dn % 2 ? "quiz-think" : "quiz-idea",
+                  // the two buttons' answer: a notification with what is right; the XP come when the app is opened (__anaMini)
+                  quiz: { id: calStr(new Date(at(d, 12, 0))), ok: mini.ok, yes: _T("Richtig! \u{1F389} +{0} XP", MINI_XP), no: _T("Leider falsch \u{1F605}"), why, then: _T("Jetzt noch eine Lektion, dann ist deine Serie f\xFCr heute sicher!") },
+                }
+              : null,
+          );
         });
         // nothing learnt on it: a Serien-Schutz covers the day, or the streak is lost
         f > 0 ? (f--, (iced = !0)) : ((lost = n), (lostOn = back = d + 1), (n = 0), (iced = !1));
-      } else if (d === lostOn) [[9, 0, "o"], [13, 0, "s"], [19, 0, "o"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 5 + i * 4, [lost, remDays(lost)], [20 + i, 30, 30]));
-      else if (d === 0) [[12, 30, "s"], [18, 0, "s"], [20, 30, "s"]].forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, [], [30 + i, 30, 30]));
-      else (REM_BACK[d - back] || []).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, [], [40 + i, 30, 30]));
+      } else if (d === lostOn) [[9, 0, "o"], [19, 0, "o"], [13, 0, "s"]].slice(0, few).forEach(([h, m, k], i) => push(d, h, m, k, dn * 5 + i * 4, [lost, remDays(lost)], [20 + i, 30, 30]));
+      else if (d === 0) [[18, 0, "s"], [12, 30, "s"], [20, 30, "s"]].slice(0, few).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 4, [], [30 + i, 30, 30]));
+      else (REM_BACK[d - back] || []).slice(-few).forEach(([h, m, k], i) => push(d, h, m, k, dn * 3 + i * 5, [], [40 + i, 30, 30]));
     }
     // the Live Activity: from 22:00 while the lesson is open (a countdown to midnight, started when the app is open
     // then), a "done" when it is learnt
@@ -33167,25 +33471,48 @@ const   REM_TX = {
       lv = done ? 0 : hr >= 23 ? 6 : hr >= 22 ? 5 : hr >= 20 ? 4 : hr >= 18 ? 3 : hr >= 16 ? 2 : 1,
       title = (l, n = n0) =>
         n > 0 ? _T(l >= 5 ? "\u{1F6A8} Rette deine Serie! \u{1F525} {0}" : l >= 3 ? "Serie in Gefahr! \u{1F525} {0}" : "Deine Serie wartet: \u{1F525} {0}", n) : _T("Starte heute deine Serie! \u{1F525}"),
-      message = (l) => _T(l >= 5 ? "Nur 3 Minuten bis zur Rettung!" : l >= 3 ? "Mein Herz rast \u2013 bitte lern noch was!" : "Eine Lektion reicht \u2013 ich z\xE4hl auf dich!"),
+      // what the lock screen shows on day d with m days of streak, its lesson done (dd) or open, g Serien-Schutz left: title and
+      // message (also for the alert when it appears), head: the short title, chip: the streak, pose: the mascot, next: the next
+      // lesson beside the button; and once midnight has passed without the lesson: the streak saved by a Serien-Schutz, lost, or
+      // (without one) a new day
+      live = (d, m, dd, g, l) => {
+        const dn = Math.floor(at(d, 12, 0) / 864e5),
+          [pose, say] = liveSay(dd ? "done" : m > 0 ? "on" : "none", dn),
+          saved = m > 0 && g > 0,
+          [lostPose, sorry] = saved ? ["CalmMug", "Ein Serien-Schutz hat deine Serie gehalten. Heute z\xE4hlt's wieder!"] : m > 0 ? liveSay("lost", dn) : ["CalmWave", "Starte heute deine Serie!"];
+        return {
+          done: dd,
+          streak: m,
+          level: l,
+          deadline: at(d + 1, 0, 0),
+          title: dd ? _T("Geschafft! \u{1F525} {0}", m) : title(l, m),
+          head: dd ? _T("Geschafft!") : m > 0 ? _T("Rette deine Serie!") : _T("Starte heute deine Serie!"),
+          message: _T(say),
+          chip: m > 0 ? "\u{1F525} " + remDays(m) : "\u{1F331} " + _T("Tag {0}", 1),
+          pose,
+          next,
+          button: _T("Jetzt lernen"),
+          until: _T("bis Mitternacht"),
+          saved,
+          lostTitle: saved ? _T("Puh, gerettet!") : m > 0 ? _T("Serie verloren") : _T("Neuer Tag, neue Chance!"),
+          lostMessage: _T(sorry),
+          lostChip: (saved ? "\u2744\uFE0F " : m > 0 ? "\u{1F494} " : "\u{1F331} ") + (m > 0 ? remDays(m) : _T("Tag {0}", 1)),
+          lostPose,
+          lostButton: saved || !m ? _T("Jetzt lernen") : _T("Neu starten"),
+        };
+      },
       act = {
         want: !done && hr >= 22 && (n0 > 0 || ever),
         // a countdown already shown (the automation of the Shortcuts app may start it before 22:00) stays
         keep: !done && (n0 > 0 || ever),
-        done,
-        streak: n0,
-        level: lv,
+        day: calStr(now),
         start: Math.min(now.getTime(), at(0, 22, 0)),
-        deadline: at(1, 0, 0),
-        title: done ? _T("Geschafft! \u{1F525} {0}", n0) : title(lv),
-        message: done ? _T("Deine Serie ist sicher. Bis morgen!") : message(lv),
-        until: _T("bis Mitternacht"),
-        lostTitle: _T("Serie verloren \u{1F494}"),
-        lostMessage: _T("Fang heute eine neue an!"),
+        ...live(0, n0, done, settled.freezes || 0, lv),
       };
-    // the countdown of today and the next 13 days, for "Countdown starten" (an automation of the Shortcuts app starts
-    // it without the app open): from 22:00 while that day's lesson is open, with the streak as it stands then (a
-    // Serien-Schutz keeps it over a day without a lesson, else it is lost)
+    // the countdown of today and the next 13 days: from 22:00 while that day's lesson is open, with the streak as it stands
+    // then (a Serien-Schutz keeps it over a day without a lesson, else it is lost). From iOS 26 on the app plans the next evenings
+    // with it (at: when it appears, about 22:00), before that "Countdown starten" needs it (an automation of the Shortcuts app
+    // starts it without the app open)
     const days = [],
       // the widget on the home screen and the lock screen: the same days with their cards due and the exam. Its texts for
       // the day (calm), from 18:00 (late) and from 22:00 (last) while the day's lesson is open
@@ -33209,16 +33536,9 @@ const   REM_TX = {
       days.push({
         day: calStr(new Date(at(d, 12, 0))),
         want: !dd && (m > 0 || ever),
-        done: dd,
-        streak: m,
-        level: 5,
         start: at(d, 22, 0),
-        deadline: at(d + 1, 0, 0),
-        title: dd ? _T("Geschafft! \u{1F525} {0}", m) : title(5, m),
-        message: dd ? _T("Deine Serie ist sicher. Bis morgen!") : message(5),
-        until: _T("bis Mitternacht"),
-        lostTitle: _T("Serie verloren \u{1F494}"),
-        lostMessage: _T("Fang heute eine neue an!"),
+        at: at(d, 22, 0) + remJitter(Math.floor(at(d, 12, 0) / 864e5), 90, 4, 6) * 6e4,
+        ...live(d, m, dd, g, 5),
       });
       dd || (m > 0 && (g > 0 ? g-- : (m = 0)));
     }
@@ -33239,13 +33559,41 @@ const   REM_TX = {
         away: _T("Ich vermisse dich! \xD6ffne Anatomigo."),
         days: wid,
       },
-      snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!") },
-      actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern"), account: _T("Konto anlegen") },
-      example: { title: _T("So erinnere ich dich \u{1F44B}"), body: _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}") },
+      snooze: { title: _T("Wie versprochen: Ich bin zur\xFCck! \u23F0"), body: _T("Jetzt aber: eine Lektion, und der Tag ist gerettet!"), pic: hr >= 20 ? "nacht-watch" : "tag-watch", sound: remSound(s, hr >= 18 ? "l" : "d") },
+      actions: { learn: _T("Jetzt lernen \u{1F525}"), later: _T("In 30 Min. erinnern"), account: _T("Konto anlegen"), yes: _T("Stimmt \u2705"), no: _T("Stimmt nicht \u274C") },
+      // the sound of the countdown when it appears by itself
+      tone: s.remindTone === "off" ? "off" : s.remindTone === "ios" ? "ios" : "",
+      example: remExample(s, 0),
       activity: act,
       // the example from the settings: the countdown for a quarter of an hour
-      demo: { ...act, want: !0, done: !1, level: 4, start: now.getTime(), deadline: now.getTime() + 9e5, title: title(4), message: message(4) },
+      demo: { ...act, ...live(0, Math.max(1, n0), !1, settled.freezes || 0, 5), want: !0, start: now.getTime(), deadline: now.getTime() + 9e5 },
     };
+  },
+  // the examples in the settings, another one with every tap: the greeting, the evening, just before midnight, a small question, a
+  // milestone
+  remExample = (s, k) => {
+    const n = Math.max(1, liveStreak(s)),
+      q = remVer() > 1 ? miniOf(s, Math.floor(Date.now() / 864e5) + k) : null,
+      L = [
+        { k: "m", p: "wave", t: [_T("So erinnere ich dich \u{1F44B}"), _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}")] },
+        { k: "l", i: 1 },
+        { k: "x", i: 1 },
+        ...(q ? [{ k: "mini", q }] : []),
+        { k: "g", i: 0 },
+      ],
+      e = L[k % L.length],
+      a = [n, remDays(n), remLeft(9e5), 0, n + 1];
+    if (e.k === "mini")
+      return {
+        title: _T("Stimmt das? \u{1F914}"),
+        sub: e.q.head + (e.q.cap ? " \xB7 " + e.q.cap : ""),
+        body: e.q.body + "\n" + _T("\u{1F447} Halte die Mitteilung gedr\xFCckt und antworte."),
+        pic: "quiz-think",
+        sound: remSound(s, "mini"),
+        quiz: { id: "", ok: e.q.ok, yes: _T("Richtig! \u{1F389}"), no: _T("Leider falsch \u{1F605}"), why: e.q.head + (/\?$/.test(e.q.head) ? " " : ": ") + e.q.why, then: "" },
+      };
+    const x = e.t || REM_TX[e.k][e.i];
+    return { title: e.t ? x[0] : _T(x[0], ...a), body: e.t ? x[1] : _T(x[1], ...a), pic: remPic(e.k, e.p || x[2]), sound: remSound(s, e.k) };
   },
   // the plan to the app: at once when the page goes away, else a moment later (once for several changes)
   remPost = (s, now) => {
@@ -33260,17 +33608,17 @@ const   REM_TX = {
     };
     now ? go() : (REM.t = setTimeout(go, 400));
   },
-  // a wish to the app: "status" (what iOS allows), "test" (an example now), "settings" (the app's iOS settings),
+  // a wish to the app: "status" (what iOS allows), "test" (an example now, the k-th one), "settings" (the app's iOS settings),
   // "shortcuts" (the Shortcuts app, for the automation that starts the countdown)
-  remAsk = (type) => {
+  remAsk = (type, k = 0) => {
     const b = remBridge();
     if (!b) return;
     try {
-      b.postMessage(JSON.stringify(type === "test" && REM.s ? { ...remindPlan(REM.s), type } : { type }));
+      b.postMessage(JSON.stringify(type === "test" && REM.s ? { ...remindPlan(REM.s), type, example: remExample(REM.s, k) } : { type }));
     } catch {}
   };
 // what the app reports (after a plan and when asked): notifications allowed, Live Activities on, the action
-// "Countdown starten" there (auto: iOS 17 and later)
+// "Countdown starten" there (auto: iOS 17 and later), the countdown planned for the next evenings (plan: iOS 26 and later)
 typeof window < "u" &&
   (window.__anaRemindStatus = (o) => {
     REM.status = o || null;
@@ -34487,6 +34835,8 @@ function AnatomiaApp() {
     // the area of the bar at the bottom that "home" shows (AREAS; the settings belong to "Profil"); again: how often the button
     // of the area on show was tapped, it then starts over at its top (without its search and the region or group chosen)
     [tab, setTab] = useState(() => (o.name === "settings" ? "profile" : "learn")),
+    // the XP of a small question answered in a notification, said once ({ xp, t })
+    [miniN, setMiniN] = useState(null),
     [again, setAgain] = useState(0),
     // how the areas were left, for coming back: the topics opened and the region chosen, the group and the search of the atlas
     area = useRef({ learn: {}, atlas: {} }),
@@ -34695,7 +35045,7 @@ function AnatomiaApp() {
     }),
     useEffect(() => {
       s && remPost(s);
-    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.plan, s && s.level, !!cl.user, cl.vs]),
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.remindK, s && s.remindTone, s && s.plan, s && s.level, !!cl.user, cl.vs]),
     // the iPhone app calls this: a tap on a guest's notification opens the form of a new account, one on a word from the friends the
     // duels and challenges, one on the widget the cards due or "Lernen" (not in the middle of a lesson or a round)
     useEffect(() => {
@@ -34704,11 +35054,33 @@ function AnatomiaApp() {
         const S = REM.s;
         if (!S || !S.tut || REM_STAY.includes(REM.at)) return;
         if (k === "versus") return cloudHas() && go({ name: "versus" });
+        if (k === "stats" || k === "plan") return go({ name: k });
+        // "Jetzt lernen" on a notification or on the lock screen: straight into the next lesson
+        const z = k === "lesson" && nextOpen(S, levelUnits(UNITS, S.level || "alle"));
+        if (z) return go({ name: "learn", lessonId: z.lesson.id });
         const c = k === "review" ? dueCards(S, 10) : [];
         c.length ? go({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), go({ name: "home" }));
       };
+      // the answers to small questions given in a notification: the XP of the right ones, each day once
+      window.__anaMini = (L) => {
+        const S = REM.s;
+        if (!S || !Array.isArray(L)) return !1;
+        const had = (p) => (Array.isArray(p.mini) ? p.mini : []),
+          fresh = (p) => L.filter((x, i) => x && /^\d{4}-\d\d-\d\d$/.test(x.id) && !had(p).includes(x.id) && L.findIndex((y) => y && y.id === x.id) === i),
+          won = fresh(S).filter((x) => x.ok).length * MINI_XP;
+        fresh(S).length &&
+          r((p) => {
+            const q = fresh(p),
+              f = dailyBump(withMeta(p, { ...p, xp: (p.xp || 0) + q.filter((x) => x.ok).length * MINI_XP, mini: [...had(p), ...q.map((x) => x.id)].slice(-40) }), {});
+            xpLevel(f.xp).n > xpLevel(p.xp).n && (f.levelNote = xpLevel(f.xp).n);
+            return (saveProgress(f), f);
+          });
+        won && setMiniN({ xp: won, t: Date.now() });
+        return !0;
+      };
       return () => {
         delete window.__anaOpen;
+        delete window.__anaMini;
       };
     }, []),
     useEffect(() => {
@@ -34830,6 +35202,9 @@ function AnatomiaApp() {
           ...(u !== u0 ? { freezes: u.freezes, iced: u.iced } : {}),
           ...(u.lastDay === p ? { streak: u.streak || 1, lastDay: p } : u.lastDay === yesterdayStr() ? { streak: (u.streak || 0) + 1, lastDay: p } : { streak: 1, lastDay: p }),
         },
+        // when the day's first round was (minute of the day): the reminders come about the usual time (habitOf)
+        hm = new Date(),
+        remAt = u.lastDay !== p ? { remAt: [...(Array.isArray(u.remAt) ? u.remAt : []), hm.getHours() * 60 + hm.getMinutes()].slice(-12) } : {},
         // packages paid so far in this streak (a new streak starts at nothing); everything up to today's day is paid now
         run = o.streak === 1 || o.streak < (u.streak || 0) ? 0 : u.streakGift || 0,
         g = streakGifts(run, o.streak),
@@ -34838,8 +35213,8 @@ function AnatomiaApp() {
         c = day + g.taler;
       // streakCoins: added to the Taler in t(), whatever the round sets them to
       return c
-        ? { ...o, streakGift: o.streak, streakCoins: c, streakNote: { days: o.streak, daily: day, pack: g.taler, packDay: g.day } }
-        : { ...o, streakGift: o.streak };
+        ? { ...o, ...remAt, streakGift: o.streak, streakCoins: c, streakNote: { days: o.streak, daily: day, pack: g.taler, packDay: g.day } }
+        : { ...o, ...remAt, streakGift: o.streak };
     };
   // the sounds follow their switch in the settings
   SND.on = !!s && s.sound !== !1;
@@ -35797,6 +36172,7 @@ function AnatomiaApp() {
     React.createElement(ReportHost, null),
     React.createElement(LegalHost, null),
     React.createElement(TalerNote, null),
+    React.createElement(MiniNote, { note: miniN, onEnd: () => setMiniN(null) }),
   );
 }
 function AortaFig({ hl: s = [], accent: r = "#DE3D3D", pulse: o = !0 }) {

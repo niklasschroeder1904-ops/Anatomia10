@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poselatenails.png"
+      "filename": "poselatenails.png",
+      "scale": "3x"
     }
   ],
   "info": {

@@ -7,7 +7,8 @@ name: iPhone-App prüfen
 # Dynamic Island over the Settings app at the end). A crash of the app in one of the starts fails the check. The
 # screenshots and a video of the first start are kept with the run ("Artifacts"). A second Mac checks the widget
 # (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
-# Activity ("widget-bilder"). A third one goes through the first steps of a new app to its first lesson ("einfuehrung").
+# Activity ("widget-bilder"), and the notifications (ReminderTests): every one with its picture and sound, the small question,
+# and the countdown planned for the next evenings. A third one goes through the first steps of a new app to its first lesson ("einfuehrung").
 on:
   push:
     branches: [main]
@@ -181,6 +182,10 @@ jobs:
           }
           APP=build/Debug-iphonesimulator/Anatomia.app
           for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js remind-mascot.jpg remind-worried.jpg remind-sad.jpg remind-panic.jpg remind-cheer.jpg; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
+          # the notifications' pictures and sounds
+          echo "Bilder der Mitteilungen: $(ls "$APP/Mitteilungen" | wc -l)"
+          test "$(ls "$APP/Mitteilungen" | wc -l)" -ge 80 || { echo "Bilder der Mitteilungen fehlen in der App"; exit 1; }
+          for f in tag abend alarm juhu still; do test -f "$APP/ana-$f.wav" || { echo "Ton fehlt in der App: $f"; exit 1; }; done
           # the widget extension with the widget and the streak's Live Activity, and the app's permission for Live Activities
           test -f "$APP/PlugIns/AnatomiaWidgets.appex/AnatomiaWidgets" || { echo "Widget-Erweiterung fehlt in der App"; ls -la "$APP" "$APP/PlugIns" || true; exit 1; }
           LA=$(plutil -extract NSSupportsLiveActivities raw -o - "$APP/Info.plist" 2>&1) || true
@@ -257,6 +262,11 @@ jobs:
           xs 240 spawn "$UDID" log show --last 4m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Haptics:"' > vibration.txt 2>/dev/null || true
           VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
+          # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
+          xs 240 spawn "$UDID" log show --last 6m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
+          grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
+          PLAN=nein; ! grep -q "Countdown: planned for 20[0-9-]*, 20[0-9-]*, 20" countdown.txt || PLAN=ja
+          echo "Countdown für die nächsten Abende geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
           xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
@@ -343,15 +353,15 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b > /dev/null
 
-      - name: Widget prüfen und fotografieren
+      - name: Widget, Live-Aktivität und Mitteilungen prüfen und fotografieren
         timeout-minutes: 35
         run: |
           TEST_RUNNER_WIDGET_SHOTS="$PWD/widget" xcodebuild test -project ios/Anatomia.xcodeproj -scheme Anatomia -destination "id=$UDID" \
-            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
+            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
-          grep -q "Executed 7 tests, with 0 failures" test.log || { echo "nicht alle sieben Prüfungen gelaufen"; exit 1; }
-          ls widget | wc -l; test "$(ls widget | wc -l)" -ge 120
+          grep -q "Executed 14 tests, with 0 failures" test.log || { echo "nicht alle vierzehn Prüfungen gelaufen"; exit 1; }
+          ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
       - name: Bilder des Widgets aufheben
         if: always()

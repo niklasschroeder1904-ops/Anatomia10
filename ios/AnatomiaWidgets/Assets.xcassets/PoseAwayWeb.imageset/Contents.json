@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poseawayweb.png"
+      "filename": "poseawayweb.png",
+      "scale": "3x"
     }
   ],
   "info": {

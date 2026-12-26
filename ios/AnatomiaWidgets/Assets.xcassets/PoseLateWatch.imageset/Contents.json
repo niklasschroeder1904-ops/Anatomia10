@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poselatewatch.png"
+      "filename": "poselatewatch.png",
+      "scale": "3x"
     }
   ],
   "info": {

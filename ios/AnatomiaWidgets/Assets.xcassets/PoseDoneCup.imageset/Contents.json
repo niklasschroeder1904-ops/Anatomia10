@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "posedonecup.png"
+      "filename": "posedonecup.png",
+      "scale": "3x"
     }
   ],
   "info": {

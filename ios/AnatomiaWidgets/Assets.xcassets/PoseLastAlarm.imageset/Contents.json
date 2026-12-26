@@ -2,7 +2,8 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "poselastalarm.png"
+      "filename": "poselastalarm.png",
+      "scale": "3x"
     }
   ],
   "info": {

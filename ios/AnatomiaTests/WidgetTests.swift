@@ -3,7 +3,8 @@ import WidgetKit
 import XCTest
 
 /// The widget (StreakWidget): its moments over the planned days, the file it shares with the app, and its pictures in
-/// every size, mood, pose and language with plans from the page (widgets.json), and the Live Activity's lock screen.
+/// every size, mood, pose and language with plans from the page (widgets.json); and the Live Activity: its moments, and its
+/// pictures on the lock screen and in the Dynamic Island (plan.json).
 /// GitHub runs it on a Mac and keeps the pictures (WIDGET_SHOTS: the folder for them), in Xcode it is Product > Test.
 @MainActor
 final class WidgetTests: XCTestCase {
@@ -29,6 +30,20 @@ final class WidgetTests: XCTestCase {
     private func pages() throws -> [String: WidgetPlan] {
         let file = try XCTUnwrap(Bundle(for: WidgetTests.self).url(forResource: "widgets", withExtension: "json"))
         return try JSONDecoder().decode([String: WidgetPlan].self, from: Data(contentsOf: file))
+    }
+
+    /// The countdowns of the page in plan.json: twelve days of streak on fourteen evenings, and eight days with the lesson done.
+    private struct Countdowns: Decodable {
+        var days: [StreakAttributes.ContentState]
+        var finished: [StreakAttributes.ContentState]
+        var demo: StreakAttributes.ContentState
+    }
+
+    private func countdowns() throws -> [String: Countdowns] {
+        let file = try XCTUnwrap(Bundle(for: WidgetTests.self).url(forResource: "plan", withExtension: "json"))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        return try decoder.decode([String: Countdowns].self, from: Data(contentsOf: file))
     }
 
     func testAnOpenDayGetsMorePressing() {
@@ -78,7 +93,7 @@ final class WidgetTests: XCTestCase {
         XCTAssertNotNil(german.days.first?.start(calendar))
     }
 
-    func testEveryPoseIsThereAndTheyTakeTurns() {
+    func testEveryPoseIsThereAndTheyTakeTurns() throws {
         func there(_ name: String) -> Bool { UIImage(named: name, in: Bundle(for: WidgetTests.self), compatibleWith: nil) != nil }
         for mood in StreakEntry.Mood.allCases {
             let poses = Pose.all[mood] ?? []
@@ -88,7 +103,66 @@ final class WidgetTests: XCTestCase {
             let days = (0..<poses.count).map { StreakEntry(date: time(2027, 1, 14 + $0, 12), mood: mood).pose.name }
             XCTAssertEqual(Set(days).count, poses.count)
         }
-        for name in LivePose.done + LivePose.late + LivePose.last + LivePose.lost + ["Mascot"] { XCTAssertTrue(there(name), name) }
+        for name in ["Mascot", "MascotCheer", "MascotSad", "MascotPanic", "MascotWorried"] { XCTAssertTrue(there(name), name) }
+        // the poses of the countdown, as the page names them and those of a state without one
+        for plan in try countdowns().values {
+            for state in plan.days + plan.finished + [plan.demo] {
+                for name in [state.pose, state.lostPose] { XCTAssertTrue(there("Pose" + (name ?? "?")), name ?? "?") }
+            }
+        }
+        for level in 0...6 {
+            for step in 0..<8 {
+                for (done, late, streak) in [(false, false, 3), (true, false, 3), (false, true, 3), (false, true, 0)] {
+                    let start = time(2027, 1, 14 + step, 22)
+                    let old = StreakAttributes.ContentState(streak: streak, done: done, level: level, start: start, deadline: start.addingTimeInterval(7200),
+                                                            title: "a", message: "b", until: "c", lostTitle: "d", lostMessage: "e")
+                    let face = LiveFace(old, stale: late, now: start)
+                    XCTAssertTrue(there("Pose" + face.pose), face.pose)
+                    XCTAssertTrue(there(face.small), face.small)
+                }
+            }
+        }
+    }
+
+    func testTheMomentsOfTheCountdown() throws {
+        let day = try XCTUnwrap(countdowns()["de"]?.days.first)
+        let start = day.start
+        func kind(_ minutes: Double, stale: Bool = false, _ change: (inout StreakAttributes.ContentState) -> Void = { _ in }) -> LiveFace.Kind {
+            var state = day
+            change(&state)
+            return LiveFace(state, stale: stale, now: start.addingTimeInterval(minutes * 60)).kind
+        }
+        XCTAssertEqual(day.deadline.timeIntervalSince(start), 7200)
+        XCTAssertEqual(kind(0), .night)
+        XCTAssertEqual(kind(59), .night)
+        XCTAssertEqual(kind(61), .alarm)
+        XCTAssertEqual(kind(10) { $0.level = 6 }, .alarm)
+        XCTAssertEqual(kind(10) { $0.level = 4 }, .late)
+        XCTAssertEqual(kind(10) { $0.level = 1 }, .calm)
+        XCTAssertEqual(kind(200) { $0.done = true }, .done)
+        // midnight has passed: a Serien-Schutz saved the streak, or it is lost, or there was none
+        XCTAssertEqual(kind(121), .saved)
+        XCTAssertEqual(kind(5, stale: true), .saved)
+        XCTAssertEqual(kind(121) { $0.saved = false }, .lost)
+        XCTAssertEqual(kind(121) { $0.saved = nil }, .lost)
+        XCTAssertEqual(kind(121) { $0.saved = false; $0.streak = 0 }, .fresh)
+        // the example of a quarter of an hour keeps the evening's look
+        XCTAssertEqual(kind(1) { $0.deadline = $0.start.addingTimeInterval(900) }, .night)
+        // the words go with it
+        let open = LiveFace(day, stale: false, now: start), over = LiveFace(day, stale: true, now: start)
+        XCTAssertTrue(open.running && open.next == day.next && open.chip == day.chip && open.title == day.head)
+        XCTAssertTrue(!over.running && over.next.isEmpty && over.chip == day.lostChip && over.title == day.lostTitle && over.pose == day.lostPose)
+    }
+
+    /// A countdown that an older version of the app has started (without the new words) is still read and drawn.
+    func testACountdownOfAnOlderVersion() throws {
+        let old = #"{"streak":12,"done":false,"level":5,"start":0,"deadline":7200,"title":"Rette deine Serie!","message":"b","until":"c","lostTitle":"d","lostMessage":"e"}"#
+        let state = try JSONDecoder().decode(StreakAttributes.ContentState.self, from: Data(old.utf8))
+        let face = LiveFace(state, stale: false, now: state.start)
+        XCTAssertEqual(face.title, "Rette deine Serie!")
+        XCTAssertEqual(face.chip, "🔥 12")
+        XCTAssertTrue(face.button.isEmpty && face.next.isEmpty)
+        XCTAssertNil(try JSONDecoder().decode(StreakAttributes.self, from: Data(#"{"demo":false}"#.utf8)).day)
     }
 
     /// Every size in every mood, German; the open day in the other languages, and the edges: a long streak, no plan yet.
@@ -149,16 +223,73 @@ final class WidgetTests: XCTestCase {
                 if step == 1 { try shoot(entry, "pose-\(entry.pose.name)", only: ["mittel"]) }
             }
         }
-        // the Live Activity on the lock screen, in its moods and with all of its poses
-        for (name, done, lost, level, count) in [("fertig", true, false, 0, LivePose.done.count), ("letzte", false, false, 5, LivePose.last.count), ("abend", false, false, 3, LivePose.late.count), ("verloren", false, true, 5, LivePose.lost.count), ("mittag", false, false, 1, 1)] {
-            for step in 0..<count {
-                let start = Date().addingTimeInterval(86_400 * Double(step))
-                let state = StreakAttributes.ContentState(
-                    streak: 12, done: done, level: level, start: start, deadline: lost ? Date().addingTimeInterval(-1) : start.addingTimeInterval(5025),
-                    title: done ? "Geschafft! 🔥 12" : "🚨 Rette deine Serie! 🔥 12", message: done ? "Deine Serie ist sicher. Bis morgen!" : "Nur 3 Minuten bis zur Rettung!",
-                    until: "bis Mitternacht", lostTitle: "Serie verloren 💔", lostMessage: "Fang heute eine neue an!")
-                try write(StreakLockScreen(state: state, stale: lost).frame(width: 370).background(Color(red: 0.118, green: 0.157, blue: 0.212)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)), "sperre-\(name)-\(step)")
+    }
+
+    /// The Live Activity on the lock screen and in the Dynamic Island, in every moment, pose and language.
+    func testPicturesOfTheCountdown() throws {
+        guard let folder = ProcessInfo.processInfo.environment["WIDGET_SHOTS"] else { throw XCTSkip("no folder for the pictures") }
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        func write(_ view: some View, _ name: String) throws {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.uiImage)
+            // iOS cuts off a Live Activity that is higher than 160 points
+            XCTAssertLessThanOrEqual(image.size.height, 160, name)
+            try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
+        }
+        // `left`: the seconds until midnight; the countdown began at 22:00
+        func shoot(_ day: StreakAttributes.ContentState, _ name: String, left: TimeInterval = 6180, stale: Bool = false, width: CGFloat = 370, island: Bool = false) throws {
+            var state = day
+            state.deadline = Date().addingTimeInterval(left)
+            state.start = state.deadline.addingTimeInterval(-7200)
+            try write(StreakLockScreen(state: state, stale: stale).frame(width: width).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)), "sperre-" + name)
+            guard island else { return }
+            let face = LiveFace(state, stale: stale)
+            try write(VStack(spacing: 4) {
+                HStack(alignment: .top, spacing: 10) {
+                    IslandPose(face: face)
+                    IslandTitle(face: face).padding(.top, 14)
+                    IslandTime(face: face, state: state)
+                }
+                IslandBottom(face: face, state: state)
             }
+            .padding(EdgeInsets(top: 8, leading: 18, bottom: 12, trailing: 18)).frame(width: 371).background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous)), "insel-" + name)
+            try write(HStack(spacing: 0) {
+                IslandDays(face: face, state: state)
+                Spacer(minLength: 0)
+                Countdown(face: face, state: state, size: 13).frame(maxWidth: 54)
+            }
+            .padding(.horizontal, 9).frame(width: 250, height: 37).background(Capsule().fill(Color.black)), "inselzu-" + name)
+            try write(IslandRing(face: face, state: state).frame(width: 37, height: 37).background(Circle().fill(Color.black)), "inselklein-" + name)
+        }
+        let plans = try countdowns()
+        let german = try XCTUnwrap(plans["de"])
+        for (step, day) in german.days.enumerated() { try shoot(day, "de-nacht-\(step)", island: step == 0 || step == 13) }
+        for step in [1, 2, 4, 7] { try shoot(german.days[step], "de-alarm-\(step)", left: 2282, island: step == 2) }
+        for (step, day) in german.finished.enumerated() { try shoot(day, "de-fertig-\(step)", island: step == 4) }
+        var day = german.days[0]
+        try shoot(day, "de-gerettet", left: -60, stale: true, island: true)
+        day.level = 4
+        try shoot(day, "de-abend", left: 7100)
+        day.level = 1
+        try shoot(day, "de-tag", left: 7100)
+        try shoot(german.days[10], "de-verloren", left: -60, stale: true, island: true)
+        try shoot(german.days[11], "de-neu", left: -60, stale: true)
+        try shoot(german.demo, "de-beispiel", left: 890)
+        // the edges: a long streak, a long lesson name, a narrow and a wide phone
+        day = german.days[3]
+        day.chip = "🔥 1365 Tage"
+        day.streak = 1365
+        day.next = "Leitungsbahnen des Unterarms und der Hand, Teil 2"
+        try shoot(day, "de-lang", width: 344, island: true)
+        try shoot(day, "de-breit", width: 408)
+        for language in ["en", "es", "sv", "nb"] {
+            let plan = try XCTUnwrap(plans[language])
+            for step in [0, 3, 8] { try shoot(plan.days[step], "\(language)-nacht-\(step)", width: 344, island: step == 0) }
+            try shoot(plan.days[2], "\(language)-gerettet", left: -60, stale: true, width: 344)
+            try shoot(plan.days[10], "\(language)-verloren", left: -60, stale: true, width: 344)
+            try shoot(plan.finished[1], "\(language)-fertig", width: 344)
         }
     }
 }
