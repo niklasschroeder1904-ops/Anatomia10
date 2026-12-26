@@ -199,6 +199,10 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             Self.save(snooze, key: "ana.remind.snooze")
         }
         let on = plan.on ?? true
+        if plan.done == true, let today = plan.activity?.day {
+            for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix(Self.doneKey) { UserDefaults.standard.removeObject(forKey: key) }
+            UserDefaults.standard.set(true, forKey: Self.doneKey + today)
+        }
         if let days = plan.days {
             Self.save(SavedCountdown(on: on, live: plan.live ?? true, days: days), key: Self.countdownKey)
         }
@@ -405,9 +409,11 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - the small question
 
-    /// The answer to a small question: right or not, and what is right, as a notification of its own at once.
-    static func reply(to quiz: ReminderQuiz, right: Bool, sound: String?) -> UNMutableNotificationContent {
-        let more = (quiz.then ?? "").isEmpty ? "" : "\n" + quiz.then!
+    /// The answer to a small question: right or not, and what is right, as a notification of its own at once; and what is left to
+    /// do, unless today's lesson is done by now.
+    static func reply(to quiz: ReminderQuiz, right: Bool, sound: String?, done: Bool = false) -> UNMutableNotificationContent {
+        let then = done ? "" : quiz.then ?? ""
+        let more = then.isEmpty ? "" : "\n" + then
         // (its own sounds only when the question had one)
         let own = (sound ?? "").isEmpty || sound == "off" ? sound : right ? "juhu" : "tag"
         return content(ReminderText(title: right ? quiz.yes : quiz.no, body: quiz.why + more, pic: right ? "gold-thumb" : "tag-book", sound: own),
@@ -428,11 +434,14 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         if !quiz.id.isEmpty {
             Self.save((Self.load(Self.answersKey) ?? [ReminderAnswer]()) + [ReminderAnswer(id: quiz.id, ok: said == quiz.ok)], key: Self.answersKey)
         }
-        let reply = Self.reply(to: quiz, right: said == quiz.ok, sound: content.userInfo["sound"] as? String)
+        let reply = Self.reply(to: quiz, right: said == quiz.ok, sound: content.userInfo["sound"] as? String,
+                               done: UserDefaults.standard.bool(forKey: Self.doneKey + quiz.id))
         center.add(UNNotificationRequest(identifier: Self.answerPrefix + UUID().uuidString, content: reply, trigger: nil)) { _ in finish() }
     }
 
     static let answersKey = "ana.remind.answers"
+    /// with the day behind it: that day's lesson is done
+    static let doneKey = "ana.remind.done."
 
     /// The answers given since the app was open last, to the page; once it has them they are forgotten here.
     private func tellAnswers() {

@@ -161,6 +161,9 @@ enum StreakActivityController {
         let soon = Date().addingTimeInterval(30)
         let wanted = on ? days.filter { $0.want && !$0.done && $0.streak > 0 && date($0.at ?? $0.start) > soon }.prefix(evenings) : []
         let open = await MainActor.run { UIApplication.shared.applicationState != .background }
+        #if DEBUG
+        NSLog("Countdown: waiting so far: %@", waiting().compactMap { $0.attributes.day }.sorted().joined(separator: ", "))
+        #endif
         var kept = Set<String>()
         for activity in waiting() {
             let day = activity.attributes.day ?? ""

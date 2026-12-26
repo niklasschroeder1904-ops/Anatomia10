@@ -207,11 +207,13 @@ struct StreakLockScreen: View {
         HStack(spacing: 8) {
             LiveButton(face: face)
             Text(face.next)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .lineLimit(1)
+                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
                 .opacity(0.92)
         }
-        .padding(.top, 6)
+        .frame(height: 30)
+        .padding(.top, 5)
     }
 
     @ViewBuilder private func outcome(_ face: LiveFace) -> some View {
@@ -283,8 +285,8 @@ struct LiveGround: View {
 
     // (x from the left edge, or from the right one when it is below 0; y from the top; size)
     private static let sky: [(CGFloat, CGFloat, CGFloat)] = [
-        (14, 20, 2), (38, 10, 3), (66, 22, 2), (97, 11, 2.5), (116, 40, 2), (10, 58, 2.5), (112, 78, 2), (6, 96, 2),
-        (-150, 13, 2), (-131, 23, 1.5), (-9, 48, 2.5), (-26, 62, 1.5), (-7, 84, 2), (-60, 58, 1.5), (-13, 118, 2),
+        (14, 20, 2), (38, 10, 3), (66, 22, 2), (97, 11, 2.5), (114, 34, 2), (10, 58, 2.5), (112, 78, 2), (6, 96, 2),
+        (-9, 48, 2.5), (-26, 62, 1.5), (-7, 84, 2), (-60, 58, 1.5), (-9, 124, 2),
     ]
     private static let party: [(CGFloat, CGFloat, CGFloat)] = [
         (12, 16, 7), (34, 34, 6), (18, 62, 6), (96, 18, 7), (112, 46, 6), (8, 98, 6), (62, 10, 6), (118, 92, 6), (150, 12, 6), (188, 7, 5),
@@ -299,7 +301,7 @@ struct LiveGround: View {
                 RadialGradient(colors: [Color.white.opacity(0.32), Color.white.opacity(0)], center: .center, startRadius: 0, endRadius: 100)
                     .frame(width: 200, height: 200)
                     .position(x: 62, y: box.size.height - 48)
-                let spots = face.kind == .done ? Self.party : face.running || face.kind == .saved ? Self.sky : []
+                let spots = face.kind == .done ? Self.party : face.running ? Self.sky : face.kind == .saved ? Self.sky.filter { $0.0 > -20 } : []
                 ForEach(spots.indices, id: \.self) { index in
                     let spot = spots[index]
                     mark(index, spot.2)
@@ -389,6 +391,8 @@ struct TimeBar: View {
 
 // MARK: - the Dynamic Island
 
+// (open at most 160 pt high: the title stands under the camera, so there is room for two rows below it)
+
 /// Open, on the left: the mascot in its pose on the moment's colours.
 struct IslandPose: View {
     let face: LiveFace
@@ -431,7 +435,7 @@ struct IslandTitle: View {
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
                 .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
             Text(face.chip)
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundColor(face.accent)
@@ -441,31 +445,38 @@ struct IslandTitle: View {
     }
 }
 
-/// Open, below: the mascot's sentence, the bar, the button and the next lesson.
+/// Open, below: the bar, then the mascot's sentence and the next lesson with the button beside them.
 struct IslandBottom: View {
     let face: LiveFace
     let state: StreakAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(face.message)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundColor(.white.opacity(0.92))
-                .lineLimit(face.running ? 1 : 2)
-                .minimumScaleFactor(0.75)
+        VStack(alignment: .leading, spacing: 9) {
             if face.running {
                 TimeBar(state: state, tint: face.accent)
-                HStack(spacing: 8) {
-                    LiveButton(face: face, height: 30)
-                    Text(face.next)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white.opacity(0.8))
-                        .lineLimit(1)
+            }
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(face.message)
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.95))
+                        .lineLimit(face.running ? 1 : 2)
+                        .minimumScaleFactor(0.75)
+                    if !face.next.isEmpty {
+                        Text(face.next)
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                if face.kind != .done {
+                    LiveButton(face: face, height: 32)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
+        .padding(.top, 5)
     }
 }
 
@@ -478,7 +489,7 @@ struct IslandDays: View {
         HStack(spacing: 3) {
             Mascot(size: 22, face: face.small)
             if state.streak > 0 {
-                Text("\(state.streak)")
+                Text(verbatim: "\(state.streak)")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .foregroundColor(face.accent)
                     .fixedSize()

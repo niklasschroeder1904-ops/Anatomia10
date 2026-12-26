@@ -75,14 +75,21 @@ beim nächsten Mal auf.
 ## Erinnerungen und Countdown auf dem Sperrbildschirm
 
 Solange die Lektion des Tages fehlt, erinnert das Maskottchen an die Serie: morgens freundlich,
-abends immer drängender, kurz vor Mitternacht alle paar Minuten (11 Erinnerungen am Tag, über 100
+abends immer drängender, kurz vor Mitternacht alle paar Minuten (bis zu 11 Erinnerungen am Tag, über 160
 verschiedene Texte in allen fünf Sprachen). Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt
 ungefähr zu ihrer Zeit, tagsüber bis zu einer halben Stunde früher oder später, vor Mitternacht nur
-wenige Minuten – jeden Tag etwas anders. Das Maskottchen schaut dazu passend: fröhlich, besorgt,
-traurig, panisch oder (bei Meilensteinen) jubelnd. Ist die Lektion gemacht, verschwinden die Erinnerungen
+wenige Minuten – jeden Tag etwas anders. Lernst du meistens um dieselbe Zeit, kommt eine davon genau dann.
+Jeder Text hat sein eigenes Bild: das Maskottchen in einer passenden Haltung, vor Morgensonne, blauem Himmel,
+Abendrot, Nacht oder rotem Alarm (88 Bilder in `Anatomia/Mitteilungen`), und die App hat vier eigene Töne
+(`Anatomia/Klang`). Manche Texte sind persönlich: die nächste Lektion mit Namen, ein Level oder Thema kurz
+vor dem Ziel, sonntags am Abend die Woche in Zahlen. Ist die Lektion gemacht, verschwinden die Erinnerungen
 des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-Schutz die Serie,
 sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
-„Jetzt lernen“ und „In 30 Min. erinnern“.
+„Jetzt lernen“ (führt direkt in die nächste Lektion) und „In 30 Min. erinnern“.
+
+Jeden dritten Tag gegen Mittag kommt eine **kleine Frage** („Stimmt das?“) aus den Lektionen, die du schon
+gemacht hast: Mitteilung gedrückt halten, „Stimmt“ oder „Stimmt nicht“ antippen, und die Auflösung kommt sofort.
+Richtig gibt 5 XP beim nächsten Öffnen der App. Die Serie braucht trotzdem eine Lektion.
 
 Wer ohne Konto lernt, bekommt außerdem alle drei Tage am frühen Nachmittag den Hinweis, dass ein Konto
 den Fortschritt sichert. Er hat den Knopf „Konto anlegen“ und keinen roten Punkt; ein Tipp darauf öffnet
@@ -93,13 +100,18 @@ Einladung wartet, Halbzeit einer gemeinsamen Challenge, ihr letzter Tag. Ein Tip
 Challenges“. Die App weiß davon, was sie beim letzten Öffnen gesehen hat (es gibt keinen Push-Dienst).
 
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
-lange die Serie noch Zeit hat (Countdown bis Mitternacht). Sie startet, sobald die App nach 22 Uhr
-geöffnet wird und die Lektion noch fehlt. Ist die Lektion gemacht, zeigt sie 2 Minuten lang
-„Geschafft!“ und verschwindet dann.
+lange die Serie noch Zeit hat (Countdown bis Mitternacht), mit einem Satz des Maskottchens, der jeden Tag ein
+anderer ist, und dem Knopf „Jetzt lernen“ in die nächste Lektion. In der letzten Stunde wird sie rot. Ist die
+Lektion gemacht, zeigt sie 2 Minuten lang „Geschafft!“ und verschwindet dann. Nach Mitternacht sagt sie, was aus
+der Serie wurde: verloren oder von einem Serien-Schutz gerettet.
 
-**Jeden Abend von selbst, ohne die App zu öffnen:** iOS lässt eine App eine Live-Aktivität nur starten,
-solange sie offen ist – oder über eine Aktion der App in der Kurzbefehle-App. Dafür gibt es die Aktion
-**„Countdown starten“** (ab iOS 17). Einmalig einrichten:
+**Ab iOS 26 kommt sie jeden Abend von selbst**, auch wenn die App zu ist: Bei jedem Öffnen plant die App sie für
+die nächsten drei Abende und nimmt den Abend wieder heraus, sobald die Lektion des Tages gemacht ist. Dafür muss
+die App mit Xcode 26 oder neuer gebaut sein.
+
+**Vor iOS 26:** Sie startet, sobald die App nach 22 Uhr geöffnet wird und die Lektion noch fehlt. Damit sie auch
+ohne die App kommt, gibt es die Aktion **„Countdown starten“** für die Kurzbefehle-App (ab iOS 17). Einmalig
+einrichten:
 
 1. Kurzbefehle-App öffnen (in Anatomigo: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
 2. Unten „Automation“ → „+“ (bzw. „Neue Automation“) → **„Tageszeit“**: 22:00, „Täglich“,
@@ -111,8 +123,9 @@ vom letzten Öffnen der App (die App plant sie für zwei Wochen im Voraus). Ist 
 tut sie nichts. Wer will, wählt eine andere Uhrzeit: Ein Countdown, den die Automation früher startet,
 bleibt bis Mitternacht.
 
-In der App unter **Einstellungen → Erinnerungen**: an/aus, Countdown an/aus und **„Beispiel
-ansehen“** (eine Erinnerung nach 5 Sekunden und ein Countdown für eine Viertelstunde). Nach der ersten
+In der App unter **Einstellungen → Erinnerungen**: an/aus, wie hartnäckig (sanft: 3 am Tag, normal: 6,
+hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), Countdown an/aus und **„Beispiel
+ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde). Nach der ersten
 geschafften Lektion fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erlauben“ wählen.
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID

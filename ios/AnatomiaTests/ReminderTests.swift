@@ -67,6 +67,8 @@ final class ReminderTests: XCTestCase {
             XCTAssertEqual(right.title, quiz.yes)
             XCTAssertEqual(wrong.title, quiz.no)
             XCTAssertTrue(right.body.contains(quiz.why) && right.body.contains(quiz.then ?? "?"))
+            let later = Reminders.reply(to: quiz, right: true, sound: "tag", done: true)
+            XCTAssertEqual(later.body, quiz.why, "today's lesson done: nothing left to do")
             XCTAssertEqual(right.attachments.count, 1)
             XCTAssertNil(Reminders.reply(to: quiz, right: true, sound: "off").sound)
             XCTAssertEqual(Reminders.reply(to: quiz, right: true, sound: "").sound, .default)

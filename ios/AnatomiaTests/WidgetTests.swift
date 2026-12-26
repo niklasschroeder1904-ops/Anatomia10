@@ -237,11 +237,12 @@ final class WidgetTests: XCTestCase {
             XCTAssertLessThanOrEqual(image.size.height, 160, name)
             try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
         }
-        // `left`: the seconds until midnight; the countdown began at 22:00
+        // `left`: the seconds until midnight (the bar and the ring that iOS runs are drawn as a small sign here)
         func shoot(_ day: StreakAttributes.ContentState, _ name: String, left: TimeInterval = 6180, stale: Bool = false, width: CGFloat = 370, island: Bool = false) throws {
             var state = day
+            let length = day.deadline.timeIntervalSince(day.start)
             state.deadline = Date().addingTimeInterval(left)
-            state.start = state.deadline.addingTimeInterval(-7200)
+            state.start = state.deadline.addingTimeInterval(-length)
             try write(StreakLockScreen(state: state, stale: stale).frame(width: width).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)), "sperre-" + name)
             guard island else { return }
             let face = LiveFace(state, stale: stale)
