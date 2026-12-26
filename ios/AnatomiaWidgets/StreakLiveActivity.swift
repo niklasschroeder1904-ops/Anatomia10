@@ -18,7 +18,7 @@ struct StreakLiveActivity: Widget {
             let face = LiveFace(state, stale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { IslandPose(face: face) }
-                DynamicIslandExpandedRegion(.trailing) { IslandTime(face: face, state: state) }
+                DynamicIslandExpandedRegion(.trailing) { IslandSide(face: face, state: state) }
                 DynamicIslandExpandedRegion(.center) { IslandTitle(face: face) }
                 DynamicIslandExpandedRegion(.bottom) { IslandBottom(face: face, state: state) }
             } compactLeading: {
@@ -398,7 +398,8 @@ struct TimeBar: View {
 
 // MARK: - the Dynamic Island
 
-// (open at most 160 pt high: the title stands under the camera, so there is room for two rows below it)
+// (open at most 160 pt high: the title stands under the camera, so there is room for two rows below it. Left and right of
+// it iOS leaves little width, about 60 pt: too little for a countdown with hours. That has its place in the row below)
 
 /// Open, on the left: the mascot in its pose on the moment's colours.
 struct IslandPose: View {
@@ -412,27 +413,28 @@ struct IslandPose: View {
     }
 }
 
-/// Open, on the right: the time left, or the outcome.
-struct IslandTime: View {
+/// Open, on the right: the streak while there is time left, else the outcome.
+struct IslandSide: View {
     let face: LiveFace
     let state: StreakAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Countdown(face: face, state: state, size: face.running ? 22 : 30)
+        Group {
             if face.running {
-                Text(state.until)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundColor(.white.opacity(0.75))
+                Text(face.chip)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(face.accent)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .fixedSize()
+            } else {
+                Countdown(face: face, state: state, size: 30)
             }
         }
-        .frame(maxWidth: 104, maxHeight: 60, alignment: .trailing)
+        .frame(maxHeight: 60, alignment: .trailing)
     }
 }
 
-/// Open, in the middle: the title and the streak.
+/// Open, in the middle: the title, below it the mascot's sentence (once the time is over: what became of the streak).
 struct IslandTitle: View {
     let face: LiveFace
 
@@ -441,18 +443,21 @@ struct IslandTitle: View {
             Text(face.title)
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .foregroundColor(.white)
-                .lineLimit(2)
+                .lineLimit(face.running ? 1 : 2)
+                .minimumScaleFactor(0.75)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(face.chip)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundColor(face.accent)
+            Text(face.running ? face.message : face.chip)
+                .font(.system(size: 13, weight: face.running ? .semibold : .bold, design: .rounded))
+                .foregroundColor(face.running ? Color.white.opacity(0.85) : face.accent)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// Open, below: the bar, then the mascot's sentence and the next lesson with the button beside them.
+/// Open, below: the bar, then the countdown, large, and the button into the next lesson; once the time is over the mascot's
+/// sentence.
 struct IslandBottom: View {
     let face: LiveFace
     let state: StreakAttributes.ContentState
@@ -462,25 +467,29 @@ struct IslandBottom: View {
             if face.running {
                 TimeBar(state: state, tint: face.accent)
             }
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 8) {
+                if face.running {
+                    Countdown(face: face, state: state, size: 25, color: face.accent)
+                        .frame(width: 104, height: 32, alignment: .leading)
+                    Text(state.until)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                } else {
                     Text(face.message)
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundColor(.white.opacity(0.95))
-                        .lineLimit(face.running ? 1 : 2)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.75)
-                    if face.running && !face.next.isEmpty {
-                        Text(face.next)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundColor(.white.opacity(0.7))
-                            .lineLimit(1)
-                    }
                 }
                 Spacer(minLength: 0)
                 if face.kind != .done {
                     LiveButton(face: face, height: 32)
                 }
             }
+            // iOS cuts off the round corners of this row
+            .padding(.leading, face.running ? 4 : 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 5)
