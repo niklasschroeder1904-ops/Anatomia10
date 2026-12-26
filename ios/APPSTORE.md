@@ -54,7 +54,7 @@ in `ios/bilder/README.md`.
 | --- | --- | --- |
 | Kontaktinformationen → E-Mail-Adresse | ja |  |
 | Kontakte → Kontakte | ja | die Freundesliste in der App; dein Telefonbuch wird nicht gelesen |
-| Benutzerinhalte → Gameplay-Inhalte | ja | der Lernfortschritt |
+| Benutzerinhalte → Gameplay-Inhalte | ja | der Lernfortschritt, Duelle und gemeinsame Challenges |
 | Kennungen → Benutzer-ID | ja | Spitzname und Kontonummer |
 | Benutzerinhalte → Kundensupport | nein | Fehlermeldungen |
 
@@ -87,7 +87,7 @@ Ergebnis: **13+**.
 | Explizite sexuelle Inhalte | Nie |  |
 | Gewalt (alle Arten) und Waffen | Nie |  |
 | Glücksspiel und simuliertes Glücksspiel | Nein / Nie |  |
-| Wettbewerbe (Contests) | Häufig | die Ranglisten |
+| Wettbewerbe (Contests) | Häufig | die Ranglisten, Duelle und gemeinsame Challenges |
 | Lootboxen | Nein |  |
 
 ## 6. Für die Prüfung durch Apple
@@ -107,7 +107,7 @@ The only content from users is the nickname on the leaderboards. New accounts ar
 
 In-app purchases: four consumable packages of coins ("Taler") for the avatar shop. Profile > Shop > "+" next to the number of coins. All lessons are free, and coins are also earned by learning. A signed-in account is not needed to buy.
 
-Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
+Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
 
 Pictures and 3D models are used under free licences (OpenStax CC BY 4.0, BodyParts3D CC BY 4.0, Z-Anatomy CC BY-SA 4.0, W. Spalteholz 1903 public domain): Profile > Settings > Sources and licences.
 ```
@@ -145,7 +145,7 @@ SO BLEIBST DU DRAN
 • Serie, Taler und Erfolge
 • Erinnerungen mit dem Maskottchen und ein Countdown auf dem Sperrbildschirm
 • Dein eigener Avatar
-• Mit Konto: Freunde, Gruppen und Ranglisten. Ob du mitmachst, entscheidest du.
+• Mit Konto: Freunde, Duelle, gemeinsame Challenges, Gruppen und Ranglisten. Ob du mitmachst, entscheidest du.
 
 IN DEINER SPRACHE
 App und Begriffe auf Deutsch, Englisch, Spanisch, Schwedisch und Norwegisch, dazu die lateinischen Namen.
@@ -189,7 +189,7 @@ HOW YOU KEEP GOING
 • Streak, coins and achievements
 • Reminders from the mascot and a countdown on the lock screen
 • Your own avatar
-• With an account: friends, groups and leaderboards. You decide whether to join.
+• With an account: friends, duels, team challenges, groups and leaderboards. You decide whether to join.
 
 IN YOUR LANGUAGE
 App and terms in English, German, Spanish, Swedish and Norwegian, plus the Latin names.
@@ -233,7 +233,7 @@ ASÍ NO TE RINDES
 • Racha, monedas y logros
 • Recordatorios de la mascota y una cuenta atrás en la pantalla de bloqueo
 • Tu propio avatar
-• Con cuenta: amigos, grupos y clasificaciones. Tú decides si participas.
+• Con cuenta: amigos, duelos, retos en equipo, grupos y clasificaciones. Tú decides si participas.
 
 EN TU IDIOMA
 App y términos en español, alemán, inglés, sueco y noruego, además de los nombres en latín.
@@ -277,7 +277,7 @@ SÅ HÅLLER DU I GÅNG
 • Svit, mynt och prestationer
 • Påminnelser från maskoten och en nedräkning på låsskärmen
 • Din egen avatar
-• Med konto: vänner, grupper och topplistor. Du bestämmer om du är med.
+• Med konto: vänner, dueller, gemensamma utmaningar, grupper och topplistor. Du bestämmer om du är med.
 
 PÅ DITT SPRÅK
 App och begrepp på svenska, tyska, engelska, spanska och norska, plus de latinska namnen.
@@ -321,7 +321,7 @@ SLIK HOLDER DU DET GÅENDE
 • Dager på rad, mynter og prestasjoner
 • Påminnelser fra maskoten og en nedtelling på låseskjermen
 • Din egen avatar
-• Med konto: venner, grupper og topplister. Du bestemmer om du blir med.
+• Med konto: venner, dueller, felles utfordringer, grupper og topplister. Du bestemmer om du blir med.
 
 PÅ DITT SPRÅK
 App og begreper på norsk, tysk, engelsk, spansk og svensk, i tillegg til de latinske navnene.

@@ -1,6 +1,7 @@
 import UIKit
 import UserNotifications
 import WebKit
+import WidgetKit
 
 /// What the page sends to the "reminders" bridge, as a JSON text: the plan of the mascot's reminders ("plan"), an
 /// example to see now ("test"), the question what iOS allows ("status"), or the wish to open the app's notification
@@ -20,11 +21,14 @@ struct ReminderMessage: Decodable {
     var demo: ReminderActivity?
     /// the countdown of today and the next days, for "Countdown starten" (StartCountdownIntent) without the app open
     var days: [ReminderActivity]?
+    /// what the widget shows today and on the next days
+    var widget: WidgetPlan?
 }
 
 /// One reminder: when (ms since 1970), what it says, the mascot's mood (for its picture), how pressing (0 ... 6).
 /// "kind": "account" for the word to someone who learns without an account that one keeps the progress: it has a button
-/// of its own and no badge, and a tap opens the form of a new account.
+/// of its own and no badge, and a tap opens the form of a new account; "versus" for a duel or a joint challenge with a
+/// friend: a tap opens their page.
 struct ReminderItem: Decodable {
     var id: String
     var at: Double
@@ -105,13 +109,26 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         guard let data = text.data(using: .utf8),
               let message = try? JSONDecoder().decode(ReminderMessage.self, from: data) else { return }
         switch message.type {
-        case "plan": apply(message)
+        case "plan":
+            showInWidget(message.widget)
+            apply(message)
         case "test": example(message)
         case "settings": openSettings()
         case "shortcuts": openURL("shortcuts://")
         default: reportStatus()
         }
         tellWish()
+    }
+
+    /// The widget's plan into the folder it shares with the app; what changed is drawn at once.
+    private func showInWidget(_ plan: WidgetPlan?) {
+        guard let plan = plan else { return }
+        #if DEBUG
+        NSLog("Widget: %d days, %@", plan.days.count, WidgetStore.file == nil ? "no App Group" : "App Group")
+        #endif
+        if WidgetStore.save(plan) {
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind)
+        }
     }
 
     // MARK: - the plan
@@ -192,7 +209,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     private func add(id: String, item: ReminderItem) {
         let content = Self.content(title: item.title, body: item.body, mood: item.mood)
         content.relevanceScore = min(1, max(0, Double(item.level ?? 0) / 6))
-        content.userInfo = ["at": item.at]
+        content.userInfo = ["at": item.at, "kind": item.kind ?? ""]
         if item.kind == "account" {
             content.categoryIdentifier = Self.accountCategory
             content.badge = nil
@@ -277,9 +294,11 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         ])
     }
 
-    /// A tap on the word on an account: the page opens the form of a new account, at once or, when the tap has only just
-    /// started the app, with the page's first message (handle).
-    private func open(_ page: String) {
+    /// A tap on the word on an account opens the form of a new account, one on a duel or joint challenge their page, one on
+    /// the widget "Lernen" or the cards due: at once or, when the tap has only just started the app, with the page's first
+    /// message (handle).
+    func open(_ page: String) {
+        guard ["account", "learn", "review", "versus"].contains(page) else { return }
         DispatchQueue.main.async {
             self.wish = page
             self.tellWish()
@@ -388,6 +407,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         } else if response.notification.request.content.categoryIdentifier == Self.accountCategory,
                   response.actionIdentifier != UNNotificationDismissActionIdentifier {
             open("account")
+        } else if response.notification.request.content.userInfo["kind"] as? String == "versus",
+                  response.actionIdentifier != UNNotificationDismissActionIdentifier {
+            open("versus")
         }
         completionHandler()
     }

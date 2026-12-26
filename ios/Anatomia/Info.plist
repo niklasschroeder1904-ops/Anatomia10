@@ -25,5 +25,8 @@
 		<string>sv</string>
 		<string>nb</string>
 	</array>
+	<!-- the folder that the app and its widget share (Signing.xcconfig, WidgetStore) -->
+	<key>AnatomiaAppGroup</key>
+	<string>$(ANATOMIA_APP_GROUP)</string>
 </dict>
 </plist>

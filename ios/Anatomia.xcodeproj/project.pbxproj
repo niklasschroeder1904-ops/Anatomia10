@@ -23,6 +23,18 @@
 		A10000000000000000000109 /* TalerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000217 /* TalerStore.swift */; };
 		A10000000000000000000121 /* TalerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000219 /* TalerStoreTests.swift */; };
 		A10000000000000000000122 /* Taler.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000218 /* Taler.storekit */; };
+		A10000000000000000000131 /* WidgetPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000221 /* WidgetPlan.swift */; };
+		A10000000000000000000132 /* WidgetPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000221 /* WidgetPlan.swift */; };
+		A10000000000000000000133 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000222 /* StreakWidget.swift */; };
+		A10000000000000000000134 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000230 /* Localizable.strings */; };
+		A10000000000000000000135 /* WidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000225 /* WidgetTests.swift */; };
+		A10000000000000000000136 /* WidgetPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000221 /* WidgetPlan.swift */; };
+		A10000000000000000000137 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000222 /* StreakWidget.swift */; };
+		A10000000000000000000138 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
+		A10000000000000000000139 /* widgets.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000226 /* widgets.json */; };
+		A10000000000000000000140 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
+		A10000000000000000000141 /* StreakLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000236 /* StreakLiveActivity.swift */; };
+		A10000000000000000000142 /* StreakAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000209 /* StreakAttributes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +89,18 @@
 		A10000000000000000000218 /* Taler.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Taler.storekit; sourceTree = "<group>"; };
 		A10000000000000000000219 /* TalerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStoreTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000220 /* AnatomiaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AnatomiaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000221 /* WidgetPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPlan.swift; sourceTree = "<group>"; };
+		A10000000000000000000222 /* StreakWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakWidget.swift; sourceTree = "<group>"; };
+		A10000000000000000000223 /* Anatomia.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Anatomia.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000224 /* AnatomiaWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AnatomiaWidgets.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000225 /* WidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000226 /* widgets.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = widgets.json; sourceTree = "<group>"; };
+		A10000000000000000000231 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000232 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000233 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000234 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000235 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A10000000000000000000236 /* StreakLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakLiveActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -130,6 +154,7 @@
 				A10000000000000000000203 /* Assets.xcassets */,
 				A10000000000000000000216 /* PrivacyInfo.xcprivacy */,
 				A10000000000000000000205 /* Info.plist */,
+				A10000000000000000000223 /* Anatomia.entitlements */,
 			);
 			path = Anatomia;
 			sourceTree = "<group>";
@@ -148,6 +173,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000209 /* StreakAttributes.swift */,
+				A10000000000000000000221 /* WidgetPlan.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -156,8 +182,12 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000211 /* AnatomiaWidgets.swift */,
+				A10000000000000000000222 /* StreakWidget.swift */,
+				A10000000000000000000236 /* StreakLiveActivity.swift */,
 				A10000000000000000000213 /* Assets.xcassets */,
 				A10000000000000000000212 /* Info.plist */,
+				A10000000000000000000224 /* AnatomiaWidgets.entitlements */,
+				A10000000000000000000230 /* Localizable.strings */,
 			);
 			path = AnatomiaWidgets;
 			sourceTree = "<group>";
@@ -166,6 +196,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000219 /* TalerStoreTests.swift */,
+				A10000000000000000000225 /* WidgetTests.swift */,
+				A10000000000000000000226 /* widgets.json */,
 			);
 			path = AnatomiaTests;
 			sourceTree = "<group>";
@@ -286,6 +318,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000113 /* Assets.xcassets in Resources */,
+				A10000000000000000000134 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -294,6 +327,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000122 /* Taler.storekit in Resources */,
+				A10000000000000000000138 /* Assets.xcassets in Resources */,
+				A10000000000000000000139 /* widgets.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -334,6 +369,7 @@
 				A10000000000000000000108 /* CountdownIntent.swift in Sources */,
 				A10000000000000000000109 /* TalerStore.swift in Sources */,
 				A10000000000000000000107 /* StreakAttributes.swift in Sources */,
+				A10000000000000000000131 /* WidgetPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -343,6 +379,9 @@
 			files = (
 				A10000000000000000000111 /* AnatomiaWidgets.swift in Sources */,
 				A10000000000000000000112 /* StreakAttributes.swift in Sources */,
+				A10000000000000000000133 /* StreakWidget.swift in Sources */,
+				A10000000000000000000140 /* StreakLiveActivity.swift in Sources */,
+				A10000000000000000000132 /* WidgetPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,6 +390,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000121 /* TalerStoreTests.swift in Sources */,
+				A10000000000000000000135 /* WidgetTests.swift in Sources */,
+				A10000000000000000000136 /* WidgetPlan.swift in Sources */,
+				A10000000000000000000137 /* StreakWidget.swift in Sources */,
+				A10000000000000000000141 /* StreakLiveActivity.swift in Sources */,
+				A10000000000000000000142 /* StreakAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -368,6 +412,21 @@
 			targetProxy = A10000000000000000000B02 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		A10000000000000000000230 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A10000000000000000000231 /* de */,
+				A10000000000000000000232 /* en */,
+				A10000000000000000000233 /* es */,
+				A10000000000000000000234 /* sv */,
+				A10000000000000000000235 /* nb */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000901 /* Debug */ = {
@@ -427,6 +486,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Anatomia/Anatomia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -460,6 +520,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Anatomia/Anatomia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -492,6 +553,7 @@
 			baseConfigurationReference = A10000000000000000000215 /* Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AnatomiaWidgets/AnatomiaWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -519,6 +581,7 @@
 			baseConfigurationReference = A10000000000000000000215 /* Signing.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AnatomiaWidgets/AnatomiaWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -549,6 +612,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(ANATOMIA_BUNDLE_ID).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -567,6 +631,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(ANATOMIA_BUNDLE_ID).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
