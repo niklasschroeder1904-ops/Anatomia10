@@ -1,0 +1,26 @@
+name: SDK-Blick
+# only on this branch, for one look: how ActivityKit names the request for a Live Activity that starts later, in every
+# Xcode that GitHub has
+on:
+  push:
+    branches: [claude/sdk-blick]
+permissions:
+  contents: read
+jobs:
+  blick:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - name: ActivityKit in jedem Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          for x in /Applications/Xcode*.app; do
+            [ -L "$x" ] && continue
+            echo "== $x"
+            "$x/Contents/Developer/usr/bin/xcodebuild" -version | tr '\n' ' '
+            "$x/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift" --version 2>&1 | head -1
+            f="$x/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk/System/Library/Frameworks/ActivityKit.framework/Modules/ActivityKit.swiftmodule/arm64e-apple-ios.swiftinterface"
+            [ -f "$f" ] || { echo "keine Datei"; continue; }
+            grep -n -B3 'start: Foundation.Date\|startDate' "$f" || echo "kein Start"
+            grep -n -A10 'enum ActivityState \|enum ActivityState:\|struct AlertSound\|struct ActivityStyle\|enum ActivityStyle' "$f" | head -50
+          done
