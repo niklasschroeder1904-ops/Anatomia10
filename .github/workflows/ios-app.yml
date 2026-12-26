@@ -277,14 +277,22 @@ jobs:
           cat gruppen.txt; WIDGET=nein
           while read -r _ G; do if [ -f "$G/widget.json" ]; then WIDGET=ja; head -c 700 "$G/widget.json"; echo; fi; done < gruppen.txt
           echo "Plan für das Widget: $WIDGET"
-          # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
-          xs 240 spawn "$UDID" log show --last 4m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Haptics:"' > vibration.txt 2>/dev/null || true
-          VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
-          echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
-          # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
-          xs 240 spawn "$UDID" log show --last 6m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
+          # what the page has done in this start: on a slow Mac it needs more than a minute for it, so it is asked again and
+          # again until all is there, for five minutes at the most
+          T0=$SECONDS
+          while :; do
+            # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
+            xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Haptics:"' > vibration.txt 2>/dev/null || true
+            VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
+            # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
+            xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
+            PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
+            [ "$VIB" -lt 40 ] || [ "$PLAN" = nein ] || break
+            [ $((SECONDS - T0)) -lt 300 ] || break
+            sleep 10
+          done
+          echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
-          PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
