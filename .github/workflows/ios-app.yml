@@ -379,8 +379,16 @@ jobs:
           ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
           print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          # the start sometimes hangs on the slow Intel Mac: each try has a time limit, the second one starts from scratch
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          if ! lim 480 xcrun simctl bootstatus "$UDID" -b > /dev/null; then
+            echo "Der Simulator hängt beim Starten: noch einmal von vorn"
+            lim 60 xcrun simctl shutdown "$UDID" || true
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep 5
+            lim 120 xcrun simctl erase "$UDID" || true
+            lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
+          fi
 
       - name: Widget, Live-Aktivität und Mitteilungen prüfen und fotografieren
         timeout-minutes: 35
@@ -477,8 +485,16 @@ jobs:
           ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
           print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
           xcrun simctl list devices | grep "$UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          # the start sometimes hangs on the slow Intel Mac: each try has a time limit, the second one starts from scratch
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          if ! lim 480 xcrun simctl bootstatus "$UDID" -b > /dev/null; then
+            echo "Der Simulator hängt beim Starten: noch einmal von vorn"
+            lim 60 xcrun simctl shutdown "$UDID" || true
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep 5
+            lim 120 xcrun simctl erase "$UDID" || true
+            lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
+          fi
           xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
           mkdir -p tour
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/rundgang.mp4 > /dev/null 2>&1 & VID=$!
