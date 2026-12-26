@@ -5235,7 +5235,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v267";
+window.ANA_V = "anatomia-v268";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -11033,11 +11033,12 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
           ).split(" "),
     ),
   ),
-  // one stem, different spellings: Latin ae/oe, c, ph, y, th and German umlauts are written alike
+  // one stem, different spellings: Latin ae/oe, c (German z or k: Fazialis - facialis), ph, y, th and German umlauts are
+  // written alike
   stemNorm = (s) => {
     let t = s.toLowerCase().replace(/\xE4/g, "ae").replace(/\xF6/g, "oe").replace(/\xFC/g, "ue").replace(/\xDF/g, "ss");
     LANG_STD || (t = foldAcc(t));
-    return t.replace(/ae|oe/g, "e").replace(/c/g, "k").replace(/ph/g, "f").replace(/y/g, "i").replace(/th/g, "t");
+    return t.replace(/ae|oe/g, "e").replace(/[cz]/g, "k").replace(/ph/g, "f").replace(/y/g, "i").replace(/th/g, "t");
   },
   // stems of the specific words of a name (not musculus, major, Muskel, rechter ...)
   stemsOf = (s) => {
@@ -11208,7 +11209,7 @@ const KIND_LA = {
     [/nerv$/, "nerve"], [/band$/, "ligament"], [/linie$/, "line"], [/grube$/, "fossa"], [/loch$/, "foramen"], [/kanal$/, "canal"],
     [/(furche|rinne)$/, "sulcus"], [/fortsatz$/, "process"], [/(h\xF6cker|rauigkeit)$/, "tubercle"], [/knorren$/, "condyle"],
     [/fl\xE4che$/, "facies"], [/rand$/, "margin"], [/einschnitt$/, "notch"], [/stachel$/, "spine"], [/(kamm|leiste)$/, "crest"],
-    [/dr\xFCse$/, "gland"], [/kern$/, "nucleus"], [/windung$/, "gyrus"], [/lappen$/, "lobe"], [/gang$/, "duct"], [/gelenk$/, "joint"],
+    [/dr\xFCse$/, "gland"], [/kern$/, "nucleus"], [/windung$/, "gyrus"], [/lappen$/, "lobe"], [/^(?!.*(?:ein|aus|\xFCber)gang$).*gang$/, "duct"], [/gelenk$/, "joint"],
     [/knorpel$/, "cartilage"], [/schleimbeutel$/, "bursa"], [/geflecht$/, "plexus"], [/knoten$/, "ganglion"], [/ast$/, "branch"],
     [/stamm$/, "trunk"], [/klappe$/, "valve"], [/ebene$/, "plane"],
   ],
@@ -12747,7 +12748,514 @@ const PAIR_GONAD_A = {
     return q && { ...q, lesson: { ...L, id: r.id, figure: r.figure } };
   },
   // a question on a structure; a name of two is asked half the time by one of its parts (not in picture questions)
-  askItem = (s, r, o) => (o !== "fig" && Math.random() < 0.5 && partQuestion(s, r, o)) || makeQuestion(s, r, o);
+  askItem = (s, r, o) => (o === "gap" ? makeGapQuestion(s, r) || askItem(s, r, "fact") : (o !== "fig" && Math.random() < 0.5 && partQuestion(s, r, o)) || makeQuestion(s, r, o));
+// ---- further kinds of questions: pairs to match ("pairs"), the wrong name in a picture ("error"), true or false ("swipe"),
+// a gap in a sentence ("gap"), a name read out ("hear"). A builder gives null where a lesson has nothing for its kind. Where
+// one question asks several structures (each), every one of them counts for its own card. again: another question of the
+// kind, for the one asked again at the end of a lesson ----
+const refIn = (i, L) => ({ lessonId: L.id, itemId: i.id }),
+  // every word of the shorter name is in the longer one ("Caput humeri" - "Humerus", "M. biceps brachii" and its Caput
+  // longum): a part and its whole can lie at the same spot
+  partWhole = (x, y) => {
+    let A = allToks(orLa(x)),
+      B = allToks(orLa(y));
+    A.length < B.length && ([A, B] = [B, A]);
+    return B.length > 0 && B.every((b) => A.some((a) => tokSame(a, b)));
+  },
+  // how much two texts say the same: the share of the longer words of the shorter one that the other has as well
+  sayAlike = (a, b) => {
+    const w = (t) => [...new Set((stemNorm(t || "").match(/[a-z]+/g) || []).filter((x) => x.length >= 5).map((x) => x.slice(0, 7)))],
+      A = w(a),
+      B = w(b),
+      [S, G] = A.length < B.length ? [A, B] : [B, A];
+    return S.length ? S.filter((x) => G.includes(x)).length / S.length : 1;
+  },
+  // what a card says about its structure without naming it, whole clauses up to max letters; null when too little is left
+  factBit = (i, max) => {
+    const f = i.fact ? quizFact(i, !0) : null;
+    if (!f || namesDe(f, i.de)) return null;
+    // stricter than a question with four answers: no word like one of the name either ("Pankreas" - Insulae pancreaticae)
+    const N = [...new Set([i.la, i.de, orLa(i), orDe(i)].flatMap(simToks))],
+      hint = (x) => simToks(x).some((a) => N.some((b) => tokLike(a, b)));
+    let o = "";
+    for (const c of sentencesOf(f)) {
+      let part = "",
+        full = !0;
+      for (const d of c.replace(/[.!?]\s*$/, "").split(/;\s+/)) {
+        if (hint(d)) continue;
+        const n = part ? part + "; " + d : d;
+        if ((o ? o.length + 1 : 0) + n.length + 1 > max) {
+          full = !1;
+          break;
+        }
+        part = n;
+      }
+      part && (o = (o ? o + " " : "") + part + ".");
+      if (!full) break;
+    }
+    return o.length >= 20 ? capFirst(o) : null;
+  },
+  // a muscle's nerve when it is just one, without its segments ("N. axillaris"): in the language of the terms (t) and in
+  // Latin (la)
+  oneNerve = (i, L) => {
+    const x = (l) => (((muscleOf(i, L, l) || {}).n || "").replace(/\s*\([^()]*\)/g, "").replace(/\.$/, "").trim()),
+      la = x("la"),
+      t = x(TERM_LANG);
+    // (one named just like the muscle - "N. massetericus" - asks nothing)
+    const w = allToks(la).slice(1),
+      own = allToks(orLa(i)).slice(1);
+    return la && la.length <= 34 && t && t.length <= 40 && /^N\. /.test(la) && !/[;,:/&]| (et|und|oder|or|y|o|och|og|eller|and) /.test(la + " " + t) && !w.every((a) => own.some((b) => tokLike(a, b))) ? { la, t } : null;
+  };
+// structures of the same kind from the body region of a lesson, a few by chance, a little behind the lesson's own
+const kinNear = (i, L, n = 10) => {
+  const kd = kindOf(i),
+    g = regionOf(L);
+  return kd ? sample(kinAll().filter((x) => x.kd === kd && x.g === g && x.it !== i), n).map((x) => ({ ...x.it, __pen: 0.4 })) : [];
+};
+// pairs: names in the two languages ("name"), muscles and their nerves ("nerve"), names and what is said of them ("fact").
+// None of the pairs can be mistaken for another: no name twice, no description that names or fits another one of them
+function makePairs(L, how) {
+  const I = shuffle(L.items),
+    K = (t) => bareLabel(t || "").toLowerCase(),
+    build = {
+      name: () =>
+        I.filter((i) => deOf(i) && !twinNames(i.de, i.la)).map((i) => ({ i, l: bareName(i.la, "la"), r: bareName(i.de, "de") })).filter((p) => p.l.length <= 38 && p.r.length <= 40 && !(/\d/.test(p.l) && /\d/.test(p.r))),
+      nerve: () => I.map((i) => ({ i, l: bareName(i.la, "la"), n: oneNerve(i, L) })).filter((p) => p.n).map((p) => ({ ...p, r: p.n.t, k: p.n.la })),
+      fact: () => (L.term ? [] : I.map((i) => ({ i, l: bareName(i.la, "la"), r: factBit(i, 74) })).filter((p) => p.r && p.l.length <= 38 && !namesTerm(p.r, p.i.de)).map((p) => ({ ...p, r: p.r.replace(/\.$/, "") }))),
+    },
+    fits = (p, q) =>
+      K(p.l) !== K(q.l) &&
+      K(p.r) !== K(q.r) &&
+      !(p.k && (p.k.includes(q.k) || q.k.includes(p.k))) &&
+      (how !== "fact" ||
+        (!sameItem(p.i, q.i) &&
+          ![[p, q], [q, p]].some(([a, b]) => namesTerm(a.r, b.i.la) || namesDe(a.r, b.i.de) || (counterOf(a.i, b.i) && !saysWhere(a.r))) &&
+          sayAlike(p.r, q.r) < 0.5)),
+    set = (h) => {
+      how = h;
+      const o = [];
+      for (const p of build[h]()) o.length < 5 && o.every((q) => fits(p, q)) && o.push(p);
+      return o.length >= (h === "nerve" ? 3 : 4) ? o : null;
+    };
+  let S = null;
+  if (how) S = set(how);
+  else for (const h of shuffle(["nerve", "nerve", "fact", "fact", "name"])) if ((S = set(h))) break;
+  return S
+    ? {
+        kind: "pairs",
+        how,
+        lesson: L,
+        prompt: { name: _T("Was gehört zusammen?"), nerve: _T("Welcher Nerv versorgt welchen Muskel?"), fact: _T("Welche Beschreibung passt wozu?") }[how],
+        sub: _T("Tippe zusammen, was zusammengehört."),
+        showFig: !1,
+        options: [],
+        explain: "",
+        each: S.map((p) => refIn(p.i, L)),
+        pairs: S.map((p) => ({ l: p.l, r: p.r, ref: refIn(p.i, L) })),
+        again: () => makePairs(L, how),
+      }
+    : null;
+}
+// the wrong name in a picture: four to six names of the lesson stand at their lines, one of them is another structure's
+// (chips: li the label, t the name shown). The names stand in readable size, so only as many as have room beside each other
+// on a phone
+const CHIP_K = 11.5,
+  CHIP_W = 338,
+  chipBoxes = (d, crop, names, maxH = 300) => {
+    const [cx, cy, cw, ch] = crop || [0, 0, 1, 1],
+      g = (cw * d.w) / (ch * d.h),
+      W = Math.min(CHIP_W, maxH * g),
+      H = W / g,
+      X = (x) => ((x - cx) / cw) * W,
+      Y = (y) => ((y - cy) / ch) * H;
+    return names.map(({ li, t }) => {
+      const b = d.labels[li],
+        w = labelTextW(t, CHIP_K) + 14,
+        h = CHIP_K * 1.13 + 9,
+        [bx, by, bw, bh] = b.b,
+        y = Y(by + bh / 2),
+        l0 = b.al === "r" ? X(bx + bw) - w : b.al === "l" ? X(bx) : X(bx + bw / 2) - w / 2,
+        l = Math.max(1, Math.min(W - w - 1, l0));
+      return { li, t, l, r: l + w, t0: y - h / 2, b0: y + h / 2, W, H, tips: (b.a || []).map((q) => [X(q[0]), Y(q[1])]) };
+    });
+  };
+// the text of one card names the other structure ("Oberer Teil des Hüftbeins"): near relatives, a part and its whole
+const tells = (x, y) => {
+  const f = (x.fact || "").toLowerCase();
+  return [y.la, y.de, orLa(y), orDe(y)].some((n) => {
+    const b = bareLabel(n || "").toLowerCase();
+    return b.length >= 5 && f.includes(b);
+  });
+};
+function makeErrorQuestion(L) {
+  const P = platesFor(L.id),
+    M = quizMarksFor(L.id) || {},
+    by = new Map();
+  if (!P.length || L.term) return null;
+  L.items.forEach((i) => {
+    const m = M[i.id],
+      pl = m && m.li != null && P[Math.min(m.i || 0, P.length - 1)],
+      d = pl && labelsFor(pl.src),
+      b = d && d.w && d.labels[m.li];
+    b && b.k === "l" && !b.rot && bareLabel(i.la).length <= 30 && (by.get(pl) || (by.set(pl, []), by.get(pl))).push({ i, li: m.li, a: m.a || (b.a || [])[0], t: bareName(i.la, "la") });
+  });
+  for (const [pl, own] of shuffle([...by])) {
+    if (own.length < 4) continue;
+    const d = labelsFor(pl.src),
+      tip = (e, li) => {
+        const T = pointTarget(pl.src, li);
+        return !!(e.a && T && T.areas.some((g) => g.filter((w) => inPoly(w, e.a[0], e.a[1])).length % 2 === 1));
+      },
+      // the labels of the picture by their names: would this name be right at the spot of e too
+      covers = (h, e) => d.labels.some((b, k) => orLa(b) && sameToks(allToks(orLa(b)), allToks(orLa(h))) && tip(e, k));
+    for (const e of shuffle(own)) {
+      const crop = focusRect(d, e.li, e.a),
+        near = own.filter((x) => x !== e && x.li !== e.li && (!crop || crop.members.has(x.li)));
+      if (near.length < 3) continue;
+      const kd = kindOf(e.i),
+        okW = (h) =>
+          h.id !== e.i.id &&
+          orLa(h) !== orLa(e.i) &&
+          !sameItem(h, e.i) &&
+          !partWhole(h, e.i) &&
+          !tells(h, e.i) &&
+          !tells(e.i, h) &&
+          bareLabel(h.la).length <= Math.max(16, bareLabel(e.i.la).length + 8) &&
+          (!kd || !kindOf(h) || kindOf(h) === kd) &&
+          !covers(h, e),
+        D = pickD([...L.items.filter(okW), ...siblingItems(L, e.i).filter(okW).map((h) => ({ ...h, __pen: 0.6 })), ...kinNear(e.i, L).filter(okW)], e.i, (h) => h.la, 5);
+      for (const h of D) {
+        // the wrong name's own label stays without a name
+        const nm = bareName(h.la, "la"),
+          B = chipBoxes(d, crop, [{ li: e.li, t: nm }, ...shuffle(near.filter((x) => orLa(x.i) !== orLa(h) && x.t.toLowerCase() !== nm.toLowerCase())).map((x) => ({ li: x.li, t: x.t }))]),
+          S = [B[0]],
+          free = (p, q) => p.r + 3 < q.l || q.r + 3 < p.l || p.b0 + 2 < q.t0 || q.b0 + 2 < p.t0,
+          over = (p, q) => q.tips.some(([x, y]) => x > p.l - 2 && x < p.r + 2 && y > p.t0 - 2 && y < p.b0 + 2);
+        for (const p of B.slice(1)) S.length < 6 && S.every((q) => q.li !== p.li && q.t !== p.t && free(p, q) && !over(p, q) && !over(q, p)) && S.push(p);
+        if (S.length < 4 || over(S[0], S[0])) continue;
+        return {
+          kind: "error",
+          lesson: L,
+          item: e.i,
+          prompt: _T("Ein Name im Bild ist falsch. Welcher?"),
+          sub: _T("Tippe ihn an."),
+          showFig: !1,
+          options: [],
+          plate: pl,
+          crop,
+          bad: e.li,
+          wrong: nm,
+          chips: S.map((p) => ({ li: p.li, t: p.t })).sort((p, q) => p.li - q.li),
+          explain: _T("„{0}“ ist falsch. An dieser Stelle liegt: {1}.", nm, bothNames(e.i)),
+          again: () => makeErrorQuestion(L),
+        };
+      }
+    }
+  }
+  return null;
+}
+// a statement on a structure, true or made false with what belongs to another one: its description, its nerve, origin or
+// insertion, a number, what lies in or passes through it. head: the structure or the question, cap: what is told (nerve,
+// origin), body: what is claimed, why: what is right
+function swipeCard(i, L, right = Math.random() < 0.5) {
+  const ref = refIn(i, L),
+    name = i.la,
+    sec = deOf(i),
+    others = L.items.filter((h) => h.id !== i.id),
+    card = (o) => ({ ok: right, ref, name, ...o }),
+    mk = {
+      fact: () => {
+        const own = factBit(i, 150);
+        if (!own || L.term) return null;
+        if (right) return card({ head: name, sec, body: own, why: own });
+        for (const h of pickD(others, i, (x) => x.la, 4)) {
+          const t = factBit(h, 150);
+          if (t && t.length > 28 && !namesTerm(t, i.la) && !namesDe(t, i.de) && !sameItem(h, i) && !partWhole(h, i) && (saysWhere(t) || !counterOf(h, i)) && sayAlike(t, i.fact || "") < 0.4) return card({ head: name, sec, body: t, why: own });
+        }
+        return null;
+      },
+      mus: () => {
+        const m = muscleOf(i, L);
+        if (!m) return null;
+        const k = shuffle(["n", "n", "o", "i"]).find((x) => m[x] && m[x].length <= 90 && (x !== "n" || oneNerve(i, L)));
+        if (!k) return null;
+        const cap = { n: _T("Nerv"), o: _T("Ursprung"), i: _T("Ansatz") }[k],
+          say = (it, l) => (k === "n" ? oneNerve(it, l).t : muscleOf(it, l, TERM_LANG)[k]),
+          own = say(i, L);
+        if (right) return card({ head: name, sec, cap, body: own, why: cap + ": " + own });
+        const R = regionOf(L),
+          pool = [...shuffle(others).map((h) => [h, L]), ...shuffle(ALL_LESSONS.filter((l) => l.id !== L.id && regionOf(l) === R)).flatMap((l) => l.items.map((h) => [h, l]))];
+        for (const [h, l] of pool) {
+          const x = muscleOf(h, l);
+          if (!x || !x[k] || x[k].length > 90 || musKey(orLa(h)) === musKey(orLa(i))) continue;
+          if (k === "n") {
+            const a = oneNerve(h, l),
+              b = oneNerve(i, L);
+            if (!a || a.la.includes(b.la) || b.la.includes(a.la)) continue;
+          } else if (sayAlike(x[k], m[k]) > 0.34) continue;
+          return card({ head: name, sec, cap, body: say(h, l), why: cap + ": " + own });
+        }
+        return null;
+      },
+      num: () => {
+        const q = shuffle(numQuestionsFor(L, i))[0];
+        if (!q) return null;
+        const [t, ...a] = q.q,
+          own = _T(a.find((x) => x[0] === "*").slice(1)),
+          bad = shuffle(a.filter((x) => x[0] !== "*"))[0];
+        return card({ head: _T(t), body: right ? own : _T(bad), why: own, big: !0 });
+      },
+      multi: () => {
+        const q = shuffle(MULTI_Q[orLa(i)] || [])[0];
+        if (!q) return null;
+        const nm = (h) => nameIn(TERM_LANG, h, MULTI_DE[h] || ""),
+          h = shuffle(right ? q[1] : q[2])[0];
+        return card({ head: _T(q[0]), body: nm(h), why: andList(q[1].map(nm)), big: !0 });
+      },
+      name: () => {
+        if (!sec || twinNames(i.de, i.la)) return null;
+        if (right) return card({ head: name, cap: langName(NAME_LANG), body: sec, why: sec, big: !0 });
+        const h = pickD(others.filter((x) => deOf(x) && !sameItem(x, i) && !twinNames(x.de, i.la)), i, (x) => x.de, 3)[0];
+        return h ? card({ head: name, cap: langName(NAME_LANG), body: h.de, why: sec, big: !0 }) : null;
+      },
+    };
+  // the plain translation only where nothing else can be told
+  for (const k of [...shuffle(["fact", "mus", "num", "multi", "mus"]), "name"]) {
+    const c = mk[k]();
+    if (c && c.body !== c.head) return { ...c, how: k };
+  }
+  return null;
+}
+function makeSwipe(L, n = 3) {
+  const o = [],
+    seen = new Set();
+  for (const i of shuffle(L.items)) {
+    if (o.length >= n) break;
+    const c = swipeCard(i, L);
+    c && !seen.has(c.head) && (seen.add(c.head), o.push(c));
+  }
+  if (o.length < n) return null;
+  return {
+    kind: "swipe",
+    lesson: L,
+    prompt: _T("Stimmt das?"),
+    sub: _T("Wisch nach rechts für richtig, nach links für falsch."),
+    showFig: !1,
+    options: [],
+    explain: "",
+    cards: o,
+    each: o.map((c) => c.ref),
+    again: () => makeSwipe(L, n),
+  };
+}
+// a gap in what a card says: the name of another structure is left out ("Hauptabduktor, versorgt vom ____."). The names are
+// looked for in the language of the text, Latin ones too; the answers are of the same kind and not in the sentence
+const GAP = "\uFF3F\uFF3F\uFF3F\uFF3F",
+  // names that are only a kind ("Knochen", "Begleitvenen"): nothing to ask for
+  GAP_PLAIN = /^(os|ossa|musculus|nervus|arteria|vena|articulatio|dens|cellula|textus|vas|vasa|glandula|membrana|knochen|muskel|muskeln|nerv|arterie|vene|gelenk|zahn|zelle|gewebe|gef\xE4\xDF|dr\xFCse|haut|cutis|begleitvenen|hirnstamm|blut|sanguis|bones?|muscles?|nerves?|arter(?:y|ies)|veins?|joints?|tooth|teeth|cells?|skin|blood|hueso|m\xFAsculo|nervio|diente|c\xE9lula|piel|sangre|ben|muskler|nerver|ledd|led|tand|tann|cell|celle|hud|blod)$/i,
+  // one or several (Mm. - M., Muskeln - Muskel, lobes - lobe); null where the word does not tell (Knochen)
+  manyOf = (t) =>
+    /^(Mm|Aa|Vv|Nn|Ligg|Rr|Gll|Procc)\.|^(Ossa|Nuclei|Nodi|Costae|Vertebrae|Phalanges|Musculi|Arteriae|Venae|Nervi|Ligamenta|Rami|Glandulae|Processus et)\b/i.test(t)
+      ? !0
+      : {
+          de: /(muskeln|venen|arterien|nerven|b\xE4nder|gelenke|dr\xFCsen|\xE4ste|beine|rippen|sehnen|z\xE4hne|forts\xE4tze)$/,
+          en: /[^uis]s$/,
+          es: /[^ui]s$/,
+          sv: /(?:[^t]er|or|ar|erna|orna|arna)$/,
+          nb: /(?:[^t]er|ene|erne)$/,
+        }[UI_LANG].test(t)
+        ? !0
+        : UI_LANG === "de" && /(knochen|lappen|knoten|wirbel|k\xF6rper|h\xF6cker|knorpel)$/.test(t)
+          ? null
+          : !1,
+  // feminine words: with a German or Spanish article in front of the gap the others would not fit ("vom ____": not Tibia)
+  GAP_ART = { de: /^(vom|zum|im|am|beim|dem|des|das|den|einem|eines|einen|der|die|zur|eine|einer)$/i, es: /^(el|la|los|las|del|al|un|una|unos|unas)$/i }[UI_LANG],
+  femOf = (t) =>
+    (/^(A|Aa|V|Vv|Gl|Gll)\.|^[A-Z][a-z]+a\b(?! et)|^(Facies|Tuberositas|Basis|Pars|Cartilago|Aorta)\b/.test(t) ||
+      (UI_LANG === "de"
+        ? /(arterie|vene|dr\xFCse|grube|sehne|klappe|furche|rinne|fl\xE4che|linie|h\xF6hle|kammer|scheidewand|rippe|leiste|haut|schlagader|elle|speiche|kniescheibe|windung|platte|falte|wurzel|spitze)$/.test(t)
+        : /^[^\s]+(a|as|i\xF3n|iones|dad)(\s|$)/.test(t))) &&
+    !/^(Foramen|Os|M|N|Lig)\b|^(Diafragma|Sistema)\b/.test(t),
+  gapVocab = () => {
+    if (!gapVocab.v) {
+      const m = new Map();
+      ALL_LESSONS.forEach((L) =>
+        L.term ||
+        L.items.forEach((h) => {
+          for (const [side, t] of [["la", h.la], ["de", h.de], ["lat", orLa(h)]]) {
+            const b = bareLabel(t || ""),
+              k = b.toLowerCase();
+            // a word alone only when it is long enough to be a name ("Radius", not "Os")
+            if (b.length < 5 || /[/,]/.test(b) || GAP_PLAIN.test(b) || m.has(k) || (GERMANISH.test(b) && side !== "de")) continue;
+            m.set(k, { h, L, side, b, k });
+          }
+        }),
+      );
+      gapVocab.v = [...m.values()].sort((a, b) => b.b.length - a.b.length);
+    }
+    return gapVocab.v;
+  },
+  GAP_OF = new WeakMap(),
+  // the names of other structures in a card's text, each with its sentence (or the whole text when it is short)
+  gapsOf = (i, L) => {
+    if (GAP_OF.has(i)) return GAP_OF.get(i);
+    const o = [],
+      f = (i.fact || "").trim(),
+      low = f.toLowerCase(),
+      letter = /[A-Za-z\xC0-\u024F0-9]/;
+    if (f && !L.term)
+      for (const v of gapVocab()) {
+        const at = low.indexOf(v.k);
+        if (at < 0 || (at && letter.test(f[at - 1])) || letter.test(f[at + v.b.length] || "")) continue;
+        // not inside a longer name already found, not the card's own name or a part of it
+        if (o.some((x) => at >= x.at && at < x.at + x.v.b.length) || sameItem(v.h, i) || orLa(v.h) === orLa(i) || partWhole(v.h, i) || namesTerm(v.b, i.la) || namesDe(v.b, i.de) || namesTerm(i.la, v.b) || namesTerm(i.de, v.b)) continue;
+        o.push({ v, at });
+      }
+    GAP_OF.set(i, o);
+    return o;
+  };
+function makeGapQuestion(i, L) {
+  for (const { v, at } of shuffle(gapsOf(i, L))) {
+    const S = sentencesOf(i.fact.trim()),
+      word = i.fact.trim().slice(at, at + v.b.length),
+      s = i.fact.length <= 170 ? i.fact.trim() : S.find((t) => t.includes(word)),
+      // (whole words only: not the beginning of "axillary")
+      re = new RegExp("(^|[^A-Za-z\\xC0-\\u024F0-9])" + escRe(word) + "(?![A-Za-z\\xC0-\\u024F0-9])", "gi"),
+      kd = kindOf(v.h),
+      side = v.side === "lat" ? "la" : v.side,
+      nm = (h) => (v.side === "lat" ? orLa(h) : h[side]);
+    if (!s || s.length > 230 || s.length < word.length + 24 || !kd) continue;
+    // what is left says enough, and does not name the answer in another way: not half of a list ("Hand- und ____",
+    // "____ und inferior"), no number of its in brackets after it ("(VIII)")
+    const rest = s.replace(re, (m, a) => a + GAP).replace(new RegExp(GAP + "\\s*\\([^()]*\\)", "g"), GAP),
+      at0 = rest.indexOf(GAP),
+      pre = rest.slice(0, at0),
+      art = (pre.match(/([A-Za-z\xC0-\xFF]+)\s$/) || [])[1] || "",
+      // the answer as its own card writes it (inside a sentence a small letter would stand out among the others)
+      full = bareLabel(nm(v.h)),
+      fem = femOf(full),
+      many = manyOf(full);
+    if (at0 < 0) continue;
+    if (namesTerm(rest, v.h.la) || namesDe(rest, v.h.de)) continue;
+    if (/-\s+(und|oder|bzw\.|and|or|y|o|och|og|eller)\s$/.test(pre) || /-$/.test(pre) || /^(-|\s*(?:(?:und|oder|et|\/|bzw\.|and|or|y|o|och|og|eller),?)?\s+(superior|inferior|anterior|posterior|medialis|lateralis|interna|externa|internus|externus|dextr|sinistr|dexter|sinister|major|minor|longus|brevis|profund|superficialis|I|V|X))/.test(rest.slice(at0 + GAP.length))) continue;
+    const okD = (h) =>
+        nm(h) &&
+        !GAP_PLAIN.test(bareLabel(nm(h))) &&
+        kindOf(h) === kd &&
+        (many == null || manyOf(bareLabel(nm(h))) == null || manyOf(bareLabel(nm(h))) === many) &&
+        (!GAP_ART || !GAP_ART.test(art) || femOf(bareLabel(nm(h))) === fem) &&
+        !sameItem(h, v.h) && !partWhole(h, v.h) && !sameItem(h, i) && !partWhole(h, i) && !new RegExp(escRe(bareLabel(nm(h))), "i").test(rest) && !namesTerm(rest, h.la) && !bareLabel(nm(h)).toLowerCase().includes(word.toLowerCase()) && !word.toLowerCase().includes(bareLabel(nm(h)).toLowerCase()),
+      D = pickD([...v.L.items.filter((h) => h.id !== v.h.id && okD(h)), ...L.items.filter(okD), ...kinNear(v.h, L).filter(okD), ...kinFor(v.h, v.L, side).filter(okD)], v.h, nm, 3);
+    if (D.length < 3) continue;
+    return {
+      kind: "gap",
+      prompt: `${i.la}: ${rest}`,
+      sub: _T("Was gehört in die Lücke?"),
+      showFig: !1,
+      figure: L.figure,
+      hl: i.hl,
+      item: i,
+      lesson: L,
+      // the structure asked for, for the record of mixed-up pairs
+      ans: refIn(v.h, v.L),
+      explain: `${bothNames(i)}. ${i.fact}`,
+      options: optionsOf([{ label: full, correct: !0 }, ...D.map((h) => ({ label: bareLabel(nm(h)), correct: !1 }))], !0),
+    };
+  }
+  return null;
+}
+// a name read out by the phone's voice: which one was it - written, or what it means. Only where the device has a voice for
+// the names, and not for a while after "Kann gerade nicht hören"
+const NO_HEAR = "ana:nohear",
+  canHear = () => {
+    try {
+      return speechOk() && voicesFor(termVoice()).length > 0 && !(+localStorage.getItem(NO_HEAR) > Date.now());
+    } catch {
+      return !1;
+    }
+  },
+  hearOff = (h = 3) => {
+    try {
+      localStorage.setItem(NO_HEAR, String(Date.now() + h * 36e5));
+    } catch {}
+  };
+function makeHearQuestion(L, it) {
+  if (!canHear()) return null;
+  for (const i of it ? [it] : shuffle(L.items)) {
+    const t = bareLabel(i.la),
+      w = speakText(i.la);
+    if (w.length < 5 || w.length > 44 || /[/&]/.test(t)) continue;
+    const mean = !!deOf(i) && !twinNames(i.de, i.la) && Math.random() < 0.5,
+      f = (h) => (mean ? h.de : h.la),
+      // names that sound alike first
+      sk = soundKey(normAnswer(i.la, 1)),
+      snd = (h) => levenshtein(soundKey(normAnswer(h.la, 1)), sk) / Math.max(4, sk.length),
+      pool = [...L.items.filter((h) => h.id !== i.id), ...siblingItems(L, i), ...kinFor(i, L, mean ? "de" : "la")].filter((h) => f(h) && !sameItem(h, i) && speakText(h.la) !== w),
+      seen = new Set([bareLabel(f(i)).toLowerCase()]),
+      D = pool
+        .map((h) => ({ h, d: snd(h) + Math.random() * 0.12 }))
+        .sort((a, b) => a.d - b.d)
+        .filter(({ h }) => {
+          const k = bareLabel(f(h)).toLowerCase();
+          return !seen.has(k) && (seen.add(k), !0);
+        })
+        .slice(0, 3)
+        .map((x) => x.h);
+    if (D.length < 3) continue;
+    return {
+      kind: "hear",
+      say: i.la,
+      prompt: mean ? _T("Was bedeutet das, was du hörst?") : _T("Was hörst du?"),
+      sub: _T("Tippe auf den Lautsprecher, um es noch einmal zu hören."),
+      showFig: !1,
+      figure: L.figure,
+      hl: i.hl,
+      item: i,
+      lesson: L,
+      explain: `${bothNames(i)}. ${i.fact}`,
+      options: optionsOf([{ label: f(i), correct: !0 }, ...D.map((h) => ({ label: f(h), correct: !1 }))], !0, mean ? "de" : "la"),
+    };
+  }
+  return null;
+}
+// the further kinds in a round: up to n of them, those not met lately first (on this device); hold: structures not to be
+// asked by them
+const NEW_KINDS = {
+    pairs: (L) => makePairs(L),
+    error: makeErrorQuestion,
+    swipe: (L) => makeSwipe(L),
+    gap: (L) => {
+      for (const i of shuffle(L.items)) {
+        const q = makeGapQuestion(i, L);
+        if (q) return q;
+      }
+      return null;
+    },
+    hear: (L) => makeHearQuestion(L),
+  },
+  // the cards a question asks: its own, or those of each of its parts
+  askedBy = (q) => (q.each ? q.each.map((x) => x.itemId) : q.item ? [q.item.id] : []),
+  KIND_RECENT = "ana:kinds-recent",
+  newQuestions = (L, n) => {
+    let r = [];
+    try {
+      r = JSON.parse(localStorage.getItem(KIND_RECENT) || "[]");
+      Array.isArray(r) || (r = []);
+    } catch {}
+    const o = [],
+      // r: the kinds met last, the latest first
+      late = (k) => (r.indexOf(k) < 0 ? 99 : r.indexOf(k)) + Math.random() * 1.6;
+    for (const [k] of Object.keys(NEW_KINDS).map((k) => [k, late(k)]).sort((a, b) => b[1] - a[1])) {
+      if (o.length >= n) break;
+      const q = NEW_KINDS[k](L);
+      q && o.push(q);
+    }
+    try {
+      const u = o.map((q) => q.kind);
+      localStorage.setItem(KIND_RECENT, JSON.stringify([...u, ...r.filter((k) => !u.includes(k))].slice(0, 12)));
+    } catch {}
+    return o;
+  };
 function buildLessonQuiz(s, r = 8) {
   const t = quizMarksFor(s.id) || {},
     a = platesFor(s.id),
@@ -12786,22 +13294,32 @@ function buildLessonQuiz(s, r = 8) {
   // one odd-one-out question and, where the cards teach a number, one number question; where a card's structure lets
   // through or holds several things, one question with several right answers
   const x = [makeIntruder(s), makeNumQuestion(s), mq].filter(Boolean),
-    // r questions with those; a lesson with more structures than that has as many questions as it takes to ask every
-    // structure at least once
-    T = Math.max(r - x.length, e.length);
+    // up to three of the further kinds (pairs, a wrong name, true or false, a gap, a name read out): the structures they ask
+    // count as asked
+    y = newQuestions(s, e.length < 5 ? 2 : 3),
+    names = y.some((q) => q.kind === "pairs" && q.how === "name"),
+    seen = new Set(y.flatMap(askedBy)),
+    left = e.filter((i) => !seen.has(i.id)).length,
+    // r questions and two more with all of those; a lesson with more structures has more, at least as many as it takes to
+    // ask every structure once
+    T = Math.max(5, r + 2 - x.length - y.length, left, Math.ceil(0.6 * e.length));
+  // (not the ones asked by their definition or with a gap in it once more by their definition)
+  y.forEach((q) => (q.kind === "gap" || (q.kind === "pairs" && q.how === "fact")) && askedBy(q).forEach((i) => used.set(i, [...(used.get(i) || []), "fact"])));
   // kinds with pictures first (they need structures with a mark), each on a structure of its own where possible
   for (const k of ["type", "point", "fig", "fig"]) e.some(can[k]) && pick(k, 1);
-  for (const k of ["term-de", "term-la", "fact"]) pick(k, 1) || pick(k);
+  // names to translate: one of the two directions, none where the pairs did that already
+  for (const k of [...(names ? [] : [Math.random() < 0.5 ? "term-de" : "term-la"]), "fact"]) pick(k, 1) || pick(k);
   // muscles: up to 3 questions on nerve, origin or insertion (one for every 3 muscles), more among those filling up
   const nM = e.filter(can.mus).length;
   for (let k = 0; k < Math.min(3, Math.ceil(nM / 3)); k++) pick("mus", 1) || pick("mus");
-  const fillK = nM ? ["fact", "term-la", "mus", "term-de", "fig"] : ["fact", "term-la", "term-de", "fig"];
+  const fillK = nM ? ["fact", "fig", "mus", "term-la", "fact", "term-de"] : ["fact", "fig", "term-la", "fact", "term-de"];
   for (let k = 0; Q.length < T && k < 3 * T; k++) pick(fillK[k % fillK.length]);
   // a structure none of that took (no clear definition, both names alike, no picture): asked all the same - but the
   // one of the question with several right answers only where it can be asked otherwise than by its definition
   e.forEach(
     (i) =>
       uses(i).length ||
+      seen.has(i.id) ||
       (mq && mq.item.id === i.id && !["term-la", "term-de", "fig", "type", "point"].some((k) => can[k](i))) ||
       take(["term-la", "term-de", "fact", "fig", "type", "point"].find((k) => can[k](i)) || "term-la", i),
   );
@@ -12824,9 +13342,19 @@ function buildLessonQuiz(s, r = 8) {
     // of the question with several right answers: that question asks it already
     .filter((i) => !(mq && i && i.byFact && i.item && i.item.id === mq.item.id));
   // each put in by chance, not beside a question on the same structure where there is room
-  x.forEach((i) => {
-    const P = n.map((v, k) => k + 1).filter((k) => !i.item || ![n[k - 1], n[k]].some((v) => v && v.item && v.item.id === i.item.id));
+  const near = (v, i) => {
+    const A = v ? askedBy(v) : [];
+    return askedBy(i).some((k) => A.includes(k));
+  };
+  [...x, ...y.filter((q) => q.kind !== "error")].forEach((i) => {
+    const P = n.map((v, k) => k + 1).filter((k) => ![n[k - 1], n[k]].some((v) => near(v, i) || (v && i.kind && v.kind === i.kind)));
     n.splice(P.length ? P[Math.floor(Math.random() * P.length)] : 1 + Math.floor(Math.random() * n.length), 0, i);
+  });
+  // the picture with a wrong name shows the right names of the others: after the last question on a picture
+  y.filter((q) => q.kind === "error").forEach((i) => {
+    let k = n.length;
+    while (k > 1 && !(n[k - 1] && (n[k - 1].mark || n[k - 1].showFig || n[k - 1].kind === "point")) && Math.random() < 0.6) k--;
+    n.splice(k, 0, i);
   });
   return n;
 }
@@ -12837,12 +13365,12 @@ function buildRegionPractice(s, id, r = 10) {
     D = L.filter((l) => s.best[l.id] != null),
     c = (D.length ? D : L.slice(0, 3)).flatMap((l) => l.items.map((i) => ({ l, i, k: cardKey(l.id, i.id) }))),
     w = (v) => ((s.errors || {})[v.k] ? 0 : 10) + (((s.srs || {})[v.k] || {}).box || 0),
-    K = ["fig", "fact", "term-de", "term-la"];
+    K = ["fig", "fact", "gap", "term-de", "term-la"];
   return shuffle(
     shuffle(c)
       .sort((v, W) => w(v) - w(W))
       .slice(0, r)
-      .map((v, j) => askItem(v.i, v.l, K[j % 4])),
+      .map((v, j) => askItem(v.i, v.l, K[j % 5])),
   );
 }
 // mixed-up pairs that still lead to their cards, the most frequent first
@@ -12883,7 +13411,7 @@ const testLessons = (s, r) => {
 // by turns. One number question where the topic's cards teach numbers, in place of a question of a lesson that has more
 function buildUnitTest(s, r = 12) {
   const L = s.lessons,
-    e = ["fig", "fact", "term-de", "term-la"],
+    e = ["fig", "fact", "term-de", "gap", "term-la"],
     P = new Map(L.map((a) => [a, shuffle(a.items)])),
     seen = new Set(),
     kinds = new Map(),
@@ -22062,7 +22590,17 @@ const REPORT = { open: null, n: 0, route: "", busy: !1, ls: new Set() },
     total: n,
     text: [repTxt(q.prompt), repTxt(q.sub)].filter(Boolean).join(" – "),
     type: q.kind || (q.showFig ? "fig" : "choice"),
-    options: repOpts(q.options && q.options.length ? q.options : q.choices),
+    options: repOpts(
+      q.options && q.options.length
+        ? q.options
+        : q.pairs
+          ? q.pairs.map((x) => ({ label: x.l + " = " + x.r, correct: !0 }))
+          : q.cards
+            ? q.cards.map((x) => ({ label: [x.head, x.cap, x.body].filter(Boolean).join(": "), correct: x.ok }))
+            : q.chips
+              ? q.chips.map((x) => ({ label: x.t, correct: x.li === q.bad }))
+              : q.choices,
+    ),
     picked: pick != null ? pick : void 0,
     typed: typed || void 0,
     answered: !!done,
@@ -27674,8 +28212,422 @@ function MultiAnswer({ q: s, color: r, dark: dk, onResult: o, done: e }) {
       ),
   );
 }
+// ---- the further kinds of questions on screen ----
+// the look of a tile to tap: at rest, chosen, right, wrong
+const tileLook = (k, c) =>
+  ({
+    idle: { bg: C.card, bd: C.line, tx: C.ink },
+    on: { bg: `${c}1C`, bd: inkOf(c), tx: inkOf(c) },
+    right: { bg: C.okBg, bd: C.good, tx: C.okText },
+    wrong: { bg: C.badBg, bd: C.bad, tx: C.badText },
+    dim: { bg: C.mute, bd: C.line, tx: C.inkSoft },
+  })[k];
+// pairs: a tap on each side. A pair found stays green; a wrong one shakes and counts for the structure on the left. Right
+// with one slip at most (none where there are only three pairs). At the end the pairs stand side by side
+function PairsAnswer({ q: s, color: r, done: e, onResult: o }) {
+  const n = s.pairs.length,
+    [L] = useState(() => shuffle([...Array(n).keys()])),
+    [R] = useState(() => {
+      let v = shuffle([...Array(n).keys()]);
+      for (let k = 0; k < 9 && v.some((x, i) => x === L[i]); k++) v = shuffle(v);
+      return v;
+    }),
+    [sel, setSel] = useState(null),
+    [hit, setHit] = useState([]),
+    [bad, setBad] = useState(null),
+    miss = useRef(new Set()),
+    slips = useRef(0),
+    end = useRef(!1),
+    long = s.how === "fact",
+    tap = (side, k) => {
+      if (e || end.current || hit.includes(k)) return;
+      setBad(null);
+      if (!sel || sel.side === side) return (haptic("pick"), setSel(sel && sel.k === k && sel.side === side ? null : { side, k }));
+      const l = side === "l" ? k : sel.k,
+        t = side === "l" ? sel.k : k;
+      setSel(null);
+      if (l !== t) return (miss.current.add(l), slips.current++, haptic("no"), setBad({ l, r: t, n: slips.current }));
+      const h = [...hit, l];
+      (setHit(h), haptic("know"));
+      if (h.length < n) return;
+      end.current = !0;
+      const m = [...miss.current],
+        ok = slips.current <= (n > 3 ? 1 : 0);
+      o(ok, {
+        each: s.pairs.map((p, i) => ({ ...p.ref, ok: !miss.current.has(i) })),
+        note: m.length ? m.map((i) => `${s.pairs[i].l} \u2013 ${s.pairs[i].r}`).join("; ") + "." : _T("Alle Paare auf Anhieb gefunden."),
+      });
+    },
+    tile = (side, k, i) => {
+      const on = sel && sel.side === side && sel.k === k,
+        no = bad && bad[side] === k,
+        st = hit.includes(k) || e ? "right" : no ? "wrong" : on ? "on" : "idle",
+        T = tileLook(st, r);
+      return React.createElement(
+        "button",
+        {
+          key: side + k + (no ? "x" + bad.n : ""),
+          type: "button",
+          onClick: () => tap(side, k),
+          "aria-pressed": !!on,
+          "aria-disabled": hit.includes(k) || e || void 0,
+          "data-pair": side + (typeof window < "u" && window.__anaTest ? k : ""),
+          className: `ana-body ${no ? "ana-shake" : ""}`,
+          style: {
+            gridColumn: side === "l" ? 1 : 2,
+            gridRow: i + 1,
+            minHeight: 54,
+            minWidth: 0,
+            padding: "8px 10px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: long && side === "r" ? "flex-start" : "center",
+            textAlign: long && side === "r" ? "left" : "center",
+            fontSize: long && side === "r" ? 13.5 : 14.5,
+            lineHeight: 1.25,
+            fontWeight: long && side === "r" ? 600 : 700,
+            background: T.bg,
+            color: T.tx,
+            border: `2px solid ${T.bd}`,
+            borderBottom: `4px solid ${T.bd}`,
+            borderRadius: 14,
+            overflowWrap: "break-word",
+            hyphens: "auto",
+            cursor: st === "right" ? "default" : "pointer",
+            transition: "background 0.15s, border-color 0.15s, opacity 0.2s",
+            opacity: hit.includes(k) && !e ? 0.55 : 1,
+          },
+        },
+        s.pairs[k][side],
+      );
+    };
+  return React.createElement(
+    "div",
+    { "data-pairs": s.how, role: "group", "aria-label": s.prompt, style: { display: "grid", gridTemplateColumns: long ? "minmax(0, 0.82fr) minmax(0, 1.18fr)" : "minmax(0, 1fr) minmax(0, 1fr)", gap: "9px 10px", marginTop: 12 } },
+    L.map((k, i) => tile("l", k, i)),
+    (e ? L : R).map((k, i) => tile("r", k, i)),
+  );
+}
+// the wrong name in a picture: the names stand at their lines as little boxes in readable size; a tap on one is the answer.
+// Afterwards the right name stands at the place, with its line
+function ErrorImage({ q: s, color: r, done: e, onResult: o, height: ht = 300 }) {
+  const [pick, setPick] = useState(null),
+    d = labelsFor(s.plate.src),
+    tap = (x, y, el) => {
+      if (e || !el) return;
+      let b = null;
+      el.querySelectorAll("[data-chip]").forEach((n) => {
+        const g = n.getBoundingClientRect(),
+          dx = Math.max(0, g.left - x, x - g.right),
+          dy = Math.max(0, g.top - y, y - g.bottom),
+          v = Math.hypot(dx, dy);
+        v <= 14 && (!b || v < b.v) && (b = { v, li: +n.dataset.chip });
+      });
+      if (!b) return;
+      setPick(b.li);
+      const c = s.chips.find((k) => k.li === b.li);
+      o(b.li === s.bad, b.li === s.bad ? null : { note: _T("„{0}“ steht richtig.", c.t) + " " + s.explain });
+    };
+  if (!d) return null;
+  return React.createElement(
+    "div",
+    { "data-error-q": "1", style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 6, margin: "10px 0" } },
+    React.createElement(ZoomPane, { onTap: tap, tap: !1 }, (z) =>
+      React.createElement(
+        LabeledImage,
+        {
+          src: s.plate.src,
+          mode: "off",
+          color: C.good,
+          maxHeight: ht,
+          crop: s.crop,
+          cursor: "default",
+          quiz: e ? { idx: s.bad, reveal: !0, revealText: s.item.la } : null,
+          zs: z,
+        },
+        s.chips.map(({ li, t }) => {
+          if (e && li === s.bad) return null;
+          const b = d.labels[li],
+            [x, y, w, h] = b.b,
+            // on the light ground of the picture, in dark mode too
+            T = e && pick === li ? { bg: "#FBE4E4", bd: C.bad, tx: "#A82525" } : { bg: C.dim ? "#FFFDF6" : "#fff", bd: "#C3CBD9", tx: "#1E2836" },
+            // the box ends at its line, moved into the picture where it would not fit (as in chipBoxes)
+            [cx, , cw] = s.crop || [0, 0, 1, 1];
+          return React.createElement(ChipName, { key: li, li, t, at: b.al === "r" ? x + w : b.al === "l" ? x : x + w / 2, y: y + h / 2, al: b.al, l: cx, r: cx + cw, T, z, test: li === s.bad });
+        }),
+      ),
+    ),
+  );
+}
+// one of those names: placed once its width is known
+function ChipName({ li, t, at, y, al, l, r, T, z, test }) {
+  const ref = useRef(null),
+    [dx, setDx] = useState(null);
+  useLayoutEffect(() => {
+    const e = ref.current,
+      P = e && e.offsetParent;
+    if (!P) return;
+    const W = P.clientWidth,
+      w = e.offsetWidth / z,
+      x0 = at * W - (al === "r" ? w : al === "l" ? 0 : w / 2);
+    setDx(Math.max(l * W + 1, Math.min(r * W - w - 1, x0)));
+  }, [t, at, z]);
+  return React.createElement(
+    "span",
+    {
+      ref,
+      role: "button",
+      tabIndex: 0,
+      "aria-label": t,
+      "data-chip": li,
+      "data-chip-bad": test && typeof window < "u" && window.__anaTest ? "1" : void 0,
+      className: "ana-body",
+      style: {
+        position: "absolute",
+        left: dx == null ? 0 : dx,
+        top: `${y * 100}%`,
+        visibility: dx == null ? "hidden" : "visible",
+        transform: `translateY(-50%) scale(${1 / z})`,
+        transformOrigin: "left center",
+        padding: "3px 6px",
+        fontSize: CHIP_K,
+        lineHeight: 1.13,
+        fontWeight: 700,
+        whiteSpace: "nowrap",
+        color: T.tx,
+        background: T.bg,
+        border: `1.5px solid ${T.bd}`,
+        borderRadius: 7,
+        boxShadow: "0 1px 4px rgba(20,30,50,0.22)",
+        cursor: "pointer",
+        zIndex: 3,
+      },
+    },
+    t,
+  );
+}
+// true or false: a pile of cards, one after the other; swiped to the right for true, to the left for false, or with the two
+// buttons. At the end all of them with what is right
+function SwipeCards({ q: s, color: r, done: e, onResult: o }) {
+  const n = s.cards.length,
+    [k, setK] = useState(0),
+    [ans, setAns] = useState([]),
+    [dx, setDx] = useState(0),
+    [out, setOut] = useState(0),
+    g = useRef(null),
+    lock = useRef(!1),
+    far = 84,
+    say = (v) => {
+      if (e || lock.current || k >= n) return;
+      lock.current = !0;
+      const a = [...ans, v],
+        ok = v === s.cards[k].ok;
+      haptic(ok ? "know" : "no");
+      (setOut(v ? 1 : -1), setAns(a));
+      setTimeout(() => {
+        ((lock.current = !1), setOut(0), setDx(0));
+        if (k + 1 < n) return setK(k + 1);
+        setK(n);
+        const each = s.cards.map((c, i) => ({ ...c.ref, ok: a[i] === c.ok }));
+        o(
+          each.every((x) => x.ok),
+          { each, note: each.every((x) => x.ok) ? _T("Alle Aussagen richtig eingeschätzt.") : _T("Oben steht, was stimmt.") },
+        );
+      }, 230);
+    },
+    down = (v) => {
+      if (e || lock.current || (v.pointerType === "mouse" && v.button)) return;
+      g.current = { x: v.clientX, y: v.clientY, on: !1, id: v.pointerId };
+    },
+    move = (v) => {
+      const d = g.current;
+      if (!d || lock.current) return;
+      const x = v.clientX - d.x,
+        y = v.clientY - d.y;
+      if (!d.on) {
+        if (Math.hypot(x, y) < 8) return;
+        // up or down: the page scrolls
+        if (Math.abs(y) > Math.abs(x)) return void (g.current = null);
+        d.on = !0;
+        try {
+          v.currentTarget.setPointerCapture(d.id);
+        } catch {}
+      }
+      Math.abs(x) >= far !== Math.abs(dx) >= far && haptic("edge", Math.abs(x) >= far);
+      setDx(x);
+    },
+    up = (v) => {
+      const d = g.current;
+      g.current = null;
+      if (!d || !d.on || lock.current) return;
+      v.type !== "pointercancel" && Math.abs(dx) >= far ? say(dx > 0) : setDx(0);
+    },
+    text = (c, big) => [
+      React.createElement("div", { key: "h", className: "ana-display", style: { fontSize: big ? 19 : 15, fontWeight: 700, color: C.ink, lineHeight: 1.25 } }, c.head),
+      c.sec && big && React.createElement("div", { key: "s", className: "ana-body", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, c.sec),
+    ];
+  if (e || k >= n)
+    return React.createElement(
+      "div",
+      { "data-swipe-list": "1", style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 10 } },
+      s.cards.map((c, i) => {
+        const ok = ans[i] === c.ok;
+        return React.createElement(
+          "div",
+          { key: i, style: { display: "flex", gap: 10, padding: "10px 12px", borderRadius: 14, background: C.card, border: `2px solid ${ok ? C.good : C.bad}` } },
+          React.createElement(ok ? Check : X, { size: 19, color: ok ? C.good : C.bad, strokeWidth: 3, style: { flex: "0 0 auto", marginTop: 1 } }),
+          React.createElement(
+            "div",
+            { style: { flex: 1, minWidth: 0 } },
+            text(c),
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { fontSize: 13.5, lineHeight: 1.4, color: C.ink, marginTop: 3 } },
+              c.ok
+                ? [React.createElement("b", { key: 1, style: { color: C.okText } }, _T("Stimmt: ")), c.cap ? c.cap + ": " : "", c.body]
+                : [
+                    React.createElement("span", { key: 0, style: { color: C.inkSoft, textDecoration: "line-through" } }, c.cap ? c.cap + ": " : "", c.body),
+                    React.createElement("span", { key: 2, style: { display: "block", marginTop: 2 } }, React.createElement("b", { style: { color: C.okText } }, _T("Richtig ist: ")), c.why),
+                  ],
+            ),
+          ),
+        );
+      }),
+    );
+  const c = s.cards[k],
+    x = out ? out * 420 : dx,
+    lean = Math.max(-1, Math.min(1, x / far)),
+    stamp = (t, col, ink, side, v) =>
+      React.createElement(
+        "div",
+        {
+          key: side,
+          "aria-hidden": "true",
+          className: "ana-display",
+          style: { position: "absolute", top: 14, [side]: 14, padding: "3px 11px", borderRadius: 9, border: `3px solid ${col}`, color: ink, fontSize: 17, fontWeight: 700, letterSpacing: 0.5, transform: `rotate(${side === "left" ? -8 : 8}deg)`, opacity: Math.max(0, v), background: C.card },
+        },
+        t,
+      ),
+    btn = (v, t, col, bg, ink) =>
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => say(v),
+          "data-swipe": v ? "right" : "wrong",
+          "data-ok": typeof window < "u" && window.__anaTest && v === c.ok ? "1" : void 0,
+          className: "ana-display",
+          style: { flex: 1, padding: "15px 10px", borderRadius: 16, border: `2px solid ${col}`, borderBottom: `4px solid ${col}`, background: bg, color: ink, fontSize: 17, fontWeight: 700, cursor: "pointer" },
+        },
+        t,
+      );
+  return React.createElement(
+    "div",
+    { "data-swipe-q": k, style: { marginTop: 12 } },
+    // how far one is: a dot for each card
+    React.createElement(
+      "div",
+      { "aria-label": _T("Aussage {0} von {1}", k + 1, n), role: "img", style: { display: "flex", justifyContent: "center", gap: 7, marginBottom: 10 } },
+      s.cards.map((v, i) => React.createElement("span", { key: i, style: { width: 9, height: 9, borderRadius: "50%", background: i < ans.length ? (ans[i] === v.ok ? C.good : C.bad) : i === k ? C.inkSoft : C.line } })),
+    ),
+    React.createElement(
+      "div",
+      { style: { position: "relative", margin: "0 4px" } },
+      // the card below shows its edge
+      k + 1 < n && React.createElement("div", { "aria-hidden": "true", style: { position: "absolute", inset: "8px -4px -7px 4px", borderRadius: 20, background: C.mute, border: `1.5px solid ${C.line}` } }),
+      React.createElement(
+        "div",
+        {
+          key: k,
+          onPointerDown: down,
+          onPointerMove: move,
+          onPointerUp: up,
+          onPointerCancel: up,
+          "data-swipe-card": "1",
+          className: k ? "ana-rise" : void 0,
+          style: {
+            position: "relative",
+            minHeight: 218,
+            boxSizing: "border-box",
+            padding: "50px 18px 22px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            textAlign: "center",
+            borderRadius: 20,
+            background: C.card,
+            border: `2px solid ${lean > 0.98 ? C.good : lean < -0.98 ? C.bad : C.line}`,
+            boxShadow: "0 6px 18px rgba(20,30,50,0.12)",
+            transform: `translateX(${x}px) rotate(${x / 26}deg)`,
+            opacity: out ? 0 : 1,
+            transition: g.current && g.current.on ? "none" : "transform 0.22s ease-out, opacity 0.22s ease-out, border-color 0.15s",
+            touchAction: "pan-y",
+            userSelect: "none",
+            WebkitUserSelect: "none",
+            cursor: "grab",
+          },
+        },
+        stamp(_T("FALSCH"), C.bad, C.badText, "right", -lean),
+        stamp(_T("RICHTIG"), C.good, C.okText, "left", lean),
+        text(c, !0),
+        React.createElement(
+          "div",
+          { style: { marginTop: 12 } },
+          c.cap && React.createElement("div", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: inkOf(r), letterSpacing: 0.4 } }, c.cap),
+          React.createElement("div", { className: c.big ? "ana-display" : "ana-body", style: { fontSize: c.big ? 21 : c.body.length > 110 ? 15 : 16, fontWeight: c.big ? 700 : 400, color: C.ink, lineHeight: 1.45 } }, c.body),
+        ),
+      ),
+    ),
+    React.createElement(
+      "div",
+      { style: { display: "flex", gap: 12, marginTop: 20 } },
+      btn(!1, "\u2039 " + _T("Falsch"), C.bad, C.badBg, C.badText),
+      btn(!0, _T("Richtig") + " \u203A", C.good, C.okBg, C.okText),
+    ),
+  );
+}
+// a name read out: a large button plays it (again); the name itself stands there once the question is answered
+function HearBox({ q: s, color: r, done: e, onDeaf: o }) {
+  const [on, setOn] = useState(0),
+    play = () => (speakTerm(s.say), setOn((v) => v + 1));
+  // in a layout effect: within the tap that brought the question (an iPhone plays sound only from a tap)
+  useLayoutEffect(() => {
+    play();
+  }, []);
+  if (e)
+    return React.createElement(
+      "div",
+      { "data-hear": "done", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "6px 0" } },
+      React.createElement(SpeakBtn, { text: s.say, color: r, size: 38, label: _T("Noch einmal anhören") }),
+      React.createElement("span", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink } }, s.say),
+    );
+  return React.createElement(
+    "div",
+    { "data-hear": "1", style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "14px 0 6px" } },
+    React.createElement(
+      "button",
+      {
+        type: "button",
+        onClick: play,
+        "aria-label": _T("Noch einmal anhören"),
+        style: { width: 104, height: 104, borderRadius: "50%", border: "none", borderBottom: `5px solid ${mixOf(fillOf(r), 0, 0.24)}`, background: fillOf(r), color: textOn(r), cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" },
+      },
+      React.createElement(
+        "svg",
+        { key: on, className: "ana-pop", width: 50, height: 50, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
+        React.createElement("path", { d: "M11 5 6 9H2v6h4l5 4V5z", fill: "currentColor" }),
+        React.createElement("path", { d: "M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" }),
+      ),
+    ),
+    React.createElement(
+      "button",
+      { type: "button", onClick: o, "data-deaf": "1", className: "ana-body", style: { background: "none", border: "none", padding: "8px 10px", color: C.inkSoft, fontSize: 13.5, fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" } },
+      _T("Kann gerade nicht hören"),
+    ),
+  );
+}
 function AnswerPicture({ q: s, color: r, chosen: ch, k: kk = 1 }) {
-  if (!s || !s.item || !s.lesson || s.kind === "point" || s.kind === "real3d" || ((s.kind === "ringpick" || s.kind === "type") && s.mark)) return null;
+  if (!s || !s.item || !s.lesson || s.kind === "point" || s.kind === "error" || s.kind === "real3d" || ((s.kind === "ringpick" || s.kind === "type") && s.mark)) return null;
   // a wrong choice from the same lesson with a schema picture: show it beside the right answer
   const cp = ch && hasSchema(s.lesson) && s.lesson.items.includes(ch) && ch.hl && ch.hl.length ? ch : null;
   if (s.showFig && s.figure && !cp) return null;
@@ -27732,13 +28684,15 @@ function AnswerPicture({ q: s, color: r, chosen: ch, k: kk = 1 }) {
         React.createElement(
           "div",
           { className: "ana-body", style: { fontSize: 12.5, color: "#4B586A", padding: "6px 4px 2px", textAlign: "center" } },
-          s.num || s.kind === "multi" ? _T("Im Bild: ") : _T("Richtige Antwort im Bild: "),
+          s.num || s.kind === "multi" || s.kind === "gap" ? _T("Im Bild: ") : _T("Richtige Antwort im Bild: "),
           React.createElement("b", { style: { color: "#1E2836" } }, s.item.la),
           o && o.nt && t && a && o.li != null ? " \xB7 " + factIn(UI_LANG, o.nt) : null,
         ),
       )
     : null;
 }
+// kinds answered in their own way, not by one of a few answers
+const OWN_ANSWER = new Set(["type", "point", "multi", "pairs", "error", "swipe"]);
 function QuizScreen({
   questions: s,
   unit: r,
@@ -27774,17 +28728,21 @@ function QuizScreen({
     [run, setRun] = useState(0),
     bn = useRef(0),
     [cb, setCb] = useState(null),
+    // what an answer to several parts at once came to, in place of the question's own explanation
+    [nt, setNt] = useState(""),
     M = qs[m],
-    z = M.kind === "type" || M.kind === "point" || M.kind === "multi",
+    z = OWN_ANSWER.has(M.kind),
     I = z ? f != null : u != null,
     F = z ? f === !0 : u != null && M.options[u].correct,
     // a wrong pick in a normal choice question: which structure it was, and a hint when it was nearly right
     CL = !z && M.item && M.options && u != null && !F ? M.options[u].label : null,
     CH = CL ? itemByLabel(M.lesson, M.options[u].orig || CL) : null,
     NM = CL ? nearMissHint(M.options.find((E) => E.correct).label, CL) : null,
-    H = (E) => {
+    // each: the structures of a question that asks several, each with whether it was right
+    H = (E, each) => {
       // a question asked again costs no heart and counts for neither the score nor the error book: the first answer did
-      const R = M.retry;
+      const R = M.retry,
+        P = each || (M.item && M.lesson ? [{ lessonId: M.lesson.id, itemId: M.item.id, ok: E }] : []);
       if (R) sfx(E ? "ok" : "bad");
       else if (E) {
         const N = run + 1,
@@ -27792,11 +28750,12 @@ function QuizScreen({
         (setRun(N), K ? ((bn.current += K), setCb({ n: N, xp: K }), sfx("combo", !1, N)) : sfx("ok", !1, N));
       } else (setRun(0), sfx("bad", !1, o ? y - 1 : void 0));
       (E ? (R || A((N) => N + 1), setCl((N) => N + 1)) : o && !R && b((N) => N - 1),
-        !R && i && M.item && M.lesson && i(M.lesson.id, M.item.id, E),
+        !R && i && P.forEach((N) => i(N.lessonId, N.itemId, N.ok)),
         !R && i && M.itemRef && i(M.itemRef.lessonId, M.itemRef.itemId, E),
         op && M.pair && op(M.pair, E));
-      E || R || !M.item || !M.lesson || wr.current.some((N) => N.lessonId === M.lesson.id && N.itemId === M.item.id) || wr.current.push({ lessonId: M.lesson.id, itemId: M.item.id });
-      rw && !E && setQs((N) => [...N, { ...M, retry: !0, options: M.options && M.options.length ? shuffle(M.options) : M.options, choices: M.choices && shuffle(M.choices) }]);
+      R || P.forEach((K) => K.ok || wr.current.some((N) => N.lessonId === K.lessonId && N.itemId === K.itemId) || wr.current.push({ lessonId: K.lessonId, itemId: K.itemId }));
+      // (some kinds ask another one of theirs then: the answer to the same one is known)
+      rw && !E && setQs((N) => [...N, { ...((M.again && M.again()) || M), retry: !0, options: M.options && M.options.length ? shuffle(M.options) : M.options, choices: M.choices && shuffle(M.choices) }]);
     },
     D = (E) => {
       if (I) return;
@@ -27804,11 +28763,19 @@ function QuizScreen({
       // a wrong pick: remember the pair of terms for the training of mix-ups (in the training itself onPair counts it)
       if (!M.options[E].correct && oc && !M.pair && M.item && M.lesson) {
         const N = itemRefByLabel(M.lesson, M.options[E].orig || M.options[E].label);
-        N && oc({ lessonId: M.lesson.id, itemId: M.item.id }, N);
+        N && oc(M.ans || { lessonId: M.lesson.id, itemId: M.item.id }, N);
       }
     },
+    // N: what was typed, or how the parts of the question went (each) with a line on them (note)
     v = (E, N) => {
-      I || (k(E), N != null && w(N), H(E));
+      if (I) return;
+      const K = N && typeof N == "object" ? N : null;
+      (k(E), K ? setNt(K.note || "") : N != null && w(N), H(E, K && K.each));
+    },
+    // "Kann gerade nicht hören": this question and those of its kind still to come ask otherwise, new ones wait a while
+    deaf = () => {
+      hearOff();
+      setQs((N) => N.map((K, j) => (j >= m && K.kind === "hear" ? { ...askItem(K.item, K.lesson, "term-la"), retry: K.retry } : K)));
     },
     W = () => {
       if (o && !F && y === 0) {
@@ -27816,7 +28783,7 @@ function QuizScreen({
         n(B, s.length, wr.current, bn.current);
         return;
       }
-      m + 1 < qs.length ? (h(m + 1), p(null), k(null), w(""), S([]), setCb(null)) : a(B, s.length, wr.current, bn.current);
+      m + 1 < qs.length ? (h(m + 1), p(null), k(null), w(""), setNt(""), S([]), setCb(null)) : a(B, s.length, wr.current, bn.current);
     };
   useNextPicture(qs[m + 1] && qs[m + 1].lesson, qs[m + 1] && qs[m + 1].item);
   useScrollTop(m);
@@ -27825,7 +28792,7 @@ function QuizScreen({
   const wd0 = useWide(),
     wd = cch ? { w: 0, side: !1 } : wd0,
     wh = useWinH(),
-    side = wd.side && M.kind !== "point",
+    side = wd.side && M.kind !== "point" && M.kind !== "error",
     qH = (h) => quizPicH(h, wd, wh),
     // beside the answers a question without a picture stands on a card
     qc = side && !(M.showFig && M.figure) && !M.mark && M.kind !== "real3d",
@@ -27901,6 +28868,7 @@ function QuizScreen({
           M.sub &&
             React.createElement("div", { className: "ana-body", style: { fontSize: wd.w ? 15.5 : 14, color: C.inkSoft, padding: "2px 2px 4px" } }, M.sub),
         ),
+        M.kind === "hear" && React.createElement(HearBox, { q: M, color: r.color, done: I, onDeaf: deaf }),
         I && !(M.showFig && M.figure) && M.kind !== "multi" && React.createElement(AnswerPicture, { q: M, color: r.color, chosen: CH, k: ak }),
         M.showFig &&
           M.figure &&
@@ -27935,6 +28903,7 @@ function QuizScreen({
             React.createElement(RealModel3D, { file: M.model, highlight: M.highlight, accent: r.color, height: qH(260), label: I ? M.item.la : "" }),
           ),
         M.kind === "point" && React.createElement(PointImage, { q: M, color: r.color, done: I, onResult: (E) => v(E), height: qH(300) }),
+        M.kind === "error" && React.createElement(ErrorImage, { q: M, color: r.color, done: I, onResult: v, height: qH(300) }),
         side && M.kind === "multi" && I && React.createElement(AnswerPicture, { q: M, color: r.color, chosen: null, k: ak }),
       ],
       [
@@ -27942,6 +28911,8 @@ function QuizScreen({
           React.createElement(TypeAnswer, { q: M, color: r.color, dark: r.dark, done: I, right: F, letters: ltr, onLetter: uLt && (() => (haptic("joker"), uLt())), onResult: (E, N) => v(E, N) }),
         // several right answers to tick; once answered, the structure in the picture below the answers
         M.kind === "multi" && React.createElement(MultiAnswer, { q: M, color: r.color, dark: r.dark, done: I, onResult: (E) => v(E) }),
+        M.kind === "pairs" && React.createElement(PairsAnswer, { q: M, color: r.color, done: I, onResult: v }),
+        M.kind === "swipe" && React.createElement(SwipeCards, { q: M, color: r.color, done: I, onResult: v }),
         !side && M.kind === "multi" && I && React.createElement(AnswerPicture, { q: M, color: r.color, chosen: null, k: wd.w ? 1.4 : 1 }),
         !I &&
           M.options.length === 4 &&
@@ -28063,6 +29034,8 @@ function QuizScreen({
                 _T(" XP Bonus"),
               ),
             !F &&
+              M.kind !== "pairs" &&
+              M.kind !== "swipe" &&
               React.createElement(
                 "div",
                 { className: "ana-body", style: { fontSize: 14, fontWeight: 700, color: C.badText, marginTop: 4 } },
@@ -28124,7 +29097,8 @@ function QuizScreen({
             React.createElement(
               "div",
               { className: "ana-body", style: { fontSize: 13.5, color: F ? C.okText2 : C.badText2, margin: CH ? "4px 0 4px" : "4px 0 10px", lineHeight: 1.4 } },
-              M.explain,
+              nt && !F && M.kind === "pairs" ? React.createElement("b", null, _T("Das gehört zusammen: ")) : null,
+              nt || M.explain,
             ),
             CH &&
               React.createElement(
@@ -28580,7 +29554,7 @@ const TOPICS = [
         ? makeTypeQuestion(a, n, l, d)
         : c === "point" && pointAreaOk(l, d)
           ? makePointQuestion(a, n, l, d)
-          : askItem(a, n, c === "type" ? "term-de" : c === "point" ? "term-la" : c);
+          : askItem(a, n, c === "type" ? "term-de" : c === "point" ? "term-la" : c === "fact" && i % 2 ? "gap" : c);
     });
   };
 // ---------- the body areas' and body systems' own pictures ----------
