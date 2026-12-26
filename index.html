@@ -5672,17 +5672,18 @@ html { touch-action: manipulation; }
 @keyframes ana-pulse-part { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes ana-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .ana-pop { animation: ana-pop 0.35s ease-out both; }
-/* the first steps: the mascot comes up and breathes, its words grow out of it, a page's content slides in */
+/* the first steps: the mascot comes up and breathes a few times, its words grow out of it, a page's content slides in */
 @keyframes ana-tut-in { from { transform: translateY(16px) scale(0.88); opacity: 0; } to { transform: none; opacity: 1; } }
 .ana-tut-in { animation: ana-tut-in 0.4s cubic-bezier(.34,1.5,.64,1) both; transform-origin: 50% 100%; }
 @keyframes ana-tut-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-5px) rotate(-1.2deg); } }
-.ana-tut-bob { animation: ana-tut-in 0.5s cubic-bezier(.34,1.5,.64,1) both, ana-tut-bob 3.6s 0.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.ana-tut-bob { animation: ana-tut-in 0.5s cubic-bezier(.34,1.5,.64,1) both, ana-tut-bob 3.6s 0.6s ease-in-out 3; transform-origin: 50% 100%; }
 @keyframes ana-tut-bub { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 .ana-tut-bub { animation: ana-tut-bub 0.3s 0.08s cubic-bezier(.34,1.4,.64,1) both; transform-origin: 0 85%; }
 @keyframes ana-tut-page { from { transform: translateX(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .ana-tut-page { animation: ana-tut-page 0.28s ease-out both; }
 @keyframes ana-tut-dim { from { opacity: 0; } to { opacity: 1; } }
 .ana-tut-dim { animation: ana-tut-dim 0.25s ease-out both; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @keyframes ana-star { 0% { transform: scale(0) rotate(-40deg); } 55% { transform: scale(1.45) rotate(8deg); } 100% { transform: scale(1) rotate(0deg); } }
 .ana-star { animation: ana-star 0.34s ease-out both; }
 @keyframes ana-beat { 0%, 30%, 60%, 100% { transform: scale(1); } 14% { transform: scale(1.3); } 45% { transform: scale(1.16); } }
@@ -10670,6 +10671,47 @@ const realModelFor = (s) => {
   BONE_MESH = /bone|ethmoid|vomer|maxilla|mandible|vertebra|\brib\b|stern|manubrium|xiphoid|sacrum|coccyx|clavicle|scapula|humerus|radius|ulna|femur|tibia|fibula|patella|carpal|phalan|tars|calcane|talus|atlas|axis/i;
 // what lies on the ground of a 3D model (its buttons, its notes)
 const onStage = () => ({ border: `1.5px solid ${C.line}`, background: C.dim ? "rgba(27,34,45,0.9)" : "rgba(255,255,255,0.92)", color: C.ink });
+// A finely made model says so in its file (extras of its mesh, a: the axis its beat turns around, c: the middle of it, r: how far it
+// reaches to the sides and up). It gets soft boxes of light that stay with the viewer, a moist skin and a calm heartbeat; its uv say
+// how open to the light a point is and how much it moves.
+function fineLight(f, w) {
+  const s = new f.Scene(),
+    add = (g, c, k, side) => (s.add(new f.Mesh(g, new f.MeshBasicMaterial({ color: new f.Color(c).multiplyScalar(k), side }))), s.children[s.children.length - 1]);
+  add(new f.SphereGeometry(30, 24, 16), 0x8b94a4, 1, f.BackSide);
+  // width, height, place, strength, colour
+  [[10, 7, -8, 10, 9, 5, 0xffffff], [6, 13, 14, 2, 3, 2.4, 0xf3f6ff], [16, 5, 0, 5, -14, 2.2, 0xdfe8ff], [18, 18, 0, -14, 2, 0.3, 0xffd9c8]].forEach(([a, b, x, y, z, k, c]) => {
+    const m = add(new f.PlaneGeometry(a, b), c, k, f.DoubleSide);
+    (m.position.set(x, y, z), m.lookAt(0, 0, 0));
+  });
+  const p = new f.PMREMGenerator(w),
+    t = p.fromScene(s, 0.03);
+  (p.dispose(), s.traverse((m) => m.isMesh && (m.geometry.dispose(), m.material.dispose())));
+  return t;
+}
+function fineSkin(f, { a, c }, beat) {
+  const v = (x) => `vec3(${x.map((n) => n.toFixed(4)).join(",")})`,
+    m = new f.MeshPhysicalMaterial({ vertexColors: !0, roughness: 0.44, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.9 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uBeat = beat;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uBeat;\nvarying float vOpen;").replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      vOpen = uv.x; vec3 bA = ${v(a)}, bQ = position - ${v(c)}; float bL = dot(bQ, bA);
+      transformed += uv.y * uBeat * (cross(bA, bQ) * 0.05 - (bQ - bA * bL) * 0.055 - bA * (bL + 0.35) * 0.03);`,
+    );
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vOpen;")
+      .replace("#include <envmap_physical_pars_fragment>", f.ShaderChunk.envmap_physical_pars_fragment.replace(/inverseTransformDirection\(\s*([\w.]+),\s*viewMatrix\s*\)/g, "$1"))
+      .replace("#include <aomap_fragment>", "#include <aomap_fragment>\n reflectedLight.indirectSpecular *= vOpen; reflectedLight.directSpecular *= 0.2 + 0.8 * vOpen;");
+  };
+  return m;
+}
+// how far the heart is drawn together at a moment (0 to 1): quickly in, slowly out, then a rest
+const beatAt = (ms) => {
+  const t = (ms % 1080) / 1080,
+    s = (x) => x * x * (3 - 2 * x);
+  return t < 0.17 ? s(t / 0.17) : t < 0.52 ? 1 - s((t - 0.17) / 0.35) : 0;
+};
 function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", height: e = 300, fallback: t = null, label: a = "", onFail: onF, spin: sp = !1 }) {
   const r = marks3d(r0),
     n = useRef(null),
@@ -10703,7 +10745,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
       (w.outputEncoding = f.sRGBEncoding),
       p.appendChild(w.domElement));
     const z = w.domElement;
-    ((z.style.touchAction = "none"), (z.style.display = "block"), k.add(new f.HemisphereLight(16777215, 7304838, 0.62)));
+    const sky = new f.HemisphereLight(16777215, 7304838, 0.62);
+    ((z.style.touchAction = "none"), (z.style.display = "block"), k.add(sky));
     const I = new f.DirectionalLight(16777215, 0.95);
     (I.position.set(1.2, 2.2, 2.6), g.add(I));
     const F = new f.DirectionalLight(14674175, 0.32);
@@ -10725,6 +10768,19 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
       sp && !matchMedia("(prefers-reduced-motion: reduce)").matches && ((v.autoRotate = !0), (v.autoRotateSpeed = 2.4), v.addEventListener("start", () => (v.autoRotate = !1)))),
       (D.controls = v),
       (D.camera = g));
+    const fine = (r) => {
+      const lit = () => {
+        try {
+          D.env && D.env.dispose();
+          k.environment = (D.env = fineLight(f, w)).texture;
+        } catch {}
+      };
+      (lit(), z.addEventListener("webglcontextrestored", lit), (w.toneMapping = f.ACESFilmicToneMapping), k.remove(sky), (H.visible = !1));
+      (I.position.set(-1.1, 1.8, 2), I.color.setHex(0xfff6ee), (I.intensity = 1), F.position.set(2.4, 0.2, 1), F.color.setHex(0xdfe9ff), (F.intensity = 0.3));
+      // as large as it can be turned without touching the edge, first seen a little from its left
+      ((D.homeDist = (Math.max(r[1], r[0] / g.aspect) * 1.12) / Math.tan((g.fov * Math.PI) / 360) + r[0] * 0.5), g.position.copy((D.home = new f.Vector3(Math.sin(0.35), 0.13, Math.cos(0.35)).setLength(D.homeDist))));
+      D.still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    };
     const W = (P) => {
       if (D.disposed) return;
       const $ = P.scene.clone(!0),
@@ -10732,7 +10788,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
       $.traverse((q) => {
         if (!q.isMesh) return;
         const Q = q.material,
-          _ = Q.clone();
+          _ = q.userData.a ? fineSkin(f, q.userData, (D.beat = { value: 0 })) : Q.clone();
         ((_.userData.baseColor = Q.color ? Q.color.clone() : new f.Color(13421772)),
           (q.material = _),
           (q.userData.key = meshKey(q.name)),
@@ -10759,6 +10815,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
         g.updateProjectionMatrix(),
         (D.homeDist = (O / Math.tan((g.fov * Math.PI) / 360)) * 1.05),
         g.position.set(0, O * 0.05, D.homeDist),
+        D.beat && fine(V.find((q) => q.userData.a).userData.r),
         v && (v.target.set(0, 0, 0), (v.minDistance = O * 0.08), (v.maxDistance = O * 4), v.update()),
         d("ok"),
         D.apply && D.apply(!0));
@@ -10831,7 +10888,9 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
         g.position.setFromSphericalCoords($.a.radius + ($.b.radius - $.a.radius) * U, $.a.phi + ($.b.phi - $.a.phi) * U, $.a.theta + $.t * U).add(q);
         (v ? v.target.copy(q) : g.lookAt(q), V >= 1 && (D.anim = null));
       }
-      (v && v.update(), w.render(k, g), (j = requestAnimationFrame(J)));
+      // without a graphics chip the fine skin takes long to draw: then with fewer points
+      D.beat && (D.fr = (D.fr || 0) + 1) < 18 && (D.fr === 5 ? (D.ft = P) : D.fr === 17 && P - D.ft > 840 && w.setPixelRatio(1));
+      (D.beat && !D.still && (D.beat.value = beatAt(P)), v && v.update(), w.render(k, g), (j = requestAnimationFrame(J)));
     };
     return (
       (j = requestAnimationFrame(J)),
@@ -10852,6 +10911,8 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
           z.removeEventListener("wheel", R),
           v && v.dispose(),
           (D.meshes || []).forEach((P) => P.material && P.material.dispose()),
+          D.env && D.env.dispose(),
+          (D.env = D.beat = null),
           (D.root = null),
           (D.meshes = null),
           w.dispose(),
@@ -10971,7 +11032,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
           t0: performance.now(),
           dur: 600,
           p0: p.camera.position.clone(),
-          p1: new f.Vector3(0, (p.radius || 1) * 0.05, p.homeDist),
+          p1: p.home ? p.home.clone() : new f.Vector3(0, (p.radius || 1) * 0.05, p.homeDist),
           q0: p.controls ? p.controls.target.clone() : new f.Vector3(),
           q1: new f.Vector3(),
         });
@@ -25036,8 +25097,8 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
       "div",
       { className: "ana-body", style: { color: C.inkSoft, fontSize: 12, textAlign: "center", padding: "18px 4px 10px", lineHeight: 1.45 } },
       cl.user
-        ? _T("Abbildungen: OpenStax (CC BY 4.0), W. Spalteholz 1903 (gemeinfrei) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet) \xB7 Fortschritt wird mit deinem Konto abgeglichen")
-        : _T("Abbildungen: OpenStax (CC BY 4.0), W. Spalteholz 1903 (gemeinfrei) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet) \xB7 Fortschritt bleibt auf diesem Ger\xE4t gespeichert"),
+        ? _T("Abbildungen: OpenStax (CC BY 4.0), W. Spalteholz 1903 (gemeinfrei) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet), Human Reference Atlas (CC BY 4.0, bearbeitet) \xB7 Fortschritt wird mit deinem Konto abgeglichen")
+        : _T("Abbildungen: OpenStax (CC BY 4.0), W. Spalteholz 1903 (gemeinfrei) \xB7 3D-Modelle: BodyParts3D / Z-Anatomy (CC BY-SA, bearbeitet), Human Reference Atlas (CC BY 4.0, bearbeitet) \xB7 Fortschritt bleibt auf diesem Ger\xE4t gespeichert"),
     ),
   );
 }
@@ -25049,8 +25110,8 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
 // that the names end a little above the home bar's line (its top is 13px over the screen's edge)
 // ---- the learning path and the exam: what one learns for (the goal) gives the topics in their order, the day of an exam the
 // portion of each day ----
-// path: the topics by their ids; ":1" only their basic lessons, ":2" only the advanced ones. grp: the groups of the ranking a
-// goal fits
+// path: the topics that come first, by their ids; ":1" only their basic lessons, ":2" only the advanced ones. The goal changes the
+// order alone: all other lessons follow (pathOf). grp: the groups of the ranking a goal fits
 const GOALS = [
     {
       id: "med",
@@ -25065,7 +25126,7 @@ const GOALS = [
       icon: "\u{1F9B7}",
       grp: ["dental"],
       label: _T("Zahnmedizin"),
-      hint: _T("Kopf und Hals zuerst, mit Zähnen, Kiefergelenk und Hirnnerven. Dazu das Wichtigste vom Rest."),
+      hint: _T("Kopf und Hals zuerst, mit Zähnen, Kiefergelenk und Hirnnerven. Danach alle anderen Themen."),
       path: "g-sprache g-koerperbau g-knochenbau:1 kh-knochen kh-mund kh-gelenke kh-muskeln kh-nerven kh-arterien kh-venen kh-nase kh-rachen kh-schilddruese g-kreislauf th-herz:1 th-lunge:1 g-lymph:1 zns-hirnstamm zns-grosshirn:1 zns-liquor kh-auge:1 kh-ohr:1 gk-skelett gk-muskeln rue-knochen:1",
     },
     {
@@ -25073,7 +25134,7 @@ const GOALS = [
       icon: "\u{1F489}",
       grp: ["nursing"],
       label: _T("Pflege"),
-      hint: _T("Das Wichtigste vom ganzen Körper, mit Schwerpunkt auf Herz, Gefäßen und inneren Organen."),
+      hint: _T("Zuerst das Wichtigste vom ganzen Körper, vor allem Herz, Gefäße und innere Organe. Danach alle anderen Themen."),
       path: "g-sprache g-koerperbau g-knochenbau:1 gk-skelett gk-muskeln g-kreislauf th-herz:1 gk-arterien gk-venen oe-venen th-lunge:1 ab-verdauung:1 ab-leber:1 ab-niere:1 ab-becken g-lymph:1 zns-grosshirn:1 zns-hirnstamm:1 zns-rueckenmark:1 kh-knochen:1 kh-auge:1 kh-ohr:1 rue-knochen:1 oe-knochen:1 ue-knochen:1",
     },
     {
@@ -25081,7 +25142,7 @@ const GOALS = [
       icon: "\u{1F9B5}",
       grp: ["physio"],
       label: _T("Physiotherapie"),
-      hint: _T("Knochen, Gelenke, Muskeln und Nerven von Rücken, Arm und Bein bis ins Detail."),
+      hint: _T("Zuerst Knochen, Gelenke, Muskeln und Nerven von Rücken, Arm und Bein. Danach alle anderen Themen."),
       path: "g-sprache g-koerperbau g-knochenbau gk-skelett gk-muskeln rue-knochen rue-gelenke rue-muskeln ab-muskeln oe-knochen oe-gelenke oe-muskeln oe-nerven ue-knochen ue-gelenke ue-muskeln ue-nerven ab-knochen ab-gelenke th-knochen th-muskeln kh-gelenke kh-muskeln gk-nerven rue-nerven zns-rueckenmark zns-grosshirn:1 zns-hirnstamm:1 g-kreislauf th-herz:1 th-lunge:1 gk-arterien gk-venen",
     },
     {
@@ -25089,45 +25150,51 @@ const GOALS = [
       icon: "\u{1F691}",
       grp: ["ems"],
       label: _T("Rettungsdienst"),
-      hint: _T("Herz, Lunge, Atemweg und große Gefäße zuerst, dann Brustkorb, Kopf, Bauch und Knochen."),
+      hint: _T("Herz, Lunge, Atemweg und große Gefäße zuerst, dann Brustkorb, Kopf, Bauch und Knochen. Danach alle anderen Themen."),
       path: "g-sprache g-koerperbau g-kreislauf th-herz:1 th-lunge kh-rachen gk-arterien gk-venen oe-venen oe-arterien ue-arterien th-knochen th-muskeln g-knochenbau:1 gk-skelett gk-muskeln kh-knochen:1 zns-grosshirn:1 zns-liquor zns-hirnstamm:1 zns-rueckenmark:1 rue-knochen:1 ab-verdauung:1 ab-leber:1 ab-milz ab-niere:1 ab-knochen ab-becken oe-knochen:1 ue-knochen:1 th-herz:2",
     },
     { id: "self", icon: "\u{1F4DA}", grp: ["self", "health"], label: _T("Einfach so"), hint: _T("Erst das Grundwissen vom ganzen Körper, danach die Vertiefung."), path: "" },
   ],
   goalOf = (id) => GOALS.find((g) => g.id === id) || null,
   PATHS = {},
-  // the topics of a goal in their order: { key, unit, lessons }
+  // the topics of a goal in their order: { key, unit, lessons }, at the end those its path leaves out (rest), in the order of the
+  // dissection course. A topic may come in two parts, after: its basic lessons, to be done before the others open
   pathOf = (id) => {
     const g = goalOf(id);
     if (!g) return [];
-    return (
-      PATHS[id] ||
-      (PATHS[id] = (g.path || [1, 2].flatMap((v) => UNITS.map((u) => u.id + ":" + v)).join(" "))
-        .split(" ")
-        .map((x) => {
-          const [u, v] = x.split(":"),
-            U = UNITS.find((k) => k.id === u);
-          return U && { key: x, unit: U, lessons: U.lessons.filter((l) => !v || levelOf(l) === +v) };
-        })
-        .filter((x) => x && x.lessons.length))
-    );
+    if (PATHS[id]) return PATHS[id];
+    const P = (PATHS[id] = []),
+      got = new Set(),
+      add = (x, rest) => {
+        const [u, v] = x.split(":"),
+          U = UNITS.find((k) => k.id === u),
+          L = U ? U.lessons.filter((l) => !got.has(l.id) && (!v || levelOf(l) === +v)) : [],
+          after = P.find((k) => k.unit === U);
+        if (!L.length) return;
+        (L.forEach((l) => got.add(l.id)), P.push({ key: after && !v ? u + ":2" : x, unit: U, lessons: L, after, rest }));
+      };
+    ((g.path || [1, 2].flatMap((v) => UNITS.map((u) => u.id + ":" + v)).join(" ")).split(" ").forEach((x) => add(x)), GOALS[0].path.split(" ").concat(UNITS.map((u) => u.id)).forEach((x) => add(x, !0)));
+    return P;
   },
   // the plan: g the goal, ex the exam's day ("2027-03-12"), u the topics asked in it (null: all), r the days at its end for
   // reviews alone, off: the hint put away
   planOf = (s) => (s && s.plan && typeof s.plan == "object" ? s.plan : {}),
   myPath = (s) => pathOf(planOf(s).g),
-  // the next lesson of the path: of the topic last worked on while that is not finished, else of the first unfinished one
+  // the next lesson of the path: of the topic last worked on while that is not finished (one of the rest only when the goal's own
+  // topics are done), else of the first unfinished one
   pathNext = (s) => {
     const P = myPath(s),
       open = (x) => x.lessons.find((l) => s.best[l.id] == null),
-      x = (s.lastLesson && P.find((v) => v.lessons.some((l) => l.id === s.lastLesson) && open(v))) || P.find(open);
+      own = P.some((v) => !v.rest && open(v)),
+      y = (s.lastLesson && P.find((v) => v.lessons.some((l) => l.id === s.lastLesson) && open(v) && !(own && v.rest))) || P.find(open),
+      x = y && y.after && open(y.after) ? y.after : y;
     return x ? { unit: x.unit, lesson: open(x), step: x } : null;
   },
   // on the path a lesson is open when the one before it in its topic is done (the lessons left out in between do not count)
   pathOpen = (s, id) =>
     myPath(s).some((x) => {
       const k = x.lessons.findIndex((l) => l.id === id);
-      return k === 0 || (k > 0 && s.best[x.lessons[k - 1].id] != null);
+      return k === 0 ? !x.after || x.after.lessons.every((l) => s.best[l.id] != null) : k > 0 && s.best[x.lessons[k - 1].id] != null;
     }),
   // the lessons a topic's test asks: those of the path, else those of the level
   testLessonsFor = (s, u) => {
@@ -25466,7 +25533,8 @@ function DateField({ id, value: v, min, max, onChange: set, style: st }) {
       max,
       onChange: (e) => set(e.target.value),
       className: "ana-body",
-      style: { display: "block", width: "100%", minWidth: 0, minHeight: 46, boxSizing: "border-box", padding: "9px 12px", fontSize: 16, fontFamily: "inherit", color: C.ink, background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 12 },
+      // (the iPhone gives a date field with a look of its own another width: it would stick out of its card)
+      style: { display: "block", WebkitAppearance: "none", appearance: "none", width: "100%", minWidth: 0, maxWidth: "100%", minHeight: 46, boxSizing: "border-box", padding: "9px 12px", fontSize: 16, fontFamily: "inherit", color: C.ink, background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 12 },
     }),
     !v &&
       (DATE_BLANK || (typeof window < "u" && window.__anaBlank)) &&
@@ -25594,7 +25662,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
           );
         }),
       ),
-      React.createElement("div", { className: "ana-body", "data-goal-hint": "1", style: { fontSize: 13.5, lineHeight: 1.45, color: C.inkSoft, padding: "8px 2px 0" } }, g ? g.hint + " " + lessonsN(nAll) + "." : _T("Dein Ziel bestimmt, welche Lektion als Nächstes kommt. Alle anderen bleiben offen wie bisher.")),
+      React.createElement("div", { className: "ana-body", "data-goal-hint": "1", style: { fontSize: 13.5, lineHeight: 1.45, color: C.inkSoft, padding: "8px 2px 0" } }, g ? g.hint + " " + lessonsN(nAll) + "." : _T("Dein Ziel bestimmt, was zuerst drankommt. Alle Lektionen sind bei jedem Ziel dabei.")),
     ),
     num = (n, t) => React.createElement("div", { style: { flex: 1, minWidth: 0, textAlign: "center" } }, React.createElement("div", { className: "ana-display", style: { fontSize: 25, fontWeight: 700, lineHeight: 1.1, color: C.ink } }, n), React.createElement("div", { style: { fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft, marginTop: 2 } }, t)),
     due = dueCount(s),
@@ -25673,6 +25741,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
             return React.createElement(
               "div",
               { key: v.key, "data-step-unit": v.key, style: { borderTop: i ? `1px solid ${C.line}` : "none" } },
+              v.rest && !W[i - 1].rest && React.createElement("div", { "data-step-rest": "1", className: "ana-display", style: { fontSize: 12, fontWeight: 700, letterSpacing: 0.7, color: C.inkSoft, padding: "12px 0 2px" } }, _T("DANACH ALLE ANDEREN THEMEN")),
               React.createElement(
                 "button",
                 { type: "button", "aria-expanded": o, onClick: () => setOpen(o ? null : v.key), className: "ana-body", style: { display: "flex", alignItems: "center", gap: 11, width: "100%", minHeight: 52, textAlign: "left", padding: "9px 0", border: "none", background: "none", cursor: "pointer" } },
@@ -25682,6 +25751,8 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
                   { style: { flex: 1, minWidth: 0 } },
                   now && React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: 0.7, color: inkOf(v.unit.color) } }, _T("ALS NÄCHSTES")),
                   React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: full ? C.inkSoft : C.ink } }, v.unit.icon + " " + v.unit.title),
+                  // a topic in two parts: which one
+                  W.some((x) => x !== v && x.unit === v.unit) && React.createElement("span", { style: { display: "block", fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft } }, /:2$/.test(v.key) ? _T("Fortgeschritten") : _T("Einsteiger")),
                 ),
                 React.createElement("span", { style: { fontSize: 13, color: C.inkSoft, whiteSpace: "nowrap" } }, d + "/" + v.lessons.length),
                 React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 17, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
@@ -33899,7 +33970,7 @@ const TUT_PAGES = ["welcome", "goal", "card", "turn", "tap", "pairs", "prize", "
   TEST_NO_FIRST = () => typeof window < "u" && !!window.__anaTest && !window.__anaFirst,
   // the present at the end of the first questions, once: enough for a first piece of clothing
   TUT_GIFT = 60,
-  TUT_HEART = "./herz3d2.glb",
+  TUT_HEART = "./herz-fein.glb",
   tutPic = (k) => `./mg-${k}.webp`,
   tutStill = () => {
     try {
@@ -33937,8 +34008,8 @@ const TUT_PAGES = ["welcome", "goal", "card", "turn", "tap", "pairs", "prize", "
   TUT_GOALS = {
     med: _T("Wir gehen in der Reihenfolge des Präparierkurses vor."),
     dental: _T("Dann kommen Kopf, Hals und Zähne zuerst dran."),
-    nursing: _T("Dann geht es vor allem um Herz, Gefäße und innere Organe."),
-    physio: _T("Dann nehmen wir Knochen, Gelenke, Muskeln und Nerven genau."),
+    nursing: _T("Dann kommen Herz, Gefäße und innere Organe zuerst dran."),
+    physio: _T("Dann kommen Knochen, Gelenke, Muskeln und Nerven zuerst dran."),
     ems: _T("Dann kommen Herz, Lunge und Atemweg zuerst dran."),
     self: _T("Erst das Grundwissen vom ganzen Körper, dann die Details."),
   },
