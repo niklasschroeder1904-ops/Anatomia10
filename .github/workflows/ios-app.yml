@@ -31,9 +31,10 @@ concurrency:
 jobs:
   app:
     # an Intel Mac with the same macOS and Xcode as macos-latest (arm64): on 23 and 24 December 2026 GitHub had no arm64
-    # Mac free, five runs ended after 15 minutes of waiting without a single step. The Intel Macs are slower, so 60 minutes.
+    # Mac free, five runs ended after 15 minutes of waiting without a single step. The Intel Macs are slower, and one can be
+    # slower than the other: 55 minutes on 26 December 2026, more than 60 an hour later
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -178,7 +179,7 @@ jobs:
 
       # (its own time limit: when the whole job runs into its limit, GitHub keeps neither the log nor the photos)
       - name: Im Simulator starten
-        timeout-minutes: 45
+        timeout-minutes: 70
         run: |
           # every call to the simulator has a time limit in seconds: on the slow Intel Mac one hung for half an hour.
           # Calls that take long are named with their time
@@ -187,6 +188,16 @@ jobs:
             perl -e 'alarm shift; exec @ARGV' "$n" xcrun simctl "$@" || e=$?
             [ $((SECONDS - t)) -lt 25 ] || echo "$(date +%T) simctl $1 ${3:-}: $((SECONDS - t)) s, Ergebnis $e" >&2
             return $e
+          }
+          # the app started (more arguments: its language). On 26 December 2026 the simulator did not answer at all for three
+          # minutes: then once more, with more time
+          start() {
+            xs 120 launch "$UDID" de.anatomia.app "$@" && return 0
+            echo "Der Start hat nicht geantwortet, noch einmal"
+            sleep 20
+            xs 60 terminate "$UDID" de.anatomia.app || true
+            sleep 5
+            xs 300 launch "$UDID" de.anatomia.app "$@"
           }
           APP=build/Debug-iphonesimulator/Anatomia.app
           for f in index.html i18n-en.js i18n-es.js i18n-sv.js i18n-nb.js names-en.js names-es.js names-sv.js names-nb.js remind-mascot.jpg remind-worried.jpg remind-sad.jpg remind-panic.jpg remind-cheer.jpg; do test -f "$APP/Web/$f" || { echo "fehlt in der App: $f"; exit 1; }; done
@@ -234,7 +245,7 @@ jobs:
           xs 60 terminate "$UDID" com.apple.mobilesafari > /dev/null 2>&1 || true
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/0-start.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          start -AppleLanguages "(de)" -AppleLocale de_DE
           sleep 1
           xs 60 io "$UDID" screenshot shots/0-start-animation.png > /dev/null 2>&1 || echo "kein Foto der Animation"
           sleep 9
@@ -254,12 +265,12 @@ jobs:
           sleep 8
           xs 60 io "$UDID" screenshot shots/1-link-in-safari.png > /dev/null 2>&1 || echo "kein Foto des Links"
           test "$SAFARI" = ja || xs 120 spawn "$UDID" log show --last 6m --style compact --predicate '(process == "Anatomia" OR process == "SpringBoard") AND (eventMessage CONTAINS[c] "openURL" OR eventMessage CONTAINS[c] "open url" OR eventMessage CONTAINS[c] "creativecommons" OR eventMessage CONTAINS[c] "openstax")' 2>/dev/null | cut -c1-400 | tail -n 30 || true
-          xs 120 launch "$UDID" de.anatomia.app || echo "App nicht wieder geöffnet"
+          start || echo "App nicht wieder geöffnet"
           sleep 6
           xs 60 io "$UDID" screenshot shots/1-wieder-in-der-app.png > /dev/null 2>&1 || echo "kein Foto danach"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app
+          start
           shoot 2-englisch
           # the widget's plan: written into the folder that the app and its widget share
           xs 60 get_app_container "$UDID" de.anatomia.app groups > gruppen.txt 2>/dev/null || true
@@ -277,7 +288,7 @@ jobs:
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          start -AppleLanguages "(de)" -AppleLocale de_DE
           shoot 3-deutsch
           # started anew, the app still knows what it has planned (else it would plan the same evenings twice)
           xs 240 spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown2.txt 2>/dev/null || true
@@ -288,28 +299,31 @@ jobs:
           # opens the Dynamic Island for a moment when it starts: one photo after the other
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE || echo "App nicht gestartet"
+          start -AppleLanguages "(de)" -AppleLocale de_DE || echo "App nicht gestartet"
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
             sleep 4
             xs 60 spawn "$UDID" log show --last 1m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown: planned for ci"' 2>/dev/null | grep -q "planned for ci" && break
           done
           xs 60 io "$UDID" screenshot shots/8-geplant.png > /dev/null 2>&1 || true
           xs 120 launch "$UDID" com.apple.Preferences || echo "Einstellungen nicht gestartet"
+          T0=$SECONDS
           for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do
+            # (a photo can take half a minute: five minutes are enough to see it come)
+            [ $((SECONDS - T0)) -lt 300 ] || break
             sleep 2
             xs 60 io "$UDID" screenshot "shots/8-von-selbst-$i.png" > /dev/null 2>&1 || true
           done
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(sv)" -AppleLocale sv_SE
+          start -AppleLanguages "(sv)" -AppleLocale sv_SE
           shoot 4-schwedisch
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(es)" -AppleLocale es_ES
+          start -AppleLanguages "(es)" -AppleLocale es_ES
           shoot 5-spanisch
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
           sleep 3
-          xs 120 launch "$UDID" de.anatomia.app -AppleLanguages "(nb)" -AppleLocale nb_NO
+          start -AppleLanguages "(nb)" -AppleLocale nb_NO
           shoot 6-norwegisch
           xs 60 spawn "$UDID" launchctl list | grep -i anatomia || echo "App läuft nicht mehr"
           # the app in the background: the streak's Live Activity in the Dynamic Island, over the Settings app
@@ -476,6 +490,9 @@ jobs:
           tail -n 2 build.log
           for f in body wave think thumb idea you cool search strong cup; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/mg-$f.webp" || { echo "mg-$f.webp fehlt in der App"; exit 1; }; done
 
+      # (in the film a grey rectangle can lie over a card: a mistake of the simulator, not of the app. It comes when the clock on
+      # top changes its minute while a mark on the card pulses, and reaches from the clock's left edge to the mark's lower
+      # right corner)
       - name: Rundgang filmen
         timeout-minutes: 25
         run: |
