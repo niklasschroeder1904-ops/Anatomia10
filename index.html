@@ -156,6 +156,8 @@ html.as-wk #ana-splash .as-word span, html.as-wk #ana-splash .as-ecg { animation
 // about a second so that its animation can be seen; at once on an error, and at the latest after 25 s
 (function () {
   var sp = document.getElementById("ana-splash"), de = document.documentElement, t0 = Date.now(), gone = 0;
+  // a new device: the picture of the first page is fetched while the app loads, so that it is there at once
+  try { localStorage.getItem("ana:anatomia-v1") || (new Image().src = "./mg-body.webp"); } catch (e) {}
   window.anaSplashDone = function () {};
   // in the iPhone app, the app itself shows the loading animation (drawn by the app, it keeps moving while the page
   // loads): the page only tells it when the app is on screen (message "splash"), or at once on an error
@@ -5235,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v272";
+window.ANA_V = "anatomia-v273";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5348,11 +5350,11 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
   // what the voice reads: the term to learn (Latin is read in the app's language) and its name
   VOICE_LANG = { de: "de-DE", en: "en-US", es: "es-ES", sv: "sv-SE", nb: "nb-NO" },
   termVoice = () => VOICE_LANG[TERM_LANG] || VOICE_LANG[UI_LANG],
-  // a new language: saved, and the app starts anew in it (back on the settings page)
-  setLang = (o) => {
+  // a new language: saved, and the app starts anew in it (back on the settings page, unless chosen on the first page: first)
+  setLang = (o, first) => {
     try {
       localStorage.setItem("ana:lang", JSON.stringify({ ...LANG_SET, ...o }));
-      sessionStorage.setItem("ana:afterLang", "1");
+      first || sessionStorage.setItem("ana:afterLang", "1");
     } catch {}
     location.reload();
   },
@@ -5670,6 +5672,17 @@ html { touch-action: manipulation; }
 @keyframes ana-pulse-part { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes ana-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .ana-pop { animation: ana-pop 0.35s ease-out both; }
+/* the first steps: the mascot comes up and breathes, its words grow out of it, a page's content slides in */
+@keyframes ana-tut-in { from { transform: translateY(16px) scale(0.88); opacity: 0; } to { transform: none; opacity: 1; } }
+.ana-tut-in { animation: ana-tut-in 0.4s cubic-bezier(.34,1.5,.64,1) both; transform-origin: 50% 100%; }
+@keyframes ana-tut-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-5px) rotate(-1.2deg); } }
+.ana-tut-bob { animation: ana-tut-in 0.5s cubic-bezier(.34,1.5,.64,1) both, ana-tut-bob 3.6s 0.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes ana-tut-bub { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.ana-tut-bub { animation: ana-tut-bub 0.3s 0.08s cubic-bezier(.34,1.4,.64,1) both; transform-origin: 0 85%; }
+@keyframes ana-tut-page { from { transform: translateX(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ana-tut-page { animation: ana-tut-page 0.28s ease-out both; }
+@keyframes ana-tut-dim { from { opacity: 0; } to { opacity: 1; } }
+.ana-tut-dim { animation: ana-tut-dim 0.25s ease-out both; }
 @keyframes ana-star { 0% { transform: scale(0) rotate(-40deg); } 55% { transform: scale(1.45) rotate(8deg); } 100% { transform: scale(1) rotate(0deg); } }
 .ana-star { animation: ana-star 0.34s ease-out both; }
 @keyframes ana-beat { 0%, 30%, 60%, 100% { transform: scale(1); } 14% { transform: scale(1.3); } 45% { transform: scale(1.16); } }
@@ -5718,6 +5731,7 @@ html { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .ana-fall { display: none; }
   .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait, .ana-star, .ana-beat, .ana-heart-out, .ana-heart-stop { animation: none; }
+  .ana-tut-in, .ana-tut-bob, .ana-tut-bub, .ana-tut-page, .ana-tut-dim { animation: none; }
   .ana-heart-fade { display: none; }
   .ana-vb-shine, .ana-vb-twinkle, .ana-vb-pulse, .ana-vb-hue, .ana-vb-cordpulse, .ana-vb-next { animation: none; }
   .ana-vb-twinkle { opacity: 0; }
@@ -10656,7 +10670,7 @@ const realModelFor = (s) => {
   BONE_MESH = /bone|ethmoid|vomer|maxilla|mandible|vertebra|\brib\b|stern|manubrium|xiphoid|sacrum|coccyx|clavicle|scapula|humerus|radius|ulna|femur|tibia|fibula|patella|carpal|phalan|tars|calcane|talus|atlas|axis/i;
 // what lies on the ground of a 3D model (its buttons, its notes)
 const onStage = () => ({ border: `1.5px solid ${C.line}`, background: C.dim ? "rgba(27,34,45,0.9)" : "rgba(255,255,255,0.92)", color: C.ink });
-function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", height: e = 300, fallback: t = null, label: a = "", onFail: onF }) {
+function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", height: e = 300, fallback: t = null, label: a = "", onFail: onF, spin: sp = !1 }) {
   const r = marks3d(r0),
     n = useRef(null),
     i = useRef({}),
@@ -10706,7 +10720,9 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
       (v.rotateSpeed = 0.75),
       (v.zoomSpeed = 0.9),
       (v.panSpeed = 0.8),
-      (v.screenSpacePanning = !0)),
+      (v.screenSpacePanning = !0),
+      // (sp: it turns slowly by itself until a finger takes it)
+      sp && !matchMedia("(prefers-reduced-motion: reduce)").matches && ((v.autoRotate = !0), (v.autoRotateSpeed = 2.4), v.addEventListener("start", () => (v.autoRotate = !1)))),
       (D.controls = v),
       (D.camera = g));
     const W = (P) => {
@@ -16038,7 +16054,7 @@ function useWinH() {
 }
 // how wide a screen may get on a tablet and on a computer: the screens with lists, tiles or a picture take the room there is,
 // texts and forms stay as wide as is good to read
-const PAGE_W = { duel: 1120, home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
+const PAGE_W = { tut: 560, duel: 1120, home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
   // equal columns
   cols = (n, gap = 8) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }),
   // a list on n columns that grow on their own (what opens in one does not push the others down), read row by row
@@ -22330,33 +22346,70 @@ const linkBtn = (p, t) =>
 // the first page of an app that is new on this device: an account, or first a look without one (cloudGuest). been: there
 // is progress on this device already (signed out)
 function WelcomeScreen({ been, onAccount: ac, onGuest: gu }) {
-  return React.createElement(
-    "div",
-    { "data-gate": "1", style: { minHeight: PAGE_H, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", padding: "14px 4px 16px" } },
-    React.createElement(
+  const h = React.createElement;
+  return h(
+    TutPoster,
+    {
+      mark: { "data-gate": "1" },
+      low: 188,
+      stage: h(
+        React.Fragment,
+        null,
+        h(LangPick, null),
+        // the name over the mascot, which reaches down to where the text begins
+        h(
+          "div",
+          { style: { position: "absolute", top: "calc(env(safe-area-inset-top) + 46px)", left: 0, right: 0 } },
+          h("div", { className: "ana-display", style: { fontSize: 34, fontWeight: 700, color: C.ink, lineHeight: 1.1, marginBottom: 10 } }, _T("Anatomigo"), h("span", { style: { color: C.artery } }, ".")),
+          h("img", { src: tutPic("body"), alt: "", width: 1105, height: 1890, className: "ana-tut-bob", style: { display: "block", width: `clamp(118px, calc((${PAGE_H} - 410px) * 0.74), min(80vw, 560px))`, height: "auto", margin: "0 auto" } }),
+        ),
+      ),
+    },
+    h("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, _T("Willkommen!")),
+    h(
       "div",
-      { className: "ana-display", style: { fontSize: 34, fontWeight: 700, color: C.ink, lineHeight: 1.1 } },
-      _T("Anatomigo"),
-      React.createElement("span", { style: { color: C.artery } }, "."),
-    ),
-    React.createElement("img", { src: "remind-mascot.jpg", alt: "", width: 720, height: 720, style: { display: "block", height: "clamp(96px, calc(58vh - 222px), 300px)", width: "auto", borderRadius: 28, margin: "14px auto 14px" } }),
-    React.createElement("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, _T("Willkommen!")),
-    React.createElement(
-      "div",
-      { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "4px auto 16px" } },
+      { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "4px auto 14px" } },
       cloudInvite()
         ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
         : _T("Lern Anatomie mit Bildern, 3D-Modellen und kurzen Fragen."),
     ),
-    React.createElement(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-welcome": "up" }, _T("Konto anlegen")),
-    React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: gu, "data-welcome": "guest", style: { marginTop: 10 } }, been ? _T("Ohne Konto weiterlernen") : _T("Ohne Konto ausprobieren")),
-    React.createElement(
+    h(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-welcome": "up" }, _T("Konto anlegen")),
+    h(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: gu, "data-welcome": "guest", style: { marginTop: 10 } }, been ? _T("Ohne Konto weiterlernen") : _T("Ohne Konto ausprobieren")),
+    h(
       "div",
       { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "8px auto 0" } },
       _T("Ohne Konto gibt es keine Rangliste und keine Freunde. Dein Fortschritt bleibt nur auf diesem Ger\xE4t."),
     ),
     linkBtn({ onClick: () => ac("in"), "data-welcome": "in", style: { fontWeight: 700 } }, _T("Ich habe schon ein Konto")),
-    React.createElement(LegalLinks, { style: { fontSize: 13, margin: "10px auto 0" } }),
+    h(LegalLinks, { style: { fontSize: 13, margin: "10px auto 0" } }),
+  );
+}
+// the language of the app, to be changed on the first page already (later in the settings): a small button, under it the languages
+function LangPick() {
+  const h = React.createElement,
+    [on, setOn] = useState(!1);
+  return h(
+    "div",
+    { style: { position: "absolute", top: "calc(12px + env(safe-area-inset-top))", right: 14, zIndex: 3, textAlign: "right" } },
+    h(
+      "button",
+      { type: "button", onClick: () => (haptic("pick"), setOn(!on)), "aria-haspopup": "true", "aria-expanded": on, "aria-label": _T("Sprache der App") + ": " + LANG_OWN[UI_LANG], "data-lang-pick": UI_LANG, className: "ana-display", style: { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "6px 12px", borderRadius: 999, border: `1.5px solid ${C.line}`, background: C.card, color: C.ink, fontSize: 14, fontWeight: 600, cursor: "pointer" } },
+      h("span", { "aria-hidden": "true" }, "\u{1F310}"),
+      LANG_OWN[UI_LANG],
+    ),
+    on &&
+      h(
+        "div",
+        { role: "group", "aria-label": _T("Sprache der App"), className: "ana-tut-dim", style: { marginTop: 6, minWidth: 150, padding: 5, borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, boxShadow: "0 12px 28px -10px rgba(16,24,40,.45)", textAlign: "left" } },
+        LANGS.map((l) =>
+          h(
+            "button",
+            { key: l, type: "button", lang: l, "aria-pressed": l === UI_LANG, "data-lang": l, onClick: () => (l === UI_LANG ? setOn(!1) : setLang({ ui: l }, 1)), className: "ana-body", style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", minHeight: 42, padding: "8px 11px", border: "none", borderRadius: 11, background: l === UI_LANG ? C.blueBg : "none", color: C.ink, fontSize: 15.5, fontWeight: 700, textAlign: "left", cursor: "pointer" } },
+            LANG_OWN[l],
+            l === UI_LANG && h(Check, { size: 16, color: inkOf(CLOUD_BLUE), strokeWidth: 3 }),
+          ),
+        ),
+      ),
   );
 }
 // m0: the form to begin with, "up" (a new account) or "in" (signing in)
@@ -24915,7 +24968,7 @@ function VibeCard({ progress: s, onSet: o }) {
       ),
   );
 }
-function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa }) {
+function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa, onTour: ot }) {
   const cl = useCloud();
   const a = (n, i, l) =>
     React.createElement(
@@ -24960,6 +25013,15 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
           style: { flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, fontWeight: 700, cursor: "pointer" },
         },
         _T("Melden"),
+      ),
+    ),
+    a(
+      _T("Einf\xFChrung"),
+      _T("Die ersten Schritte mit dem Maskottchen noch einmal ansehen. Dein Fortschritt bleibt, wie er ist."),
+      React.createElement(
+        "button",
+        { onClick: ot, "data-tour-again": "1", className: "ana-display", style: { flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: `2px solid ${CLOUD_BLUE}`, background: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, fontWeight: 700, cursor: "pointer" } },
+        _T("Ansehen"),
       ),
     ),
     React.createElement(LegalRows, { pages: ["hilfe"] }),
@@ -25389,6 +25451,27 @@ function PlanCard({ progress: s, onOpen: o, onOff: off }) {
       ),
   );
 }
+// a field for a day (value "2027-03-12" or ""). An empty one shows nothing at all on the iPhone: there a word stands in it
+const DATE_BLANK = typeof CSS < "u" && !!CSS.supports && CSS.supports("-webkit-touch-callout", "none");
+function DateField({ id, value: v, min, max, onChange: set, style: st }) {
+  return React.createElement(
+    "div",
+    { style: { position: "relative", minWidth: 0, ...st } },
+    React.createElement("input", {
+      id,
+      type: "date",
+      value: v,
+      min,
+      max,
+      onChange: (e) => set(e.target.value),
+      className: "ana-body",
+      style: { display: "block", width: "100%", minWidth: 0, minHeight: 46, boxSizing: "border-box", padding: "9px 12px", fontSize: 16, fontFamily: "inherit", color: C.ink, background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 12 },
+    }),
+    !v &&
+      (DATE_BLANK || (typeof window < "u" && window.__anaBlank)) &&
+      React.createElement("span", { "aria-hidden": "true", "data-date-blank": "1", className: "ana-body", style: { position: "absolute", left: 14, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: 16, color: C.inkSoft, pointerEvents: "none" } }, _T("Datum wählen")),
+  );
+}
 // the plan's own page: the goal, the exam and the path
 function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, onReview: rev, onExam: exam, onExit: x }) {
   const P = planOf(s),
@@ -25529,7 +25612,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
               React.createElement(
                 "div",
                 { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
-                React.createElement("input", { id: "ana-exam-date", type: "date", value: dt, min: tomorrow, max: calStr(new Date(Date.now() + 864e5 * 800)), onChange: (v) => setDt(v.target.value), style: { flex: "1 1 150px", minWidth: 0, minHeight: 46, boxSizing: "border-box", padding: "9px 12px", fontSize: 16, fontFamily: "inherit", color: C.ink, background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 12, colorScheme: C.dim ? "dark" : "light" } }),
+                React.createElement(DateField, { id: "ana-exam-date", value: dt, min: tomorrow, max: calStr(new Date(Date.now() + 864e5 * 800)), onChange: setDt, style: { flex: "1 1 150px" } }),
                 React.createElement(Btn, { disabled: !dt || dt < tomorrow, onClick: save, "data-exam-save": "1", style: { flex: "0 1 auto", width: "auto", padding: "10px 20px", fontSize: 15.5 } }, _T("Eintragen")),
               ),
               P.ex && React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 11 } }, E.days >= 0 && chip(_T("Abbrechen"), () => setEd(!1), "cancel"), chip(_T("Termin löschen"), () => (set({ ex: null, r: null, u: null }), setDt(""), setEd(!0)), "del")),
@@ -25775,7 +25858,7 @@ function ProfileTab({ progress: s, onAvatar, onXpLog, onStreak, onStats, onShop,
         null,
         React.createElement(
           "div",
-          { style: { display: "flex", alignItems: "center", gap: 14, padding: "0 14px 0 10px", marginBottom: 8, borderRadius: 18, border: `1.5px solid ${C.line}`, background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})` } },
+          { "data-avatar-card": "1", style: { display: "flex", alignItems: "center", gap: 14, padding: "0 14px 0 10px", marginBottom: 8, borderRadius: 18, border: `1.5px solid ${C.line}`, background: `linear-gradient(180deg, ${C.blueBg}, ${C.card})` } },
           React.createElement(
             "button",
             { onClick: onAvatar, "data-avatar-open": "1", "aria-label": _T("Dein Avatar"), style: { flex: "0 0 auto", padding: "10px 8px 0", border: "none", background: "none", cursor: "pointer" } },
@@ -26480,6 +26563,7 @@ function HomeScreen({
                 {
                   onClick: () => r(z.lesson.id),
                   "aria-label": z.lesson.title,
+                  "data-goon": z.lesson.id,
                   style: {
                     display: "flex",
                     alignItems: "center",
@@ -29414,7 +29498,7 @@ const quizChip = (r, e) =>
     _T("Zum Quiz \u203A"),
   );
 // known: the structures learnt in another lesson already (item id -> that lesson): marked, and to be left out if one likes
-function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1, coach: ch = null, known: kn0 = null }) {
+function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1, known: kn0 = null }) {
   // (as it was when the lesson was opened)
   const [kn] = useState(() => kn0 || new Map()),
     [skip, setSkip] = useState(!1),
@@ -29429,8 +29513,6 @@ function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1,
     c && m.push({ id: "real3d", label: _T("3D echt"), icon: React.createElement(Box, { size: 15 }) }),
     hasSchema(s) && m.push({ id: "schema", label: _T("Schema"), icon: React.createElement(ImageIcon, { size: 15 }) }),
     l && !c && m.push({ id: "3d", label: _T("3D-Schema"), icon: React.createElement(Box, { size: 15 }) }));
-  // with a hint of the tour: only the first view, and the picture lower, so that the card fits on the screen
-  ch && m.splice(1);
   const [h, y] = useState(m.length ? m[0].id : "none"),
     // a view tapped on this card (ov, for this card alone: k); without one, a card whose structure no picture labels
     // (neither the lesson's nor another of the atlas) starts in "3D echt" when the real model shows it itself
@@ -29447,13 +29529,12 @@ function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1,
     hv = (ov && ov.k === ok ? ov.v : null) || (h === "atlas" && no2d ? "real3d" : h),
     pR = useRef(null),
     pT = useRef(null),
-    // on a tablet the picture is larger, on a wide window the text stands beside it (not in the tour, which is narrow)
-    wd0 = useWide(),
-    wd = ch ? { w: 0, side: !1 } : wd0,
+    // on a tablet the picture is larger, on a wide window the text stands beside it
+    wd = useWide(),
     wh = useWinH(),
     // the height of a 3D model or a drawing (h: on a phone)
     dH = (h) => (wd.side ? Math.max(h, wh - (mv.length > 1 ? 236 : 190)) : wd.w ? Math.max(h, Math.round(wh * 0.46)) : h),
-    ph = usePicHeight(pR, pT, a + "|" + hv, hv === "atlas" && d.length > 0, ch ? 0.28 : 0.42, wd.side);
+    ph = usePicHeight(pR, pT, a + "|" + hv, hv === "atlas" && d.length > 0, 0.42, wd.side);
   useNextPicture(s, s.items[a + 1]);
   useScrollTop(a);
   useAutoSay(s.id + "|" + a, i && i.la);
@@ -29485,11 +29566,9 @@ function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1,
             s.items.length,
           ),
         ),
-        ch,
         // some are known from other lessons: they can be left out
         a === 0 &&
           kn.size > 0 &&
-          !ch &&
           React.createElement(
             "div",
             {
@@ -30920,7 +30999,6 @@ function QuizScreen({
   onConfuse: oc,
   onPair: op,
   retryWrong: rw = !1,
-  coach: cch = null,
   // a duel: { at: the question to begin with, sec: seconds for each, sum: the points so far, start(): a question is on show,
   // done(points, ms): it was answered, or its time is up (0) }
   duel: du = null,
@@ -31026,10 +31104,8 @@ function QuizScreen({
     }, 100);
     return () => clearInterval(id);
   }, [m, I]);
-  // a wide window: the answers beside the question (not in the tour; a question answered in the picture has none), larger
-  // pictures
-  const wd0 = useWide(),
-    wd = cch ? { w: 0, side: !1 } : wd0,
+  // a wide window: the answers beside the question (a question answered in the picture has none), larger pictures
+  const wd = useWide(),
     wh = useWinH(),
     side = wd.side && M.kind !== "point" && M.kind !== "error",
     qH = (h) => quizPicH(h, wd, wh),
@@ -31078,7 +31154,6 @@ function QuizScreen({
       side,
       { key: m, pad: wd.side ? 190 : I && !F ? 300 : 210, max: wd.side ? 800 : void 0 },
       [
-        cch && cch(M, m),
         M.retry &&
           React.createElement(
             "div",
@@ -33795,142 +33870,536 @@ function ResetScreen({ progress: s, onExit: r, onReset: o }) {
         ),
   );
 }
-// ---- the first steps of a new account or guest: one learn card (Ulna - Elle), one question to tap and one to type, a few
-// words on how the app works at each, then what else there is. Plain and short ----
-const TUT_LESSON = "arm-knochen",
-  // the tour's cards: the two forearm bones. The tap question asks for the first, the typed question for the second
-  TUT_ITEMS = ["ulna", "radius"],
+// ---- the first steps of a new account or guest. The mascot leads through them, one thing to do on each page: what one learns
+// for, the first card and the first questions on its own body, what XP, Taler and the streak are, a figure of one's own, the
+// plan. Then over the app's four areas to the first lesson (TourSpots). It can be left on every page ----
+const TUT_PAGES = ["welcome", "goal", "card", "turn", "tap", "pairs", "prize", "figure", "plan"],
   // the app's tests start on the menu, without the first sign-in and the tour, unless a test asks for them
-  TEST_NO_FIRST = () => typeof window < "u" && !!window.__anaTest && !window.__anaFirst;
-// where the tour is: four dots
-function TutDots({ step }) {
-  return React.createElement(
+  TEST_NO_FIRST = () => typeof window < "u" && !!window.__anaTest && !window.__anaFirst,
+  // the present at the end of the first questions, once: enough for a first piece of clothing
+  TUT_GIFT = 60,
+  TUT_HEART = "./herz3d2.glb",
+  tutPic = (k) => `./mg-${k}.webp`,
+  tutStill = () => {
+    try {
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return !1;
+    }
+  },
+  // the mascot's body (mg-body.webp, from the head to the belly): its size in px; the parts of it that are shown (the middle, the
+  // size); where the name of a marked organ stands and where its line ends
+  TUT_BODY = [1105, 1890],
+  TUT_VIEWS = { all: [552, 900, 1105, 1800], chest: [575, 1195, 600, 560], belly: [552, 1375, 640, 850] },
+  TUT_NAMES = { Cor: [770, 1003, 672, 1168], Hepar: [352, 1290, 405, 1436] },
+  // its organs by their Latin names: the outlines in that picture, what lies on top first
+  TUT_ORGANS = {
+    "Vesica biliaris": ["464,1553 455,1553 445,1558 438,1564 431,1577 430,1596 432,1602 440,1612 448,1616 458,1616 468,1611 475,1604 482,1590 482,1570 472,1557"],
+    "Aorta": ["645,1007 639,1006 629,1017 621,1018 617,1014 615,998 606,995 600,1001 596,1023 587,1028 580,1022 575,1000 571,997 565,997 560,1001 559,1015 562,1037 550,1051 543,1064 534,1098 534,1127 538,1133 560,1131 570,1126 570,1093 579,1072 595,1062 607,1062 624,1069 644,1064 650,1059 650,1054 642,1041 642,1032 648,1017 648,1010"],
+    "V. cava superior": ["526,1006 510,1010 506,1017 506,1141 510,1147 515,1147 527,1140 533,1132 533,1098 544,1061 543,1052 537,1041 535,1015 533,1010"],
+    "Truncus pulmonalis": ["658,1065 647,1064 627,1069 616,1075 602,1089 595,1101 589,1122 590,1131 596,1139 606,1141 616,1136 621,1113 633,1096 643,1091 656,1091 663,1088 666,1077 664,1071"],
+    "Cor": ["526,1141 497,1166 487,1184 482,1199 480,1214 482,1242 496,1280 523,1318 548,1342 581,1365 623,1383 643,1384 660,1378 672,1367 685,1345 695,1316 702,1274 701,1237 695,1207 686,1185 665,1159 629,1140 616,1139 600,1142 585,1132 561,1131"],
+    "Pancreas": ["723,1638 715,1631 704,1631 650,1652 615,1659 572,1657 554,1664 539,1663 511,1667 484,1663 466,1678 460,1690 459,1701 461,1706 468,1710 520,1720 557,1722 624,1713 650,1705 658,1694 708,1664 721,1647"],
+    "Splen": ["739,1448 729,1452 723,1459 723,1465 734,1490 738,1513 736,1546 725,1584 730,1589 741,1592 760,1602 770,1596 785,1575 793,1534 791,1503 787,1486 775,1463 758,1449"],
+    "Duodenum": ["496,1603 481,1599 461,1616 438,1617 422,1622 413,1640 411,1662 418,1691 424,1699 449,1705 457,1701 464,1680 461,1659 462,1643 498,1613 499,1608"],
+    "Gaster": ["705,1445 688,1435 670,1430 647,1430 634,1434 629,1441 620,1474 609,1493 605,1516 588,1538 578,1545 556,1554 509,1552 486,1561 483,1565 485,1591 490,1598 500,1603 507,1610 508,1624 511,1629 530,1642 558,1641 566,1652 573,1656 615,1658 650,1651 666,1645 689,1627 705,1610 719,1590 732,1559 737,1533 736,1505 729,1478 720,1461"],
+    "Hepar": ["613,1413 602,1413 586,1409 578,1402 575,1396 574,1386 570,1382 564,1382 549,1398 542,1400 523,1398 474,1387 430,1388 399,1394 366,1409 343,1428 329,1448 321,1465 317,1484 316,1523 318,1545 327,1583 335,1602 342,1607 348,1607 371,1598 383,1596 424,1579 441,1560 452,1553 464,1552 477,1560 486,1560 565,1523 580,1512 596,1493 608,1466 626,1448 631,1435 637,1431 632,1430 626,1412 618,1410"],
+    "Pulmo": ["479,967 471,965 454,966 429,976 399,997 378,1018 356,1045 321,1109 307,1148 298,1185 293,1231 294,1349 306,1412 314,1427 326,1436 335,1435 346,1424 355,1407 386,1388 418,1379 455,1377 471,1372 488,1346 491,1322 501,1309 500,1288 488,1265 482,1247 479,1214 484,1189 492,1172 503,1157 505,1149 505,1130 493,1117 489,1106 494,1095 505,1083 506,1007 503,993 491,974", "626,968 618,973 609,985 609,990 618,1004 616,1022 619,1025 625,1024 633,1010 640,1005 649,1010 649,1017 643,1032 643,1041 666,1073 667,1081 664,1095 673,1115 673,1133 666,1157 690,1191 698,1214 703,1249 700,1298 686,1345 673,1367 660,1379 642,1386 640,1393 646,1398 659,1402 678,1397 703,1398 740,1413 756,1414 762,1419 767,1428 780,1433 787,1433 797,1420 806,1391 818,1300 810,1193 803,1159 789,1113 768,1067 757,1051 733,1028 708,1014 705,1003 690,982 672,971 657,966 636,965"],
+    "Ren": ["390,1599 377,1598 368,1601 362,1614 351,1626 343,1640 342,1652 336,1668 337,1683 333,1696 334,1718 329,1728 329,1734 337,1749 346,1757 356,1757 368,1746 371,1729 384,1711 384,1697 389,1674 407,1652 405,1634 409,1625 409,1616 401,1605", "740,1599 728,1605 710,1608 696,1621 695,1625 698,1629 715,1630 724,1637 726,1642 722,1657 698,1683 697,1689 704,1702 723,1712 733,1722 741,1737 746,1755 750,1759 755,1759 764,1751 779,1711 784,1685 784,1663 781,1645 773,1625 754,1602 749,1599"],
+    "Intestinum tenue": ["696,1770 689,1761 678,1759 613,1776 582,1774 550,1779 518,1774 492,1776 452,1762 421,1761 416,1765 411,1780 409,1795 411,1817 407,1834 407,1851 415,1897 421,1908 435,1920 448,1925 471,1929 497,1929 520,1914 561,1909 574,1910 599,1924 614,1923 630,1916 640,1916 653,1920 672,1918 681,1913 690,1903 697,1883 700,1833 696,1819 698,1801"],
+    "Intestinum crassum": ["375,1724 372,1730 372,1744 361,1759 363,1775 355,1784 353,1791 351,1856 354,1871 354,1896 361,1917 362,1931 368,1944 380,1954 394,1959 409,1956 427,1938 432,1936 454,1941 486,1959 492,1959 496,1953 496,1935 492,1931 457,1928 439,1923 420,1908 414,1897 406,1851 406,1834 410,1817 408,1795 413,1769 419,1761 425,1759 457,1762 495,1776 518,1773 550,1778 561,1778 582,1773 613,1775 678,1758 690,1760 694,1764 699,1778 697,1819 701,1833 699,1875 694,1897 689,1906 680,1915 672,1919 653,1921 633,1916 605,1927 603,1930 603,1953 594,1969 594,1974 602,1977 619,1972 659,1974 689,1970 716,1957 738,1934 750,1890 753,1864 754,1814 752,1782 737,1730 732,1722 717,1709 705,1706 684,1716 665,1714 656,1708 649,1707 621,1715 601,1716 582,1721 548,1723 493,1717 419,1700 392,1708"],
+    "Clavicula": ["529,931 522,922 509,921 424,923 352,933 299,950 289,960 288,972 295,981 305,984 340,972 357,960 381,963 422,957 479,957 517,961 527,952", "578,935 579,950 582,956 589,961 618,959 635,948 647,947 700,950 756,961 768,966 775,974 800,983 811,981 819,971 819,962 810,951 782,940 751,932 662,922 589,922 580,929"],
+    "Glandula thyroidea": ["496,789 487,810 486,832 493,858 502,869 509,873 525,874 532,872 553,858 559,859 579,873 599,873 609,867 623,844 623,819 619,801 612,789 603,783 582,776 526,776 509,780"],
+    "Encephalon": ["545,55 531,48 502,48 486,53 463,65 451,65 432,70 415,79 398,95 379,104 359,122 347,139 340,154 325,174 311,199 305,231 305,253 308,270 315,291 328,307 338,313 355,316 407,297 442,295 464,299 502,314 527,317 540,314 553,304 556,299 557,138 554,128 554,73 552,65", "566,55 558,70 557,294 560,306 569,313 592,317 611,313 653,298 689,295 715,300 755,316 767,315 782,307 794,293 799,281 804,256 803,224 799,202 785,166 758,124 746,112 711,94 695,80 676,69 658,64 643,64 624,53 598,46 580,48"],
+  },
+  // what the mascot answers to the goal chosen: no longer than its question, so that the tiles stay where they are
+  TUT_GOALS = {
+    med: _T("Wir gehen in der Reihenfolge des Präparierkurses vor."),
+    dental: _T("Dann kommen Kopf, Hals und Zähne zuerst dran."),
+    nursing: _T("Dann geht es vor allem um Herz, Gefäße und innere Organe."),
+    physio: _T("Dann nehmen wir Knochen, Gelenke, Muskeln und Nerven genau."),
+    ems: _T("Dann kommen Herz, Lunge und Atemweg zuerst dran."),
+    self: _T("Erst das Grundwissen vom ganzen Körper, dann die Details."),
+  },
+  // the app's own card of an organ, for its names in the languages chosen
+  tutNames = {},
+  tutCard = (la) => tutNames[la] || (tutNames[la] = ALL_LESSONS.flatMap((l) => l.items).find((i) => (i.lat || i.la) === la) || { la, de: la }),
+  // the organ at a place of that picture, or the nearest one up to r px beside it
+  tutAt = (x, y, r) => {
+    let b = null;
+    for (const [k, v] of Object.entries(TUT_ORGANS))
+      for (const t of v) {
+        const q = t.split(" ").map((p) => p.split(",").map(Number));
+        let inside = !1;
+        for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+          const [ax, ay] = q[i],
+            [bx, by] = q[j],
+            w = bx - ax,
+            h = by - ay,
+            f = Math.max(0, Math.min(1, ((x - ax) * w + (y - ay) * h) / (w * w + h * h || 1))),
+            d = Math.hypot(ax + f * w - x, ay + f * h - y);
+          (ay > y !== by > y && x < (w * (y - ay)) / h + ax && (inside = !inside), d < r && ((r = d), (b = k)));
+        }
+        if (inside) return k;
+      }
+    return b;
+  };
+// what the mascot says: its picture (pose), beside it the bubble with a sentence (t) and a smaller one (s); k: what belongs under
+// them in the bubble; min: the room it keeps, so that what stands below stays in place. A new sentence comes up with a little jump
+function TutSay({ pose, t, s, min, children: k }) {
+  const h = React.createElement;
+  return h(
     "div",
-    { role: "img", "aria-label": _T("Schritt {0} von {1}", step, 4), style: { display: "flex", gap: 4, flex: "0 0 auto" } },
-    [1, 2, 3, 4].map((k) => React.createElement("span", { key: k, style: { width: 7, height: 7, borderRadius: "50%", background: k <= step ? C.good : C.line } })),
+    { "data-tut-say": pose, style: { display: "flex", alignItems: "flex-end", gap: 5, minHeight: min, margin: "0 0 14px" } },
+    h("img", { key: pose, src: tutPic(pose), alt: "", width: 360, height: 360, className: "ana-tut-in", style: { flex: "0 0 auto", width: 96, height: 96, marginLeft: -6, WebkitMaskImage: "linear-gradient(#000 84%, transparent)", maskImage: "linear-gradient(#000 84%, transparent)" } }),
+    h(
+      "div",
+      { key: t, role: "status", className: "ana-tut-bub", style: { position: "relative", flex: 1, minWidth: 0, background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 18, padding: "11px 14px 12px", marginBottom: 8 } },
+      h("span", { "aria-hidden": "true", style: { position: "absolute", left: -8, bottom: 24, width: 13, height: 13, background: C.card, borderLeft: `1.5px solid ${C.line}`, borderBottom: `1.5px solid ${C.line}`, borderBottomLeftRadius: 4, transform: "rotate(45deg)" } }),
+      h("div", { className: "ana-display", "data-tut-t": "1", style: { fontSize: 18.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
+      s && h("div", { className: "ana-body", style: { fontSize: 14.5, lineHeight: 1.4, color: C.inkSoft, marginTop: 3 } }, s),
+      k,
+    ),
   );
 }
-// the hint of a step: a sign, a sentence or two, the dots
-function TutCoach({ step, icon, text }) {
-  return React.createElement(
+// the mascot's body, the part v of it in view; when that changes, the picture moves there. mark: an organ marked as in the lessons,
+// with its name (bare: without, as a hint); no: the one tapped by mistake; onTap(organ or null)
+function TutBody({ view: v, height: ht, mark: mk, bare, no, onTap }) {
+  const h = React.createElement,
+    el = useRef(null),
+    inn = useRef(null),
+    [b, setB] = useState(null);
+  useLayoutEffect(() => {
+    const n = el.current,
+      f = () => setB([n.clientWidth, n.clientHeight]),
+      ro = typeof ResizeObserver < "u" ? new ResizeObserver(f) : null;
+    (f(), ro && ro.observe(n), window.addEventListener("resize", f));
+    return () => (ro && ro.disconnect(), window.removeEventListener("resize", f));
+  }, []);
+  const [W, H] = b || [1, 1],
+    [bw, bh] = TUT_BODY,
+    fit = (q) => Math.min(W / q[2], H / q[3]),
+    V = TUT_VIEWS[v],
+    // drawn in the size of the nearest view and made smaller for the others: sharp, and no larger layer than needed
+    k0 = Math.max(...Object.values(TUT_VIEWS).map(fit)),
+    k = fit(V),
+    N = mk && !bare && TUT_NAMES[mk],
+    poly = (id, c, o) => (TUT_ORGANS[id] || []).map((p, i) => h("polygon", { key: id + i, points: p, fill: c, fillOpacity: o, stroke: c, strokeWidth: 3 / k, strokeLinejoin: "round" })),
+    tap = (e) => {
+      const r = inn.current.getBoundingClientRect();
+      onTap(tutAt(((e.clientX - r.left) / r.width) * bw, ((e.clientY - r.top) / r.height) * bh, 14 / k));
+    };
+  return h(
     "div",
     {
-      "data-tut-coach": String(step),
-      className: "ana-pop",
-      style: { display: "flex", gap: 10, alignItems: "center", background: C.blueBg, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "10px 12px", marginBottom: 12 },
+      ref: el,
+      role: "img",
+      "aria-label": _T("Das Maskottchen mit seinen Organen"),
+      "data-tut-body": v,
+      onClick: onTap && tap,
+      style: { position: "relative", height: ht, overflow: "hidden", borderRadius: 20, border: `1.5px solid ${C.line}`, background: C.dim ? "linear-gradient(#273244, #1A212C)" : "linear-gradient(#EDF4FF, #D6E4FA)", cursor: onTap ? "pointer" : "default", touchAction: "manipulation" },
     },
-    React.createElement("span", { "aria-hidden": "true", style: { fontSize: 22, lineHeight: 1 } }, icon),
-    React.createElement("div", { className: "ana-body", style: { flex: 1, fontSize: 14.5, lineHeight: 1.4, color: C.ink } }, text),
-    React.createElement(TutDots, { step }),
-  );
-}
-function TutWelcome({ name, onGo, onSkip }) {
-  return React.createElement(
-    "div",
-    { "data-tut": "welcome", style: { minHeight: PAGE_H, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", padding: "24px 6px" } },
-    React.createElement("div", { "aria-hidden": "true", style: { fontSize: 56, lineHeight: 1 } }, "\u{1F44B}"),
-    React.createElement(
-      "div",
-      { className: "ana-display", style: { fontSize: 26, fontWeight: 700, color: C.ink, margin: "16px 0 8px" } },
-      name ? _T("Hallo {0}!", name) : _T("Hallo!"),
-    ),
-    React.createElement(
-      "div",
-      { className: "ana-body", style: { fontSize: 16, color: C.inkSoft, lineHeight: 1.5, maxWidth: 320, margin: "0 auto 28px" } },
-      _T("Eine kurze Tour: zwei Lernkarten, zwei Fragen – in einer Minute wei\xDFt du, wie Anatomigo funktioniert."),
-    ),
-    React.createElement(Btn, { onClick: onGo, "data-tut-go": "1" }, _T("Los geht's")),
-    React.createElement(
-      "button",
-      { onClick: onSkip, "data-tut-skip": "1", className: "ana-body", style: { marginTop: 14, background: "none", border: "none", color: C.inkSoft, fontSize: 14.5, cursor: "pointer", padding: 8 } },
-      _T("\xDCberspringen"),
-    ),
-  );
-}
-function TutDone({ onDone }) {
-  // what else there is, by its button on the bar at the bottom
-  const rows = [
-    [React.createElement(Dumbbell, { size: 26, color: C.inkSoft }), _T("Üben"), _T("Wiederhole, was f\xE4llig ist – jeden Tag ein paar Minuten.")],
-    [React.createElement(ImageIcon, { size: 26, color: C.inkSoft }), _T("Atlas"), _T("Strukturen in echten Bildern entdecken.")],
-    [
-      React.createElement(AvatarBadge, { look: AV_DEFAULT, size: 30 }),
-      _T("Profil"),
-      cloudGuest() ? _T("Dein Avatar und der Shop für deine Taler. Freunde und Rangliste gibt es mit Konto.") : _T("Dein Avatar und der Shop für deine Taler, dazu Freunde und Rangliste."),
-    ],
-  ];
-  return React.createElement(
-    "div",
-    { "data-tut": "done", style: { minHeight: PAGE_H, display: "flex", flexDirection: "column", paddingTop: 26 } },
-    React.createElement(FxBurst),
-    React.createElement(
-      "div",
-      { style: { textAlign: "center" } },
-      React.createElement("div", { "aria-hidden": "true", style: { fontSize: 50, lineHeight: 1 } }, "\u{1F389}"),
-      React.createElement("div", { className: "ana-display", style: { fontSize: 25, fontWeight: 700, color: C.ink, margin: "12px 0 6px" } }, _T("Geschafft!")),
-      React.createElement(
+    b &&
+      h(
         "div",
-        { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 330, margin: "0 auto" } },
-        _T("So l\xE4uft jede Lektion: erst Karten lernen, dann Fragen. Daf\xFCr gibt's XP und Taler."),
+        { ref: inn, "data-tut-map": mk || "", style: { position: "absolute", left: 0, top: 0, width: bw * k0, height: bh * k0, transformOrigin: "0 0", transform: `translate(${W / 2 - V[0] * k}px, ${H / 2 - V[1] * k}px) scale(${k / k0})`, transition: tutStill() ? "none" : "transform 1s cubic-bezier(.45,.05,.2,1)" } },
+        h("img", { src: tutPic("body"), alt: "", draggable: !1, style: { display: "block", width: "100%", height: "100%" } }),
+        h(
+          "svg",
+          { viewBox: `0 0 ${bw} ${bh}`, "aria-hidden": "true", style: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" } },
+          mk && h("g", { className: "ana-part-glow" }, poly(mk, MARK, 0.3)),
+          no && no !== mk && h("g", { key: no, className: "ana-pop", style: { transformBox: "fill-box", transformOrigin: "center" } }, poly(no, C.bad, 0.3)),
+          N && h("line", { x1: N[0], y1: N[1], x2: N[2], y2: N[3], stroke: MARK, strokeWidth: 2.2 / k, strokeLinecap: "round" }),
+        ),
+        N &&
+          h(
+            "div",
+            { style: { position: "absolute", left: N[0] * k0, top: N[1] * k0, transform: `translate(-50%, -50%) scale(${k0 / k})` } },
+            h("div", { className: "ana-display ana-pop", "data-tut-name": mk, style: { padding: "3px 11px 4px", borderRadius: 999, background: MARK, color: "#fff", fontSize: 15.5, fontWeight: 700, whiteSpace: "nowrap", boxShadow: "0 0 0 2px rgba(255,255,255,.85)" } }, tutCard(mk).la),
+          ),
       ),
+  );
+}
+// a page with the mascot in large on a coloured ground (stage), under it, rounded, the text (children): over the whole screen on a
+// phone, a card in a wide window
+function TutPoster({ mark, stage, low, children }) {
+  const h = React.createElement,
+    wd = useWide().w > 0,
+    pad = "var(--ana-pad, 14px)";
+  return h(
+    "div",
+    { ...mark, style: { minHeight: PAGE_H, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center" } },
+    h(
+      "div",
+      { style: { display: "flex", flexDirection: "column", ...(wd ? { boxSizing: "border-box", width: "100%", maxWidth: 560, height: `min(calc(${PAGE_H} - 40px), 920px)`, minHeight: 640, margin: "20px auto", borderRadius: 30, overflow: "hidden", border: `1.5px solid ${C.line}` } : { flex: 1 }) } },
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            flex: "1 1 auto",
+            minHeight: low || 230,
+            margin: wd ? 0 : `calc(-1 * env(safe-area-inset-top)) calc(-1 * ${pad}) 0`,
+            padding: wd ? "14px 14px 0" : "calc(env(safe-area-inset-top) + 14px) 14px 0",
+            overflow: "hidden",
+            background: C.dim ? "radial-gradient(120% 90% at 12% 0%, rgba(122,88,240,.6), rgba(122,88,240,0) 72%), linear-gradient(#26334A, #1C2535)" : "radial-gradient(120% 90% at 12% 0%, #CFC2FF, rgba(207,194,255,0) 72%), linear-gradient(#DDE9FF, #C4D8FB)",
+          },
+        },
+        stage,
+      ),
+      h("div", { style: { position: "relative", zIndex: 1, margin: wd ? "-22px 0 0" : `-22px calc(-1 * ${pad}) calc(-1 * env(safe-area-inset-bottom))`, padding: wd ? "20px 22px 14px" : `20px ${pad} calc(14px + env(safe-area-inset-bottom))`, borderRadius: "26px 26px 0 0", background: C.paper } }, children),
     ),
-    React.createElement("div", { style: { height: 22 } }),
-    React.createElement(SectionLabel, null, _T("UNTEN IN DER LEISTE")),
+  );
+}
+// the bubble over the mascot's head
+const tutCloud = (t, s) =>
     React.createElement(
       "div",
-      { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, overflow: "hidden" } },
-      rows.map(([ic, t, d], k) =>
-        React.createElement(
+      { key: t, role: "status", className: "ana-tut-in", style: { position: "relative", zIndex: 1, maxWidth: 330, padding: "12px 20px 13px", borderRadius: 22, background: C.card, border: `1.5px solid ${C.line}`, textAlign: "center", marginBottom: 14 } },
+      React.createElement("div", { className: "ana-display", "data-tut-t": "1", style: { fontSize: 23, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
+      s && React.createElement("div", { className: "ana-body", style: { fontSize: 15.5, lineHeight: 1.4, color: C.inkSoft, marginTop: 2 } }, s),
+      React.createElement("span", { "aria-hidden": "true", style: { position: "absolute", left: "calc(50% - 8px)", bottom: -9, width: 15, height: 15, background: C.card, borderRight: `1.5px solid ${C.line}`, borderBottom: `1.5px solid ${C.line}`, borderBottomRightRadius: 4, transform: "rotate(45deg)" } }),
+    ),
+  tutSkip = (go, k) =>
+    React.createElement("button", { type: "button", onClick: go, "data-tut-skip": "1", className: "ana-body", style: { background: "none", border: "none", color: C.inkSoft, fontSize: 14.5, cursor: "pointer", padding: "10px 4px", whiteSpace: "nowrap", ...k } }, _T("\xDCberspringen"));
+function TutorialScreen({ step: st, name, progress: s, onStep: go, onDone: end, onPlan, onLook, onGift }) {
+  const h = React.createElement,
+    pg = TUT_PAGES[st] || "welcome",
+    P = planOf(s),
+    g = goalOf(P.g),
+    E = examPlan(s),
+    // the topics of the way not done yet
+    G = g || goalOf("self"),
+    way = pathOf(G.id),
+    todo = way.filter((v) => v.lessons.some((l) => s.best[l.id] == null)),
+    cor = tutCard("Cor"),
+    hep = tutCard("Hepar"),
+    // the card: the whole body first, then the camera moves to the heart, then it is marked
+    [cam, setCam] = useState(tutStill() ? 2 : 0),
+    // the heart in 3D: turned by the finger; not to be shown on this device
+    [turned, setTurned] = useState(!1),
+    [no3d, setNo3d] = useState(!1),
+    grab = useRef(null),
+    // the liver: the wrong taps, the organ tapped last, found
+    [tap, setTap] = useState({ n: 0, at: null, ok: !1 }),
+    [pairs, setPairs] = useState(null),
+    pq = useMemo(() => ({ kind: "pairs", how: "name", prompt: _T("Was gehört zusammen?"), pairs: ["Cor", "Hepar", "Pulmo"].map((k) => ({ l: tutCard(k).la, r: deOf(tutCard(k)) || k, ref: {} })) }), []),
+    // the present: seen on this visit (it is given once)
+    [gift] = useState(() => !s.tutGift),
+    tomorrow = calStr(new Date(Date.now() + 864e5)),
+    [ex, setEx] = useState(P.ex && P.ex >= tomorrow ? P.ex : ""),
+    big = useWide().w > 0,
+    room = (n, max) => `clamp(156px, calc(${PAGE_H} - ${n}px), ${big ? 620 : max}px)`,
+    next = () => go(st + 1),
+    look = avLook(s);
+  // its pictures and the 3D heart are there when their page comes
+  useEffect(() => {
+    ["body", "think", "thumb", "idea", "you", "cool", "search", "strong", "cup"].forEach((k) => (new Image().src = tutPic(k)));
+  }, []);
+  useEffect(() => {
+    if (pg !== "goal" && pg !== "card") return;
+    try {
+      glbCache[TUT_HEART] || new window.THREE.GLTFLoader().load(TUT_HEART, (v) => (glbCache[TUT_HEART] = glbCache[TUT_HEART] || v), void 0, () => {});
+    } catch {}
+  }, [pg]);
+  useEffect(() => {
+    if (pg !== "card" || cam > 1) return;
+    const t = setTimeout(() => setCam(cam + 1), cam ? 950 : 650);
+    return () => clearTimeout(t);
+  }, [pg, cam]);
+  useEffect(() => {
+    pg === "prize" && (sfx("win"), onGift());
+  }, [pg]);
+  useAutoSay("tut|" + pg + (pg === "card" && cam > 1 ? 1 : 0), pg === "card" && cam > 1 ? cor.la : null);
+  if (pg === "welcome")
+    return h(
+      TutPoster,
+      {
+        mark: { "data-tut": pg },
+        stage: h(
+          React.Fragment,
+          null,
+          tutCloud(name ? _T("Hallo {0}!", name) : _T("Hallo!"), _T("Ich bin Anatomigo und zeige dir, wie hier alles geht.")),
+          h("img", { src: tutPic("wave"), alt: "", width: 640, height: 640, className: "ana-tut-bob", style: { display: "block", height: `clamp(170px, calc(${PAGE_H} - 410px), min(102vw, 540px))`, width: "auto", marginBottom: 6 } }),
+        ),
+      },
+      h("div", { className: "ana-body", style: { fontSize: 16, lineHeight: 1.45, color: C.ink, maxWidth: 340, margin: "0 auto 16px" } }, _T("In zwei Minuten lernst du deine ersten drei Begriffe und bekommst deinen eigenen Lernplan.")),
+      h(Btn, { onClick: next, "data-tut-go": "1" }, _T("Los geht's")),
+      tutSkip(end, { marginTop: 4 }),
+    );
+  let say, body, on = !0, label = _T("Weiter"), more = null;
+  if (pg === "goal") {
+    say = g ? ["thumb", _T("Alles klar: {0}!", g.label), TUT_GOALS[g.id] || g.hint] : ["think", _T("Wofür lernst du?"), _T("Dann weiß ich, was für dich zuerst drankommt.")];
+    on = !!g;
+    body = h(
+      "div",
+      { role: "radiogroup", "aria-label": _T("Wofür lernst du?"), style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 } },
+      GOALS.map((v) => {
+        const o = P.g === v.id;
+        return h(
+          "button",
+          {
+            key: v.id,
+            type: "button",
+            role: "radio",
+            "aria-checked": o,
+            "data-goal": v.id,
+            onClick: () => (haptic("know"), onPlan({ g: v.id, u: null })),
+            className: "ana-display",
+            style: { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, minWidth: 0, minHeight: `clamp(84px, calc((${PAGE_H} - 330px) / 3), ${big ? 190 : 150}px)`, padding: "10px 6px", borderRadius: 18, cursor: "pointer", fontSize: "min(16.5px, 4.3vw)", fontWeight: 700, lineHeight: 1.15, color: C.ink, background: o ? C.blueBg : C.card, border: `2px solid ${o ? CLOUD_BLUE : C.line}`, borderBottomWidth: 4 },
+          },
+          h("span", { "aria-hidden": "true", style: { fontSize: 34, lineHeight: 1.1 } }, v.icon),
+          h("span", { style: { maxWidth: "100%", overflowWrap: "anywhere", hyphens: "auto" } }, v.label),
+          o && h("span", { "aria-hidden": "true", className: "ana-pop", style: { position: "absolute", top: -7, right: -5, width: 24, height: 24, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center" } }, h(Check, { size: 15, color: "#fff", strokeWidth: 3.6 })),
+        );
+      }),
+    );
+  } else if (pg === "card") {
+    say = ["idea", _T("Schau mal in mich hinein!"), _T("Jede Lektion beginnt mit Karten: ein Bild, der Name und ein kurzer Fakt.")];
+    body = h(
+      React.Fragment,
+      null,
+      h(TutBody, { view: cam ? "chest" : "all", mark: cam > 1 ? "Cor" : null, height: room(400, 430) }),
+      h(
+        "div",
+        { style: { padding: "12px 2px 6px", opacity: cam > 1 ? 1 : 0, transition: "opacity .35s" } },
+        h("div", { className: "ana-display", style: { display: "flex", alignItems: "center", gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.15, color: C.ink } }, h("span", { style: { flex: 1, minWidth: 0 } }, cor.la), h(SpeakBtn, { text: cor.la, color: "#C92A2A", size: 36 })),
+        h("div", { className: "ana-display", style: { fontSize: 16, fontWeight: 600, color: inkOf("#C92A2A"), margin: "1px 0 5px" } }, deOf(cor)),
+        h("div", { className: "ana-body", style: { fontSize: 15.5, lineHeight: 1.45, color: C.ink } }, _T("Es schlägt rund 100.000-mal am Tag und pumpt dabei Blut durch den ganzen Körper.")),
+      ),
+    );
+  } else if (pg === "turn") {
+    say = no3d
+      ? ["idea", _T("3D klappt hier gerade nicht."), _T("Kein Problem: Die Bilder gehen immer.")]
+      : turned
+        ? ["thumb", _T("Von allen Seiten schön!"), _T("Mit zwei Fingern kommst du auch näher heran.")]
+        : ["you", _T("Dreh mein Herz!"), _T("Zieh mit dem Finger darüber. Vieles gibt es hier auch in 3D.")];
+    body = h(
+      "div",
+      {
+        "data-tut-turn": turned ? "1" : "0",
+        onPointerDown: (e) => (grab.current = [e.clientX, e.clientY]),
+        onPointerMove: (e) => grab.current && !turned && Math.hypot(e.clientX - grab.current[0], e.clientY - grab.current[1]) > 24 && setTurned(!0),
+        onPointerUp: () => (grab.current = null),
+        style: { background: C.card, borderRadius: 20, border: `1.5px solid ${C.line}`, padding: 8 },
+      },
+      h(RealModel3D, { file: TUT_HEART, spin: !0, highlight: [], accent: "#D9302C", height: Math.max(210, Math.min(big ? 600 : 480, window.innerHeight - 368)), label: "", onFail: setNo3d }),
+    );
+  } else if (pg === "tap") {
+    const w = tap.at && tutCard(tap.at);
+    say = tap.ok
+      ? ["thumb", _T("Genau, das ist {0}!", hep.la), _T("Sie liegt rechts. Im Bild ist das links, denn in der Anatomie zählt immer die Seite des Körpers.")]
+      : tap.at
+        ? ["think", _T("Das ist {0} ({1}).", w.la, deOf(w) || w.la), _T("Die Leber ist groß und braun. Versuch es noch mal!")]
+        : ["search", _T("Und wo ist meine Leber?"), _T("Ihr Fachname ist {0}. Tippe sie im Bild an!", hep.la)];
+    on = tap.ok;
+    body = h(TutBody, {
+      view: "belly",
+      height: room(286, 560),
+      mark: tap.ok || tap.n > 1 ? "Hepar" : null,
+      bare: !tap.ok,
+      no: tap.ok ? null : tap.at,
+      onTap: tap.ok
+        ? null
+        : (k) => {
+            if (!k) return void haptic("pick");
+            k === "Hepar" ? (sfx("ok", !1, 1), setTap({ ...tap, ok: !0 })) : (sfx("bad", !1), setTap({ n: tap.n + 1, at: k, ok: !1 }));
+          },
+    });
+  } else if (pg === "pairs") {
+    say = pairs
+      ? [pairs.ok ? "strong" : "thumb", pairs.ok ? _T("Alles richtig!") : _T("Gut gemacht!"), _T("In den Lektionen gibt es noch viel mehr: eintippen, wischen, sortieren, hören und Fehler finden.")]
+      : ["think", _T("Was gehört zusammen?"), _T("Tippe immer zwei an, die dasselbe bedeuten.")];
+    on = !!pairs;
+    body = h("div", { style: { paddingTop: 2 } }, h(PairsAnswer, { q: pq, color: CLOUD_BLUE, done: !!pairs, onResult: (ok) => (sfx("ok", !1, 2), setPairs({ ok })) }));
+  } else if (pg === "prize") {
+    const row = (ic, t, d) =>
+      h(
+        "div",
+        { key: t, style: { display: "flex", alignItems: "center", gap: 12, padding: "6px 13px", textAlign: "left" } },
+        h("span", { "aria-hidden": "true", style: { flex: "0 0 30px", fontSize: 25, lineHeight: 1, textAlign: "center" } }, ic),
+        h("div", { style: { minWidth: 0 } }, h("div", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t), h("div", { className: "ana-body", style: { fontSize: 13.5, lineHeight: 1.35, color: C.inkSoft } }, d)),
+      );
+    return h(
+      TutPoster,
+      {
+        mark: { "data-tut": pg },
+        low: 210,
+        stage: h(
+          React.Fragment,
+          null,
+          h(FxBurst),
+          tutCloud(_T("Geschafft!"), _T("Deine ersten drei Begriffe sitzen.")),
+          h("img", { src: tutPic("cup"), alt: "", width: 640, height: 640, className: "ana-tut-bob", style: { display: "block", height: `clamp(120px, calc(${PAGE_H} - ${big ? 580 : 500}px), 340px)`, width: "auto", marginBottom: 6 } }),
+        ),
+      },
+      gift &&
+        h(
           "div",
-          { key: k, "data-tut-row": String(k), style: { display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderTop: k ? `1px solid ${C.line}` : "none" } },
-          React.createElement("span", { "aria-hidden": "true", style: { display: "flex", justifyContent: "center", flex: "0 0 30px" } }, ic),
-          React.createElement(
+          { "data-tut-gift": TUT_GIFT, className: "ana-pop", style: { display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", marginBottom: 10, borderRadius: 16, background: C.goldBg, border: `2px solid ${C.gold}`, textAlign: "left" } },
+          h("span", { "aria-hidden": "true", style: { fontSize: 32, lineHeight: 1 } }, "\u{1F381}"),
+          h("div", { style: { flex: 1, minWidth: 0 } }, h("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.goldInk } }, _T("{0} Taler für dich", TUT_GIFT)), h("div", { className: "ana-body", style: { fontSize: 13.5, lineHeight: 1.35, color: C.ink } }, _T("Ein Geschenk zum Start. Im Shop reicht es schon für ein neues T-Shirt."))),
+        ),
+      h(
+        "div",
+        { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "4px 0", marginBottom: 14 } },
+        row("\u{1F525}", _T("Serie"), _T("Wächst mit jedem Tag, an dem du lernst.")),
+        row("\u{26A1}", _T("XP"), _T("Punkte für richtige Antworten.")),
+        row("\u{1FA99}", _T("Taler"), _T("Fürs Lernen verdient, im Shop ausgegeben.")),
+        row("\u{2764}\u{FE0F}", _T("Herzen"), _T("Drei pro Lektion. Jeder Fehler kostet eins.")),
+      ),
+      h(Btn, { onClick: next, "data-tut-next": "1" }, _T("Weiter")),
+    );
+  } else if (pg === "figure") {
+    say = ["cool", _T("Und wer bist du?"), _T("Such dir eine Figur aus. Kleidung und Frisuren findest du später im Profil.")];
+    body = h(
+      React.Fragment,
+      null,
+      h(
+        "div",
+        { role: "radiogroup", "aria-label": _T("Und wer bist du?"), style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 } },
+        ["m", "f"].map((b) => {
+          const o = look.body === b;
+          return h(
+            "button",
+            { key: b, type: "button", role: "radio", "aria-checked": o, "aria-label": b === "m" ? _T("Männliche Figur") : _T("Weibliche Figur"), "data-tut-figure": b, onClick: () => o || onLook({ avBody: b, ...(s.avHair && s.avHair !== "long" ? {} : { avHair: b === "f" ? "long" : null }) }), style: { position: "relative", display: "flex", justifyContent: "center", alignItems: "flex-end", minWidth: 0, padding: "14px 4px 12px", borderRadius: 20, cursor: "pointer", background: o ? C.blueBg : C.card, border: `2px solid ${o ? CLOUD_BLUE : C.line}`, borderBottomWidth: 4 } },
+            h(AvatarArt, { look: { ...look, body: b, pose: o ? "wave" : "stand", hair: b === look.body ? look.hair : b === "f" ? "long" : "short", beard: "none" }, size: Math.round(Math.max(170, Math.min(big ? 430 : 340, window.innerHeight - 450, (Math.min(window.innerWidth, 560) / 2 - 38) * 1.8))), title: "" }),
+            o && h("span", { "aria-hidden": "true", className: "ana-pop", style: { position: "absolute", top: -7, right: -5, width: 26, height: 26, borderRadius: "50%", background: CLOUD_BLUE, display: "flex", alignItems: "center", justifyContent: "center" } }, h(Check, { size: 16, color: "#fff", strokeWidth: 3.6 })),
+          );
+        }),
+      ),
+      h(
+        "div",
+        { role: "radiogroup", "aria-label": _T("Hautton"), style: { display: "flex", justifyContent: "center", gap: 10, marginTop: 16 } },
+        Object.keys(AV_SKINS).map((k, i) => {
+          const o = look.skin === k;
+          return h("button", { key: k, type: "button", role: "radio", "aria-checked": o, "aria-label": _T("Hautton {0}", i + 1), "data-tut-skin": k, onClick: () => o || onLook({ avSkin: k }), style: { width: 42, height: 42, padding: 0, borderRadius: "50%", cursor: "pointer", background: AV_SKINS[k].g[1], border: `3px solid ${o ? CLOUD_BLUE : C.card}`, boxShadow: `0 0 0 1.5px ${o ? CLOUD_BLUE : C.line}` } });
+        }),
+      ),
+    );
+  } else {
+    const n = way.reduce((k, v) => k + v.lessons.length, 0);
+    say = ["strong", _T("Dein Plan steht!"), _T("{0}: {1}. Damit fängst du an:", G.label, lessonsN(n))];
+    label = _T("Zeig mir die App");
+    more = linkBtn({ onClick: () => end("lesson"), "data-tut-lesson": "1", style: { margin: "10px auto 0" } }, syFresh(s) ? _T("Gleich zur ersten Lektion") : _T("Gleich zur nächsten Lektion"));
+    body = h(
+      React.Fragment,
+      null,
+      h(
+        "div",
+        { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 18, padding: "6px 14px" } },
+        (todo.length ? todo : way).slice(0, 3).map((v, i) =>
+          h(
             "div",
-            { style: { minWidth: 0 } },
-            React.createElement("div", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, color: C.ink } }, t),
-            React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.35 } }, d),
+            { key: v.key, "data-tut-topic": v.unit.id, className: "ana-tut-in", style: { display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: i ? `1px solid ${C.line}` : "none", animationDelay: 0.12 * i + 0.1 + "s" } },
+            h("span", { "aria-hidden": "true", style: { flex: "0 0 42px", width: 42, height: 42, borderRadius: 13, background: v.unit.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 } }, v.unit.icon),
+            h("div", { style: { minWidth: 0 } }, h("div", { className: "ana-display", style: { fontSize: 16, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, v.unit.title), h("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft } }, lessonsN(v.lessons.length))),
+          ),
+        ),
+      ),
+      G.id !== "self" &&
+        h(
+          "div",
+          { "data-tut-exam": E ? E.days : "none", style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 18, padding: "13px 14px", marginTop: 12 } },
+          h("label", { htmlFor: "ana-tut-exam", className: "ana-display", style: { display: "block", fontSize: 16, fontWeight: 700, lineHeight: 1.25, color: C.ink } }, _T("Hast du schon einen Prüfungstermin?")),
+          h(DateField, {
+            id: "ana-tut-exam",
+            value: ex,
+            min: tomorrow,
+            max: calStr(new Date(Date.now() + 864e5 * 800)),
+            onChange: (d) => {
+              setEx(d);
+              d >= tomorrow ? (haptic("medal"), onPlan({ ex: d, r: restDays(dayGap(todayStr(), d)) })) : !d && P.ex && onPlan({ ex: null, r: null });
+            },
+            style: { marginTop: 9 },
+          }),
+          h("div", { className: "ana-body", "data-tut-exam-text": "1", style: { fontSize: 14, lineHeight: 1.45, color: E && E.days > 0 ? C.ink : C.inkSoft, marginTop: 8 } }, E && E.days > 0 ? (E.T > 7 ? _T("{0}. Für alles ist das knapp: Im Lernplan wählst du später die Themen deiner Prüfung aus.", daysTo(E.days)) : _T("{0}. Mit {1} am Tag schaffst du alles.", daysTo(E.days), lessonsN(E.T))) : _T("Dann teile ich dir den Stoff auf die Tage davor auf. Das geht auch später noch.")),
+        ),
+    );
+  }
+  return h(
+    "div",
+    { "data-tut": pg, style: { minHeight: PAGE_H, display: "flex", flexDirection: "column" } },
+    h(TopBar, { onBack: () => go(st - 1), right: tutSkip(end, { padding: "6px 2px" }) }, h(ProgressBar, { value: st / (TUT_PAGES.length - 1), color: C.good })),
+    h(TutSay, { pose: say[0], t: say[1], s: say[2], min: pg === "goal" ? 122 : void 0 }),
+    h("div", { key: pg, className: "ana-tut-page", style: { flex: 1 } }, body),
+    h("div", { style: { ...lessonNav(), flexDirection: "column", gap: 0 } }, h(Btn, { onClick: () => (pg === "plan" ? end("spots") : next()), disabled: !on, "data-tut-next": "1" }, label), more),
+  );
+}
+// after the first steps: over the app's areas. Each comes on show, all else is darkened but its button on the bar and what matters
+// most in it; the last is the next lesson (fresh: the very first one). A tap anywhere goes on
+const TUT_SPOTS = [
+  { tab: "practice", sel: "[data-daily]", pose: "strong", t: _T("Hier übst du"), s: _T("Jeden Tag warten drei Challenges mit Talern. Dazu Karteikarten, Fälle und Duelle mit Freunden.") },
+  { tab: "atlas", sel: "[data-area=atlas] input", pose: "search", t: _T("Das ist der Atlas"), s: _T("Such nach einer Struktur und ich zeige sie dir im Bild.") },
+  { tab: "profile", sel: "[data-avatar-card]", pose: "cool", t: _T("Und das bist du"), s: _T("Im Profil findest du deinen Avatar, den Shop, deine Erfolge und deine Freunde.") },
+  { tab: "learn", sel: "[data-goon]", pose: "you", t: _T("Hier geht es immer weiter"), s: _T("Deine nächste Lektion steht ganz oben. Bereit für die erste?"), s2: _T("Deine nächste Lektion steht immer ganz oben.") },
+];
+function TourSpots({ at, fresh, onStep: go, onEnd: end, onStart }) {
+  const h = React.createElement,
+    S = TUT_SPOTS[at],
+    last = at === TUT_SPOTS.length - 1,
+    box = useRef(null),
+    [R, setR] = useState(null);
+  useLayoutEffect(() => {
+    const rect = (q, p) => {
+        const e = document.querySelector(q),
+          r = e && e.getBoundingClientRect();
+        return r && r.width ? { x: r.left - p, y: r.top - p, w: r.width + 2 * p, h: r.height + 2 * p } : null;
+      },
+      f = () => setR({ W: window.innerWidth, H: window.innerHeight, a: rect(S.sel, 6), b: rect(`[data-tabbar] [data-tab=${S.tab}]`, -1), n: box.current ? box.current.offsetHeight : 170 }),
+      t = [0, 90, 320, 800].map((n) => setTimeout(f, n));
+    (f(), window.addEventListener("resize", f), window.addEventListener("scroll", f, { passive: !0 }));
+    return () => (t.forEach(clearTimeout), window.removeEventListener("resize", f), window.removeEventListener("scroll", f));
+  }, [at]);
+  useEffect(() => {
+    const b = box.current && box.current.querySelector("[data-spot-next]");
+    b && b.focus({ preventScroll: !0 });
+    const k = (e) => e.key === "Escape" && end();
+    return (window.addEventListener("keydown", k), () => window.removeEventListener("keydown", k));
+  }, [at]);
+  const next = () => (haptic("tab"), last ? onStart() : go(at + 1)),
+    // the bubble under what is shown, or over it where there is no room
+    A = R && R.a,
+    low = R ? (R.b ? R.b.y : R.H) - 8 : 0,
+    top = !R ? 0 : !A ? Math.max(20, R.H * 0.3) : A.y + A.h + 14 + R.n < low ? A.y + A.h + 14 : A.y - 14 - R.n > 8 ? A.y - 14 - R.n : Math.max(8, low - R.n),
+    left = A && R.W > 500 ? Math.max(0, Math.min(R.W - 480, A.x + A.w / 2 - 240)) : 0,
+    hole = (r, k, o) => r && h("rect", { key: k, x: r.x, y: r.y, width: r.w, height: r.h, rx: k === "a" ? 22 : 16, ...o });
+  return h(
+    "div",
+    { role: "dialog", "aria-modal": "true", "aria-label": S.t, "data-spot": S.tab, onClick: () => last || next(), style: { position: "fixed", inset: 0, zIndex: 60, touchAction: "none" } },
+    R &&
+      h(
+        "svg",
+        { key: at, width: R.W, height: R.H, "aria-hidden": "true", className: "ana-tut-dim", style: { position: "absolute", inset: 0 } },
+        h("mask", { id: "ana-spot" }, h("rect", { width: "100%", height: "100%", fill: "#fff" }), hole(R.a, "a", { fill: "#000" }), hole(R.b, "b", { fill: "#000" })),
+        h("rect", { width: "100%", height: "100%", fill: "#0B111B", fillOpacity: C.dim ? 0.78 : 0.68, mask: "url(#ana-spot)" }),
+        hole(R.a, "a", { fill: "none", stroke: "#fff", strokeWidth: 2.5 }),
+        hole(R.b, "b", { fill: "none", stroke: "#fff", strokeWidth: 2.5 }),
+      ),
+    h(
+      "div",
+      { style: { position: "absolute", top, left, width: R && R.W > 500 ? 480 : "100%", opacity: R ? 1 : 0 } },
+      h(
+        "div",
+        { ref: box, onClick: (e) => e.stopPropagation(), style: { maxWidth: 480, margin: "0 auto", padding: "0 14px" } },
+        h(
+          TutSay,
+          { pose: S.pose, t: S.t, s: fresh ? S.s : S.s2 || S.s },
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: "6px 6px", marginTop: 10 } },
+            h("div", { role: "img", "aria-label": _T("Schritt {0} von {1}", at + 1, TUT_SPOTS.length), style: { display: "flex", gap: 5, flex: "1 0 auto" } }, TUT_SPOTS.map((v, i) => h("span", { key: v.tab, style: { width: 8, height: 8, borderRadius: "50%", background: i === at ? CLOUD_BLUE : C.line } }))),
+            last && h("button", { type: "button", onClick: end, "data-spot-end": "1", className: "ana-display", style: { padding: "9px 8px", border: "none", background: "none", color: C.inkSoft, fontSize: 14.5, fontWeight: 600, cursor: "pointer" } }, _T("Später")),
+            h("button", { type: "button", onClick: next, "data-spot-next": "1", className: "ana-display", style: { padding: "10px 18px", borderRadius: 999, border: "none", background: last ? C.goodDark : fillOf(CLOUD_BLUE), color: "#fff", fontSize: 15.5, fontWeight: 700, cursor: "pointer" } }, last ? _T("Los geht's") : _T("Weiter")),
           ),
         ),
       ),
     ),
-    React.createElement("div", { style: { flex: 1, minHeight: 16 } }),
-    React.createElement("div", { style: lessonNav() }, React.createElement(Btn, { onClick: onDone, "data-tut-done": "1" }, _T("Los geht's!"))),
   );
-}
-function TutorialScreen({ step: st, name, onStep, onDone }) {
-  const L = findLesson(TUT_LESSON),
-    U = UNITS.find((u) => u.id === L.unitId),
-    its = useMemo(() => TUT_ITEMS.map((id) => L.items.find((i) => i.id === id)).filter(Boolean), [L]),
-    two = useMemo(() => ({ ...L, items: its }), [L, its]),
-    // the two questions: tap the ulna in a picture, then type the name of the radius at the "?" (a picture question or
-    // one on the name where a picture does not work out)
-    qs = useMemo(() => {
-      const t = quizMarksFor(L.id) || {},
-        a = platesFor(L.id),
-        u = its[0],
-        r = its[1] || its[0];
-      return [makePointQuestion(u, L, t[u.id], a) || makeQuestion(u, L, "fig"), makeTypeQuestion(r, L, t[r.id], a) || makeQuestion(r, L, "term-la")];
-    }, [L, its]),
-    coach = (k) =>
-      k === 1
-        ? React.createElement(TutCoach, { step: 1, icon: "\u{1F4D6}", text: _T("Jede Lektion beginnt mit Lernkarten: Bild, Name und ein kurzer Fakt.") })
-        : k === 2
-          ? React.createElement(TutCoach, { step: 2, icon: "\u{1F446}", text: _T("Antippen: Tippe im Bild auf die richtige Stelle.") })
-          : React.createElement(TutCoach, { step: 3, icon: "⌨️", text: _T("Eintippen: Schreib den Namen. Kleine Tippfehler sind okay.") });
-  if (st === 0) return React.createElement(TutWelcome, { name, onGo: () => onStep(1), onSkip: onDone });
-  if (st === 1)
-    return React.createElement(LearnScreen, { key: "tut-learn", lesson: two, unit: U, onExit: () => onStep(0), onQuiz: () => onStep(2), coach: coach(1) });
-  if (st === 2 || st === 3)
-    return React.createElement(QuizScreen, {
-      key: "tut-q" + st,
-      questions: [qs[st - 2]],
-      unit: U,
-      heartsEnabled: !1,
-      title: L.title,
-      onExit: () => onStep(st - 1),
-      onFinish: () => onStep(st + 1),
-      coach: () => coach(st),
-    });
-  return React.createElement(TutDone, { onDone });
 }
 function AnatomiaApp() {
   const [s, r] = useState(null),
@@ -34626,19 +35095,32 @@ function AnatomiaApp() {
       { className: "ana-body", style: { minHeight: PAGE_H, display: "flex", alignItems: "center", justifyContent: "center", color: C.inkSoft } },
       _T("Lade deinen Fortschritt \u2026"),
     );
-  else if (o.name === "tut")
-    A = React.createElement(TutorialScreen, {
-      step: o.step || 0,
-      name: (cl.profile && cl.profile.name) || "",
-      onStep: (k) => e({ name: "tut", step: k }),
-      onDone: () => {
+  else if (o.name === "tut") {
+    // how: "spots" over the areas, "lesson" straight into the first one, else (left early) to the menu, or back to the settings
+    const out = (how) => {
         r((p) => {
           const f = { ...p, tut: 1 };
           return (saveProgress(f), f);
         });
-        e({ name: "home", tab: "learn" });
+        const z = how === "lesson" && nextOpen(s, levelUnits(UNITS, s.level || "alle"));
+        z ? i(z.lesson.id) : e(how === "spots" ? { name: "home", tab: TUT_SPOTS[0].tab, spot: 0 } : o.again ? { name: "settings" } : { name: "home", tab: "learn" });
       },
+      put = (u) =>
+        r((p) => {
+          const f = { ...p, ...u(p) };
+          return (saveProgress(f), f);
+        });
+    A = React.createElement(TutorialScreen, {
+      step: o.step || 0,
+      name: (cl.profile && cl.profile.name) || "",
+      progress: s,
+      onStep: (k) => e({ name: "tut", step: k, again: o.again }),
+      onDone: out,
+      onPlan: setPlan,
+      onLook: (u) => (haptic(u.avBody ? "wear" : "pick"), put(() => u)),
+      onGift: () => put((p) => (p.tutGift ? {} : { tutGift: 1, coins: (p.coins || 0) + TUT_GIFT })),
     });
+  }
   else if (o.name === "home") {
     const free = { color: C.gold, dark: "#C99A04", back: "home" },
       onDue = () => {
@@ -34793,6 +35275,7 @@ function AnatomiaApp() {
   else if (o.name === "settings")
     A = React.createElement(SettingsScreen, {
       progress: s,
+      onTour: () => e({ name: "tut", step: 0, again: 1 }),
       onAccount: () => e({ name: "account" }),
       onExit: () => e({ name: "home" }),
       onSet: setVoice,
@@ -35217,6 +35700,19 @@ function AnatomiaApp() {
     React.createElement(SvgDefs, null),
     React.createElement("div", { id: "ana-screen", "data-wide": wd.w + (wd.side ? "s" : ""), style: { "--ana-pad": wd.w ? "22px" : "14px", maxWidth: wd.w ? (gate || first ? 620 : PAGE_W[o.name] || 664) : 480, margin: "0 auto", padding: `0 var(--ana-pad) ${bar ? `calc(${BAR_H + 14}px - max(0px, env(safe-area-inset-bottom) - ${BAR_GAP}px))` : 0}` } }, A),
     !gate && React.createElement(TabBar, { on: bar, tab, onTab: toTab, progress: s }),
+    // after the first steps: over the areas, to the first lesson
+    bar &&
+      o.spot != null &&
+      React.createElement(TourSpots, {
+        at: o.spot,
+        fresh: syFresh(s),
+        onStep: (k) => ((pg.current.y["home/" + TUT_SPOTS[k].tab] = 0), e({ name: "home", tab: TUT_SPOTS[k].tab, spot: k })),
+        onEnd: () => e({ name: "home", tab: "learn" }),
+        onStart: () => {
+          const z = nextOpen(s, levelUnits(UNITS, s.level || "alle"));
+          z ? i(z.lesson.id) : e({ name: "home", tab: "learn" });
+        },
+      }),
     // the iPhone app: its status bar (time, battery) is dark when the phone is light and light when it is dark; where the
     // app's look differs from the phone's, a strip in the phone's look under it keeps it readable
     hapNative() &&
