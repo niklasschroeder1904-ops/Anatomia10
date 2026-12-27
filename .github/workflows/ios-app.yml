@@ -9,7 +9,8 @@ name: iPhone-App prüfen
 # (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
 # and the countdown planned for the next evenings, and the names read aloud (VoiceTests): heard on silent, a voice for each
-# language. A third one goes through the first steps of a new app to its first lesson ("einfuehrung").
+# language, a recording of the app's own voices. A third one goes through the first steps of a new app to its first lesson
+# ("einfuehrung").
 on:
   push:
     branches: [main]
@@ -86,8 +87,12 @@ jobs:
                 hv.forEach(function (a) { haptic.apply(null, a); });
                 d.textContent += " · " + hv.length + " Vibrationen";
               } catch (e) { d.textContent += " · haptic Fehler " + e; }
-              // a name read aloud by the app (NameVoice writes into the log with which voice, and that it is heard on silent)
-              try { speakTerm("Musculus gluteus maximus"); d.textContent += " · gesprochen"; } catch (e) { d.textContent += " · voice Fehler " + e; }
+              // a name read aloud by the app: the recording that comes with it, then the iPhone's voice (NameVoice writes into the
+              // log what it plays, and that it is heard on silent)
+              try {
+                speakTerm("Musculus biceps brachii"); d.textContent += " · gesprochen";
+                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 6000);
+              } catch (e) { d.textContent += " · voice Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test2.json", text: "{\"ci\":2}" }); } catch (e) {} }, 5000);
@@ -296,8 +301,9 @@ jobs:
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 4 || true
-          SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*gluteus" vibration.txt || SPRICHT=ja
-          echo "Ein Name von der App gesprochen, auch bei lautlos zu hören: $SPRICHT"
+          SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
+          SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
+          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
@@ -350,6 +356,7 @@ jobs:
           test "$WIDGET" = ja || { echo "Der Plan für das Widget liegt nicht im gemeinsamen Ordner"; exit 1; }
           test "$VIB" -ge 40 && test "$VIBBAD" = 0 || { echo "Vibrationen fehlen oder sind fehlerhaft"; exit 1; }
           test "$SPRICHT" = ja || { echo "Die App liest den Namen nicht selbst vor"; exit 1; }
+          test "$SPIELT" = ja || { echo "Die App spielt die Aufnahme des Namens nicht"; exit 1; }
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here
       - name: Abstürze
@@ -428,7 +435,7 @@ jobs:
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep "^Trennung:" test.log || true
           grep "^Von selbst gestartet:" test.log || true
-          grep -q "Executed 21 tests, with 0 failures" test.log || { echo "nicht alle einundzwanzig Prüfungen gelaufen"; exit 1; }
+          grep -q "Executed 24 tests, with 0 failures" test.log || { echo "nicht alle vierundzwanzig Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
       - name: Bilder des Widgets aufheben

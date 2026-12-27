@@ -45,6 +45,7 @@
 		A10000000000000000000155 /* ana-still.wav in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000245 /* ana-still.wav */; };
 		A10000000000000000000156 /* ReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000246 /* ReminderTests.swift */; };
 		A10000000000000000000157 /* plan.json in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000247 /* plan.json */; };
+		A10000000000000000000160 /* name.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000250 /* name.caf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -121,6 +122,7 @@
 		A10000000000000000000245 /* ana-still.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-still.wav"; path = "Klang/ana-still.wav"; sourceTree = "<group>"; };
 		A10000000000000000000246 /* ReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000247 /* plan.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = plan.json; sourceTree = "<group>"; };
+		A10000000000000000000250 /* name.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = name.caf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -228,6 +230,7 @@
 				A10000000000000000000249 /* VoiceTests.swift */,
 				A10000000000000000000226 /* widgets.json */,
 				A10000000000000000000247 /* plan.json */,
+				A10000000000000000000250 /* name.caf */,
 			);
 			path = AnatomiaTests;
 			sourceTree = "<group>";
@@ -366,6 +369,7 @@
 				A10000000000000000000138 /* Assets.xcassets in Resources */,
 				A10000000000000000000139 /* widgets.json in Resources */,
 				A10000000000000000000157 /* plan.json in Resources */,
+				A10000000000000000000160 /* name.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -389,7 +393,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Copies the Anatomia web app (index.html, translations, images, 3D models, the avatar's layers in av/)\n# from the repository root into the app bundle as the folder \"Web\".\nset -e\nSRC=\"${PROJECT_DIR}/..\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Web\"\nmkdir -p \"${DST}\"\nrsync -a --delete --include='/av/' --include='*.html' --include='*.js' --include='*.jpg' --include='*.jpeg' --include='*.png' --include='*.webp' --include='*.glb' --include='*.webmanifest' --exclude='*' \"${SRC}/\" \"${DST}/\"\necho \"Copied web app to ${DST}\"\n";
+			shellScript = "# Copies the Anatomia web app (index.html, translations, images, 3D models, the avatar's layers in av/, the first of the\n# app's own voices in stimme/; the others come from the website when chosen) from the repository root into the app bundle as the folder \"Web\".\nset -e\nSRC=\"${PROJECT_DIR}/..\"\nDST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Web\"\nmkdir -p \"${DST}\"\nrsync -a --delete --include='/av/' --include='/stimme/' --include='/stimme/klar/' --include='/stimme/norsk/' --include='/stimme/*/*.bin' --include='/stimme/*/*.json' --include='*.html' --include='*.js' --include='*.jpg' --include='*.jpeg' --include='*.png' --include='*.webp' --include='*.glb' --include='*.webmanifest' --exclude='*' \"${SRC}/\" \"${DST}/\"\necho \"Copied web app to ${DST}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

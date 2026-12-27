@@ -1,18 +1,22 @@
 import AVFoundation
 import WebKit
 
-/// Reads the names aloud with the iPhone's own voices. The page could do it by itself (speechSynthesis), but iOS takes that
-/// for a sound of the interface: with the iPhone on silent nothing is heard. The app speaks as media (audio session
-/// "playback"): heard on silent, too, and as loud as the volume buttons say. Music of another app gets quieter for the moment
-/// of a name and comes back after it. Works offline: the voices are stored on the iPhone.
+/// Reads the names aloud, with one of the app's own voices (recordings) or with the iPhone's voice. The page could do it by
+/// itself, but iOS takes its speech for a sound of the interface: with the iPhone on silent nothing is heard, and a recording it
+/// plays stops the music of another app. The app speaks as media (audio session "playback"): heard on silent, too, and as loud
+/// as the volume buttons say. Music of another app gets quieter for the moment of a name and comes back after it.
 ///
-/// The page posts { say: "Musculus biceps brachii", lang: "de-DE", voice: the identifier of the chosen voice or "", rate: 0.82
-/// (1: as fast as usual), quiet: true when the mute switch is to count (a switch in the page's settings) }, or { stop: true }.
-final class NameVoice: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
+/// The page posts { say: "Musculus biceps brachii", lang: "de-DE", voice: the identifier of the iPhone voice chosen or "", rate:
+/// 0.82 (1: as fast as usual), quiet: true when the mute switch is to count (a switch in the page's settings) }; with one of the
+/// app's voices also play: the recording (Apple's CAF with Opus, as base64). Can it not be opened, the iPhone's voice speaks.
+/// { stop: true } ends it.
+final class NameVoice: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     static let shared = NameVoice()
     static let name = "voice"
 
     private let synthesizer = AVSpeechSynthesizer()
+    /// the recording being played
+    private(set) var player: AVAudioPlayer?
     /// the end of the audio session, a moment after the last name
     private var ending: DispatchWorkItem?
 
@@ -27,16 +31,59 @@ final class NameVoice: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDele
         if body["stop"] as? Bool == true {
             stop()
         }
+        let quiet = body["quiet"] as? Bool ?? false
+        if let play = body["play"] as? String, let recording = Data(base64Encoded: play), self.play(recording, quiet: quiet) {
+            return
+        }
         if let text = body["say"] as? String {
             say(text, language: body["lang"] as? String ?? "de-DE", voice: body["voice"] as? String,
-                rate: (body["rate"] as? NSNumber)?.doubleValue ?? 1, quiet: body["quiet"] as? Bool ?? false)
+                rate: (body["rate"] as? NSNumber)?.doubleValue ?? 1, quiet: quiet)
         }
     }
 
-    /// Speaks a name; one still being spoken stops for it.
+    /// Plays a recorded name; one still being heard stops for it. False if iOS cannot open the recording.
+    @discardableResult
+    func play(_ recording: Data, quiet: Bool) -> Bool {
+        guard let next = try? AVAudioPlayer(data: recording, fileTypeHint: AVFileType.caf.rawValue), next.duration > 0 else {
+            Self.log("Voice: a recording that cannot be opened (\(recording.count) bytes)")
+            return false
+        }
+        begin(quiet: quiet)
+        stop()
+        next.delegate = self
+        player = next
+        guard next.play() else {
+            player = nil
+            Self.log("Voice: the recording does not play")
+            return false
+        }
+        Self.log("Voice: recording, \(String(format: "%.2f", next.duration)) s, \(AVAudioSession.sharedInstance().category.rawValue)")
+        return true
+    }
+
+    /// Speaks a name with the iPhone's voice; one still being heard stops for it.
     func say(_ text: String, language: String, voice: String?, rate: Double, quiet: Bool) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return }
+        begin(quiet: quiet)
+        stop()
+        let utterance = AVSpeechUtterance(string: words)
+        utterance.voice = Self.voice(voice, language: language)
+        utterance.rate = Self.rate(rate)
+        synthesizer.speak(utterance)
+        Self.log("Voice: \(utterance.voice?.identifier ?? "-") \(AVAudioSession.sharedInstance().category.rawValue) \(words)")
+    }
+
+    func stop() {
+        player?.stop()
+        player = nil
+        if synthesizer.isSpeaking {
+            synthesizer.stopSpeaking(at: .immediate)
+        }
+    }
+
+    /// The audio session for a name.
+    private func begin(quiet: Bool) {
         ending?.cancel()
         ending = nil
         let session = AVAudioSession.sharedInstance()
@@ -52,20 +99,6 @@ final class NameVoice: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDele
         } catch {
             // (during a call: iOS gives no sound now)
             Self.log("Voice: no audio session, \(error)")
-        }
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
-        let utterance = AVSpeechUtterance(string: words)
-        utterance.voice = Self.voice(voice, language: language)
-        utterance.rate = Self.rate(rate)
-        synthesizer.speak(utterance)
-        Self.log("Voice: \(utterance.voice?.identifier ?? "-") \(session.category.rawValue) \(words)")
-    }
-
-    func stop() {
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
         }
     }
 
@@ -93,12 +126,22 @@ final class NameVoice: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDele
         rest()
     }
 
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        rest()
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        Self.log("Voice: decoding failed, \(String(describing: error))")
+        rest()
+    }
+
     /// Nothing more to say: other apps get their full volume back. Not at once, the next name may follow.
     private func rest() {
         DispatchQueue.main.async { [self] in
             ending?.cancel()
             let work = DispatchWorkItem { [self] in
-                guard !synthesizer.isSpeaking else { return }
+                guard !synthesizer.isSpeaking, player?.isPlaying != true else { return }
+                player = nil
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 Self.log("Voice: done")
             }
