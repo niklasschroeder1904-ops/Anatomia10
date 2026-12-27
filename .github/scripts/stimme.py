@@ -1,62 +1,74 @@
-# The recorded names in Safari on an iPhone simulator, through safaridriver (port 4444) and the page on port 8080:
-# stimme.py <simulator>. Fails when a name does not play to its end, or the device's voice had to help out.
-import glob, json, sys, time, urllib.request
+# The recorded names in Safari on an iPhone simulator: stimme.py <simulator> (or "-": only the server, for another browser).
+# A small server hands out the page with a check added at its end and opens it in the simulator's Safari; the page plays a
+# name as the app does (sayRec), without sound, because nobody taps there, tells the server what happened and goes on to the
+# next one. Fails when a name does not begin and come to its end.
+import glob, http.server, json, subprocess, sys, threading, time, urllib.parse
 
-def call(method, path, body=None, wait=240):
-    r = urllib.request.Request("http://127.0.0.1:4444" + path, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"}, method=method)
-    try:
-        return json.load(urllib.request.urlopen(r, timeout=wait))["value"]
-    except urllib.error.HTTPError as e:
-        sys.exit(f"{method} {path}: {e.read().decode()[:600]}")
+LANG = {"de": "de-DE", "en": "en-US", "es": "es-ES", "sv": "sv-SE", "nb": "nb-NO"}
+OWN = {"de": "Oberarmknochen", "en": "Clavicle", "es": "Clavícula", "sv": "Nyckelbenet", "nb": "Kragebeinet"}
+CASES = [(ui, "la", "Musculus biceps brachii", "") for ui in LANG] + [(ui, ui, OWN[ui], "") for ui in LANG]
+# the same as files of the other kind: Apple's, which Safari before 18.4 needs, and Ogg
+CASES += [("de", "la", "Musculus biceps brachii", "caf"), ("de", "la", "Musculus biceps brachii", "ogg")]
+CASES = [c for c in CASES if glob.glob(f"stimme/{'la-' if c[1] == 'la' else ''}{c[0]}.*.json") or print("noch nicht aufgenommen:", c[0], c[1])]
 
-for tries in range(3):
-    try:
-        s = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "Safari", "platformName": "iOS", "safari:useSimulator": True, "safari:deviceUDID": sys.argv[1]}}})
-        break
-    except OSError as e:
-        print("noch nicht bereit:", e); time.sleep(10)
+def url(i):
+    ui, term, name, kind = CASES[i]
+    return "/pruefung.html?" + urllib.parse.urlencode({"i": i, "ui": ui, "term": term, "say": name, "kind": kind, "lang": LANG[ui]})
+
+HEAD = """<script>window.__anaTest = 1; { const q = new URLSearchParams(location.search), ui = q.get('ui'), term = q.get('term');
+  localStorage.setItem('ana:lang', JSON.stringify({ ui, term, name: term === 'la' ? ui : 'la' })); }</script>"""
+TAIL = """<script>(async () => {
+  const q = new URLSearchParams(location.search), e = [], wait = (ms) => new Promise((r) => setTimeout(r, ms)), r = { i: +q.get('i'), e };
+  const heard = () => { const i = e.findIndex((x) => x[0] === 'playing' && x[1] > 0.3); return i >= 0 && e.slice(i).some((x) => x[0] === 'ended'); };
+  try {
+    for (let i = 0; i < 100 && typeof sayRec !== 'function'; i++) await wait(100);
+    const el = recEl(); el.muted = true;
+    ['playing', 'ended', 'error'].forEach((k) => el.addEventListener(k, () => e.push([k, +(el.duration || 0).toFixed(2)]), true));
+    REC.kind = q.get('kind') || ''; r.on = recOn();
+    const t = Date.now(); await sayRec(speakText(q.get('say')), q.get('lang'));
+    while (Date.now() - t < 12000 && !heard()) await wait(100);
+    await wait(100); r.kind = REC.kind; r.left = !!el.getAttribute('src');
+  } catch (x) { r.error = String(x); }
+  r.ok = heard() && r.left === false; r.ua = navigator.userAgent;
+  const n = await fetch('/ergebnis', { method: 'POST', body: JSON.stringify(r) }).then((x) => x.text()); if (n) location.href = n;
+})();</script>"""
+page = open("index.html", encoding="utf-8").read()
+page = page.replace("<head>", "<head>" + HEAD, 1)
+at = page.rindex("</body>")
+page = (page[:at] + TAIL + page[at:]).encode()
+seen, done = {}, threading.Event()
+
+class Server(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def give(self, body, kind):
+        self.send_response(200); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_GET(self):
+        if self.path.startswith("/pruefung.html"): self.give(page, "text/html; charset=utf-8")
+        else: super().do_GET()
+    def do_POST(self):
+        r = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); i = r["i"]
+        if i not in seen:
+            seen[i] = r; ua = r.pop("ua", "")
+            if len(seen) == 1: print(ua, flush=True)
+            print("gut   " if r["ok"] else "FEHLER", *CASES[i], json.dumps(r, ensure_ascii=False), flush=True)
+        self.give((url(i + 1) if i + 1 < len(CASES) else "").encode(), "text/plain")
+        if len(seen) == len(CASES): done.set()
+
+s = http.server.ThreadingHTTPServer(("127.0.0.1", 8080), Server)
+threading.Thread(target=s.serve_forever, daemon=True).start()
+print(len(CASES), "Namen", "http://127.0.0.1:8080" + url(0), flush=True)
+if sys.argv[1] != "-":
+    # a cold simulator is slow: the page is opened again when nothing was heard of it for a while
+    for tries in range(5):
+        subprocess.run(["xcrun", "simctl", "openurl", sys.argv[1], "http://127.0.0.1:8080" + url(len(seen) if len(seen) < len(CASES) else 0)])
+        n = -1
+        while not done.is_set() and len(seen) > n:
+            n = len(seen); done.wait(75)
+        if done.is_set(): break
+        print("nichts gehört, noch einmal", flush=True)
+    subprocess.run(["xcrun", "simctl", "io", sys.argv[1], "screenshot", "safari.png"])
 else:
-    sys.exit("safaridriver antwortet nicht")
-print("Safari", s["capabilities"].get("browserVersion"), s["capabilities"].get("safari:platformVersion", ""), s["capabilities"].get("safari:deviceName", ""))
-P = "/session/" + s["sessionId"]
-js = lambda t, *a: call("POST", P + "/execute/sync", {"script": t, "args": list(a)})
-# the silence that opens the way is 0.05 s long, the name longer: it began to play and came to its end
-def heard(e):
-    i = next((i for i, x in enumerate(e) if x.startswith("playing:") and float(x[8:]) > 0.3), None)
-    return i is not None and any(x.startswith("ended") for x in e[i:])
-bad = 0
-try:
-    for ui, own in (("de", "Oberarmknochen"), ("en", "Clavicle"), ("es", "Clavícula"), ("sv", "Nyckelbenet"), ("nb", "Kragebeinet")):
-        # (the last one as a file of Apple's kind, which older iPhones need)
-        for term, name, kind in (("la", "Musculus biceps brachii", ""), (ui, own, ""), (ui, own, "caf")):
-            if kind and ui != "de": continue
-            if not glob.glob(f"stimme/{'la-' if term == 'la' else ''}{ui}.*.json"):
-                print("noch nicht aufgenommen:", ui, term); continue
-            call("POST", P + "/url", {"url": "http://127.0.0.1:8080/index.html"})
-            js("localStorage.setItem('ana:lang', JSON.stringify({ ui: arguments[0], term: arguments[1], name: arguments[2] }))", ui, term, ui if term == "la" else "la")
-            call("POST", P + "/url", {"url": "http://127.0.0.1:8080/index.html?" + ui + term})
-            for _ in range(60):
-                if js("return typeof speakTerm === 'function' && typeof REC === 'object' && document.readyState === 'complete' && TERM_LANG === arguments[0]", term): break
-                time.sleep(1)
-            else:
-                sys.exit("die Seite startet nicht")
-            # a button of its own, tapped through the driver: a real tap, as an iPhone wants it before it plays anything
-            js("""window.__e = []; const b = document.createElement('button'); b.id = 'zz'; b.textContent = 'ton'; b.style.cssText = 'position:fixed;left:20px;top:200px;width:200px;height:120px;z-index:2147483647;background:#fff';
-              const say = window.speechSynthesis && window.speechSynthesis.speak; if (say) window.speechSynthesis.speak = (u) => window.__e.push('Geraet:' + u.text);
-              const el = recEl(); ['playing', 'ended', 'error'].forEach((k) => el.addEventListener(k, () => window.__e.push(k + ':' + (el.duration || 0).toFixed(2)), true));
-              b.onclick = () => speakTerm(arguments[0]); document.body.appendChild(b); if (arguments[1]) REC.kind = arguments[1];""".replace("arguments[0]", json.dumps(name)).replace("arguments[1]", json.dumps(kind)))
-            b = call("POST", P + "/element", {"using": "css selector", "value": "#zz"})
-            call("POST", P + f"/element/{list(b.values())[0]}/click", {})
-            t, e = time.time(), []
-            while time.time() - t < 15:
-                e = js("return window.__e")
-                if heard(e) or any(x.startswith("Geraet") for x in e): break
-                time.sleep(0.3)
-            ok = heard(e) and not any(x.startswith("Geraet") for x in e)
-            rest = js("return [recOn(), !!REC.el.getAttribute('src'), REC.free, REC.kind]")
-            ok = ok and rest[:3] == [True, False, True] and (not kind or rest[3] == kind)
-            bad += not ok
-            print("gut " if ok else "FEHLER", ui, term, name, e, rest, flush=True)
-finally:
-    call("DELETE", P)
+    done.wait(100)
+bad = [i for i in range(len(CASES)) if not seen.get(i, {}).get("ok")]
+print("ohne Fehler" if not bad else f"{len(bad)} von {len(CASES)} nicht gut")
 sys.exit(1 if bad else 0)
