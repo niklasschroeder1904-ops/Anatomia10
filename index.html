@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v277";
+window.ANA_V = "anatomia-v278";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -15756,7 +15756,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "sayQuiet", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20507,12 +20507,12 @@ function VoiceCard({ progress: s, onVoice: sv }) {
       (voiceQ(n) === 2 ? _T(" (Premium)") : voiceQ(n) === 1 ? _T(" (Erweitert)") : "") +
       ((n.lang || "").replace("_", "-").toLowerCase() === termVoice().toLowerCase() ? "" : ` \xB7 ${n.lang}`),
     set = (u) => {
-      ("voiceUri" in u && (VOICE.uri = u.voiceUri), "autoSay" in u && (VOICE.auto = u.autoSay), sv && sv(u));
+      ("voiceUri" in u && (VOICE.uri = u.voiceUri), "autoSay" in u && (VOICE.auto = u.autoSay), "sayQuiet" in u && (VOICE.quiet = u.sayQuiet), sv && sv(u));
     },
+    dev = pad ? "iPad" : "iPhone",
     hint = ap
       ? _T("Die Stimme deines {0}: Sie ist auf dem Gerät gespeichert und funktioniert offline. Schönere Stimmen lädst du in den Einstellungen unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › {1}.", pad ? _T("iPads") : _T("iPhones"), capFirst(langName(vLang))) +
-        " " +
-        _T("H\xF6rst du im Stumm-Modus nichts, schalte ihn aus.")
+        (appVoice() ? "" : " " + _T("H\xF6rst du im Stumm-Modus nichts, schalte ihn aus."))
       : _T("Die Stimme deines Ger\xE4ts. Ob sie offline funktioniert, h\xE4ngt vom Ger\xE4t ab.");
   return React.createElement(
     React.Fragment,
@@ -20537,6 +20537,23 @@ function VoiceCard({ progress: s, onVoice: sv }) {
         ),
         React.createElement(Switch, { on: s.autoSay !== !1, onChange: (v) => set({ autoSay: v }), label: _T("Namen automatisch vorlesen") }),
       ),
+      // heard with the iPhone on silent, too (only the app can do that with the iPhone's voice)
+      appVoice() &&
+        React.createElement(
+          "div",
+          { "data-sayquiet": "1", style: { display: "flex", alignItems: "center", gap: 12, paddingBottom: 11, marginBottom: 11, borderBottom: `1px solid ${C.line}` } },
+          React.createElement(
+            "div",
+            { style: { flex: 1, minWidth: 0 } },
+            React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink } }, _T("Auch bei „lautlos“ zu hören")),
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1 } },
+              _T("Du hörst die Namen auch, wenn dein {0} auf lautlos steht. Wie laut, stellst du mit den Lautstärketasten ein.", dev),
+            ),
+          ),
+          React.createElement(Switch, { on: !s.sayQuiet, onChange: (v) => set({ sayQuiet: !v }), label: _T("Auch bei „lautlos“ zu hören") }),
+        ),
       // the device's voices of the language to choose from, each name once
       vl.length > 1 &&
         React.createElement(
@@ -28166,8 +28183,9 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
 const LA_ABBR = [
     [/\bMm\./g, "Musculi"], [/\bM\./g, "Musculus"], [/\bAa\./g, "Arteriae"], [/\bA\./g, "Arteria"], [/\bVv\./g, "Venae"], [/\bV\./g, "Vena"],
     [/\bNn\./g, "Nervi"], [/\bN\./g, "Nervus"], [/\bLigg\./g, "Ligamenta"], [/\bLig\./g, "Ligamentum"], [/\bProcc\./g, "Processus"], [/\bProc\./g, "Processus"],
-    [/\bGll\./g, "Glandulae"], [/\bGl\./g, "Glandula"], [/\bRr\./g, "Rami"], [/\bR\./g, "Ramus"], [/\bTr\./g, "Truncus"], [/\bFor\./g, "Foramen"],
+    [/\bNucl\./g, "Nucleus"], [/\bGll\./g, "Glandulae"], [/\bGl\./g, "Glandula"], [/\bRr\./g, "Rami"], [/\bR\./g, "Ramus"], [/\bTr\./g, "Truncus"], [/\bFor\./g, "Foramen"],
   ],
+  LA_SMALL = { m: ["musculus", "musculi"], n: ["nervus", "nervi"], a: ["arteria", "arteriae"], v: ["vena", "venae"], nucl: ["nucleus", "nuclei"] },
   speechOk = () => {
     try {
       return typeof window < "u" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance < "u";
@@ -28175,15 +28193,109 @@ const LA_ABBR = [
       return !1;
     }
   },
-  // the words as they are spoken: no brackets, abbreviations written out
+  // the words as they are spoken: no brackets, abbreviations written out (small ones stand inside a name: in Latin "of the
+  // nerve", in the other languages just the nerve: "Ramus dorsalis n. spinalis", "Senans f\xE4ste till m. obliquus")
   speakText = (s) => {
     let r = String(s || "").replace(/\([^)]*\)/g, " ").replace(/[–—/]/g, ", ").replace(/:/g, " ");
-    return (LA_ABBR.forEach(([o, e]) => (r = r.replace(o, e))), r.replace(/\s+/g, " ").trim());
+    const la = TERM_LANG === "la";
+    return (
+      LA_ABBR.forEach(([o, e]) => (r = r.replace(o, e))),
+      (r = r.replace(/(^|\s)(nucl|[manv])\.(?=\s)/gi, (m, b, k) => b + LA_SMALL[k.toLowerCase()][la ? 1 : 0])),
+      la && (r = r.replace(/ & /g, " et ")),
+      r.replace(/\s+,/g, ",").replace(/\s+/g, " ").trim()
+    );
   },
+  // Latin for a voice that reads by the rules of its own language: written the way that language would write it ("Cerebrum":
+  // German "zerebrum", Spanish "c\xE9rebrum", Swedish "serebrum"), so that it is said as in the country's medical schools. Only the
+  // voice gets it. Tried out with Apple's voices: given the sounds themselves (IPA) they get worse. Spanish writes the
+  // stress, so there it is worked out: the last syllable but one when it is long (a long ending, two consonants after the
+  // vowel), else the one before; LA_2 and LA_3: the words that go against that
+  LA_LONG = /(alis|ale|ales|ali|aris|are|ares|atus|ata|atum|ati|atae|ator|orum|arum|osus|osa|osum|osi|osae|ivus|iva|ivum|ivi|ivae|ura|urae|onis|ones|ores|oris|ora|ina|inae|inum|ini|inus|osis|amen|umen|omen)$/,
+  LA_SHORT = /(ulus|ula|ulum|uli|ulae|ulis|olus|ola|olum|oli|olae|icus|ica|icum|ici|icae|idus|ida|idum|idi|idae|idis|ides)$/,
+  // the last syllable but one is stressed / the one before it, against these endings and the rule
+  LA_2 = " abducens anserinus aponeurosis calcarinus caninus carotis cartilago cervicis choanae communes communis corona dendritum dentinum detrusor duodeni duodenum endocrinum enamelum gonadae helicotrema intestinum hepatocyti hepatocytus macrophagocyti macrophagocytus podocytus thymocyti hyalina jejunum lacuna masseter masseteris mediana mediani medianum medianus mediastinum membrana membranae mesocolon nephroni obliqua obliquae obliqui obliquum obliquus olecrani olecranon opponens oxyphilae postrema procerus pulvinar pylorus radicis saphena saphenus scaleni scalenus suprema systema thoracis trigonum ureter ureterum umbilicus vesica vesicae anconeus coccygeus glossopharyngeus glutea gluteae gluteus iliococcygeus pubococcygeus iliopsoas interphalangeae metacarpophalangeae laryngea laryngei laryngeus meningea meningeus oesophageae oesophageus palatopharyngeus parapharyngeum retropharyngeum stylopharyngeus pharyngea pharyngeum pharyngeus perinei perineum peritoneum poplitea poplitei popliteum popliteus trachea tracheae triquetrum urethra urethrae abdomen foramen syndesmosis synchondrosis ",
+  LA_3 = " abdominis acinus aditus corpora corporis femoris pectoris temporis marginis foramina laminae lamina retina retinae organum camera cavitas clitoris orbita orbitae prostata prostatae encephali mesencephali skeleton hypothenar intima intimi intimus interpositi maximus minimi minimus tuberositas extremitas trigemini trigeminus femina hominis lateris hallucis indicis pollicis tendinum tendinis tendines cartilagines aspera ",
+  // the vowels of a word that make a syllable: [start, end]
+  laVowels = (w) => {
+    const N = [], eu = w.search(/(pl|n|l|rh|pn|z|t|^|ps)eu(r|c|m(?!$)|g|t|d)/) , E = eu < 0 ? -1 : w.indexOf("eu", eu);
+    for (let i = 0; i < w.length; i++) {
+      if (!"aeiouy".includes(w[i])) continue;
+      if (w[i] === "u" && (w[i - 1] === "q" || (/ng/.test(w.slice(i - 2, i)) && /^u[aeio]/.test(w.slice(i)) && /(lingu|sangui|ungui)/.test(w) && !/inguin/.test(w)))) continue;
+      const t = w.slice(i, i + 2), d = ((t === "ae" || t === "oe") && w !== "diploe") || t === "au" || (t === "eu" && i === E) || (t === "ei" && /cleid/.test(w));
+      N.push([i, i + (d ? 2 : 1)]);
+      d && i++;
+    }
+    return N;
+  },
+  // which of them is stressed
+  laStress = (w, N) => {
+    const n = N.length;
+    if (n < 3) return 0;
+    if (LA_2.includes(` ${w} `)) return n - 2;
+    if (LA_3.includes(` ${w} `)) return n - 3;
+    const [a, b] = N[n - 2], m = w.slice(b, N[n - 1][0]).replace(/qu/, "q").replace(/([cptr])h/g, "$1").replace(/h/g, "");
+    if (b - a === 2) return n - 2;
+    if (!m || m === "u" || /^[bcdfgpt][lr]$/.test(m)) return n - 3;
+    if (m.replace(/[xz]/g, "xx").length > 1) return n - 2;
+    return LA_SHORT.test(w) && !/(oris|ora)$/.test(w) ? n - 3 : LA_LONG.test(w) ? n - 2 : n - 3;
+  },
+  LA_SAY = {
+    de: [[/calcitonin/, "kalzitonin"], [/cc(?=[eiy]|ae|oe)/g, "kz"], [/sc(?=[eiy]|ae|oe)/g, "sz"], [/c(?=[eiy]|ae|oe)/g, "z"], [/^ch(?=[aolru])/, "k"], [/c(?!h|k)/g, "k"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/ae/g, "\xE4"], [/oe/g, "\xF6"], [/v/g, "w"]],
+    sv: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF6"], [/qu/g, "kv"], [/z/g, "s"]],
+    nb: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF8"], [/qu/g, "kv"], [/z/g, "s"], [/x/g, "ks"]],
+    es: [[/sch(?=[eiy]|ae|oe)/g, "squ"], [/ch(?=[eiy]|ae|oe)/g, "qu"], [/ch/g, "c"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1ci"], [/ll/g, "l"], [/ss/g, "s"], [/tt/g, "t"], [/mm/g, "m"], [/nn/g, "n"], [/pp/g, "p"], [/y/g, "i"], [/j/g, "y"], [/^ps/, "s"], [/^pt/, "t"], [/k/g, "c"]],
+  },
+  latinAs = (w0, l) => {
+    let w = w0.toLowerCase();
+    // German voices make one sound of -eus and -eum ("glutois"): the stressed one as German writes it ("Glut\xE4us",
+    // "Periton\xE4um"), the other one apart ("deltoide-us")
+    l === "de" && (w = w.replace(/e(us|um)$/, (m, z) => (LA_2.includes(` ${w} `) ? "\xE4" : "e-") + z));
+    if (l === "es") {
+      // Spanish writes the stress: an accent on the stressed vowel (the diphthongs ae and oe are said e)
+      const N = laVowels(w), s = N[laStress(w, N)];
+      if (N.length > 1 && s) {
+        let v = w.slice(s[0], s[1]);
+        v = v === "ae" || v === "oe" ? "\xE9" : { a: "\xE1", e: "\xE9", i: "\xED", o: "\xF3", u: "\xFA", y: "\xED", au: "\xE1u", eu: "\xE9u", ei: "\xE9i" }[v] || v;
+        w = w.slice(0, s[0]) + "\u0001" + w.slice(s[1]);
+        w = w.replace(/ae|oe/g, "e");
+        // (the rules look at the vowel after a consonant: the stressed one stands for itself)
+        const q = "\xE9\xED".includes(v[0]) ? "e" : "a";
+        w = LA_SAY.es.reduce((r, [a, b]) => r.replace(a, b), w.replace("\u0001", q + "\u0002"));
+        return w.replace(q + "\u0002", v);
+      }
+      w = w.replace(/ae|oe/g, "e");
+    }
+    return (LA_SAY[l] || []).reduce((r, [a, b]) => r.replace(a, b), w);
+  },
+  // the names that are not Latin although Latin is learnt: concepts without a Latin term ("Anatomical position")
+  LIVE = { s: null },
+  isLatin = (s) => {
+    if (TERM_LANG !== "la" || GERM_RE.test(s)) return !1;
+    if (UI_LANG === "de") return !0;
+    if (!LIVE.s) {
+      LIVE.s = new Set();
+      const add = (x) => x && x.lat != null && x.la !== x.lat && LIVE.s.add(speakText(x.la));
+      ALL_LESSONS.forEach((l) => (l.items || []).forEach(add));
+      Object.values(window.ANATOMIA_LABELS || {}).forEach((P) => ((P && P.labels) || []).forEach(add));
+    }
+    return !LIVE.s.has(s);
+  },
+  // (words with a number or a capital inside are left: "Th1", "McBurney")
+  sayAs = (s, l) => (LA_SAY[l] && isLatin(s) ? s.replace(/[A-Za-z\xC0-\xFF]+/g, (w, at) => (/.[A-Z]/.test(w) || w.length < 2 || /\d/.test(s[at + w.length] || "") ? w : latinAs(w, l))) : s),
   // the names are spoken by the device's voice: on the iPhone the iPhone's own voice, which is stored on the phone, so
   // it works offline (only ever live on the device: Apple's licence does not allow recording its voices). uri: the
-  // voice chosen in the settings; auto: a lesson card reads its name out as it appears (settings)
-  VOICE = { uri: "", auto: !0 },
+  // voice chosen in the settings; auto: a lesson card reads its name out as it appears; quiet: the iPhone's mute switch
+  // silences it (settings)
+  VOICE = { uri: "", auto: !0, quiet: !1 },
+  // in the iPhone app the app itself speaks (ios/Anatomia/NameVoice.swift), with the same voices, but as media: heard with
+  // the iPhone on silent, too. The page's own speechSynthesis is a sound of the interface for iOS and follows the mute switch
+  appVoice = () => {
+    try {
+      return (window.__anaVoice && window.webkit.messageHandlers.voice) || null;
+    } catch {
+      return null;
+    }
+  },
   appleTouch = () => {
     try {
       return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -28297,7 +28409,16 @@ const LA_ABBR = [
   },
   speakVoice = (o, r) => {
     if (!speechOk() || !o) return;
+    o = sayAs(o, r.slice(0, 2));
+    // tests read what was said
+    typeof window < "u" && window.__anaTest && (window.__said = [...(window.__said || []), [o, r]]);
     try {
+      const A = appVoice();
+      if (A) {
+        const v = pickVoice(r);
+        A.postMessage({ say: o, lang: r, voice: (v && v.voiceURI) || "", rate: 0.82, quiet: VOICE.quiet });
+        return;
+      }
       const e = window.speechSynthesis;
       // a name still being spoken stops for the new one; with nothing to stop no stop is sent (on the iPhone a stop
       // right before a name holds that name back)
@@ -34007,8 +34128,8 @@ function AnatomiaApp() {
   }, []);
   // the voice for the names, for speakTerm, which every screen calls
   useEffect(() => {
-    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1));
-  }, [s && s.voiceUri, s && s.autoSay]);
+    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1), (VOICE.quiet = !!s.sayQuiet));
+  }, [s && s.voiceUri, s && s.autoSay, s && s.sayQuiet]);
   // save a finished round (u: the progress as the round leaves it, worked out from s), then count it for the daily
   // challenges (ev). Laid over the latest progress: an answer saved in the same moment (the last flashcard) stays, and
   // numbers the round changed (XP, Taler) are added as differences
@@ -34171,7 +34292,7 @@ function AnatomiaApp() {
         return (saveProgress(f), f);
       });
     },
-    // the voice for the names (VoiceCard): voiceUri the chosen device voice, autoSay
+    // the voice for the names (VoiceCard): voiceUri the chosen device voice, autoSay, sayQuiet
     setVoice = (u) => {
       r((p) => {
         const f = { ...p, ...u };
