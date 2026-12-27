@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v282";
+window.ANA_V = "anatomia-v283";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7240,10 +7240,19 @@ UNITS.forEach((u) => {
   const c = lightFill(u.color) ? u.color : shadeTo(u.color, "#FFFFFF", 4.9);
   c !== u.color && ((u.color = c), (u.dark = mixOf(c, 0, 0.24)));
 });
-const levelOf = (s) => s.level || (BASIC_LESSONS.has(s.id) ? 1 : 2),
+// the beginners' lessons: the body once over, few enough to get through (15 to 20). Each region of the body has
+// one at least. All other lessons are for the advanced
+const BEGINNER = new Set(
+    ("gl-lage gl-ebenen gl-bewegung gl-systeme atl-701-1 atl-701-2 atl-701-3 atl-701-4 atl-1105-1 schaedel hirnlappen wirbelsaeule " +
+      "herz-kammern atemwege magen-darm leber-galle-pankreas niere-harnwege oberarmmuskeln oberschenkel-vorn").split(" "),
+  ),
+  levelOf = (s) => (BEGINNER.has(s.id) ? 1 : 2),
+  // the basic lessons of a topic, more than the beginners' few: they keep their cards when a card is there twice (dedupeTopics) and
+  // come first on the ways of the professions (GOALS)
+  coreOf = (s) => s.level || (BASIC_LESSONS.has(s.id) ? 1 : 2),
   LEVELS = [
-    { id: "einsteiger", label: _T("Einsteiger"), icon: "\u{1F331}", hint: _T("Nur das Grundwissen: Fachsprache, wichtigste Knochen, gro\xDFe Muskeln und Organe.") },
-    { id: "profi", label: _T("Fortgeschritten"), icon: "\u{1F393}", hint: _T("Nur die komplexen Lektionen: Details, Bahnen, Gef\xE4\xDFe und Gelenke.") },
+    { id: "einsteiger", label: _T("Einsteiger"), icon: "\u{1F331}", hint: _T("{0} Lektionen für den Anfang: Fachsprache, Skelett, große Muskeln und die wichtigsten Organe.", BEGINNER.size) },
+    { id: "profi", label: _T("Fortgeschritten"), icon: "\u{1F393}", hint: _T("Alle übrigen Lektionen: Details, Gelenke, Gefäße, Nerven und Bahnen.") },
     { id: "alle", label: _T("Alles"), icon: "\u{1F4DA}", hint: _T("Alle Lektionen, Grundwissen und Vertiefung gemischt.") },
   ],
   inLevel = (s, r) => !r || r === "alle" || (r === "einsteiger" ? levelOf(s) === 1 : levelOf(s) === 2),
@@ -15123,7 +15132,7 @@ const STORAGE_KEY = "anatomia-v1",
     { id: "a-l150", icon: "\u{1F3C5}", name: _T("Anatomie-Marathon"), desc: _T("150 Lektionen abgeschlossen"), goal: () => 150, val: lessonsDone, reward: 600 },
     { id: "a-l300", icon: "\u{1F396}\uFE0F", name: _T("Atlas-Kenner"), desc: _T("300 Lektionen abgeschlossen"), goal: () => 300, val: lessonsDone, reward: 1200 },
     { id: "a-lall", icon: "\u{1F451}", name: _T("Alles gelernt"), desc: _T("Jede Lektion der App abgeschlossen"), goal: () => ALL_LESSONS.length, val: lessonsDone, reward: 5000 },
-    { id: "a-basis", icon: "\u{1F331}", name: _T("Grundlagen sitzen"), desc: _T("Alle Einsteiger-Lektionen abgeschlossen"), goal: () => ALL_LESSONS.filter((r) => levelOf(r) === 1).length, val: (s) => ALL_LESSONS.filter((r) => levelOf(r) === 1 && s.best[r.id] != null).length, reward: 500 },
+    { id: "a-basis", icon: "\u{1F331}", name: _T("Grundlagen sitzen"), desc: _T("Alle Einsteiger-Lektionen abgeschlossen"), goal: () => ALL_LESSONS.filter((r) => levelOf(r) === 1).length, val: (s) => ALL_LESSONS.filter((r) => levelOf(r) === 1 && s.best[r.id] != null).length, reward: 200 },
     { id: "a-p5", icon: "\u2B50", name: _T("Fehlerfrei"), desc: _T("5 Lektionen mit 3 Sternen"), goal: () => 5, val: (s) => Object.values(s.best || {}).filter((r) => r >= 0.999).length, reward: 100 },
     { id: "a-p25", icon: "\u{1F31F}", name: _T("Perfektionist"), desc: _T("25 Lektionen mit 3 Sternen"), goal: () => 25, val: (s) => Object.values(s.best || {}).filter((r) => r >= 0.999).length, reward: 400 },
     { id: "a-p100", icon: "\u{1F4AB}", name: _T("Makellos"), desc: _T("100 Lektionen mit 3 Sternen"), goal: () => 100, val: (s) => Object.values(s.best || {}).filter((r) => r >= 0.999).length, reward: 1500 },
@@ -16786,7 +16795,7 @@ const BM_FULL = { x: -8, y: 4, w: 256, h: 414 },
         // a lesson of another region only when half of it is about this spot
         (t || (h ? a >= 2 && 5 * a >= N : a >= 3 && 2 * a >= N)) && o.push({ lesson: e, score: (t ? 100 : 0) + a });
       }),
-      o.sort((e, t) => t.score - e.score || levelOf(e.lesson) - levelOf(t.lesson)).map((e) => e.lesson)
+      o.sort((e, t) => t.score - e.score || coreOf(e.lesson) - coreOf(t.lesson)).map((e) => e.lesson)
     );
   };
 const BM_BACK_EXTRA = [
@@ -24195,7 +24204,8 @@ const GOALS = [
   goalOf = (id) => GOALS.find((g) => g.id === id) || null,
   PATHS = {},
   // the topics of a goal in their order: { key, unit, lessons }, at the end those its path leaves out (rest), in the order of the
-  // dissection course. A topic may come in two parts, after: its basic lessons, to be done before the others open
+  // dissection course. A topic may come in two parts, after: its basic lessons (without a profession: the beginners'), to be done
+  // before the others open
   pathOf = (id) => {
     const g = goalOf(id);
     if (!g) return [];
@@ -24205,7 +24215,7 @@ const GOALS = [
       add = (x, rest) => {
         const [u, v] = x.split(":"),
           U = UNITS.find((k) => k.id === u),
-          L = U ? U.lessons.filter((l) => !got.has(l.id) && (!v || levelOf(l) === +v)) : [],
+          L = U ? U.lessons.filter((l) => !got.has(l.id) && (!v || (g.path ? coreOf : levelOf)(l) === +v)) : [],
           after = P.find((k) => k.unit === U);
         if (!L.length) return;
         (L.forEach((l) => got.add(l.id)), P.push({ key: after && !v ? u + ":2" : x, unit: U, lessons: L, after, rest }));
@@ -24217,21 +24227,23 @@ const GOALS = [
   // reviews alone, off: the hint put away
   planOf = (s) => (s && s.plan && typeof s.plan == "object" ? s.plan : {}),
   myPath = (s) => pathOf(planOf(s).g),
-  // the next lesson of the path: of the topic last worked on while that is not finished (one of the rest only when the goal's own
-  // topics are done), else of the first unfinished one
+  // the next lesson of the path, of the chosen level: of the topic last worked on while that is not finished (one of the rest only
+  // when the goal's own topics are done), else of the first unfinished one
   pathNext = (s) => {
     const P = myPath(s),
-      open = (x) => x.lessons.find((l) => s.best[l.id] == null),
+      open = (x) => x.lessons.find((l) => s.best[l.id] == null && inLevel(l, s.level)),
       own = P.some((v) => !v.rest && open(v)),
       y = (s.lastLesson && P.find((v) => v.lessons.some((l) => l.id === s.lastLesson) && open(v) && !(own && v.rest))) || P.find(open),
       x = y && y.after && open(y.after) ? y.after : y;
     return x ? { unit: x.unit, lesson: open(x), step: x } : null;
   },
-  // on the path a lesson is open when the one before it in its topic is done (the lessons left out in between do not count)
+  // on the path a lesson is open when the one before it in its topic is done (the lessons left out in between do not count, nor
+  // those of another level than the one chosen)
   pathOpen = (s, id) =>
     myPath(s).some((x) => {
-      const k = x.lessons.findIndex((l) => l.id === id);
-      return k === 0 ? !x.after || x.after.lessons.every((l) => s.best[l.id] != null) : k > 0 && s.best[x.lessons[k - 1].id] != null;
+      const L = x.lessons.filter((l) => l.id === id || inLevel(l, s.level)),
+        k = L.findIndex((l) => l.id === id);
+      return k === 0 ? !x.after || x.after.lessons.every((l) => s.best[l.id] != null || !inLevel(l, s.level)) : k > 0 && s.best[L[k - 1].id] != null;
     }),
   // the lessons a topic's test asks: those of the path, else those of the level
   testLessonsFor = (s, u) => {
@@ -24309,6 +24321,11 @@ const BAR_H = 55,
       if (N) return { unit: v, lesson: N };
     }
     return null;
+  },
+  // the same for the level chosen; who is through with the beginners' few lessons goes on with the others
+  nextOf = (s) => {
+    const lv = s.level || "alle";
+    return nextOpen(s, levelUnits(UNITS, lv)) || (lv === "einsteiger" ? nextOpen({ ...s, level: "profi" }, levelUnits(UNITS, "profi")) : null);
   },
   // the boards, the friend requests and the duels, each asked for again once it is a minute old
   cloudNews = () => {
@@ -24789,7 +24806,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
                   now && React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: 0.7, color: inkOf(v.unit.color) } }, _T("ALS NÄCHSTES")),
                   React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.25, color: full ? C.inkSoft : C.ink } }, v.unit.icon + " " + v.unit.title),
                   // a topic in two parts: which one
-                  W.some((x) => x !== v && x.unit === v.unit) && React.createElement("span", { style: { display: "block", fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft } }, /:2$/.test(v.key) ? _T("Fortgeschritten") : _T("Einsteiger")),
+                  W.some((x) => x !== v && x.unit === v.unit) && React.createElement("span", { style: { display: "block", fontSize: 12.5, lineHeight: 1.3, color: C.inkSoft } }, /:2$/.test(v.key) ? (g.path ? _T("Vertiefung") : _T("Fortgeschritten")) : g.path ? _T("Grundlagen") : _T("Einsteiger")),
                 ),
                 React.createElement("span", { style: { fontSize: 13, color: C.inkSoft, whiteSpace: "nowrap" } }, d + "/" + v.lessons.length),
                 React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 17, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
@@ -24868,7 +24885,7 @@ function PracticeTab({ onVersus, progress: s, onOpenLesson: r, onOpenTest: o, on
           E = VU.flatMap((N) => N.lessons).find((N) => s.best[N.id] == null && lessonOpen(s, VU, N.id) && !W.includes(regionOf(N)));
         if (E) return r(E.id);
       }
-      const z = nextOpen(s, VU);
+      const z = nextOf(s);
       z && r(z.lesson.id);
     };
   return React.createElement(
@@ -25668,56 +25685,76 @@ function HomeScreen({
           React.Fragment,
           null,
           pair(
-            z &&
-              React.createElement(
-                "button",
-                {
-                  onClick: () => r(z.lesson.id),
-                  "aria-label": z.lesson.title,
-                  "data-goon": z.lesson.id,
-                  style: {
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    width: "100%",
-                    textAlign: "left",
-                    padding: "14px 15px",
-                    marginBottom: 12,
-                    borderRadius: 18,
-                    border: "none",
-                    background: z.unit.color,
-                    cursor: "pointer",
-                    borderBottom: `5px solid ${z.unit.dark}`,
+            z
+              ? React.createElement(
+                  "button",
+                  {
+                    onClick: () => r(z.lesson.id),
+                    "aria-label": z.lesson.title,
+                    "data-goon": z.lesson.id,
+                    style: {
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "14px 15px",
+                      marginBottom: 12,
+                      borderRadius: 18,
+                      border: "none",
+                      background: z.unit.color,
+                      cursor: "pointer",
+                      borderBottom: `5px solid ${z.unit.dark}`,
+                    },
                   },
-                },
-                React.createElement("span", { style: { fontSize: 30 } }, z.unit.icon),
-                React.createElement(
-                  "span",
-                  { style: { flex: 1, minWidth: 0 } },
+                  React.createElement("span", { style: { fontSize: 30 } }, z.unit.icon),
                   React.createElement(
                     "span",
+                    { style: { flex: 1, minWidth: 0 } },
+                    React.createElement(
+                      "span",
+                      {
+                        className: "ana-display",
+                        style: { display: "block", fontSize: 11.5, fontWeight: 700, color: textOn(z.unit.color), letterSpacing: 1 },
+                      },
+                      _T("WEITERLERNEN"),
+                    ),
+                    React.createElement(
+                      "span",
+                      {
+                        className: "ana-display",
+                        style: { ...CLAMP2, fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: textOn(z.unit.color) },
+                      },
+                      titleNb(z.lesson.title),
+                    ),
+                    React.createElement(
+                      "span",
+                      { className: "ana-body", style: { fontSize: 12.5, color: textOn(z.unit.color) } },
+                      z.unit.title,
+                    ),
+                  ),
+                  React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: textOn(z.unit.color) } }, "\u203A"),
+                )
+              : // through with the beginners' lessons: a word of praise and the way on
+                lv === "einsteiger" &&
+                  React.createElement(
+                    "button",
                     {
-                      className: "ana-display",
-                      style: { display: "block", fontSize: 11.5, fontWeight: 700, color: textOn(z.unit.color), letterSpacing: 1 },
+                      type: "button",
+                      onClick: () => (haptic("medal"), lvSet("profi")),
+                      "data-level-up": w,
+                      style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "12px 15px", marginBottom: 12, borderRadius: 18, border: "none", background: C.goodDark, cursor: "pointer", borderBottom: `5px solid ${mixOf(C.goodDark, 0, 0.24)}` },
                     },
-                    _T("WEITERLERNEN"),
+                    React.createElement(MascotFace, { mood: "cheer", size: 48 }),
+                    React.createElement(
+                      "span",
+                      { style: { flex: 1, minWidth: 0, color: "#fff" } },
+                      React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 11.5, fontWeight: 700, letterSpacing: 1 } }, _T("GRUNDWISSEN GESCHAFFT")),
+                      React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 17, fontWeight: 700, lineHeight: 1.2 } }, _T("Weiter mit „{0}“", _T("Fortgeschritten"))),
+                      React.createElement("span", { className: "ana-body", style: { display: "block", fontSize: 12.5, lineHeight: 1.35 } }, _T("Alle {0} Lektionen für Einsteiger sitzen. Stark!", w)),
+                    ),
+                    React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 22, color: "#fff" } }, "\u203A"),
                   ),
-                  React.createElement(
-                    "span",
-                    {
-                      className: "ana-display",
-                      style: { ...CLAMP2, fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: textOn(z.unit.color) },
-                    },
-                    titleNb(z.lesson.title),
-                  ),
-                  React.createElement(
-                    "span",
-                    { className: "ana-body", style: { fontSize: 12.5, color: textOn(z.unit.color) } },
-                    z.unit.title,
-                  ),
-                ),
-                React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: textOn(z.unit.color) } }, "\u203A"),
-              ),
             // what waits now, side by side: the cards due (a tap starts the review) and the day's challenges (both in full under "Üben")
             (c > 0 || !DR.over) &&
               React.createElement(
@@ -32729,8 +32766,8 @@ const   REM_TX = {
     let nx = null,
       left = 0;
     try {
-      nx = nextOpen(s, levelUnits(UNITS, s.level || "alle"));
-      const u = nx && levelUnits(UNITS, s.level || "alle").find((v) => v.lessons.some((l) => l.id === nx.lesson.id)),
+      nx = nextOf(s);
+      const u = nx && levelUnits(UNITS, inLevel(nx.lesson, s.level) ? s.level : "profi").find((v) => v.lessons.some((l) => l.id === nx.lesson.id)),
         n = u ? u.lessons.filter((l) => s.best[l.id] == null).length : 0;
       u && n <= 3 && u.lessons.length >= n + 3 && ((left = n), (nx = { ...nx, topic: u.title }));
     } catch {}
@@ -34420,7 +34457,7 @@ function AnatomiaApp() {
         if (k === "versus") return cloudHas() && go({ name: "versus" });
         if (k === "stats" || k === "plan") return go({ name: k });
         // "Jetzt lernen" on a notification or on the lock screen: straight into the next lesson
-        const z = k === "lesson" && nextOpen(S, levelUnits(UNITS, S.level || "alle"));
+        const z = k === "lesson" && nextOf(S);
         if (z) return go({ name: "learn", lessonId: z.lesson.id });
         const c = k === "review" ? dueCards(S, 10) : [];
         c.length ? go({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), go({ name: "home" }));
@@ -34912,7 +34949,7 @@ function AnatomiaApp() {
           const f = { ...p, tut: 1 };
           return (saveProgress(f), f);
         });
-        const z = how === "lesson" && nextOpen(s, levelUnits(UNITS, s.level || "alle"));
+        const z = how === "lesson" && nextOf(s);
         z ? i(z.lesson.id) : e(how === "spots" ? { name: "home", tab: TUT_SPOTS[0].tab, spot: 0 } : o.again ? { name: "settings" } : { name: "home", tab: "learn" });
       },
       put = (u) =>
@@ -35467,7 +35504,9 @@ function AnatomiaApp() {
       tu = o.kind === "test" && o.passed ? levelUnits(UNITS, s.level).find((k) => k.id === o.unitId) : null,
       // (with a goal: the next lesson of its path)
       pn = (u || tu) && pathNext(s),
-      p = pn ? findLesson(pn.lesson.id) : u ? nextLessonAfter(u.id, s.level) : tu ? nextLessonAfter(tu.lessons[tu.lessons.length - 1].id, s.level) : null,
+      // (at the end of the menu: what is still open of the level)
+      pz = !pn && (u || tu) && nextOpen(s, levelUnits(UNITS, s.level || "alle")),
+      p = pn ? findLesson(pn.lesson.id) : (u ? nextLessonAfter(u.id, s.level) : tu ? nextLessonAfter(tu.lessons[tu.lessons.length - 1].id, s.level) : null) || (pz ? findLesson(pz.lesson.id) : null),
       f = p && p.unitId !== (u ? u.unitId : o.unitId) ? UNITS.find((k) => k.id === p.unitId) : null,
       T = u && (!p || p.unitId !== u.unitId) && !(((s.tests || {})[u.unitId] || 0) >= 0.8) ? UNITS.find((k) => k.id === u.unitId) : null;
     A = React.createElement(ResultScreen, {
@@ -35521,7 +35560,7 @@ function AnatomiaApp() {
         onStep: (k) => ((pg.current.y["home/" + TUT_SPOTS[k].tab] = 0), e({ name: "home", tab: TUT_SPOTS[k].tab, spot: k })),
         onEnd: () => e({ name: "home", tab: "learn" }),
         onStart: () => {
-          const z = nextOpen(s, levelUnits(UNITS, s.level || "alle"));
+          const z = nextOf(s);
           z ? i(z.lesson.id) : e({ name: "home", tab: "learn" });
         },
       }),
