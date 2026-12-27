@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v283";
+window.ANA_V = "anatomia-v284";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7240,19 +7240,19 @@ UNITS.forEach((u) => {
   const c = lightFill(u.color) ? u.color : shadeTo(u.color, "#FFFFFF", 4.9);
   c !== u.color && ((u.color = c), (u.dark = mixOf(c, 0, 0.24)));
 });
-// the beginners' lessons: the body once over, few enough to get through (15 to 20). Each region of the body has
-// one at least. All other lessons are for the advanced
+// the beginners' lessons: the body once over, few enough to get through (some twenty). Each region of the body has one at least,
+// and there are two on arteries, one on veins and one on nerves. All other lessons are for the advanced
 const BEGINNER = new Set(
     ("gl-lage gl-ebenen gl-bewegung gl-systeme atl-701-1 atl-701-2 atl-701-3 atl-701-4 atl-1105-1 schaedel hirnlappen wirbelsaeule " +
-      "herz-kammern atemwege magen-darm leber-galle-pankreas niere-harnwege oberarmmuskeln oberschenkel-vorn").split(" "),
+      "aortenbogen herz-kammern atemwege magen-darm leber-galle-pankreas niere-harnwege oberarmmuskeln arm-arterien arm-venen oberschenkel-vorn bein-nerven").split(" "),
   ),
   levelOf = (s) => (BEGINNER.has(s.id) ? 1 : 2),
   // the basic lessons of a topic, more than the beginners' few: they keep their cards when a card is there twice (dedupeTopics) and
   // come first on the ways of the professions (GOALS)
   coreOf = (s) => s.level || (BASIC_LESSONS.has(s.id) ? 1 : 2),
   LEVELS = [
-    { id: "einsteiger", label: _T("Einsteiger"), icon: "\u{1F331}", hint: _T("{0} Lektionen für den Anfang: Fachsprache, Skelett, große Muskeln und die wichtigsten Organe.", BEGINNER.size) },
-    { id: "profi", label: _T("Fortgeschritten"), icon: "\u{1F393}", hint: _T("Alle übrigen Lektionen: Details, Gelenke, Gefäße, Nerven und Bahnen.") },
+    { id: "einsteiger", label: _T("Einsteiger"), icon: "\u{1F331}", hint: _T("{0} Lektionen für den Anfang: Fachsprache, Skelett, große Muskeln, Organe und die wichtigsten Gefäße und Nerven.", BEGINNER.size) },
+    { id: "profi", label: _T("Fortgeschritten"), icon: "\u{1F393}", hint: _T("Alle übrigen Lektionen: Details, Gelenke, Bahnen und weitere Gefäße und Nerven.") },
     { id: "alle", label: _T("Alles"), icon: "\u{1F4DA}", hint: _T("Alle Lektionen, Grundwissen und Vertiefung gemischt.") },
   ],
   inLevel = (s, r) => !r || r === "alle" || (r === "einsteiger" ? levelOf(s) === 1 : levelOf(s) === 2),
