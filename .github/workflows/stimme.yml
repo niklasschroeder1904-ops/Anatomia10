@@ -1,0 +1,35 @@
+name: Aufnahmen in Safari auf dem iPhone prüfen
+# The recorded names (stimme/) in the iPhone's own Safari, on a simulator, steered by safaridriver
+# (.github/scripts/stimme.py): in each language a tap plays a Latin name and one of the language's own to the end, and
+# nothing stays loaded afterwards. The simulator has no mute switch; that an audio element is heard with the phone on
+# silent is how Safari works. Runs when a pull request changes the recordings.
+on:
+  pull_request:
+    paths: ["stimme/**", ".github/scripts/stimme.py", ".github/workflows/stimme.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stimme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Namen abspielen
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; D=json.load(sys.stdin)["devices"]; print([d["udid"] for r in sorted(D) if "iOS" in r for d in D[r] if d["name"].startswith("iPhone")][-1])')
+          echo "Simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b | tail -n 1
+          sudo safaridriver --enable
+          safaridriver -p 4444 > /dev/null 2>&1 &
+          sleep 3
+          python3 .github/scripts/stimme.py "$UDID"

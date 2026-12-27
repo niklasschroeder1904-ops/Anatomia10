@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v278";
+window.ANA_V = "anatomia-v279";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -13935,7 +13935,7 @@ function makeGapQuestion(i, L) {
 const NO_HEAR = "ana:nohear",
   canHear = () => {
     try {
-      return speechOk() && voicesFor(termVoice()).length > 0 && !(+localStorage.getItem(NO_HEAR) > Date.now());
+      return (recOn() || (speechOk() && voicesFor(termVoice()).length > 0)) && !(+localStorage.getItem(NO_HEAR) > Date.now());
     } catch {
       return !1;
     }
@@ -15756,7 +15756,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "sayQuiet", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "sayQuiet", "voiceRec", "streakNote", "levelNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20475,12 +20475,15 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
     }),
   );
 }
-// how the names are spoken, at the end of the menu: the device's own voice (on the iPhone the iPhone voice, stored on
-// the phone and so offline), with a choice of its voices of the language
+// how the names are spoken, at the end of the menu: on the website by the app's voice (recordings, heard on silent, too) or
+// the device's own; in the iPhone app always by the iPhone's voice, stored on the phone and so offline. With a choice of
+// the device's voices of the language
 function VoiceCard({ progress: s, onVoice: sv }) {
   const [vl, setVl] = useState(() => voicesFor(termVoice())),
     // the notes on the chosen voice, folded away until asked for
-    [hn, setHn] = useState(!1);
+    [hn, setHn] = useState(!1),
+    [, again] = useState(0),
+    rec = recOn();
   useEffect(() => {
     if (!speechOk()) return;
     const e = window.speechSynthesis,
@@ -20507,12 +20510,15 @@ function VoiceCard({ progress: s, onVoice: sv }) {
       (voiceQ(n) === 2 ? _T(" (Premium)") : voiceQ(n) === 1 ? _T(" (Erweitert)") : "") +
       ((n.lang || "").replace("_", "-").toLowerCase() === termVoice().toLowerCase() ? "" : ` \xB7 ${n.lang}`),
     set = (u) => {
-      ("voiceUri" in u && (VOICE.uri = u.voiceUri), "autoSay" in u && (VOICE.auto = u.autoSay), "sayQuiet" in u && (VOICE.quiet = u.sayQuiet), sv && sv(u));
+      ("voiceUri" in u && (VOICE.uri = u.voiceUri), "autoSay" in u && (VOICE.auto = u.autoSay), "sayQuiet" in u && (VOICE.quiet = u.sayQuiet), "voiceRec" in u && (VOICE.rec = u.voiceRec), sv && sv(u), again((x) => x + 1));
     },
     dev = pad ? "iPad" : "iPhone",
-    hint = ap
+    devName = ap ? (pad ? _T("iPad-Stimme") : _T("iPhone-Stimme")) : _T("Gerätestimme"),
+    hint = rec
+      ? _T("Die App-Stimme ist eine künstliche Stimme. Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
+      : ap
       ? _T("Die Stimme deines {0}: Sie ist auf dem Gerät gespeichert und funktioniert offline. Schönere Stimmen lädst du in den Einstellungen unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › {1}.", pad ? _T("iPads") : _T("iPhones"), capFirst(langName(vLang))) +
-        (appVoice() ? "" : " " + _T("H\xF6rst du im Stumm-Modus nichts, schalte ihn aus."))
+        (appVoice() ? "" : " " + _T("Bei „lautlos“ bleibt sie stumm, dann hilft die App-Stimme."))
       : _T("Die Stimme deines Ger\xE4ts. Ob sie offline funktioniert, h\xE4ngt vom Ger\xE4t ab.");
   return React.createElement(
     React.Fragment,
@@ -20537,6 +20543,52 @@ function VoiceCard({ progress: s, onVoice: sv }) {
         ),
         React.createElement(Switch, { on: s.autoSay !== !1, onChange: (v) => set({ autoSay: v }), label: _T("Namen automatisch vorlesen") }),
       ),
+      // on the website: the recordings or the device's voice
+      !appVoice() &&
+        React.createElement(
+          "div",
+          { "data-voicesrc": rec ? "app" : "dev" },
+          React.createElement(
+            "div",
+            { role: "radiogroup", "aria-label": _T("Stimme"), style: { display: "flex", gap: 2, borderRadius: 999, padding: 3, background: C.mute } },
+            [
+              [!0, _T("App-Stimme")],
+              [!1, devName],
+            ].map(([k, n]) =>
+              React.createElement(
+                "button",
+                {
+                  key: String(k),
+                  type: "button",
+                  role: "radio",
+                  "aria-checked": k === rec ? "true" : "false",
+                  "data-voicesrc-opt": k ? "app" : "dev",
+                  onClick: () => k === rec || set({ voiceRec: k }),
+                  className: "ana-display",
+                  style: {
+                    flex: 1,
+                    padding: "7px 6px",
+                    borderRadius: 999,
+                    border: "none",
+                    fontSize: 14,
+                    fontWeight: 700,
+                    cursor: k === rec ? "default" : "pointer",
+                    background: k === rec ? C.card : "transparent",
+                    color: k === rec ? C.ink : C.inkSoft,
+                    boxShadow: k === rec ? "0 1px 3px rgba(16,24,40,0.18)" : "none",
+                  },
+                },
+                n,
+              ),
+            ),
+          ),
+          rec &&
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 8 } },
+              ap ? _T("Auch bei „lautlos“ zu hören. Wie laut, stellst du mit den Lautstärketasten ein.") : _T("Klingt auf jedem Gerät gleich."),
+            ),
+        ),
       // heard with the iPhone on silent, too (only the app can do that with the iPhone's voice)
       appVoice() &&
         React.createElement(
@@ -20555,11 +20607,12 @@ function VoiceCard({ progress: s, onVoice: sv }) {
           React.createElement(Switch, { on: !s.sayQuiet, onChange: (v) => set({ sayQuiet: !v }), label: _T("Auch bei „lautlos“ zu hören") }),
         ),
       // the device's voices of the language to choose from, each name once
-      vl.length > 1 &&
+      !rec &&
+        vl.length > 1 &&
         React.createElement(
           "label",
           { "data-voice-pick": "1", className: "ana-body", style: { display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontSize: 13.5, fontWeight: 700, color: C.ink } },
-          ap ? (pad ? _T("iPad-Stimme") : _T("iPhone-Stimme")) : _T("Stimme"),
+          ap && appVoice() ? devName : _T("Stimme"),
           React.createElement(
             "select",
             {
@@ -20571,7 +20624,8 @@ function VoiceCard({ progress: s, onVoice: sv }) {
             vl.map((n, i) => React.createElement("option", { key: i, value: n.voiceURI }, lab(n))),
           ),
         ),
-      !vl.length &&
+      !rec &&
+        !vl.length &&
         React.createElement(
           "div",
           { "data-no-voice": "1", className: "ana-body", style: { marginTop: 10, fontSize: 13, color: C.badText } },
@@ -28185,6 +28239,27 @@ const LA_ABBR = [
     [/\bNn\./g, "Nervi"], [/\bN\./g, "Nervus"], [/\bLigg\./g, "Ligamenta"], [/\bLig\./g, "Ligamentum"], [/\bProcc\./g, "Processus"], [/\bProc\./g, "Processus"],
     [/\bNucl\./g, "Nucleus"], [/\bGll\./g, "Glandulae"], [/\bGl\./g, "Glandula"], [/\bRr\./g, "Rami"], [/\bR\./g, "Ramus"], [/\bTr\./g, "Truncus"], [/\bFor\./g, "Foramen"],
   ],
+  // numbers inside a name as they are said: "1. Rippe" (erste), "1:a revbenet" (f\xF6rsta), "1.\xAA costilla" (primera),
+  // "Costa I" (prima), "Os metacarpi V" (quintum)
+  ORD = {
+    de: "erst zweit dritt viert f\xFCnft sechst siebt acht neunt zehnt elft zw\xF6lft",
+    sv: "f\xF6rsta andra tredje fj\xE4rde femte sj\xE4tte sjunde \xE5ttonde nionde tionde elfte tolfte",
+    nb: "f\xF8rste andre tredje fjerde femte sjette sjuende \xE5ttende niende tiende ellevte tolvte",
+    es: "primer segund tercer cuart quint sext s\xE9ptim octav noven d\xE9cim und\xE9cim duod\xE9cim",
+    la: "prim secund terti quart quint sext septim octav non decim undecim duodecim",
+  },
+  sayNumber = (s) => {
+    const l = TERM_LANG, o = (n) => (ORD[l] || "").split(" ")[n - 1], put = (n, m, a = "") => (o(n) ? o(n) + a : m);
+    if (l === "la")
+      return s
+        .replace(/\b(typ|type|tipo) I (\S+) II$/i, "$1 1 $2 2")
+        .replace(/ ([IVX]+)$/, (m, r) => " " + put(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"].indexOf(r) + 1, m.trim(), /costae|vertebrae/i.test(s) ? "ae" : /^(costa|vertebra)/i.test(s) ? "a" : /^os\b/i.test(s) ? "um" : /\bossis\b/.test(s) ? "i" : "us"));
+    if (l === "de") return s.replace(/(\bdes )?\b(\d+)\. (?=(\S+))/g, (m, g, n, w) => put(n, m, "") === m ? m : (g || "") + o(n) + (g ? "en " : /(wirbel|knochen|nerv|finger)$/.test(w) ? "er " : "e "));
+    if (l === "sv") return s.replace(/\b(\d+):[ae]\b/g, (m, n) => put(n, m));
+    if (l === "nb") return s.replace(/\b(\d+)\.(?= [a-z\xE6\xF8\xE5])/g, (m, n) => put(n, m));
+    if (l === "es") return s.replace(/\b(\d+)\.(\xAA|\xBA|as|os)(?= )/g, (m, n, e) => put(n, m, { "\xAA": "a", "\xBA": "o" }[e] || e));
+    return s;
+  },
   LA_SMALL = { m: ["musculus", "musculi"], n: ["nervus", "nervi"], a: ["arteria", "arteriae"], v: ["vena", "venae"], nucl: ["nucleus", "nuclei"] },
   speechOk = () => {
     try {
@@ -28196,11 +28271,11 @@ const LA_ABBR = [
   // the words as they are spoken: no brackets, abbreviations written out (small ones stand inside a name: in Latin "of the
   // nerve", in the other languages just the nerve: "Ramus dorsalis n. spinalis", "Senans f\xE4ste till m. obliquus")
   speakText = (s) => {
-    let r = String(s || "").replace(/\([^)]*\)/g, " ").replace(/[–—/]/g, ", ").replace(/:/g, " ");
+    let r = sayNumber(String(s || "").replace(/\([^)]*\)/g, " ").trim()).replace(/[–—/]/g, ", ").replace(/:/g, " ");
     const la = TERM_LANG === "la";
     return (
       LA_ABBR.forEach(([o, e]) => (r = r.replace(o, e))),
-      (r = r.replace(/(^|\s)(nucl|[manv])\.(?=\s)/gi, (m, b, k) => b + LA_SMALL[k.toLowerCase()][la ? 1 : 0])),
+      (r = r.replace(/(^|\s)(nucl|[manv])\.(?=\s+(\S*))/gi, (m, b, k, w) => b + LA_SMALL[k.toLowerCase()][la && !/(us|a)$/.test(w) ? 1 : 0])),
       la && (r = r.replace(/ & /g, " et ")),
       r.replace(/\s+,/g, ",").replace(/\s+/g, " ").trim()
     );
@@ -28286,7 +28361,8 @@ const LA_ABBR = [
   // it works offline (only ever live on the device: Apple's licence does not allow recording its voices). uri: the
   // voice chosen in the settings; auto: a lesson card reads its name out as it appears; quiet: the iPhone's mute switch
   // silences it (settings)
-  VOICE = { uri: "", auto: !0, quiet: !1 },
+  // rec: the recordings instead of the device's voice (settings; not chosen: on iPhone and iPad)
+  VOICE = { uri: "", auto: !0, quiet: !1, rec: null },
   // in the iPhone app the app itself speaks (ios/Anatomia/NameVoice.swift), with the same voices, but as media: heard with
   // the iPhone on silent, too. The page's own speechSynthesis is a sound of the interface for iOS and follows the mute switch
   appVoice = () => {
@@ -28375,7 +28451,20 @@ const LA_ABBR = [
   // (Safari 17 and later; a setting, nothing is played). Older versions only move into it by playing sound: there a
   // twentieth of a second of silence plays in the tap, before speechSynthesis.speak (an audio element may only start
   // from a tap). Not on the newer ones: playing it before each name held the voice back
-  SILENT = { el: null },
+  SILENT = { el: null, url: "" },
+  silentUrl = () => {
+    if (SILENT.url) return SILENT.url;
+    const n = 400,
+      b = new Uint8Array(44 + n),
+      d = new DataView(b.buffer),
+      w = (o, t) => {
+        for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i);
+      };
+    // a WAV file: 8 kHz, 8 bit, mono, 400 samples at the middle value (silence)
+    (w(0, "RIFF"), d.setUint32(4, 36 + n, !0), w(8, "WAVE"), w(12, "fmt "), d.setUint32(16, 16, !0), d.setUint16(20, 1, !0), d.setUint16(22, 1, !0),
+      d.setUint32(24, 8e3, !0), d.setUint32(28, 8e3, !0), d.setUint16(32, 1, !0), d.setUint16(34, 8, !0), w(36, "data"), d.setUint32(40, n, !0), b.fill(128, 44));
+    return (SILENT.url = URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+  },
   preferPlayback = () => {
     if (!appleTouch()) return;
     try {
@@ -28388,16 +28477,7 @@ const LA_ABBR = [
     try {
       if (typeof Audio > "u") return;
       if (!SILENT.el) {
-        const n = 400,
-          b = new Uint8Array(44 + n),
-          d = new DataView(b.buffer),
-          w = (o, t) => {
-            for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i);
-          };
-        // a WAV file: 8 kHz, 8 bit, mono, 400 samples at the middle value (silence)
-        (w(0, "RIFF"), d.setUint32(4, 36 + n, !0), w(8, "WAVE"), w(12, "fmt "), d.setUint32(16, 16, !0), d.setUint16(20, 1, !0), d.setUint16(22, 1, !0),
-          d.setUint32(24, 8e3, !0), d.setUint32(28, 8e3, !0), d.setUint16(32, 1, !0), d.setUint16(34, 8, !0), w(36, "data"), d.setUint32(40, n, !0), b.fill(128, 44));
-        const el = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+        const el = new Audio(silentUrl());
         (el.setAttribute("playsinline", ""), (el.preload = "auto"), (SILENT.el = el));
       }
       try {
@@ -28407,8 +28487,160 @@ const LA_ABBR = [
       p && p.catch && p.catch(() => {});
     } catch {}
   },
+  // the names as recordings (stimme/, an artificial voice, all five languages), for the website: there the iPhone's own voice
+  // stays mute while the phone is on silent, whatever the page asks for, but an audio element is heard. One list for each
+  // language and kind of names ("la-de": Latin the German way) says in which pack a name is and how long; packs hold the
+  // names of neighbouring lessons. REC_V changes when they are recorded anew (also in sw.js)
+  REC_V = "1",
+  REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "" },
+  // a name in a pack: bare Opus packets, mono, 20 ms and 40 bytes each. The file around them is made here
+  OPUS = { bytes: 40, samples: 960, skip: 312 },
+  // big-endian and little-endian numbers and letters in a row: ["OggS", [1, value]] one byte, [2, v] two, [4, v], [8, v]; [-4, v] little-endian
+  bytesOf = (...a) => {
+    const o = [];
+    a.forEach((x) => {
+      if (typeof x === "string") for (const c of x) o.push(c.charCodeAt(0));
+      else {
+        const n = Math.abs(x[0]), b = [];
+        for (let i = 0, v = x[1]; i < n; i++, v = Math.floor(v / 256)) b.push(v % 256);
+        o.push(...(x[0] < 0 ? b : b.reverse()));
+      }
+    });
+    return Uint8Array.from(o);
+  },
+  oggSum = (b) => {
+    if (!oggSum.t) oggSum.t = Array.from({ length: 256 }, (_, i) => { let v = i << 24; for (let k = 0; k < 8; k++) v = (v << 1) ^ (v & 0x80000000 ? 0x04c11db7 : 0); return v >>> 0; });
+    let c = 0;
+    for (const x of b) c = ((c << 8) ^ oggSum.t[(c >>> 24) ^ x]) >>> 0;
+    return c;
+  },
+  // Ogg: a page with the head, one with the (empty) notes, then up to 255 packets a page
+  oggOf = (raw) => {
+    const N = raw.length / OPUS.bytes,
+      page = (kind, no, at, sizes, body) => {
+        const b = new Uint8Array(27 + sizes.length + body.length);
+        b.set(bytesOf("OggS", [1, 0], [1, kind], [-8, at], [-4, 1], [-4, no], [4, 0], [1, sizes.length]));
+        b.set(sizes, 27);
+        b.set(body, 27 + sizes.length);
+        new DataView(b.buffer).setUint32(22, oggSum(b), !0);
+        return b;
+      },
+      P = [
+        page(2, 0, 0, [19], bytesOf("OpusHead", [1, 1], [1, 1], [-2, OPUS.skip], [-4, 48e3], [2, 0], [1, 0])),
+        page(0, 1, 0, [16], bytesOf("OpusTags", [4, 0], [4, 0])),
+      ];
+    for (let i = 0; i < N; i += 255) {
+      const n = Math.min(255, N - i);
+      P.push(page(i + n === N ? 4 : 0, P.length, (i + n) * OPUS.samples, new Array(n).fill(OPUS.bytes), raw.subarray(i * OPUS.bytes, (i + n) * OPUS.bytes)));
+    }
+    return new Blob(P, { type: "audio/ogg" });
+  },
+  // Apple's CAF, for Safari before 18.4, which cannot open Ogg (packets of one size need no table)
+  cafOf = (raw) => {
+    const N = raw.length / OPUS.bytes;
+    return new Blob(
+      [
+        bytesOf("caff", [2, 1], [2, 0], "desc", [8, 32], [4, 0x40e77000], [4, 0], "opus", [4, 0], [4, OPUS.bytes], [4, OPUS.samples], [4, 1], [4, 0]),
+        bytesOf("pakt", [8, 24], [8, N], [8, N * OPUS.samples - OPUS.skip], [4, OPUS.skip], [4, 0], "data", [8, raw.length + 4], [4, 0]),
+        raw,
+      ],
+      { type: "audio/x-caf" },
+    );
+  },
+  recOn = () => !appVoice() && typeof Audio < "u" && (VOICE.rec == null ? appleTouch() : !!VOICE.rec),
+  recGet = (u, f) =>
+    fetch(`./stimme/${u}`).then((x) => {
+      if (!x.ok) throw new Error(u);
+      return x[f]();
+    }),
+  recIndex = (k) =>
+    REC.idx[k] ||
+    (REC.idx[k] = recGet(`${k}.${REC_V}.json`, "json").then(
+      (d) => {
+        const M = new Map();
+        d.p.forEach((a, i) => {
+          for (let j = 0, at = 0; j < a.length; at += a[j + 1] * OPUS.bytes, j += 2) M.set(a[j], [i, at, a[j + 1] * OPUS.bytes]);
+        });
+        return M;
+      },
+      (e) => {
+        delete REC.idx[k];
+        throw e;
+      },
+    )),
+  recPack = (k, i) => {
+    const u = `${k}-${i}.${REC_V}.bin`;
+    let p = REC.packs.get(u);
+    if (!p) {
+      p = recGet(u, "arrayBuffer").catch((e) => {
+        REC.packs.delete(u);
+        throw e;
+      });
+      REC.packs.set(u, p);
+      // the last ones stay at hand (each about 40 KB)
+      REC.packs.size > 16 && REC.packs.delete(REC.packs.keys().next().value);
+    }
+    return p;
+  },
+  recEl = () => {
+    if (!REC.el) {
+      const el = (REC.el = new Audio());
+      el.setAttribute("playsinline", "");
+      // afterwards nothing stays loaded: the sound session ends, music goes on, the lock screen shows no player
+      el.addEventListener("ended", () => {
+        if (!el.ended) return;
+        el.removeAttribute("src");
+        el.load();
+      });
+    }
+    return REC.el;
+  },
+  sayRec = async (o, r) => {
+    const n = ++REC.n,
+      el = recEl(),
+      l = r.slice(0, 2),
+      k = (TERM_LANG === "la" ? "la-" : "") + l;
+    // an iPhone lets an element play only once it has played from a tap: silence right in the tap, the name when it is there
+    if (!REC.free) {
+      el.src = silentUrl();
+      const p = el.play();
+      p && p.then && p.then(() => (REC.free = !0), () => {});
+    }
+    const x = (await recIndex(k)).get(o);
+    if (!x) throw new Error(o);
+    const b = await recPack(k, x[0]);
+    // another name was asked for meanwhile
+    if (n !== REC.n) return;
+    // (the device's voice, should it still be speaking for a name that could not be loaded)
+    speechOk() && window.speechSynthesis.speaking && window.speechSynthesis.cancel();
+    const raw = new Uint8Array(b, x[1], x[2]),
+      kinds = REC.kind ? [REC.kind] : el.canPlayType('audio/ogg; codecs="opus"') ? ["ogg", "caf"] : ["caf", "ogg"];
+    for (let i = 0; ; i++) {
+      REC.url && URL.revokeObjectURL(REC.url);
+      el.src = REC.url = URL.createObjectURL((kinds[i] === "ogg" ? oggOf : cafOf)(raw));
+      try {
+        await el.play();
+        REC.kind = kinds[i];
+        break;
+      } catch (e) {
+        if (n !== REC.n) return;
+        // a browser that cannot open this kind of file gets the other one
+        if (e.name !== "NotSupportedError" || i + 1 === kinds.length) throw e;
+      }
+    }
+    REC.free = !0;
+    typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
+  },
+  // a name said: as a recording, or, where there is none, by the device's voice
   speakVoice = (o, r) => {
-    if (!speechOk() || !o) return;
+    if (!o) return;
+    if (!recOn()) return void sayDevice(o, r);
+    const n = REC.n + 1;
+    sayRec(o, r).catch(() => n === REC.n && sayDevice(o, r));
+  },
+  sayDevice = (o, r) => {
+    if (!speechOk()) return;
+    REC.el && !REC.el.paused && REC.el.pause();
     o = sayAs(o, r.slice(0, 2));
     // tests read what was said
     typeof window < "u" && window.__anaTest && (window.__said = [...(window.__said || []), [o, r]]);
@@ -28439,7 +28671,7 @@ const LA_ABBR = [
       VOICE.auto && t && speakTerm(t);
     }, [k]);
 function SpeakBtn({ text: s, color: r = C.inkSoft, size: o = 30, lang: e = termVoice(), label: t = _T("Aussprechen") }) {
-  return speechOk()
+  return speechOk() || recOn()
     ? React.createElement(
         "button",
         {
@@ -34128,8 +34360,8 @@ function AnatomiaApp() {
   }, []);
   // the voice for the names, for speakTerm, which every screen calls
   useEffect(() => {
-    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1), (VOICE.quiet = !!s.sayQuiet));
-  }, [s && s.voiceUri, s && s.autoSay, s && s.sayQuiet]);
+    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1), (VOICE.quiet = !!s.sayQuiet), (VOICE.rec = s.voiceRec == null ? null : !!s.voiceRec));
+  }, [s && s.voiceUri, s && s.autoSay, s && s.sayQuiet, s && s.voiceRec]);
   // save a finished round (u: the progress as the round leaves it, worked out from s), then count it for the daily
   // challenges (ev). Laid over the latest progress: an answer saved in the same moment (the last flashcard) stays, and
   // numbers the round changed (XP, Taler) are added as differences
