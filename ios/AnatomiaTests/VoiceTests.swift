@@ -3,7 +3,7 @@ import XCTest
 @testable import Anatomia
 
 /// The names read aloud (NameVoice): heard with the iPhone on silent, in the five languages of the app, with the voice chosen
-/// in the page's settings.
+/// in the page's settings: one of the app's own (recordings) or the iPhone's.
 @MainActor
 final class VoiceTests: XCTestCase {
     private let languages = ["de-DE", "en-US", "es-ES", "sv-SE", "nb-NO"]
@@ -19,6 +19,42 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.category, .playback)
         XCTAssertTrue(session.categoryOptions.contains(.duckOthers))
         XCTAssertTrue(session.categoryOptions.contains(.interruptSpokenAudioAndMixWithOthers))
+    }
+
+    /// A recorded name as the page hands it over (made by cafOf in index.html).
+    private func recording() throws -> Data {
+        try Data(contentsOf: XCTUnwrap(Bundle(for: VoiceTests.self).url(forResource: "name", withExtension: "caf")))
+    }
+
+    func testARecordedNameIsHeardOnSilentUntilTheNextOne() throws {
+        XCTAssertTrue(NameVoice.shared.play(try recording(), quiet: false))
+        XCTAssertEqual(session.category, .playback)
+        XCTAssertTrue(session.categoryOptions.contains(.duckOthers))
+        let player = try XCTUnwrap(NameVoice.shared.player)
+        XCTAssertTrue(player.isPlaying)
+        XCTAssertEqual(player.duration, 2.01, accuracy: 0.05)
+        NameVoice.shared.say("Os sacrum", language: "de-DE", voice: "", rate: 0.82, quiet: false)
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertNil(NameVoice.shared.player)
+        // with the setting off
+        XCTAssertTrue(NameVoice.shared.play(try recording(), quiet: true))
+        XCTAssertEqual(session.category, .ambient)
+    }
+
+    func testARecordedNameComesToItsEnd() async throws {
+        let start = Date()
+        XCTAssertTrue(NameVoice.shared.play(try recording(), quiet: false))
+        while NameVoice.shared.player != nil, Date().timeIntervalSince(start) < 20 {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertNil(NameVoice.shared.player)
+        XCTAssertGreaterThan(Date().timeIntervalSince(start), 1.9)
+    }
+
+    func testWhatIsNoRecordingIsRefused() {
+        XCTAssertFalse(NameVoice.shared.play(Data("nothing".utf8), quiet: false))
+        XCTAssertFalse(NameVoice.shared.play(Data(), quiet: false))
+        XCTAssertNil(NameVoice.shared.player)
     }
 
     func testWithTheSettingOffItFollowsTheMuteSwitch() {

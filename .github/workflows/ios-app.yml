@@ -9,7 +9,8 @@ name: iPhone-App prüfen
 # (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
 # and the countdown planned for the next evenings, and the names read aloud (VoiceTests): heard on silent, a voice for each
-# language. A third one goes through the first steps of a new app to its first lesson ("einfuehrung").
+# language, a recording of the app's own voices. A third one goes through the first steps of a new app to its first lesson
+# ("einfuehrung").
 on:
   push:
     branches: [main]
@@ -51,7 +52,9 @@ jobs:
           addEventListener("load", function () {
             setTimeout(function () {
               var h = window.webkit && window.webkit.messageHandlers, n;
-              try { n = Number(localStorage.getItem("ana:ci-start") || 0) + 1; localStorage.setItem("ana:ci-start", String(n)); } catch (e) { n = "Fehler " + e; }
+              // (the first start counts once its link was tapped: on an overloaded Mac iOS may end the page's process before that
+              // and load the page again)
+              try { n = Number(localStorage.getItem("ana:ci-start") || 0) + 1; if (n > 1) localStorage.setItem("ana:ci-start", String(n)); } catch (e) { n = "Fehler " + e; }
               var d = document.createElement("div");
               d.style.cssText = "position:fixed;left:10px;right:10px;top:30%;z-index:2147483647;background:#ffe14d;color:#111;font:600 16px -apple-system,sans-serif;padding:12px;border-radius:12px;text-align:center;line-height:1.4";
               d.textContent = "CI · Start " + n + " · haptic " + !!(h && h.haptic) + " · share " + !!(h && h.share) + " · reminders " + !!(h && h.reminders) + " · " + navigator.language + " · " + (typeof _T == "function" ? _T("Einstellungen") : "?");
@@ -70,7 +73,7 @@ jobs:
                 // the app. So the click waits for the app's answer to "status" (Reminders.reportStatus)
                 var tap = function () {
                   var old = window.__anaRemindStatus;
-                  window.__anaRemindStatus = function (o) { window.__anaRemindStatus = old; d.textContent += " · Link"; document.querySelector(A).click(); return old(o); };
+                  window.__anaRemindStatus = function (o) { window.__anaRemindStatus = old; d.textContent += " · Link"; localStorage.setItem("ana:ci-start", "1"); document.querySelector(A).click(); return old(o); };
                   remAsk("status");
                 };
                 try { legalOpen("impressum"); } catch (e) { d.textContent += " · Fehler " + e; }
@@ -86,8 +89,12 @@ jobs:
                 hv.forEach(function (a) { haptic.apply(null, a); });
                 d.textContent += " · " + hv.length + " Vibrationen";
               } catch (e) { d.textContent += " · haptic Fehler " + e; }
-              // a name read aloud by the app (NameVoice writes into the log with which voice, and that it is heard on silent)
-              try { speakTerm("Musculus gluteus maximus"); d.textContent += " · gesprochen"; } catch (e) { d.textContent += " · voice Fehler " + e; }
+              // a name read aloud by the app: the recording that comes with it, then the iPhone's voice (NameVoice writes into the
+              // log what it plays, and that it is heard on silent)
+              try {
+                speakTerm("Musculus biceps brachii"); d.textContent += " · gesprochen";
+                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 6000);
+              } catch (e) { d.textContent += " · voice Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test2.json", text: "{\"ci\":2}" }); } catch (e) {} }, 5000);
@@ -257,12 +264,26 @@ jobs:
           kill -9 $VID 2>/dev/null || true
           wait $VID 2>/dev/null || true
           ls -la shots/0-start.mp4 2>/dev/null || echo "kein Video"
-          SAFARI=nein; T0=$SECONDS
-          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do
-            sleep 6
-            xs 60 io "$UDID" screenshot "shots/1-rechtliches-$i.png" > /dev/null 2>&1 || echo "kein Foto $i"
+          # has the page run? Its plan for the widget lies in the folder that the app and its widget share
+          seite() { xs 60 get_app_container "$UDID" de.anatomia.app groups 2>/dev/null | while read -r _ G; do [ ! -f "$G/widget.json" ] || echo ja; done | grep -q ja; }
+          SAFARI=nein; DA=nein; T0=$SECONDS; T1=$SECONDS; NEU=0; i=0
+          while [ $((SECONDS - T0)) -lt 900 ]; do
+            sleep 6; i=$((i + 1))
+            [ $i -gt 40 ] || xs 60 io "$UDID" screenshot "shots/1-rechtliches-$(printf %02d $i).png" > /dev/null 2>&1 || echo "kein Foto $i"
             xs 60 spawn "$UDID" launchctl list > laeuft.txt 2>/dev/null || true
             if grep -q "UIKitApplication:com.apple.mobilesafari" laeuft.txt; then SAFARI=ja; break; fi
+            if [ "$DA" = nein ] && seite; then DA=ja; T1=$SECONDS; echo "Die Seite läuft nach $((SECONDS - T0)) s"; fi
+            # a cold, overloaded Mac does not get the web view's process up at all at times (on 27 December 2026 eight minutes
+            # of blue after the loading animation; the next start went well): then the first start once more, twice at the most
+            if [ "$DA" = nein ] && [ $((SECONDS - T1)) -gt 150 ] && [ $NEU -lt 2 ]; then
+              NEU=$((NEU + 1)); echo "Die Seite ist nicht gekommen, der erste Start noch einmal ($NEU)"
+              xs 60 terminate "$UDID" de.anatomia.app || true
+              sleep 5
+              start -AppleLanguages "(de)" -AppleLocale de_DE || true
+              T1=$SECONDS
+            fi
+            # (it runs, but the link was never tapped)
+            [ "$DA" = nein ] || [ $((SECONDS - T1)) -lt 420 ] || break
           done
           echo "Safari geöffnet: $SAFARI nach $((SECONDS - T0)) s"
           sleep 8
@@ -296,8 +317,9 @@ jobs:
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 4 || true
-          SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*gluteus" vibration.txt || SPRICHT=ja
-          echo "Ein Name von der App gesprochen, auch bei lautlos zu hören: $SPRICHT"
+          SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
+          SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
+          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
@@ -350,6 +372,7 @@ jobs:
           test "$WIDGET" = ja || { echo "Der Plan für das Widget liegt nicht im gemeinsamen Ordner"; exit 1; }
           test "$VIB" -ge 40 && test "$VIBBAD" = 0 || { echo "Vibrationen fehlen oder sind fehlerhaft"; exit 1; }
           test "$SPRICHT" = ja || { echo "Die App liest den Namen nicht selbst vor"; exit 1; }
+          test "$SPIELT" = ja || { echo "Die App spielt die Aufnahme des Namens nicht"; exit 1; }
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here
       - name: Abstürze
@@ -428,7 +451,7 @@ jobs:
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep "^Trennung:" test.log || true
           grep "^Von selbst gestartet:" test.log || true
-          grep -q "Executed 21 tests, with 0 failures" test.log || { echo "nicht alle einundzwanzig Prüfungen gelaufen"; exit 1; }
+          grep -q "Executed 24 tests, with 0 failures" test.log || { echo "nicht alle vierundzwanzig Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
       - name: Bilder des Widgets aufheben

@@ -1,0 +1,40 @@
+name: Aufnahmen in Safari auf dem iPhone prüfen
+# The app's own voices (stimme/) in the iPhone's own Safari, on a simulator (.github/scripts/stimme.py): in each language a
+# Latin name and one of the language's own play to the end, as the file Safari chooses and as both kinds of file, and with the
+# other voices, and nothing stays loaded afterwards. Without sound, since nobody taps there; the simulator has no mute switch
+# either. That an audio element is heard with the phone on silent is how Safari works. Runs when a pull request changes the
+# recordings.
+on:
+  pull_request:
+    paths: ["stimme/**", ".github/scripts/stimme.py", ".github/workflows/stimme.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stimme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Namen abspielen
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; D=json.load(sys.stdin)["devices"]; print([d["udid"] for r in sorted(D) if "iOS" in r for d in D[r] if d["name"].startswith("iPhone")][-1])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b | tail -n 1
+          python3 .github/scripts/stimme.py "$UDID"
+
+      - name: Foto aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari
+          path: safari.png
+          if-no-files-found: ignore
+          retention-days: 7
