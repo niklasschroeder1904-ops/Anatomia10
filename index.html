@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v280";
+window.ANA_V = "anatomia-v281";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -28514,7 +28514,7 @@ const LA_ABBR = [
   // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
   // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js and stimme/version.json)
   VOICES = ["klar", "sanft", "mann"],
-  REC_V = "2",
+  REC_V = "3",
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
   REC_NR = "anatomia-stimme",
@@ -28636,34 +28636,42 @@ const LA_ABBR = [
     away && recKept(u, b).catch(() => {});
     return b;
   },
-  recIndex = (k, nr = recNr(k)) =>
-    REC.idx[k] ||
-    (REC.idx[k] = recGet(`${k}.${nr}.json`, "json").then(
+  // still at hand or on its way? What has not come after the time a name may take (a connection that hangs) is asked for anew
+  recHas = (p) => !!p && !(p.since && Date.now() - p.since > REC.wait),
+  recIndex = (k, nr = recNr(k)) => {
+    if (recHas(REC.idx[k])) return REC.idx[k];
+    const p = recGet(`${k}.${nr}.json`, "json").then(
       (d) => {
         const M = new Map();
         M.nr = nr;
         d.p.forEach((a, i) => {
           for (let j = 0, at = 0; j < a.length; at += a[j + 1] * OPUS.bytes, j += 2) M.set(a[j], [i, at, a[j + 1] * OPUS.bytes]);
         });
+        p.since = 0;
         return M;
       },
       (e) => {
-        delete REC.idx[k];
+        REC.idx[k] === p && delete REC.idx[k];
         throw e;
       },
-    )),
+    );
+    p.since = Date.now();
+    return (REC.idx[k] = p);
+  },
   recPack = (k, i, nr) => {
     const u = `${k}-${i}.${nr}.bin`;
-    let p = REC.packs.get(u);
-    if (!p) {
-      p = recGet(u, "arrayBuffer").catch((e) => {
-        REC.packs.delete(u);
+    if (recHas(REC.packs.get(u))) return REC.packs.get(u);
+    const p = recGet(u, "arrayBuffer").then(
+      (b) => ((p.since = 0), b),
+      (e) => {
+        REC.packs.get(u) === p && REC.packs.delete(u);
         throw e;
-      });
-      REC.packs.set(u, p);
-      // the last ones stay at hand (each about 40 KB)
-      REC.packs.size > 16 && REC.packs.delete(REC.packs.keys().next().value);
-    }
+      },
+    );
+    p.since = Date.now();
+    REC.packs.set(u, p);
+    // the last ones stay at hand (each about 40 KB)
+    REC.packs.size > 16 && REC.packs.delete(REC.packs.keys().next().value);
     return p;
   },
   recEl = () => {
