@@ -28515,7 +28515,8 @@ const LA_ABBR = [
   // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js)
   VOICES = ["klar"],
   REC_V = "1",
-  REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "" },
+  // (wait: how long a name may take to load before the device's voice speaks it, in ms)
+  REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
   // a name in a pack: bare Opus packets, mono, 20 ms and 40 bytes each. The file around them is made here
   OPUS = { bytes: 40, samples: 960, skip: 312 },
   // big-endian and little-endian numbers and letters in a row: ["OggS", [1, value]] one byte, [2, v] two, [4, v], [8, v]; [-4, v] little-endian
@@ -28600,7 +28601,8 @@ const LA_ABBR = [
     const away = !!appVoice() && !/^(klar|norsk)\//.test(u),
       had = away && (await recKept(u).catch(() => null));
     if (had) return had;
-    const x = await fetch(`${away ? CLOUD_SITE : "./"}stimme/${u}`);
+    // (ahead of the lesson's pictures, which are on their way at the same moment)
+    const x = await fetch(`${away ? CLOUD_SITE : "./"}stimme/${u}`, { priority: "high" });
     if (!x.ok) throw new Error(u);
     const b = await x[f]();
     away && recKept(u, b).catch(() => {});
@@ -28661,7 +28663,7 @@ const LA_ABBR = [
       el = A ? null : recEl(),
       k = recSet(r.slice(0, 2)),
       // a connection that hangs: the device's voice speaks, the recording is there the next time
-      late = new Promise((ok, no) => setTimeout(() => no(new Error("late")), 4e3));
+      late = new Promise((ok, no) => setTimeout(() => no(new Error("late")), REC.wait));
     // an iPhone lets an element play only once it has played from a tap: silence right in the tap, the name when it is there
     if (el && !REC.free) {
       asPlayback();

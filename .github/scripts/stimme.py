@@ -24,11 +24,12 @@ TAIL = """<script>(async () => {
   const heard = () => { const i = e.findIndex((x) => x[0] === 'playing' && x[1] > 0.3); return i >= 0 && e.slice(i).some((x) => x[0] === 'ended'); };
   try {
     for (let i = 0; i < 100 && typeof sayRec !== 'function'; i++) await wait(100);
-    const el = recEl(); el.muted = true;
+    // (a cold simulator is slow: the page starts at the same moment)
+    const el = recEl(); el.muted = true; REC.wait = 40000;
     ['playing', 'ended', 'error'].forEach((k) => el.addEventListener(k, () => e.push([k, +(el.duration || 0).toFixed(2)]), true));
     REC.kind = q.get('kind') || ''; r.on = recOn(); VOICE.rec = q.get('voice');
     const t = Date.now(); await sayRec(speakText(q.get('say')), q.get('lang'));
-    while (Date.now() - t < 12000 && !heard()) await wait(100);
+    while (Date.now() - t < 50000 && !heard()) await wait(100);
     await wait(100); r.kind = REC.kind; r.left = !!el.getAttribute('src');
   } catch (x) { r.error = String(x); }
   r.ok = heard() && r.left === false; r.ua = navigator.userAgent;
@@ -42,6 +43,10 @@ seen, done = {}, threading.Event()
 
 class Server(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def handle(self):
+        # (Safari drops what it is still loading when it goes on to the next page)
+        try: super().handle()
+        except (BrokenPipeError, ConnectionResetError): pass
     def give(self, body, kind):
         self.send_response(200); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_GET(self):

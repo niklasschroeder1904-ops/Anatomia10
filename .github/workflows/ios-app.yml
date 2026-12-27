@@ -52,7 +52,9 @@ jobs:
           addEventListener("load", function () {
             setTimeout(function () {
               var h = window.webkit && window.webkit.messageHandlers, n;
-              try { n = Number(localStorage.getItem("ana:ci-start") || 0) + 1; localStorage.setItem("ana:ci-start", String(n)); } catch (e) { n = "Fehler " + e; }
+              // (the first start counts once its link was tapped: on an overloaded Mac iOS may end the page's process before that
+              // and load the page again)
+              try { n = Number(localStorage.getItem("ana:ci-start") || 0) + 1; if (n > 1) localStorage.setItem("ana:ci-start", String(n)); } catch (e) { n = "Fehler " + e; }
               var d = document.createElement("div");
               d.style.cssText = "position:fixed;left:10px;right:10px;top:30%;z-index:2147483647;background:#ffe14d;color:#111;font:600 16px -apple-system,sans-serif;padding:12px;border-radius:12px;text-align:center;line-height:1.4";
               d.textContent = "CI · Start " + n + " · haptic " + !!(h && h.haptic) + " · share " + !!(h && h.share) + " · reminders " + !!(h && h.reminders) + " · " + navigator.language + " · " + (typeof _T == "function" ? _T("Einstellungen") : "?");
@@ -71,7 +73,7 @@ jobs:
                 // the app. So the click waits for the app's answer to "status" (Reminders.reportStatus)
                 var tap = function () {
                   var old = window.__anaRemindStatus;
-                  window.__anaRemindStatus = function (o) { window.__anaRemindStatus = old; d.textContent += " · Link"; document.querySelector(A).click(); return old(o); };
+                  window.__anaRemindStatus = function (o) { window.__anaRemindStatus = old; d.textContent += " · Link"; localStorage.setItem("ana:ci-start", "1"); document.querySelector(A).click(); return old(o); };
                   remAsk("status");
                 };
                 try { legalOpen("impressum"); } catch (e) { d.textContent += " · Fehler " + e; }
@@ -262,12 +264,26 @@ jobs:
           kill -9 $VID 2>/dev/null || true
           wait $VID 2>/dev/null || true
           ls -la shots/0-start.mp4 2>/dev/null || echo "kein Video"
-          SAFARI=nein; T0=$SECONDS
-          for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do
-            sleep 6
-            xs 60 io "$UDID" screenshot "shots/1-rechtliches-$i.png" > /dev/null 2>&1 || echo "kein Foto $i"
+          # has the page run? Its plan for the widget lies in the folder that the app and its widget share
+          seite() { xs 60 get_app_container "$UDID" de.anatomia.app groups 2>/dev/null | while read -r _ G; do [ ! -f "$G/widget.json" ] || echo ja; done | grep -q ja; }
+          SAFARI=nein; DA=nein; T0=$SECONDS; T1=$SECONDS; NEU=0; i=0
+          while [ $((SECONDS - T0)) -lt 900 ]; do
+            sleep 6; i=$((i + 1))
+            [ $i -gt 40 ] || xs 60 io "$UDID" screenshot "shots/1-rechtliches-$(printf %02d $i).png" > /dev/null 2>&1 || echo "kein Foto $i"
             xs 60 spawn "$UDID" launchctl list > laeuft.txt 2>/dev/null || true
             if grep -q "UIKitApplication:com.apple.mobilesafari" laeuft.txt; then SAFARI=ja; break; fi
+            if [ "$DA" = nein ] && seite; then DA=ja; T1=$SECONDS; echo "Die Seite läuft nach $((SECONDS - T0)) s"; fi
+            # a cold, overloaded Mac does not get the web view's process up at all at times (on 27 December 2026 eight minutes
+            # of blue after the loading animation; the next start went well): then the first start once more, twice at the most
+            if [ "$DA" = nein ] && [ $((SECONDS - T1)) -gt 150 ] && [ $NEU -lt 2 ]; then
+              NEU=$((NEU + 1)); echo "Die Seite ist nicht gekommen, der erste Start noch einmal ($NEU)"
+              xs 60 terminate "$UDID" de.anatomia.app || true
+              sleep 5
+              start -AppleLanguages "(de)" -AppleLocale de_DE || true
+              T1=$SECONDS
+            fi
+            # (it runs, but the link was never tapped)
+            [ "$DA" = nein ] || [ $((SECONDS - T1)) -lt 420 ] || break
           done
           echo "Safari geöffnet: $SAFARI nach $((SECONDS - T0)) s"
           sleep 8
