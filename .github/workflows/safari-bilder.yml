@@ -1,0 +1,46 @@
+name: Bilder in Safari prüfen
+# The marks on the pictures in Safari's engine (Playwright's WebKit, on a Linux machine): on twelve cards, up close and as the
+# whole picture, a marked structure is in view, with the blue line around it and its name (.github/scripts/marks.js). The
+# iPhone app and Safari draw the lessons with this engine, the other tests use Chrome's. Runs when a pull request changes the
+# page; the photos are kept with the run ("safari-bilder").
+on:
+  pull_request:
+    paths: ["index.html", ".github/scripts/marks.js", ".github/workflows/safari-bilder.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safari-bilder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Browser holen
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install playwright@1.63.0 --no-audit --no-fund
+          npx playwright install --with-deps webkit
+
+      - name: Bilder ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 1
+          node .github/scripts/marks.js
+
+      - name: Fotos aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-bilder
+          path: bilder
+          retention-days: 7
