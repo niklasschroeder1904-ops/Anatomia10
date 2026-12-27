@@ -20,6 +20,8 @@
 		A10000000000000000000113 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000213 /* Assets.xcassets */; };
 		A10000000000000000000116 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000216 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000114 /* AnatomiaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000214 /* AnatomiaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000158 /* NameVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000248 /* NameVoice.swift */; };
+		A10000000000000000000159 /* VoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000249 /* VoiceTests.swift */; };
 		A10000000000000000000109 /* TalerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000217 /* TalerStore.swift */; };
 		A10000000000000000000121 /* TalerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000219 /* TalerStoreTests.swift */; };
 		A10000000000000000000122 /* Taler.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000218 /* Taler.storekit */; };
@@ -93,6 +95,8 @@
 		A10000000000000000000213 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000214 /* AnatomiaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AnatomiaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000215 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000248 /* NameVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameVoice.swift; sourceTree = "<group>"; };
+		A10000000000000000000249 /* VoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000217 /* TalerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000218 /* Taler.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Taler.storekit; sourceTree = "<group>"; };
 		A10000000000000000000219 /* TalerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStoreTests.swift; sourceTree = "<group>"; };
@@ -167,6 +171,7 @@
 				A10000000000000000000208 /* StreakActivityController.swift */,
 				A10000000000000000000210 /* CountdownIntent.swift */,
 				A10000000000000000000217 /* TalerStore.swift */,
+				A10000000000000000000248 /* NameVoice.swift */,
 				A10000000000000000000203 /* Assets.xcassets */,
 				A10000000000000000000240 /* Mitteilungen */,
 				A10000000000000000000241 /* ana-tag.wav */,
@@ -220,6 +225,7 @@
 				A10000000000000000000219 /* TalerStoreTests.swift */,
 				A10000000000000000000225 /* WidgetTests.swift */,
 				A10000000000000000000246 /* ReminderTests.swift */,
+				A10000000000000000000249 /* VoiceTests.swift */,
 				A10000000000000000000226 /* widgets.json */,
 				A10000000000000000000247 /* plan.json */,
 			);
@@ -399,6 +405,7 @@
 				A10000000000000000000106 /* StreakActivityController.swift in Sources */,
 				A10000000000000000000108 /* CountdownIntent.swift in Sources */,
 				A10000000000000000000109 /* TalerStore.swift in Sources */,
+				A10000000000000000000158 /* NameVoice.swift in Sources */,
 				A10000000000000000000107 /* StreakAttributes.swift in Sources */,
 				A10000000000000000000131 /* WidgetPlan.swift in Sources */,
 			);
@@ -423,6 +430,7 @@
 				A10000000000000000000121 /* TalerStoreTests.swift in Sources */,
 				A10000000000000000000135 /* WidgetTests.swift in Sources */,
 				A10000000000000000000156 /* ReminderTests.swift in Sources */,
+				A10000000000000000000159 /* VoiceTests.swift in Sources */,
 				A10000000000000000000136 /* WidgetPlan.swift in Sources */,
 				A10000000000000000000137 /* StreakWidget.swift in Sources */,
 				A10000000000000000000141 /* StreakLiveActivity.swift in Sources */,

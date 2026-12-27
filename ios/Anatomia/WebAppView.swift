@@ -6,10 +6,11 @@ import WebKit
 /// Shows the bundled Anatomigo web app. All files (HTML, images, 3D models, translations) ship inside the
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
-/// The page talks to the app through six message handlers: "haptic" (the vibrations, HapticBridge),
+/// The page talks to the app through seven message handlers: "haptic" (the vibrations, HapticBridge),
 /// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
 /// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
-/// its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore) and "theme" (the page's ground
+/// its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore), "voice" (the names read aloud, heard
+/// on silent, too, NameVoice) and "theme" (the page's ground
 /// colour, shown where the page is pulled past its top or bottom: dark in dark mode, ThemeBridge). Its alert() and confirm() dialogs are shown as native
 /// alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
@@ -30,12 +31,13 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(HapticBridge(), name: HapticBridge.name)
         // an iPad has nothing to vibrate with: the page then leaves the vibration out of its settings
         config.userContentController.addUserScript(WKUserScript(
-            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0); window.__anaRemind = \(Reminders.version)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0); window.__anaRemind = \(Reminders.version); window.__anaVoice = 1", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
         config.userContentController.add(ThemeBridge(coordinator: context.coordinator), name: ThemeBridge.name)
         config.userContentController.add(TalerStore.shared, name: TalerStore.name)
+        config.userContentController.add(NameVoice.shared, name: NameVoice.name)
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.uiDelegate = context.coordinator
