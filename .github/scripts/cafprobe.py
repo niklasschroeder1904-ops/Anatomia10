@@ -10,6 +10,9 @@ for a in (["-f", "caff", "-d", "opus@48000", "-b", "16000"], ["-f", "caff", "-d"
             k = b[at:at + 4].decode("latin1"); z = struct.unpack(">q", b[at + 4:at + 12])[0]; print("  ", k, z, b[at + 12:at + 12 + (min(z, 96) if z > 0 else 32)].hex()); at += 12 + (z if z >= 0 else len(b))
         print(subprocess.run(["afinfo", n], capture_output=True, text=True).stdout[-900:])
 ch = lambda k, b: k.encode() + struct.pack(">q", len(b)) + b
+def apfel(prime=312):
+    k = struct.pack(">IIIiIII", 0x800, 48000, 960, -1000, 1, 0, 0)
+    return b"caff\0\1\0\0" + ch("desc", struct.pack(">d", 48000.) + b"opus" + struct.pack(">IIIII", 0, 0, 960, 1, 0)) + ch("kuki", k) + ch("chan", struct.pack(">III", 6553601, 0, 0)) + ch("pakt", struct.pack(">qqii", N, N * 960 - prime, prime, 0) + bytes([40]) * N) + ch("data", b"\0\0\0\1" + raw)
 def caf(bpp=0, table=True, chan=False, info=False, kuki=False, pakt=True, prime=312):
     o = b"caff\0\1\0\0" + ch("desc", struct.pack(">d", 48000.) + b"opus" + struct.pack(">IIIII", 0, bpp, 960, 1, 0))
     if chan: o += ch("chan", struct.pack(">III", 6553601, 0, 0))
@@ -17,7 +20,7 @@ def caf(bpp=0, table=True, chan=False, info=False, kuki=False, pakt=True, prime=
     if kuki: o += ch("kuki", b"OpusHead\1\1" + struct.pack("<HIHB", 312, 48000, 0, 0))
     if pakt: o += ch("pakt", struct.pack(">qqii", N, N * 960 - prime, prime, 0) + (bytes([40]) * N if table else b""))
     return o + ch("data", b"\0\0\0\0" + raw)
-V = {"v1-wie-jetzt": caf(40, False), "v2-tabelle": caf(), "v3-kanal": caf(chan=True), "v4-info": caf(chan=True, info=True), "v5-kuki": caf(chan=True, kuki=True), "v6-fest+tabelle": caf(40, True, chan=True), "v7-fest-ohne-pakt": caf(40, False, pakt=False, chan=True), "v8-ohne-vorlauf": caf(chan=True, prime=0)}
+V = {"v1-wie-jetzt": caf(40, False), "v2-tabelle": caf(), "v3-kanal": caf(chan=True), "v4-info": caf(chan=True, info=True), "v5-kuki": caf(chan=True, kuki=True), "v6-fest+tabelle": caf(40, True, chan=True), "v7-fest-ohne-pakt": caf(40, False, pakt=False, chan=True), "v8-ohne-vorlauf": caf(chan=True, prime=0), "v9-wie-apfel": apfel()}
 for n, b in V.items(): open(n + ".caf", "wb").write(b); print(n, subprocess.run(["afinfo", n + ".caf"], capture_output=True, text=True).stdout.replace("\n", " | ")[-420:])
 L = sorted(f for f in os.listdir(".") if f.endswith(".caf"))
 PAGE = """<!doctype html><meta charset=utf-8><title>caf</title><script>(async () => { const R = [], a = new Audio(); a.muted = true; const out = { ua: navigator.userAgent, can: ['audio/x-caf', 'audio/caf', 'audio/x-caf; codecs="opus"', 'audio/caf; codecs="opus"', 'audio/ogg; codecs="opus"', 'audio/mp4; codecs="opus"', 'audio/webm; codecs="opus"'].map((t) => t + ':' + a.canPlayType(t)) };
@@ -33,6 +36,8 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         r = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); print(r["ua"]); print(r["can"]); [print("  ", *x) for x in r["R"]]; sys.stdout.flush(); self.send_response(204); self.end_headers(); done.set()
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 8081), H); threading.Thread(target=s.serve_forever, daemon=True).start()
-for i in range(5):
-    subprocess.run(["xcrun", "simctl", "openurl", sys.argv[1], "http://127.0.0.1:8081/probe.html?%d" % i])
-    if done.wait(75): break
+subprocess.run(["xcrun", "simctl", "launch", sys.argv[1], "com.apple.mobilesafari"], timeout=300)
+for i in range(8):
+    try: subprocess.run(["xcrun", "simctl", "openurl", sys.argv[1], "http://127.0.0.1:8081/probe.html?%d" % i], timeout=200)
+    except subprocess.TimeoutExpired: print("zu langsam")
+    if done.wait(60): break
