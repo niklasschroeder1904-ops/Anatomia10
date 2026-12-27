@@ -2,18 +2,20 @@
 # A small server hands out the page with a check added at its end and opens it in the simulator's Safari; the page plays a
 # name as the app does (sayRec), without sound, because nobody taps there, tells the server what happened and goes on to the
 # next one. Fails when a name does not begin and come to its end.
-import glob, http.server, json, subprocess, sys, threading, time, urllib.parse
+import http.server, json, os, subprocess, sys, threading, urllib.parse
 
 LANG = {"de": "de-DE", "en": "en-US", "es": "es-ES", "sv": "sv-SE", "nb": "nb-NO"}
 OWN = {"de": "Oberarmknochen", "en": "Clavicle", "es": "Clavícula", "sv": "Nyckelbenet", "nb": "Kragebeinet"}
-CASES = [(ui, "la", "Musculus biceps brachii", "") for ui in LANG] + [(ui, ui, OWN[ui], "") for ui in LANG]
-# the same as files of the other kind: Apple's, which Safari before 18.4 needs, and Ogg
-CASES += [("de", "la", "Musculus biceps brachii", "caf"), ("de", "la", "Musculus biceps brachii", "ogg")]
-CASES = [c for c in CASES if glob.glob(f"stimme/{'la-' if c[1] == 'la' else ''}{c[0]}.*.json") or print("noch nicht aufgenommen:", c[0], c[1])]
+# (language, kind of name, name, kind of file or "" for the one Safari chooses, voice)
+CASES = [(ui, "la", "Musculus biceps brachii", "", "klar") for ui in LANG] + [(ui, ui, OWN[ui], "", "klar") for ui in LANG]
+# the same as files of each kind: Apple's, which Safari before 18.4 needs, and Ogg
+CASES += [("de", "la", "Musculus biceps brachii", k, "klar") for k in ("caf", "ogg")]
+# the other voices
+CASES += [("de", t, n, "", v) for v in ("sanft", "mann") if os.path.isdir(f"stimme/{v}") for t, n in (("la", "Musculus biceps brachii"), ("de", OWN["de"]))]
 
 def url(i):
-    ui, term, name, kind = CASES[i]
-    return "/pruefung.html?" + urllib.parse.urlencode({"i": i, "ui": ui, "term": term, "say": name, "kind": kind, "lang": LANG[ui]})
+    ui, term, name, kind, voice = CASES[i]
+    return "/pruefung.html?" + urllib.parse.urlencode({"i": i, "ui": ui, "term": term, "say": name, "kind": kind, "voice": voice, "lang": LANG[ui]})
 
 HEAD = """<script>window.__anaTest = 1; { const q = new URLSearchParams(location.search), ui = q.get('ui'), term = q.get('term');
   localStorage.setItem('ana:lang', JSON.stringify({ ui, term, name: term === 'la' ? ui : 'la' })); }</script>"""
@@ -24,7 +26,7 @@ TAIL = """<script>(async () => {
     for (let i = 0; i < 100 && typeof sayRec !== 'function'; i++) await wait(100);
     const el = recEl(); el.muted = true;
     ['playing', 'ended', 'error'].forEach((k) => el.addEventListener(k, () => e.push([k, +(el.duration || 0).toFixed(2)]), true));
-    REC.kind = q.get('kind') || ''; r.on = recOn();
+    REC.kind = q.get('kind') || ''; r.on = recOn(); VOICE.rec = q.get('voice');
     const t = Date.now(); await sayRec(speakText(q.get('say')), q.get('lang'));
     while (Date.now() - t < 12000 && !heard()) await wait(100);
     await wait(100); r.kind = REC.kind; r.left = !!el.getAttribute('src');

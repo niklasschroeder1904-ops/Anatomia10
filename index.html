@@ -20475,9 +20475,8 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
     }),
   );
 }
-// how the names are spoken, at the end of the menu: on the website by the app's voice (recordings, heard on silent, too) or
-// the device's own; in the iPhone app always by the iPhone's voice, stored on the phone and so offline. With a choice of
-// the device's voices of the language
+// how the names are spoken, at the end of the menu: by one of the app's own voices (recordings, heard on silent, too) or by the
+// device's, then with a choice of its voices of the language
 function VoiceCard({ progress: s, onVoice: sv }) {
   const [vl, setVl] = useState(() => voicesFor(termVoice())),
     // the notes on the chosen voice, folded away until asked for
@@ -20514,11 +20513,18 @@ function VoiceCard({ progress: s, onVoice: sv }) {
     },
     dev = pad ? "iPad" : "iPhone",
     devName = ap ? (pad ? _T("iPad-Stimme") : _T("iPhone-Stimme")) : _T("Gerätestimme"),
+    // the voices to choose from: the app's (for Norwegian words there is only one), then the device's
+    own = VOICES.length > 1 && TERM_LANG !== "nb",
+    now = rec ? (own ? recVoice() : VOICES[0]) : !1,
+    opts = [...(own ? VOICES.map((k) => [k, { klar: _T("Frau, klar"), sanft: _T("Frau, sanft"), mann: _T("Mann") }[k]]) : [[VOICES[0], _T("App-Stimme")]]), [!1, devName]],
+    probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren" }[TERM_LANG] || "Musculus sternocleidomastoideus"),
     hint = rec
-      ? _T("Die App-Stimme ist eine künstliche Stimme. Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
+      ? appVoice()
+        ? _T("Die Stimmen der App sind künstlich. „{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.", _T("Frau, klar"))
+        : _T("Die Stimmen der App sind künstlich. Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
       : ap
       ? _T("Die Stimme deines {0}: Sie ist auf dem Gerät gespeichert und funktioniert offline. Schönere Stimmen lädst du in den Einstellungen unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › {1}.", pad ? _T("iPads") : _T("iPhones"), capFirst(langName(vLang))) +
-        (appVoice() ? "" : " " + _T("Bei „lautlos“ bleibt sie stumm, dann hilft die App-Stimme."))
+        (appVoice() ? "" : " " + _T("Bei „lautlos“ bleibt sie stumm, dann hilft eine Stimme der App."))
       : _T("Die Stimme deines Ger\xE4ts. Ob sie offline funktioniert, h\xE4ngt vom Ger\xE4t ab.");
   return React.createElement(
     React.Fragment,
@@ -20543,53 +20549,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
         ),
         React.createElement(Switch, { on: s.autoSay !== !1, onChange: (v) => set({ autoSay: v }), label: _T("Namen automatisch vorlesen") }),
       ),
-      // on the website: the recordings or the device's voice
-      !appVoice() &&
-        React.createElement(
-          "div",
-          { "data-voicesrc": rec ? "app" : "dev" },
-          React.createElement(
-            "div",
-            { role: "radiogroup", "aria-label": _T("Stimme"), style: { display: "flex", gap: 2, borderRadius: 999, padding: 3, background: C.mute } },
-            [
-              [!0, _T("App-Stimme")],
-              [!1, devName],
-            ].map(([k, n]) =>
-              React.createElement(
-                "button",
-                {
-                  key: String(k),
-                  type: "button",
-                  role: "radio",
-                  "aria-checked": k === rec ? "true" : "false",
-                  "data-voicesrc-opt": k ? "app" : "dev",
-                  onClick: () => k === rec || set({ voiceRec: k }),
-                  className: "ana-display",
-                  style: {
-                    flex: 1,
-                    padding: "7px 6px",
-                    borderRadius: 999,
-                    border: "none",
-                    fontSize: 14,
-                    fontWeight: 700,
-                    cursor: k === rec ? "default" : "pointer",
-                    background: k === rec ? C.card : "transparent",
-                    color: k === rec ? C.ink : C.inkSoft,
-                    boxShadow: k === rec ? "0 1px 3px rgba(16,24,40,0.18)" : "none",
-                  },
-                },
-                n,
-              ),
-            ),
-          ),
-          rec &&
-            React.createElement(
-              "div",
-              { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 8 } },
-              ap ? _T("Auch bei „lautlos“ zu hören. Wie laut, stellst du mit den Lautstärketasten ein.") : _T("Klingt auf jedem Gerät gleich."),
-            ),
-        ),
-      // heard with the iPhone on silent, too (only the app can do that with the iPhone's voice)
+      // the iPhone app: heard on silent, too, or not (on the website the app's voices always are, the iPhone's never is)
       appVoice() &&
         React.createElement(
           "div",
@@ -20605,6 +20565,59 @@ function VoiceCard({ progress: s, onVoice: sv }) {
             ),
           ),
           React.createElement(Switch, { on: !s.sayQuiet, onChange: (v) => set({ sayQuiet: !v }), label: _T("Auch bei „lautlos“ zu hören") }),
+        ),
+      // who speaks; a tap says a name with that voice
+      (!appVoice() || window.__anaVoice > 1) &&
+        React.createElement(
+          "div",
+          { "data-voicesrc": now || "dev" },
+          React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.ink, marginBottom: 7 } }, _T("Stimme")),
+          React.createElement(
+            "div",
+            { role: "radiogroup", "aria-label": _T("Stimme"), style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 8 } },
+            opts.map(([k, n]) =>
+              React.createElement(
+                "button",
+                {
+                  key: String(k),
+                  type: "button",
+                  role: "radio",
+                  "aria-checked": k === now ? "true" : "false",
+                  "data-voicesrc-opt": k || "dev",
+                  onClick: () => (k === now || set({ voiceRec: k }), probe()),
+                  className: "ana-body",
+                  style: {
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    minWidth: 0,
+                    minHeight: 44,
+                    padding: "6px 10px",
+                    borderRadius: 12,
+                    border: `1.5px solid ${k === now ? C.gold : C.line}`,
+                    background: k === now ? C.goldBg : C.card,
+                    color: C.ink,
+                    fontSize: 14.5,
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    textAlign: "left",
+                    cursor: "pointer",
+                  },
+                },
+                React.createElement("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true", style: { flex: "0 0 auto" } }, React.createElement("path", { d: "M3 1.6v10.8L12.2 7z", fill: k === now ? C.goldInk : C.inkSoft })),
+                React.createElement("span", { style: { flex: 1, minWidth: 0, overflowWrap: "anywhere" } }, n),
+                k === now && React.createElement(Check, { size: 16, color: C.goldInk, strokeWidth: 3 }),
+              ),
+            ),
+          ),
+          rec &&
+            ap &&
+            !appVoice() &&
+            React.createElement(
+              "div",
+              { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 8 } },
+              _T("Auch bei „lautlos“ zu hören. Wie laut, stellst du mit den Lautstärketasten ein."),
+            ),
         ),
       // the device's voices of the language to choose from, each name once
       !rec &&
@@ -20638,7 +20651,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
         React.createElement(
           "button",
           {
-            onClick: () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren" }[TERM_LANG] || "Musculus sternocleidomastoideus"),
+            onClick: probe,
             "aria-label": _T("Probe h\xF6ren"),
             className: "ana-body",
             style: {
@@ -28361,7 +28374,7 @@ const LA_ABBR = [
   // it works offline (only ever live on the device: Apple's licence does not allow recording its voices). uri: the
   // voice chosen in the settings; auto: a lesson card reads its name out as it appears; quiet: the iPhone's mute switch
   // silences it (settings)
-  // rec: the recordings instead of the device's voice (settings; not chosen: on iPhone and iPad)
+  // rec: who speaks: one of the app's own voices (VOICES), false: the device's voice; null: not chosen (see recOn)
   VOICE = { uri: "", auto: !0, quiet: !1, rec: null },
   // in the iPhone app the app itself speaks (ios/Anatomia/NameVoice.swift), with the same voices, but as media: heard with
   // the iPhone on silent, too. The page's own speechSynthesis is a sound of the interface for iOS and follows the mute switch
@@ -28487,10 +28500,12 @@ const LA_ABBR = [
       p && p.catch && p.catch(() => {});
     } catch {}
   },
-  // the names as recordings (stimme/, an artificial voice, all five languages), for the website: there the iPhone's own voice
-  // stays mute while the phone is on silent, whatever the page asks for, but an audio element is heard. One list for each
-  // language and kind of names ("la-de": Latin the German way) says in which pack a name is and how long; packs hold the
-  // names of neighbouring lessons. REC_V changes when they are recorded anew (also in sw.js)
+  // the app's own voices: the names as recordings (stimme/<voice>/), spoken by artificial voices in all five languages. They
+  // sound the same on every device, and an iPhone's browser plays them on silent, too: its own voice stays mute there, whatever
+  // the page asks for, but an audio element is heard. One list for each language and kind of names ("la-de": Latin the German
+  // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
+  // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js)
+  VOICES = ["klar"],
   REC_V = "1",
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "" },
   // a name in a pack: bare Opus packets, mono, 20 ms and 40 bytes each. The file around them is made here
@@ -28535,24 +28550,54 @@ const LA_ABBR = [
     }
     return new Blob(P, { type: "audio/ogg" });
   },
-  // Apple's CAF, for Safari before 18.4, which cannot open Ogg (packets of one size need no table)
+  // Apple's CAF, for Safari before 18.4, which cannot open Ogg: as Apple's own tool writes it, with a note for the decoder
+  // ("kuki") and the size of each packet in a table
   cafOf = (raw) => {
     const N = raw.length / OPUS.bytes;
     return new Blob(
       [
-        bytesOf("caff", [2, 1], [2, 0], "desc", [8, 32], [4, 0x40e77000], [4, 0], "opus", [4, 0], [4, OPUS.bytes], [4, OPUS.samples], [4, 1], [4, 0]),
-        bytesOf("pakt", [8, 24], [8, N], [8, N * OPUS.samples - OPUS.skip], [4, OPUS.skip], [4, 0], "data", [8, raw.length + 4], [4, 0]),
+        bytesOf("caff", [2, 1], [2, 0], "desc", [8, 32], [4, 0x40e77000], [4, 0], "opus", [4, 0], [4, 0], [4, OPUS.samples], [4, 1], [4, 0]),
+        bytesOf("kuki", [8, 28], [4, 0x800], [4, 48e3], [4, OPUS.samples], [4, 0xfffffc18], [4, 1], [4, 0], [4, 0], "chan", [8, 12], [4, 0x640001], [4, 0], [4, 0]),
+        bytesOf("pakt", [8, 24 + N], [8, N], [8, N * OPUS.samples - OPUS.skip], [4, OPUS.skip], [4, 0]),
+        new Uint8Array(N).fill(OPUS.bytes),
+        bytesOf("data", [8, raw.length + 4], [4, 1]),
         raw,
       ],
       { type: "audio/x-caf" },
     );
   },
-  recOn = () => !appVoice() && typeof Audio < "u" && (VOICE.rec == null ? appleTouch() : !!VOICE.rec),
-  recGet = (u, f) =>
-    fetch(`./stimme/${u}`).then((x) => {
-      if (!x.ok) throw new Error(u);
-      return x[f]();
+  recVoice = () => (VOICES.includes(VOICE.rec) ? VOICE.rec : VOICES[0]),
+  recSet = (l) => (TERM_LANG === "la" ? `${recVoice()}/la-${l}` : l === "nb" ? "norsk/nb" : `${recVoice()}/${l}`),
+  // the app's voices speak unless the device's was chosen; also by picking one of its voices, before the app had its own (not in
+  // an iPhone's browser, where it is mute on silent)
+  recOn = () =>
+    (appVoice() ? window.__anaVoice > 1 : typeof Audio < "u") &&
+    (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
+  // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
+  // database of the page's (a service worker, which does that on the website, it does not have)
+  recKept = (u, v) =>
+    new Promise((ok, no) => {
+      const q = indexedDB.open("ana-stimme", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("f");
+      q.onerror = () => no(q.error);
+      q.onsuccess = () => {
+        const d = q.result,
+          t = d.transaction("f", v ? "readwrite" : "readonly"),
+          r = v ? t.objectStore("f").put(v, u) : t.objectStore("f").get(u);
+        t.oncomplete = () => (d.close(), ok(r.result));
+        t.onabort = () => (d.close(), no(t.error));
+      };
     }),
+  recGet = async (u, f) => {
+    const away = !!appVoice() && !/^(klar|norsk)\//.test(u),
+      had = away && (await recKept(u).catch(() => null));
+    if (had) return had;
+    const x = await fetch(`${away ? CLOUD_SITE : "./"}stimme/${u}`);
+    if (!x.ok) throw new Error(u);
+    const b = await x[f]();
+    away && recKept(u, b).catch(() => {});
+    return b;
+  },
   recIndex = (k) =>
     REC.idx[k] ||
     (REC.idx[k] = recGet(`${k}.${REC_V}.json`, "json").then(
@@ -28595,28 +28640,46 @@ const LA_ABBR = [
     }
     return REC.el;
   },
+  // Safari 17 and later: names are playback. The short sounds put the page back to "ambient", which follows the mute switch (sfx)
+  asPlayback = () => {
+    try {
+      const a = navigator.audioSession;
+      a && a.type !== "playback" && (a.type = "playback");
+    } catch {}
+  },
   sayRec = async (o, r) => {
     const n = ++REC.n,
-      el = recEl(),
-      l = r.slice(0, 2),
-      k = (TERM_LANG === "la" ? "la-" : "") + l;
+      A = appVoice(),
+      el = A ? null : recEl(),
+      k = recSet(r.slice(0, 2)),
+      // a connection that hangs: the device's voice speaks, the recording is there the next time
+      late = new Promise((ok, no) => setTimeout(() => no(new Error("late")), 4e3));
     // an iPhone lets an element play only once it has played from a tap: silence right in the tap, the name when it is there
-    if (!REC.free) {
+    if (el && !REC.free) {
+      asPlayback();
       el.src = silentUrl();
       const p = el.play();
       p && p.then && p.then(() => (REC.free = !0), () => {});
     }
-    const x = (await recIndex(k)).get(o);
+    const x = (await Promise.race([recIndex(k), late])).get(o);
     if (!x) throw new Error(o);
-    const b = await recPack(k, x[0]);
+    const b = await Promise.race([recPack(k, x[0]), late]);
     // another name was asked for meanwhile
     if (n !== REC.n) return;
+    if (A) {
+      // the iPhone app plays it (NameVoice.swift): heard on silent, music gets quieter for it. Could it not, it speaks the name
+      const c = new Uint8Array(await cafOf(new Uint8Array(b, x[1], x[2])).arrayBuffer());
+      n === REC.n && A.postMessage({ ...appSay(o, r), play: btoa(Array.from(c, (y) => String.fromCharCode(y)).join("")) });
+      typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
+      return;
+    }
     // (the device's voice, should it still be speaking for a name that could not be loaded)
     speechOk() && window.speechSynthesis.speaking && window.speechSynthesis.cancel();
     const raw = new Uint8Array(b, x[1], x[2]),
       kinds = REC.kind ? [REC.kind] : el.canPlayType('audio/ogg; codecs="opus"') ? ["ogg", "caf"] : ["caf", "ogg"];
     for (let i = 0; ; i++) {
       REC.url && URL.revokeObjectURL(REC.url);
+      asPlayback();
       el.src = REC.url = URL.createObjectURL((kinds[i] === "ogg" ? oggOf : cafOf)(raw));
       try {
         await el.play();
@@ -28638,19 +28701,21 @@ const LA_ABBR = [
     const n = REC.n + 1;
     sayRec(o, r).catch(() => n === REC.n && sayDevice(o, r));
   },
+  // what the iPhone app needs to speak a name with the iPhone's voice
+  appSay = (o, r) => {
+    const v = pickVoice(r);
+    return { say: sayAs(o, r.slice(0, 2)), lang: r, voice: (v && v.voiceURI) || "", rate: 0.82, quiet: VOICE.quiet };
+  },
   sayDevice = (o, r) => {
     if (!speechOk()) return;
     REC.el && !REC.el.paused && REC.el.pause();
+    const A = appVoice(),
+      t0 = o;
     o = sayAs(o, r.slice(0, 2));
     // tests read what was said
     typeof window < "u" && window.__anaTest && (window.__said = [...(window.__said || []), [o, r]]);
     try {
-      const A = appVoice();
-      if (A) {
-        const v = pickVoice(r);
-        A.postMessage({ say: o, lang: r, voice: (v && v.voiceURI) || "", rate: 0.82, quiet: VOICE.quiet });
-        return;
-      }
+      if (A) return void A.postMessage(appSay(t0, r));
       const e = window.speechSynthesis;
       // a name still being spoken stops for the new one; with nothing to stop no stop is sent (on the iPhone a stop
       // right before a name holds that name back)

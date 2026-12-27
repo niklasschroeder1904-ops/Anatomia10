@@ -31,7 +31,7 @@ self.addEventListener("activate", (e) => {
       for (const req of await old.keys()) {
         const path = new URL(req.url).pathname;
         // the recorded names too, unless they were recorded anew since
-        const rec = /\/stimme\/[^/]+$/.test(path) && path.includes("." + REC_V + ".");
+        const rec = /\/stimme\/[^/]+\/[^/]+$/.test(path) && path.includes("." + REC_V + ".");
         const avOld = /\/av\/[^/]+$/.test(path) && !AV_FILES.includes(path.split("/").pop());
         // (nor the map's figures and the body areas' and systems' pictures that were drawn anew under another name, nor 3D
         // models that a newer file took the place of)
