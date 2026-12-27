@@ -8269,8 +8269,8 @@ function BlindImage({ src: s, mark: r, color: o = MARK, height: e = 260 }) {
             marginTop: -17,
             borderRadius: "50%",
             boxSizing: "border-box",
-            border: `2px solid ${o}`,
-            boxShadow: "0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.9)",
+            border: `1.5px solid ${o}`,
+            boxShadow: "0 0 0 1px rgba(255,255,255,0.9), inset 0 0 0 0.5px rgba(255,255,255,0.9)",
             pointerEvents: "none",
           },
         }),
@@ -8412,13 +8412,13 @@ const AREA_CACHE = {},
         )
       : null;
   },
-  // how thick a line in a colour is drawn over a printed one of a picture shown r px wide: a little thicker than that (lw: its
-  // thickness in px of the picture file), so that no black shows beside it
-  lineThick = (s, r) => Math.max(1.7, Math.min(6, ((s.lw || 0.0022 * s.w) * r) / s.w + 0.7)),
+  // how thick a line in a colour is drawn over a printed one of a picture shown r px wide: as thick as that (lw: its thickness
+  // in px of the picture file) and a trace more, so that no black shows beside it
+  lineThick = (s, r) => Math.max(1.1, Math.min(6, ((s.lw || 0.0022 * s.w) * r) / s.w + 0.3)),
   // those lines drawn in a colour with a light edge (the edges first: lines that share a part of their way stay in one colour)
-  wayLines = (W, s, col, edge, w = 2.2) =>
+  wayLines = (W, s, col, edge, w = 1.4) =>
     [
-      ["#fff", w + 2, edge],
+      ["#fff", w + 1.2, edge],
       [col, w, 1],
     ].flatMap(([c, w, o], g) =>
       W.map((P, k) =>
@@ -9079,6 +9079,8 @@ function LabelLayer({
         color: b.k === "t" ? "#2D3A55" : "#141C28",
         pointerEvents: l ? "auto" : "none",
         cursor: l ? "pointer" : "default",
+        // from below: the line around the structure (1), the light ground of a marked name (2), the other names (3), the marked one (4)
+        zIndex: 3,
       };
       if (g)
         Object.assign(F, {
@@ -9123,7 +9125,7 @@ function LabelLayer({
                 key: "g" + x,
                 "data-ground": "1",
                 "aria-hidden": "true",
-                style: { ...F, color: "transparent", pointerEvents: "none", textShadow: groundOf(k) },
+                style: { ...F, zIndex: "auto", color: "transparent", pointerEvents: "none", textShadow: groundOf(k) },
               },
               M,
             ),
@@ -9141,19 +9143,21 @@ function LabelLayer({
             q.cut.map((P, j) => React.createElement("polyline", { key: j, points: P.map((v) => v.join(",")).join(" "), fill: "none", stroke: C.dim || "#fff", strokeWidth: Math.max(8, 0.45 * q.k0), strokeLinecap: "round", strokeLinejoin: "round" })),
           ),
         );
-      // marked: bold and in the mark's colour, no box around it, a light ground only close around its letters
-      // (a turned one stands on a coloured field of the picture and is read there as it is)
-      if (S) Object.assign(F, { color: n === MARK ? MARK_INK : n, fontWeight: 700, zIndex: 3, textShadow: b.rot ? void 0 : groundOf(k) });
+      // marked: bold and in the mark's colour, no box around it, a light ground only close around its letters, under those of its
+      // neighbours (a turned one stands on a coloured field of the picture and is read there as it is)
+      let G0 = S && !b.rot ? k : 0;
+      if (S) Object.assign(F, { color: n === MARK ? MARK_INK : n, fontWeight: 700, zIndex: 4 });
       if (B) {
         // the "?" in a small box; the name after the answer like a marked one: bold in its colour, without a box
         const H = a.reveal ? 0 : Math.max(3, k * 0.32);
         Object.assign(
           F,
-          { fontWeight: 700, zIndex: 3, whiteSpace: "nowrap", maxWidth: "none", width: "auto" },
+          { fontWeight: 700, zIndex: 4, whiteSpace: "nowrap", maxWidth: "none", width: "auto" },
           a.reveal
-            ? { color: a.reveal === "bad" ? LIGHT_TOKENS.badText : n === C.good ? LIGHT_TOKENS.okText : n === MARK ? MARK_INK : n, textShadow: groundOf(k) }
+            ? { color: a.reveal === "bad" ? LIGHT_TOKENS.badText : n === C.good ? LIGHT_TOKENS.okText : n === MARK ? MARK_INK : n }
             : { background: n, color: textOn(n), borderRadius: Math.max(4, k * 0.35), padding: `${Math.max(1, k * 0.1)}px ${H}px`, boxShadow: "0 1px 4px rgba(20,30,50,0.28)" },
         );
+        a.reveal && (G0 = k);
         if (!b.rot) {
           // the asked name (or its "?") beside its line, moved into the view when it does not fit there; the name in one line, or
           // in two, a little smaller or higher or lower where it would lie on the structure it names (its outlines, the circle
@@ -9186,9 +9190,10 @@ function LabelLayer({
           Object.assign(F, { left: q.l, fontSize: q.g, transform: "translateY(-50%)" });
           a.reveal && (F.top = q.y0);
           q.n > 1 && Object.assign(F, { width: q.D, whiteSpace: "normal", textAlign: b.al === "r" ? "right" : b.al === "l" ? "left" : "center" });
-          a.reveal && (F.textShadow = groundOf(q.g));
+          a.reveal && (G0 = q.g);
         }
       }
+      G0 && under.push(React.createElement("div", { key: "m" + x, "data-ground": "2", "aria-hidden": "true", style: { ...F, zIndex: 2, color: "transparent", pointerEvents: "none", textShadow: groundOf(G0) } }, M));
       return React.createElement(
         "div",
         {
@@ -9238,16 +9243,21 @@ const MARK = "#1769E0",
 // the strokes of a mark's line, from the back: colour (null: the mark's), opacity, width. Twice as wide as what is seen of them:
 // their inner halves lie in the structure and are left out (clipOut)
 const RING_LINES = [
-  ["#fff", 0.9, 6.4],
-  [null, 1, 4.8],
-  ["#fff", 0.9, 1.4],
+  ["#fff", 0.9, 3.6],
+  [null, 1, 2.8],
+  ["#fff", 0.9, 0.8],
 ];
 let RING_ID = 0;
+// its strength on a picture whose visible part is w px wide, in a view z times as large: a hairline on a phone, a trace more on
+// a wide picture (tablet, computer: looked at from further away); under two fingers it grows slower than the picture (in
+// steps, so that it is not painted anew with every move of the fingers)
+const ringK = (w, z = 1) => (w > 560 ? 1.35 : 1) / Math.sqrt(Math.max(1, Math.round(z * 2) / 2));
 // a structure (its outlines, areas) marked on its picture: a line around it in the colour c between two light edges, so that it
 // shows on light and on dark ground and does not run together with the edge of what it marks. Drawn outside the structure
 // only: of the structure itself nothing is covered. The svg pulses, not a group in it: so it is a layer of its own and
-// nothing is painted anew. A group is, 60 times a second, and Safari then leaves a hairline around the place now and then
-function MarkRing({ areas: ar, color: c = MARK, still: st }) {
+// nothing is painted anew. A group is, 60 times a second, and Safari then leaves a hairline around the place now and then.
+// k: how strong the line is against the usual one (ringK)
+function MarkRing({ areas: ar, color: c = MARK, still: st, k: f = 1 }) {
   const id = useMemo(() => "ana-ring-" + ++RING_ID, []),
     D = ar.map((g) => areaPath(g));
   return React.createElement(
@@ -9264,7 +9274,7 @@ function MarkRing({ areas: ar, color: c = MARK, still: st }) {
       D,
       [-1, -1, 3, 3],
       RING_LINES.flatMap(([k, o, w], j) =>
-        D.map((d, i) => React.createElement("path", { key: j + "-" + i, d, fill: "none", stroke: k || c, strokeOpacity: o, strokeWidth: w, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" })),
+        D.map((d, i) => React.createElement("path", { key: j + "-" + i, d, fill: "none", stroke: k || c, strokeOpacity: o, strokeWidth: w * f, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" })),
       ),
     ),
   );
@@ -9283,6 +9293,7 @@ function LabeledImage({
   crop: m = null,
   cursor: h,
   zs: zz = 1,
+  zr = zz,
   area: ar = null,
 }) {
   const y = labelsFor(s),
@@ -9382,7 +9393,7 @@ function LabeledImage({
         ),
       React.createElement(LabelLayer, { data: y, w: S.w, h: S.h, mode: r, hl: o, quiz: e, color: t, onTap: l, view: x ? m : null, gone, zs: zz, area: ar, dot: i }),
       // a whole structure marked (cardArea, wholeArea)
-      ar && ar.length > 0 && React.createElement(MarkRing, { areas: ar, color: t }),
+      ar && ar.length > 0 && React.createElement(MarkRing, { areas: ar, color: t, k: ringK(S.w * (x ? m[2] : 1), zr) }),
       i &&
         React.createElement("div", {
           className: "ana-ping",
@@ -9397,8 +9408,8 @@ function LabeledImage({
             marginTop: -10,
             borderRadius: "50%",
             boxSizing: "border-box",
-            border: `2px solid ${t}`,
-            boxShadow: "0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.9)",
+            border: `1.5px solid ${t}`,
+            boxShadow: "0 0 0 1px rgba(255,255,255,0.9), inset 0 0 0 0.5px rgba(255,255,255,0.9)",
             pointerEvents: "none",
             zIndex: 2,
             transform: zz !== 1 ? `scale(${1 / zz})` : void 0,
@@ -9650,7 +9661,7 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
               transition: h.current ? "none" : "transform 0.18s ease-out",
             },
           },
-          React.createElement(LabeledImage, { src: s, mode: i, hl: t, maxHeight: zb.h > 40 ? zb.h - 16 : 360, area: cardArea(s, t) }),
+          React.createElement(LabeledImage, { src: s, mode: i, hl: t, maxHeight: zb.h > 40 ? zb.h - 16 : 360, area: cardArea(s, t), zr: d.s }),
         ),
       ),
       React.createElement(
@@ -10212,9 +10223,9 @@ function OldAtlasView({ plates: s, lesson: r, itemId: o, color: e, height: t = 2
                         width: `${f * 100}%`,
                         height: `${k * 100}%`,
                         boxSizing: "border-box",
-                        border: `2px solid ${MARK}`,
+                        border: `1.5px solid ${MARK}`,
                         borderRadius: "50%",
-                        boxShadow: "0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.9)",
+                        boxShadow: "0 0 0 1px rgba(255,255,255,0.9), inset 0 0 0 0.5px rgba(255,255,255,0.9)",
                       },
                     }),
                   React.createElement(
@@ -11102,7 +11113,7 @@ function RealModel3D({ file: s, highlight: r0 = [], accent: o = "#DE3D3D", heigh
           ((Z.clippingPlanes = pl && !at && !mk ? pl : null), (Z.side = Z.clippingPlanes ? f.DoubleSide : U.side));
           // marked as on the pictures: a part keeps its own colour and gets a thin line around it (a little brighter where other
           // parts beside it are solid too); an exact place lies on its bone as a thin film, the bone is seen through it
-          (mk && !at ? (U.hull = U.hull || markHull(f, N, p.hullPx)) : U.hull) && ((U.hull.visible = mk), U.hull.material.uniforms.c.value.set(C.dim ? "#5AA2FF" : MARK), (U.hull.material.uniforms.k.value = c ? 2 : 3));
+          (mk && !at ? (U.hull = U.hull || markHull(f, N, p.hullPx)) : U.hull) && ((U.hull.visible = mk), U.hull.material.uniforms.c.value.set(C.dim ? "#5AA2FF" : MARK), (U.hull.material.uniforms.k.value = c ? 1.3 : 2));
           if (mk)
             ((z = !0),
               Z.color.copy(at ? w : Z.userData.baseColor),
@@ -29012,8 +29023,8 @@ function PointImage({ q: s, color: r, onResult: o, done: e, init: it = null, hei
           marginTop: -8 / D,
           borderRadius: "50%",
           boxSizing: "border-box",
-          border: `${2.5 / D}px solid ${LIGHT_TOKENS.ink}`,
-          boxShadow: `0 0 0 ${1.5 / D}px rgba(255,255,255,0.9), inset 0 0 0 ${1 / D}px rgba(255,255,255,0.9)`,
+          border: `${2 / D}px solid ${LIGHT_TOKENS.ink}`,
+          boxShadow: `0 0 0 ${1 / D}px rgba(255,255,255,0.9), inset 0 0 0 ${0.5 / D}px rgba(255,255,255,0.9)`,
           pointerEvents: "none",
         },
       }),
@@ -29029,9 +29040,9 @@ function PointImage({ q: s, color: r, onResult: o, done: e, init: it = null, hei
           marginLeft: -15 / D,
           marginTop: -15 / D,
           boxSizing: "border-box",
-          border: `${2.5 / D}px solid ${C.good}`,
+          border: `${2 / D}px solid ${C.good}`,
           borderRadius: "50%",
-          boxShadow: `0 0 0 ${1.5 / D}px rgba(255,255,255,0.9), inset 0 0 0 ${1 / D}px rgba(255,255,255,0.9)`,
+          boxShadow: `0 0 0 ${1 / D}px rgba(255,255,255,0.9), inset 0 0 0 ${0.5 / D}px rgba(255,255,255,0.9)`,
           pointerEvents: "none",
         },
       }),
@@ -29040,7 +29051,7 @@ function PointImage({ q: s, color: r, onResult: o, done: e, init: it = null, hei
       React.createElement(
         React.Fragment,
         null,
-        T.areas.length > 0 && React.createElement(MarkRing, { areas: T.areas, color: C.good, still: !0 }),
+        T.areas.length > 0 && React.createElement(MarkRing, { areas: T.areas, color: C.good, still: !0, k: ringK(0, b) }),
         T.areas.length ? null : P.map((g, w) => V(g, b, w)),
       );
   return React.createElement(
