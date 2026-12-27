@@ -1,5 +1,6 @@
 # records the names of a set, listens to every one and takes the bad ones again; keeps the best take of each (rec.db), can be
-# stopped and goes on where it was: aufnehmen.py <set> <voice> [how many]. REC=<file>: the store, one for each voice
+# stopped and goes on where it was: aufnehmen.py <set> <voice> [how many]. REC=<file>: the store, one for each voice; TAKES: at most
+# so many takes of a name
 import os,sys,json,re,time,sqlite3,random,numpy as np
 import st3ov,ziel,sonder
 from hoeren_ov import hear; from sprich import trim,loud; from abstand import err,rough
@@ -40,7 +41,7 @@ PW=[('nst',.333,1.15),('espeak',.333,1.15),('nst',.5,1.15),('nst',.333,1.3),('es
 def run(k,v,limit=None):
     l=k[-2:]; R=ziel.items(k)[:limit]; good=.13 if k=='la-en' else .10 if k.startswith('la-') else .14; t0=time.time(); made=0
     have={t:(n,e) for t,n,e in db.execute('select t,takes,e from c where k=?',(k,))}; ST={r[0]:list(have.get(r[0],(0,9))) for r in R}
-    for take in range(6):
+    for take in range(min(6,int(os.environ.get('TAKES','6')))):
         J=[r for r in R if ST[r[0]][0]<=take and ST[r[0]][1]>good]
         if not J: continue
         J=[(r,PW[take] if v=='piper' else ways(r,l)[take]) for r in J]; J.sort(key=lambda j:(j[1][1],j[1][2],len(j[0][0]) if v=='piper' else len(j[1][0])))

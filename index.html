@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v279";
+window.ANA_V = "anatomia-v280";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -20523,7 +20523,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
         (!appVoice()
           ? " " + _T("Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
           : own
-            ? " " + _T("„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.", _T("Frau, klar"))
+            ? " " + _T("„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, springt „{0}“ ein.", _T("Frau, klar"))
             : "")
       : ap
       ? _T("Die Stimme deines {0}: Sie ist auf dem Gerät gespeichert und funktioniert offline. Schönere Stimmen lädst du in den Einstellungen unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › {1}.", pad ? _T("iPads") : _T("iPhones"), capFirst(langName(vLang))) +
@@ -28512,11 +28512,12 @@ const LA_ABBR = [
   // sound the same on every device, and an iPhone's browser plays them on silent, too: its own voice stays mute there, whatever
   // the page asks for, but an audio element is heard. One list for each language and kind of names ("la-de": Latin the German
   // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
-  // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js)
-  VOICES = ["klar"],
-  REC_V = "1",
+  // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js and stimme/version.json)
+  VOICES = ["klar", "sanft", "mann"],
+  REC_V = "2",
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
+  REC_NR = "anatomia-stimme",
   // a name in a pack: bare Opus packets, mono, 20 ms and 40 bytes each. The file around them is made here
   OPUS = { bytes: 40, samples: 960, skip: 312 },
   // big-endian and little-endian numbers and letters in a row: ["OggS", [1, value]] one byte, [2, v] two, [4, v], [8, v]; [-4, v] little-endian
@@ -28576,7 +28577,7 @@ const LA_ABBR = [
     );
   },
   recVoice = () => (VOICES.includes(VOICE.rec) ? VOICE.rec : VOICES[0]),
-  recSet = (l) => (TERM_LANG === "la" ? `${recVoice()}/la-${l}` : l === "nb" ? "norsk/nb" : `${recVoice()}/${l}`),
+  recSet = (l, v = recVoice()) => (TERM_LANG === "la" ? `${v}/la-${l}` : l === "nb" ? "norsk/nb" : `${v}/${l}`),
   // the app's voices speak unless the device's was chosen; also by picking one of its voices, before the app had its own (not in
   // an iPhone's browser, where it is mute on silent)
   recOn = () =>
@@ -28584,6 +28585,30 @@ const LA_ABBR = [
     (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
   // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
   // database of the page's (a service worker, which does that on the website, it does not have)
+  recAway = (u) => !!appVoice() && !/^(klar|norsk)\//.test(u),
+  // the number in the files' names. The website may have recorded its voices anew since the app was made: then its own number
+  // counts, which the app asks for when a file is gone (recNewer)
+  recNr = (k) => {
+    if (!recAway(k)) return REC_V;
+    if (REC.nr === undefined)
+      try {
+        REC.nr = localStorage.getItem(REC_NR);
+      } catch {}
+    return REC.nr || REC_V;
+  },
+  // (o: the number that is gone; true: there is another one)
+  recNewer = async (o) => {
+    const v = String((await (await fetch(`${CLOUD_SITE}stimme/version.json`, { cache: "no-cache" })).json()).v);
+    if (!/^\w+$/.test(v) || v === o) return !1;
+    if (v !== REC.nr) {
+      REC.nr = v;
+      REC.idx = {};
+      try {
+        localStorage.setItem(REC_NR, v);
+      } catch {}
+    }
+    return !0;
+  },
   recKept = (u, v) =>
     new Promise((ok, no) => {
       const q = indexedDB.open("ana-stimme", 1);
@@ -28592,27 +28617,31 @@ const LA_ABBR = [
       q.onsuccess = () => {
         const d = q.result,
           t = d.transaction("f", v ? "readwrite" : "readonly"),
-          r = v ? t.objectStore("f").put(v, u) : t.objectStore("f").get(u);
+          s = t.objectStore("f"),
+          r = v ? s.put(v, u) : s.get(u);
+        // (what has another number than the present one is out of date and goes)
+        if (v) s.getAllKeys().onsuccess = (e) => e.target.result.forEach((k) => k.split(".")[1] === recNr(k) || s.delete(k));
         t.oncomplete = () => (d.close(), ok(r.result));
         t.onabort = () => (d.close(), no(t.error));
       };
     }),
   recGet = async (u, f) => {
-    const away = !!appVoice() && !/^(klar|norsk)\//.test(u),
+    const away = recAway(u),
       had = away && (await recKept(u).catch(() => null));
     if (had) return had;
     // (ahead of the lesson's pictures, which are on their way at the same moment)
     const x = await fetch(`${away ? CLOUD_SITE : "./"}stimme/${u}`, { priority: "high" });
-    if (!x.ok) throw new Error(u);
+    if (!x.ok) throw Object.assign(new Error(u), { gone: away && x.status === 404 && u.split(".")[1] });
     const b = await x[f]();
     away && recKept(u, b).catch(() => {});
     return b;
   },
-  recIndex = (k) =>
+  recIndex = (k, nr = recNr(k)) =>
     REC.idx[k] ||
-    (REC.idx[k] = recGet(`${k}.${REC_V}.json`, "json").then(
+    (REC.idx[k] = recGet(`${k}.${nr}.json`, "json").then(
       (d) => {
         const M = new Map();
+        M.nr = nr;
         d.p.forEach((a, i) => {
           for (let j = 0, at = 0; j < a.length; at += a[j + 1] * OPUS.bytes, j += 2) M.set(a[j], [i, at, a[j + 1] * OPUS.bytes]);
         });
@@ -28623,8 +28652,8 @@ const LA_ABBR = [
         throw e;
       },
     )),
-  recPack = (k, i) => {
-    const u = `${k}-${i}.${REC_V}.bin`;
+  recPack = (k, i, nr) => {
+    const u = `${k}-${i}.${nr}.bin`;
     let p = REC.packs.get(u);
     if (!p) {
       p = recGet(u, "arrayBuffer").catch((e) => {
@@ -28657,13 +28686,18 @@ const LA_ABBR = [
       a && a.type !== "playback" && (a.type = "playback");
     } catch {}
   },
-  sayRec = async (o, r) => {
+  sayRec = async (o, r, k = recSet(r.slice(0, 2)), w = REC.wait) => {
     const n = ++REC.n,
       A = appVoice(),
       el = A ? null : recEl(),
-      k = recSet(r.slice(0, 2)),
-      // a connection that hangs: the device's voice speaks, the recording is there the next time
-      late = new Promise((ok, no) => setTimeout(() => no(new Error("late")), REC.wait));
+      // a connection that hangs: another voice speaks, the recording is there the next time
+      late = new Promise((ok, no) => setTimeout(() => no(new Error("late")), w)),
+      get = async () => {
+        const M = await recIndex(k),
+          x = M.get(o);
+        if (!x) throw new Error(o);
+        return [x, await recPack(k, x[0], M.nr)];
+      };
     // an iPhone lets an element play only once it has played from a tap: silence right in the tap, the name when it is there
     if (el && !REC.free) {
       asPlayback();
@@ -28671,9 +28705,13 @@ const LA_ABBR = [
       const p = el.play();
       p && p.then && p.then(() => (REC.free = !0), () => {});
     }
-    const x = (await Promise.race([recIndex(k), late])).get(o);
-    if (!x) throw new Error(o);
-    const b = await Promise.race([recPack(k, x[0]), late]);
+    const [x, b] = await Promise.race([
+      get().catch(async (e) => {
+        if (e.gone && (await recNewer(e.gone))) return get();
+        throw e;
+      }),
+      late,
+    ]);
     // another name was asked for meanwhile
     if (n !== REC.n) return;
     if (A) {
@@ -28704,12 +28742,18 @@ const LA_ABBR = [
     REC.free = !0;
     typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
   },
-  // a name said: as a recording, or, where there is none, by the device's voice
+  // a name said: as a recording, or, where there is none, by the device's voice. A name of another of the app's voices that
+  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it
   speakVoice = (o, r) => {
     if (!o) return;
     if (!recOn()) return void sayDevice(o, r);
-    const n = REC.n + 1;
-    sayRec(o, r).catch(() => n === REC.n && sayDevice(o, r));
+    const l = r.slice(0, 2),
+      first = recSet(l, VOICES[0]),
+      go = (k, w) => {
+        const n = REC.n + 1;
+        sayRec(o, r, k, w).catch(() => n === REC.n && (k === first ? sayDevice(o, r) : go(first, 1e3)));
+      };
+    go(recSet(l), REC.wait);
   },
   // what the iPhone app needs to speak a name with the iPhone's voice
   appSay = (o, r) => {
