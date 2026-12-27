@@ -1,0 +1,18 @@
+name: Stimmprobe (nur ein Versuch)
+# only a trial on this branch, removed before it goes to main: how the system's voices say the Latin names
+on:
+  push:
+    branches: [claude/stimmprobe]
+    paths: [".github/workflows/stimmprobe.yml", ".github/scripts/stimmprobe.*"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github, sparse-checkout-cone-mode: false }
+      - run: swiftc -O .github/scripts/stimmprobe.swift -o probe && ./probe .github/scripts/stimmprobe.json out
+      - uses: actions/upload-artifact@v4
+        with: { name: stimmprobe, path: out, retention-days: 1 }
