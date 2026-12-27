@@ -4,8 +4,9 @@ Die App heißt **Anatomigo**. Projekt, Ordner und Bundle-ID tragen weiter den fr
 niemand, der die App benutzt, und so bleiben Fortschritt und Einstellungen beim Aktualisieren erhalten.
 
 Das Xcode-Projekt verpackt die Web-App in eine echte iPhone/iPad-App. Beim Bauen werden
-`index.html`, die Übersetzungen, alle Bilder und 3D-Modelle aus dem Hauptordner des Repos
-in die App kopiert – die App läuft danach komplett offline.
+`index.html`, die Übersetzungen, alle Bilder und 3D-Modelle und die Aufnahmen der ersten Stimme aus dem
+Hauptordner des Repos in die App kopiert – die App läuft danach komplett offline. Nur wer in den Einstellungen eine
+der anderen Stimmen wählt, lädt deren Aufnahmen beim ersten Anhören von der Webseite; sie bleiben dann in der App.
 
 Was die App kann, was Safari nicht kann:
 
@@ -16,6 +17,8 @@ Was die App kann, was Safari nicht kann:
   unten.
 - Ein **Widget** für den Home-Bildschirm und den Sperrbildschirm mit Serie, fälligen Karten, nächster Lektion und
   Prüfung – mehr dazu unten.
+- **Vorgelesene Namen auch bei „lautlos“**, mit einer Stimme der App oder der Stimme des iPhones; Musik wird dafür
+  kurz leiser. Im Browser geht das nur mit den Stimmen der App, und Musik hält dabei an.
 - Sonst ist alles gleich wie im Browser (gleiche Lektionen, gleiches Aussehen).
 
 ## Vorbereitung (vor dem Termin am Mac)
@@ -222,6 +225,8 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   - `ShareBridge` („share“): gibt die Sicherungsdatei an das Teilen-Menü.
   - `TalerStore` („store“, eigene Datei): Taler für echtes Geld über den App Store. Ausgeschaltet, siehe `APPSTORE.md`,
     Abschnitt 8. `AnatomiaTests` prüft die Käufe ohne Geld („Taler-Kasse prüfen“ bei GitHub, in Xcode Product → Test).
+  - `NameVoice` („voice“, eigene Datei): liest die Namen vor, als Aufnahme einer Stimme der App (Ordner `stimme/`) oder mit
+    der Stimme des iPhones.
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).
