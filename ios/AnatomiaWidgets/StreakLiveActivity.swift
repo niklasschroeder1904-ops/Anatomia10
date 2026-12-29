@@ -37,8 +37,8 @@ struct StreakLiveActivity: Widget {
 
 /// Where a tap leads (AnatomiaApp): to "Lernen", with the button straight into the next lesson.
 enum LiveLink {
-    static let learn = URL(string: "anatomigo://learn")!
-    static let lesson = URL(string: "anatomigo://lesson")!
+    static let learn = URL(string: "anatomin://learn")!
+    static let lesson = URL(string: "anatomin://lesson")!
 }
 
 /// What a state shows at the moment: its words, the pose and the colours.
