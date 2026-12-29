@@ -39,7 +39,8 @@ page = open("index.html", encoding="utf-8").read()
 page = page.replace("<head>", "<head>" + HEAD, 1)
 at = page.rindex("</body>")
 page = (page[:at] + TAIL + page[at:]).encode()
-seen, done = {}, threading.Event()
+# cold: how often the first name was tried again (see do_POST)
+seen, done, cold = {}, threading.Event(), 0
 
 class Server(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -53,7 +54,14 @@ class Server(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith("/pruefung.html"): self.give(page, "text/html; charset=utf-8")
         else: super().do_GET()
     def do_POST(self):
+        global cold
         r = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); i = r["i"]
+        # the first name can begin and not come to its end while the simulator is still starting up (on 29 December 2026; opening
+        # Safari had taken more than half a minute, and the fifteen names after it were fine): up to three more tries, for this
+        # one only. A recording that is broken fails them, too
+        if not r["ok"] and not seen and i == 0 and cold < 3:
+            cold += 1; r.pop("ua", ""); print("der erste Name noch einmal, der Simulator ist noch kalt:", json.dumps(r, ensure_ascii=False), flush=True)
+            return self.give(f"{url(0)}&mal={cold}".encode(), "text/plain")
         if i not in seen:
             seen[i] = r; ua = r.pop("ua", "")
             if len(seen) == 1: print(ua, flush=True)
@@ -68,9 +76,9 @@ if sys.argv[1] != "-":
     # a cold simulator is slow: the page is opened again when nothing was heard of it for a while
     for tries in range(5):
         subprocess.run(["xcrun", "simctl", "openurl", sys.argv[1], "http://127.0.0.1:8080" + url(len(seen) if len(seen) < len(CASES) else 0)])
-        n = -1
-        while not done.is_set() and len(seen) > n:
-            n = len(seen); done.wait(75)
+        n = None
+        while not done.is_set() and (len(seen), cold) != n:
+            n = (len(seen), cold); done.wait(100)
         if done.is_set(): break
         print("nichts gehört, noch einmal", flush=True)
     subprocess.run(["xcrun", "simctl", "io", sys.argv[1], "screenshot", "safari.png"])
