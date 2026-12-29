@@ -70,10 +70,26 @@ jobs:
         run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} ${{ matrix.sprachen }} fotos
 
       - name: Fotos aufheben
+        id: aufheben
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: fotos-${{ matrix.geraet }}-${{ matrix.sprachen }}
           path: fotos/
           compression-level: 0
           retention-days: 14
+
+      # GitHub's store did not answer on 29 December 2026, and half an hour of photos was lost: once more after a pause
+      - name: Pause vor dem zweiten Versuch
+        if: always() && steps.aufheben.outcome == 'failure'
+        run: sleep 180
+      - name: Fotos aufheben (zweiter Versuch)
+        if: always() && steps.aufheben.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-${{ matrix.geraet }}-${{ matrix.sprachen }}
+          path: fotos/
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
