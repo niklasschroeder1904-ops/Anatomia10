@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v286";
+window.ANA_V = "anatomia-v287";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5595,6 +5595,15 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
       React.createElement("path", { d: "m20.1 3.9 1.4-1.4" }),
       React.createElement("path", { d: "M5.34 21.49a2 2 0 1 0 2.83-2.83l1.77 1.77a2 2 0 1 0 2.83-2.83l-6.37-6.37a2 2 0 1 0-2.83 2.83l1.77 1.77a2 2 0 0 0-2.83 2.83z" }),
       React.createElement("path", { d: "m9.6 14.4 4.8-4.8" }),
+    ),
+  ),
+  ClipboardCheck = mkIcon(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("rect", { x: "8", y: "2", width: "8", height: "4", rx: "1" }),
+      React.createElement("path", { d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" }),
+      React.createElement("path", { d: "m9 14 2 2 4-4" }),
     ),
   ),
   PenLine = mkIcon(
@@ -15842,6 +15851,9 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
       got: sySet(B.got, l.got, r.got),
     };
   },
+  syLast = syMap((b, l, r) => (Math.abs(syN(l)) !== Math.abs(syN(r)) ? (Math.abs(syN(l)) > Math.abs(syN(r)) ? l : r) : syMax(b, l, r))),
+  // results with their day: those of both sides, the last thirty
+  syDays = (b, l, r) => sySet(b, l, r).sort((x, y) => String((x && x.date) || "").localeCompare(String((y && y.date) || ""))).slice(-30),
   SYNC_RULE = {
     xp: sySum,
     coins: sySum,
@@ -15857,8 +15869,9 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     xlog: syMap(sySum),
     best: syMap(syMax),
     tests: syMap(syMax),
-    // a case: the later answer (on the same day the right one); a picture's test: the best result
-    cases: syMap((b, l, r) => (Math.abs(syN(l)) !== Math.abs(syN(r)) ? (Math.abs(syN(l)) > Math.abs(syN(r)) ? l : r) : syMax(b, l, r))),
+    // a case, a question of the Physikum-Training: the later answer (on the same day the right one); a picture's test: the best result
+    cases: syLast,
+    phys: syLast,
     pics: syMap(syMax),
     unlocked: syMap(syMax),
     srs: syMap(sySrs),
@@ -15868,7 +15881,8 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     owned: sySet,
     claimed: sySet,
     iced: (b, l, r) => sySet(b, l, r).sort().slice(-120),
-    exams: (b, l, r) => sySet(b, l, r).sort((x, y) => String((x && x.date) || "").localeCompare(String((y && y.date) || ""))).slice(-30),
+    exams: syDays,
+    physX: syDays,
     daily: syDaily,
     // the plan: as set last; the lessons of the day: those of both devices
     plan: (b, l, r) => (syN(l && l.t) >= syN(r && r.t) ? l : r),
@@ -16285,7 +16299,7 @@ function useWinH() {
 }
 // how wide a screen may get on a tablet and on a computer: the screens with lists, tiles or a picture take the room there is,
 // texts and forms stay as wide as is good to read
-const PAGE_W = { tut: 560, duel: 1120, home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120 },
+const PAGE_W = { tut: 560, duel: 1120, home: 1120, figatlas: 1120, figure: 1180, figquiz: 1120, pictest: 1120, learn: 1180, quiz: 1120, test: 1120, mix: 1120, exam: 1120, shop: 1120, stats: 1120, mnemo: 1120, errors: 1120, cases: 1120, plan: 1120, phys: 1120, physquiz: 1120, physexam: 1120, physresult: 1120 },
   // equal columns
   cols = (n, gap = 8) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }),
   // a list on n columns that grow on their own (what opens in one does not push the others down), read row by row
@@ -24486,23 +24500,29 @@ function HeadPills({ progress: s, onStreak, onXpLog, onShop }) {
     ),
   );
 }
-// a tile of an area: an icon on its colour, the name, a line under it; n: a red number, something waits there
-function AreaTile({ color: c, icon: I, title: t, sub: x, n, onClick }) {
+// a tile of an area: an icon on its colour, the name, a line under it; n: a red number, something waits there; wide: over the
+// whole row, the icon beside the text
+function AreaTile({ color: c, icon: I, title: t, sub: x, n, wide: w, onClick }) {
   return React.createElement(
     "button",
     {
       onClick,
       className: "ana-body",
       "data-tile": t,
-      style: { position: "relative", display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0, textAlign: "left", padding: "11px 12px 12px", borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer" },
+      style: { position: "relative", display: "flex", flexDirection: w ? "row" : "column", alignItems: w ? "center" : "flex-start", ...(w && { gap: 12, gridColumn: "1 / -1" }), minWidth: 0, textAlign: "left", padding: w ? "11px 14px 11px 12px" : "11px 12px 12px", borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, cursor: "pointer" },
     },
     React.createElement(
       "span",
-      { style: { width: 36, height: 36, borderRadius: 11, background: fillOf(c), display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 7 } },
+      { style: { width: 36, height: 36, flex: "0 0 auto", borderRadius: 11, background: fillOf(c), display: "flex", alignItems: "center", justifyContent: "center", marginBottom: w ? 0 : 7 } },
       React.createElement(I, { size: 20, color: "#fff", strokeWidth: 2.3 }),
     ),
-    React.createElement("span", { className: "ana-display", style: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
-    React.createElement("span", { style: { fontSize: 12.5, lineHeight: 1.3, marginTop: 1, color: C.inkSoft } }, x),
+    React.createElement(
+      "span",
+      { style: w ? { flex: 1, minWidth: 0 } : { display: "contents" } },
+      React.createElement("span", { className: "ana-display", style: { display: w ? "block" : "inline", fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, t),
+      React.createElement("span", { style: { display: w ? "block" : "inline", fontSize: 12.5, lineHeight: 1.3, marginTop: 1, color: C.inkSoft } }, x),
+    ),
+    w && React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 19, color: C.faint } }, "\u203A"),
     n > 0 &&
       React.createElement(
         "span",
@@ -24864,7 +24884,7 @@ function NowTile({ icon: ic, head: h, text: t, hot, ...p }) {
   );
 }
 // "Üben": the cards due, today's challenges, and the kinds of practice to choose from
-function PracticeTab({ onVersus, progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: e, onDue: t, onCases: a, onPics: pics, onErrors: n, onExam: goExam, onReview: review, onDailySync: dSync, onDailyClaim: dClaim, onStreak, onXpLog, onShop }) {
+function PracticeTab({ onVersus, onPhys, progress: s, onOpenLesson: r, onOpenTest: o, onFlashMix: e, onDue: t, onCases: a, onPics: pics, onErrors: n, onExam: goExam, onReview: review, onDailySync: dSync, onDailyClaim: dClaim, onStreak, onXpLog, onShop }) {
   const lv = s.level || "alle",
     VU = levelUnits(UNITS, lv),
     c = dueCount(s),
@@ -24943,6 +24963,7 @@ function PracticeTab({ onVersus, progress: s, onOpenLesson: r, onOpenTest: o, on
         React.createElement(
           "div",
           { "data-tiles": "ueben", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+          React.createElement(AreaTile, { wide: !0, color: PHYS_COLOR, icon: ClipboardCheck, title: _T("Physikum-Training"), sub: physExGet() ? _T("Deine Probeprüfung läuft noch") : ((k) => (k ? _T("{0} von {1} Fragen gekonnt", k, PHYS_ALL) : _T("{0} Fragen im Prüfungsstil, mit Probeprüfung", PHYS_ALL)))(physKnown(s)), onClick: onPhys }),
           React.createElement(AreaTile, { color: "#7048E8", icon: Zap, title: _T("Karteikarten"), sub: _T("Region w\xE4hlen"), onClick: e }),
           React.createElement(AreaTile, { color: "#0B7285", icon: GraduationCap, title: _T("F\xE4lle"), sub: ((k) => (k ? _T("{0} von {1} gel\xF6st", k, CASES.length) : _T("{0} Vignetten", CASES.length)))(casesSolved(s)), onClick: () => a() }),
           React.createElement(AreaTile, { color: EXAM_COLOR, icon: PenLine, title: _T("Pr\xFCfung"), sub: _T("selbst zusammenstellen"), onClick: goExam }),
@@ -32111,6 +32132,626 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
     ),
   );
 }
+// ---------- "Physikum-Training": own questions in the manner of the written exam after the second year of medicine ----------
+// The questions lie in physikum-<language>.js, one complete file for each language, fetched when the area is opened:
+// [id, question, its five options, which one is right, explanation, "lesson/item" of a structure marked on a picture or 0, 1 when the
+// options keep their order]. The topic of a question is its id without the number. Kept in the progress: phys { id: day }, like the cases
+// (a minus: answered wrong), and physX, the last mock exams; on the device only: the mock exam under way (PHYS_EX)
+const PHYS_COLOR = "#862E9C",
+  PHYS_DARK = "#5F1F70",
+  // how many questions there are (for the tile, before their file is there)
+  PHYS_ALL = 200,
+  PHYS_N = 10,
+  // passed from this share of right answers; seconds for a question, as in the exam
+  PHYS_PASS = 0.6,
+  PHYS_SEC = 90,
+  PHYS_LINK = "https://www.impp.de/pruefungen/medizin/beispielaufgaben",
+  PHYS_EX = "ana:physexam",
+  PHYS_TOPICS = [
+    { id: "embr", icon: "\u{1F476}", label: _T("Embryologie") },
+    { id: "gewe", icon: "\u{1F9EC}", label: _T("Zellen & Gewebe") },
+    { id: "mikr", icon: "\u{1F52C}", label: _T("Organe im Mikroskop") },
+    { id: "arm", reg: "arm", label: _T("Arm & Hand") },
+    { id: "bein", reg: "bein", label: _T("Bein & Fuß") },
+    { id: "kopf", reg: "kopf", label: _T("Kopf & Hals") },
+    { id: "rumpf", reg: "ruecken", label: _T("Rumpfwand & Rücken") },
+    { id: "brust", reg: "thorax", label: _T("Herz, Lunge & Mediastinum") },
+    { id: "bauch", reg: "abdomen", label: _T("Bauch & Becken") },
+    { id: "neuro", reg: "neuro", label: _T("Gehirn, Rückenmark & Sinne") },
+  ],
+  physTopicOf = (id) => PHYS_TOPICS.find((t) => t.id === String(id).replace(/\d+$/, "")),
+  physMark = (s, id) => syN(((s && s.phys) || {})[id]),
+  physKnown = (s) => Object.keys((s && s.phys) || {}).filter((id) => physMark(s, id) > 0 && physTopicOf(id)).length,
+  physSoft = () => (C.dim ? "#30233A" : "#F7F0FA");
+let physQs = null,
+  physGet = null,
+  // the exam under way (undefined: not read from the device yet)
+  physEx;
+const physLoad = () =>
+    physGet ||
+    (physGet = new Promise((ok, no) => {
+      const e = document.createElement("script"),
+        bad = () => ((physGet = null), e.remove(), no(new Error("phys")));
+      ((e.src = `./physikum-${UI_LANG}.js?v=${window.ANA_V || ""}`),
+        (e.onload = () => {
+          const L = ((window.ANA_PHYS || {})[UI_LANG] || []).map(([id, q, o, r, x, m, keep]) => ({ id, t: (physTopicOf(id) || {}).id, q, o, r, x, m: m || null, keep: !!keep }));
+          L.length ? ok((physQs = L)) : bad();
+        }),
+        (e.onerror = bad),
+        document.head.appendChild(e));
+    })),
+  physExGet = () => {
+    if (physEx === void 0) {
+      physEx = null;
+      try {
+        const v = JSON.parse(localStorage.getItem(PHYS_EX) || "null");
+        isObj(v) && [v.ids, v.ord, v.ans, v.flag].every((a) => Array.isArray(a) && a.length && a.length === v.ids.length) && syN(v.left) > 0 && (physEx = v);
+      } catch {}
+    }
+    return physEx;
+  },
+  physExSet = (v) => {
+    physEx = v;
+    try {
+      v ? localStorage.setItem(PHYS_EX, JSON.stringify(v)) : localStorage.removeItem(PHYS_EX);
+    } catch {}
+  },
+  // a question as it is asked: ord, the order of its options (random, unless they are a row like C1, C2, C3)
+  physAsk = (q, ord) => ({ ...q, ord: ord || (q.keep ? q.o.map((x, k) => k) : shuffle(q.o.map((x, k) => k))) }),
+  // a round of a topic (t null: of all), like caseRound: some answered wrong on an earlier day, new ones, the other wrong ones,
+  // then those known, the oldest first. bad: only the wrong ones
+  physRound = (s, Q, t, bad) => {
+    const P = shuffle(t ? Q.filter((q) => q.t === t) : Q),
+      k = (q) => physMark(s, q.id),
+      wr = P.filter((q) => k(q) < 0).sort((a, b) => k(b) - k(a)),
+      due = bad ? wr : wr.filter((q) => -k(q) < dayNum()).slice(0, Math.floor(PHYS_N / 3)),
+      fresh = bad ? [] : P.filter((q) => !k(q)).slice(0, PHYS_N - due.length),
+      o = [...new Set([...due, ...fresh, ...wr])].slice(0, PHYS_N),
+      old = bad ? [] : P.filter((q) => k(q) > 0).sort((a, b) => k(a) - k(b));
+    return shuffle([...o, ...old.slice(0, PHYS_N - o.length)]).map((q) => physAsk(q));
+  },
+  // a mock exam of n questions: as many of each topic, those not answered yet first
+  physExam = (s, Q, n) => {
+    const L = shuffle(
+      PHYS_TOPICS.flatMap((t) =>
+        shuffle(Q.filter((q) => q.t === t.id))
+          .sort((a, b) => (physMark(s, a.id) ? 1 : 0) - (physMark(s, b.id) ? 1 : 0))
+          .slice(0, Math.round(n / PHYS_TOPICS.length)),
+      ),
+    ).map((q) => physAsk(q));
+    return { ids: L.map((q) => q.id), ord: L.map((q) => q.ord), ans: L.map(() => null), flag: L.map(() => 0), at: 0, left: L.length * PHYS_SEC };
+  },
+  // the questions of an exam kept on the device (null: one of them is not there any more)
+  physExQs = (x, Q) => {
+    const L = x.ids.map((id, i) => {
+      const q = Q.find((v) => v.id === id);
+      return q && Array.isArray(x.ord[i]) && x.ord[i].length === q.o.length ? physAsk(q, x.ord[i]) : null;
+    });
+    return L.every(Boolean) ? L : null;
+  },
+  physPic = (t, size) =>
+    React.createElement("span", { "aria-hidden": "true", style: { width: size, flex: `0 0 ${size}px`, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement(PicIcon, { src: t.reg ? regPicSrc(t.reg) : null, icon: t.icon || "\u{1F4D6}", size })),
+  // what a report about a question carries (i of n, pick: the option chosen)
+  repPhys = (q, i, n, pick, done) => ({
+    kind: "exam",
+    what: `Physikum-Training \xB7 ${q.id}`,
+    name: q.q,
+    question: {
+      n: i + 1,
+      total: n,
+      text: q.q,
+      type: "physikum" + (q.m ? " " + q.m : ""),
+      options: q.ord.map((k) => ({ label: q.o[k], correct: k === q.r })),
+      picked: pick != null ? q.ord.indexOf(pick) : void 0,
+      answered: !!done,
+      right: done ? pick === q.r : void 0,
+    },
+    case: { explain: q.x },
+  });
+// the questions for a screen: [the list or null, whether they could not be fetched, once more]
+function usePhys() {
+  const [v, set] = useState({ Q: physQs, bad: !1 }),
+    go = () => (set({ Q: null, bad: !1 }), physLoad().then((Q) => set({ Q, bad: !1 }), () => set({ Q: null, bad: !0 })));
+  useEffect(() => {
+    physQs || go();
+  }, []);
+  return [v.Q, v.bad, go];
+}
+// an option with its letter; st: idle, sel (chosen in the exam), right, wrong, dim
+function PhysOption({ k, st = "idle", wide, children: x, ...a }) {
+  const [bg, bd, tx] = {
+      idle: [C.card, C.line, C.ink],
+      sel: [physSoft(), PHYS_COLOR, C.ink],
+      right: [C.okBg, C.good, C.okText],
+      wrong: [C.badBg, C.bad, C.badText],
+      dim: [C.mute, C.line, C.inkSoft],
+    }[st],
+    on = st !== "idle" && st !== "dim";
+  return React.createElement(
+    "button",
+    {
+      type: "button",
+      ...a,
+      className: `ana-body ${st === "wrong" ? "ana-shake" : ""}`,
+      style: { display: "flex", alignItems: "center", gap: 11, width: "100%", textAlign: "left", padding: wide ? "12px 15px" : "10px 12px", fontSize: wide ? 16.5 : 15.5, fontWeight: 600, lineHeight: 1.35, background: bg, color: tx, border: `2px solid ${bd}`, borderBottom: `4px solid ${bd}`, borderRadius: 14, cursor: st === "idle" || st === "sel" ? "pointer" : "default" },
+    },
+    React.createElement(
+      "span",
+      { className: "ana-display", style: { flex: "0 0 26px", width: 26, height: 26, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, background: on ? fillOf(bd) : C.mute, color: on ? "#fff" : C.inkSoft } },
+      "ABCDE"[k],
+    ),
+    React.createElement("span", { style: { flex: 1, minWidth: 0, overflowWrap: "break-word" } }, x),
+  );
+}
+// the structure a question asks for, marked on its picture; name: its name stands there too (after the answer)
+function PhysPic({ m, name: on, height: h }) {
+  const [les, item] = m.split("/"),
+    mark = (quizMarksFor(les) || {})[item],
+    P = mark ? platesFor(les) : [];
+  return P.length
+    ? React.createElement(
+        "div",
+        { "data-phys-pic": m, style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 6, marginBottom: 12 } },
+        React.createElement(ZoomPane, { focus: !0 }, (E) => React.createElement(QuizPlate, { plate: P[Math.min(mark.i, P.length - 1)], mark, reveal: !!on, height: h, zs: E })),
+      )
+    : null;
+}
+// the question itself: a line over it (l, with r at its end), its text, its picture; done: it is answered
+function PhysQuestion({ q, l, r, wd, wh, done }) {
+  const long = q.q.length > 130,
+    T = React.createElement("div", { className: "ana-display", "data-phys-q": q.id, style: { fontSize: wd.w ? (long ? 20 : 21.5) : long ? 17 : 18.5, fontWeight: 600, color: C.ink, lineHeight: 1.36, padding: wd.side ? 0 : "2px 2px 12px" } }, q.q);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(
+      "div",
+      { className: "ana-display", style: { display: "flex", alignItems: "center", gap: 8, minHeight: 34, fontSize: 12.5, fontWeight: 700, color: inkOf(PHYS_COLOR), letterSpacing: 0.5, padding: "0 2px" } },
+      React.createElement("span", { style: { flex: 1, minWidth: 0 } }, l),
+      r,
+    ),
+    // beside its answers the question has a frame of its own
+    wd.side ? React.createElement("div", { style: { padding: "20px 24px", margin: "4px 0 14px", borderRadius: 20, background: C.card, ...sides(`1.5px solid ${C.line}`, { borderLeft: `6px solid ${PHYS_COLOR}` }) } }, T) : T,
+    q.m && React.createElement(PhysPic, { key: q.id, m: q.m, name: done, height: quizPicH(250, wd, wh) }),
+  );
+}
+// practice: a round of questions, each with its explanation after the answer
+function PhysQuizScreen({ questions: s, title: ti, onExit: r, onAnswer: e, onFinish: o }) {
+  const [t, a] = useState(0),
+    [n, i] = useState(null),
+    [l, d] = useState(0),
+    // the height of the panel with the answer: the page can be scrolled clear of it
+    [ph, setPh] = useState(0),
+    say = useRunSfx(),
+    pn = useRef(null),
+    wd = useWide(),
+    wh = useWinH(),
+    q = s[t],
+    m = n != null,
+    ok = m && n === q.r,
+    T = physTopicOf(q.id),
+    pick = (k) => {
+      if (m) return;
+      const y = k === q.r;
+      (i(k), say(y), y && d((v) => v + 1), e && e(q.id, y));
+    };
+  useScrollTop(t);
+  useLayoutEffect(() => {
+    m && pn.current && setPh(pn.current.offsetHeight);
+  }, [m, t, wd.w]);
+  return React.createElement(
+    "div",
+    { "data-physquiz": `${t + 1}/${s.length}`, style: { display: "flex", flexDirection: "column", minHeight: PAGE_H, ...(wd.w && !wd.side && { maxWidth: 664, margin: "0 auto" }) } },
+    React.createElement(
+      TopBar,
+      { onBack: r, report: () => repPhys(q, t, s.length, n, m), right: React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 600, color: C.inkSoft } }, t + 1, "/", s.length) },
+      React.createElement(ProgressBar, { value: t / s.length, color: PHYS_COLOR }),
+    ),
+    qBody(
+      wd.side,
+      { key: t, pad: m ? ph + 24 : 40 },
+      [React.createElement(PhysQuestion, { key: "q", q, l: ti || (T ? T.label : ""), wd, wh, done: m })],
+      [
+        React.createElement(
+          "div",
+          { key: "o", style: { display: "flex", flexDirection: "column", gap: 9 } },
+          q.ord.map((k, j) => React.createElement(PhysOption, { key: k, k: j, wide: wd.w > 0, st: m ? (k === q.r ? "right" : k === n ? "wrong" : "dim") : "idle", onClick: () => pick(k), "data-ok": typeof window < "u" && window.__anaTest && k === q.r ? "1" : void 0 }, q.o[k])),
+        ),
+      ],
+    ),
+    m &&
+      React.createElement(
+        "div",
+        { ref: pn, className: "ana-slide-up", "data-phys-panel": ok ? "ok" : "bad", style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, maxHeight: "62vh", overflowY: "auto", background: ok ? C.okBg : C.badBg, borderTop: `3px solid ${ok ? C.good : C.bad}`, padding: `14px ${wd.w ? 22 : 16}px calc(16px + env(safe-area-inset-bottom))` } },
+        React.createElement(
+          "div",
+          { style: { maxWidth: wd.side ? PAGE_W.physquiz - 44 : wd.w ? 664 : 480, margin: "0 auto" } },
+          qPanel(
+            wd.side,
+            [
+              React.createElement("div", { key: "a", className: "ana-display", style: { fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: ok ? C.okText : C.badText } }, ok ? _T("Richtig!") : _T("Richtig ist {0}: {1}", "ABCDE"[q.ord.indexOf(q.r)], q.o[q.r])),
+              React.createElement("div", { key: "b", className: "ana-body", style: { fontSize: 14, color: ok ? C.okText2 : C.badText2, margin: "4px 0 10px", lineHeight: 1.45 } }, q.x),
+            ],
+            React.createElement(Btn, { key: "c", color: ok ? C.good : C.bad, dark: ok ? C.goodDark : C.badDark, onClick: () => (t + 1 < s.length ? (a(t + 1), i(null)) : o(l, s.length)) }, _T("Weiter")),
+          ),
+        ),
+      ),
+  );
+}
+// a mock exam: all questions to go through, back and forth, with the clock; nothing shows as right or wrong before it is handed in or the
+// time is up. Every step is kept on the device: left in the middle it goes on later, and the clock only runs while it is on the screen
+function PhysExamScreen({ exam: x0, questions: Q, onExit: ox, onDone: od }) {
+  const [x, setX] = useState(x0),
+    [ov, setOv] = useState(!1),
+    [, tick] = useState(0),
+    xr = useRef(x0),
+    left = useRef(x0.left),
+    last = useRef(Date.now()),
+    sent = useRef(!1),
+    wd = useWide(),
+    wh = useWinH(),
+    n = Q.length,
+    m = Math.min(x.at, n - 1),
+    q = Q[m],
+    nAns = x.ans.filter((v) => v != null).length,
+    nFlag = x.flag.filter(Boolean).length,
+    put = (u) => {
+      const v = { ...xr.current, ...u, left: left.current };
+      ((xr.current = v), setX(v), physExSet(v));
+    },
+    at = (k, v) => x.ans.map((w, i) => (i === k ? v : w)),
+    submit = (timed) => {
+      if (sent.current) return;
+      sent.current = !0;
+      const X0 = xr.current;
+      physExSet(null);
+      od({ L: Q.map((v, i) => ({ q: v, a: X0.ans[i], ok: X0.ans[i] === v.r })), s: Math.round(n * PHYS_SEC - left.current), timed: !!timed });
+    };
+  const sb = useRef(submit);
+  sb.current = submit;
+  useEffect(() => {
+    let k = 0;
+    const f = () => {
+        const now = Date.now(),
+          d = Math.min((now - last.current) / 1e3, 1.5),
+          was = left.current;
+        last.current = now;
+        if (sent.current || document.visibilityState === "hidden") return;
+        left.current = Math.max(0, was - d);
+        // one minute left, the last ten seconds, the end
+        const L = Math.ceil(left.current);
+        L !== Math.ceil(was) && (L === 60 || (L > 0 && L <= 10)) && haptic("clock", L === 60 ? 5 : L);
+        if (left.current <= 0) return (haptic("bell"), sb.current(!0));
+        ++k % 5 === 0 && physExSet({ ...xr.current, left: left.current });
+        tick((v) => v + 1);
+      },
+      id = setInterval(f, 1e3),
+      hide = () => !sent.current && physExSet({ ...xr.current, left: left.current });
+    (document.addEventListener("visibilitychange", hide), window.addEventListener("pagehide", hide));
+    return () => (clearInterval(id), document.removeEventListener("visibilitychange", hide), window.removeEventListener("pagehide", hide), hide());
+  }, []);
+  useScrollTop(m);
+  const low = left.current < 60,
+    chip = (v, k) => {
+      const a = x.ans[k] != null;
+      return React.createElement(
+        "button",
+        {
+          key: k,
+          type: "button",
+          onClick: () => (put({ at: k }), setOv(!1)),
+          "aria-label": _T("Frage {0}{1}", k + 1, a ? _T(", beantwortet") : _T(", offen")) + (x.flag[k] ? ", " + _T("Gemerkt") : ""),
+          className: "ana-display",
+          style: { position: "relative", width: 40, height: 40, borderRadius: 11, border: `2px solid ${k === m ? C.ink : a ? PHYS_COLOR : C.line}`, background: a ? fillOf(PHYS_COLOR) : C.mute, color: a ? "#fff" : C.inkSoft, fontSize: 14, fontWeight: 700, cursor: "pointer" },
+        },
+        k + 1,
+        !!x.flag[k] && React.createElement("span", { "aria-hidden": "true", "data-phys-flagged": k + 1, style: { position: "absolute", top: -6, right: -6, width: 17, height: 17, borderRadius: 9, background: C.gold, border: `1.5px solid ${C.card}`, display: "flex", alignItems: "center", justifyContent: "center" } }, React.createElement(Flag, { size: 10, color: C.onGold, strokeWidth: 3 })),
+      );
+    };
+  return React.createElement(
+    "div",
+    { "data-physexam": `${m + 1}/${n}`, style: { display: "flex", flexDirection: "column", minHeight: PAGE_H, ...(wd.w && !wd.side && { maxWidth: 664, margin: "0 auto" }) } },
+    React.createElement(
+      TopBar,
+      {
+        onBack: ox,
+        swipe: !1,
+        report: () => repPhys(q, m, n, x.ans[m], !1),
+        right: React.createElement("span", { role: "timer", "data-phys-clock": Math.ceil(left.current), className: "ana-display", style: { fontSize: 14, fontWeight: 700, color: low ? "#fff" : C.ink, background: low ? C.bad : C.mute, borderRadius: 999, padding: "4px 10px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }, "\u23F1 ", fmtTime(Math.ceil(left.current))),
+      },
+      React.createElement(ProgressBar, { value: nAns / n, color: PHYS_COLOR }),
+    ),
+    qBody(
+      wd.side,
+      { key: m, pad: 130 },
+      [
+        React.createElement(PhysQuestion, {
+          key: "q",
+          q,
+          l: _T("FRAGE {0} VON {1}", m + 1, n),
+          r: React.createElement(
+            "button",
+            {
+              type: "button",
+              onClick: () => put({ flag: x.flag.map((v, i) => (i === m ? (v ? 0 : 1) : v)) }),
+              "aria-pressed": x.flag[m] ? "true" : "false",
+              "data-phys-flag": "1",
+              className: "ana-body",
+              style: { display: "flex", alignItems: "center", gap: 6, minHeight: 34, padding: "4px 11px", borderRadius: 999, border: `1.5px solid ${x.flag[m] ? C.gold : C.line}`, background: x.flag[m] ? C.goldBg : C.card, color: x.flag[m] ? C.goldInk : C.inkSoft, fontSize: 13, fontWeight: 700, letterSpacing: 0, cursor: "pointer" },
+            },
+            React.createElement(Flag, { size: 14 }),
+            x.flag[m] ? _T("Gemerkt") : _T("Merken"),
+          ),
+          wd,
+          wh,
+        }),
+      ],
+      [
+        React.createElement(
+          "div",
+          { key: "o", style: { display: "flex", flexDirection: "column", gap: 9 } },
+          q.ord.map((k, j) =>
+            React.createElement(PhysOption, { key: k, k: j, wide: wd.w > 0, st: x.ans[m] === k ? "sel" : "idle", "aria-pressed": x.ans[m] === k ? "true" : "false", onClick: () => put({ ans: at(m, x.ans[m] === k ? null : k) }), "data-ok": typeof window < "u" && window.__anaTest && k === q.r ? "1" : void 0 }, q.o[k]),
+          ),
+        ),
+      ],
+    ),
+    // below: back, on (at the last question: hand in), how many are answered, the overview
+    React.createElement(
+      "div",
+      { style: { position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: C.paper, borderTop: `1.5px solid ${C.line}`, padding: "10px 16px calc(10px + env(safe-area-inset-bottom))" } },
+      React.createElement(
+        "div",
+        { style: { maxWidth: wd.w ? 664 : 480, margin: "0 auto" } },
+        React.createElement(
+          "div",
+          { style: { display: "flex", gap: 10 } },
+          React.createElement(Btn, { ghost: !0, color: C.inkSoft, onClick: () => put({ at: Math.max(0, m - 1) }), disabled: m === 0, style: { width: 110 } }, _T("Zurück")),
+          m < n - 1 ? React.createElement(Btn, { color: PHYS_COLOR, dark: PHYS_DARK, onClick: () => put({ at: m + 1 }) }, _T("Weiter")) : React.createElement(Btn, { color: C.good, dark: C.goodDark, onClick: () => setOv(!0) }, _T("Abgeben")),
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: () => setOv(!0), className: "ana-body", "data-phys-overview": "1", style: { display: "block", width: "100%", marginTop: 8, padding: "2px 0", border: "none", background: "none", color: C.inkSoft, fontSize: 13, cursor: "pointer" } },
+          _T("{0} von {1} beantwortet · ", nAns, n),
+          React.createElement("span", { style: { color: inkOf(PHYS_COLOR), fontWeight: 700 } }, _T("Übersicht & Abgeben")),
+        ),
+      ),
+    ),
+    ov &&
+      React.createElement(
+        "div",
+        { onClick: () => setOv(!1), style: { position: "fixed", inset: 0, zIndex: 60, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" } },
+        React.createElement(
+          "div",
+          { className: "ana-slide-up", role: "dialog", "aria-modal": "true", "aria-label": _T("Übersicht"), "data-phys-sheet": "1", onClick: (E) => E.stopPropagation(), style: { width: "100%", maxWidth: 520, maxHeight: "82vh", overflowY: "auto", boxSizing: "border-box", background: C.card, borderRadius: "20px 20px 0 0", padding: "16px 16px calc(18px + env(safe-area-inset-bottom))" } },
+          React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.ink } }, _T("Übersicht")),
+          React.createElement(
+            "div",
+            { className: "ana-body", style: { fontSize: 13.5, color: nAns < n ? C.badText : C.inkSoft, margin: "4px 0 12px", lineHeight: 1.4 } },
+            nAns < n ? _T("Noch {0} {1} offen – offene Fragen zählen als falsch. Tippe eine Nummer an, um hinzugehen.", n - nAns, n - nAns === 1 ? _T("Frage") : _T("Fragen")) : _T("Alle Fragen beantwortet. Du kannst noch jede Frage antippen und ändern."),
+            nFlag > 0 && React.createElement("span", { style: { display: "block", color: C.goldInk, fontWeight: 700, marginTop: 3 } }, _T("Gemerkte Fragen: {0}", nFlag)),
+          ),
+          React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 } }, Q.map(chip)),
+          React.createElement(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: 9 } },
+            React.createElement(Btn, { color: C.good, dark: C.goodDark, onClick: () => submit(!1), "data-phys-submit": "1" }, nAns < n ? _T("Trotzdem abgeben") : _T("Abgeben")),
+            React.createElement(Btn, { ghost: !0, color: C.inkSoft, onClick: () => setOv(!1) }, _T("Weiter bearbeiten")),
+          ),
+        ),
+      ),
+  );
+}
+// a question of a finished exam: a tap opens it with the answer given, the right one and the explanation
+function PhysReview({ e, i }) {
+  const [on, set] = useState(!1),
+    { q, a, ok } = e;
+  return React.createElement(
+    "div",
+    { "data-phys-review": q.id, style: { background: C.card, borderRadius: 13, marginBottom: 7, ...sides(`1.5px solid ${C.line}`, { borderLeft: `5px solid ${ok ? C.good : C.bad}` }) } },
+    React.createElement(
+      "button",
+      { type: "button", onClick: () => set(!on), "aria-expanded": on ? "true" : "false", className: "ana-body", style: { display: "flex", alignItems: "flex-start", gap: 9, width: "100%", textAlign: "left", padding: "10px 11px", border: "none", background: "none", color: C.ink, cursor: "pointer" } },
+      React.createElement("span", { className: "ana-display", style: { flex: "0 0 auto", fontSize: 13.5, fontWeight: 700, color: ok ? C.okText : C.badText, lineHeight: 1.45 } }, i + 1),
+      React.createElement("span", { style: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.4, fontWeight: 600, ...(on ? {} : CLAMP2) } }, q.q),
+      React.createElement("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 16, color: C.faint, transform: on ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
+    ),
+    on &&
+      React.createElement(
+        "div",
+        { className: "ana-body", style: { padding: "0 12px 11px 11px", fontSize: 13.5, lineHeight: 1.45, color: C.inkSoft } },
+        q.m && React.createElement(PhysPic, { m: q.m, name: !0, height: 230 }),
+        !ok && React.createElement("div", { style: { color: C.badText } }, a == null ? _T("Nicht beantwortet") : _T("Deine Antwort: {0}", q.o[a])),
+        React.createElement("div", { style: { color: C.okText, fontWeight: 700 } }, _T("Richtig: {0}", q.o[q.r])),
+        React.createElement("div", { style: { marginTop: 5, color: C.ink } }, q.x),
+      ),
+  );
+}
+function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWrong, onAgain, onHome, daily: dly, onDailySeen: dSeen, onDailyClaim: dClaim, streak: sn, onStreakSeen: sSeen, level: lvl, onLevelSeen: lSeen }) {
+  const [dl] = useState(dly),
+    [sg] = useState(sn),
+    [lvn] = useState(lvl),
+    [all, setAll] = useState(!1),
+    wd = useWide(),
+    L = s.L,
+    c = L.filter((x) => x.ok).length,
+    pct = L.length ? c / L.length : 0,
+    ok = pct >= PHYS_PASS,
+    bad = L.map((x, i) => ({ x, i })).filter((v) => !v.x.ok),
+    T = PHYS_TOPICS.map((t) => ({ t, l: L.filter((x) => x.q.t === t.id) }))
+      .filter((v) => v.l.length)
+      .map((v) => ({ ...v, r: v.l.filter((x) => x.ok).length }));
+  useEffect(() => {
+    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen());
+    (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : ok ? "win" : ""));
+  }, []);
+  const banner = (x) => x && React.createElement("div", { style: { display: "flex", justifyContent: "center", marginTop: 18 } }, x);
+  return React.createElement(
+    "div",
+    { "data-physresult": `${c}/${L.length}`, style: { minHeight: PAGE_H, paddingBottom: 30 } },
+    ok && React.createElement(FxRain, { kind: "konfetti" }),
+    React.createElement(
+      "div",
+      { style: { textAlign: "center", padding: "26px 0 8px" } },
+      React.createElement(
+        "div",
+        { className: "ana-display ana-pop", style: { width: 124, height: 124, margin: "0 auto 10px", boxSizing: "border-box", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: ok ? PHYS_COLOR : C.mute, border: `6px solid ${ok ? PHYS_DARK : C.line}`, color: ok ? "#fff" : C.inkSoft, fontSize: 32, fontWeight: 700 } },
+        Math.round(pct * 100),
+        PCT,
+      ),
+      React.createElement("div", { className: "ana-display", "data-phys-passed": ok ? "1" : "0", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, ok ? _T("Probeprüfung bestanden!") : _T("Noch nicht bestanden")),
+      React.createElement("div", { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginTop: 4 } }, c, _T(" von "), L.length, _T(" richtig"), " \xB7 ", fmtTime(s.s), _T(" Min."), s.timed ? _T(" \xB7 Zeit abgelaufen") : ""),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } }, "+", o, _T(" XP"), bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null, " \xB7 \u{1FA99} +", e),
+      React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 4 } }, _T("Bestanden ab 60 %")),
+      banner(lvn && React.createElement(LevelBanner, { n: lvn })),
+      banner(sg && React.createElement(StreakGiftBanner, { note: sg })),
+      banner(dl && React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim })),
+    ),
+    beside(
+      wd.w > 0,
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(SectionLabel, null, _T("NACH THEMA")),
+        T.map((v) => React.createElement(BarRow, { key: v.t.id, pic: physPic(v.t, 24), label: v.t.label, right: `${v.r}/${v.l.length}`, value: v.r / v.l.length, color: v.r / v.l.length >= PHYS_PASS ? C.good : C.bad })),
+        React.createElement(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 10, marginTop: 18 } },
+          bad.length > 0 && React.createElement(Btn, { color: PHYS_COLOR, dark: PHYS_DARK, onClick: () => onWrong(bad.map((v) => v.x.q)), "data-phys-wrong": bad.length }, _T("Falsche jetzt üben")),
+          React.createElement(Btn, { ghost: bad.length > 0, color: PHYS_COLOR, dark: PHYS_DARK, onClick: onAgain }, _T("Zum Physikum-Training")),
+          React.createElement(Btn, { ghost: !0, color: C.inkSoft, onClick: onHome }, _T("Zur Übersicht")),
+        ),
+      ),
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(SectionLabel, null, _T("DEINE ANTWORTEN")),
+        React.createElement(
+          "div",
+          { style: { display: "flex", flexWrap: "wrap", gap: 7, paddingBottom: 10 } },
+          React.createElement(ChipToggle, { on: !all, color: PHYS_COLOR, onClick: () => setAll(!1) }, _T("Falsche"), " ", bad.length),
+          React.createElement(ChipToggle, { on: all, color: PHYS_COLOR, onClick: () => setAll(!0) }, _T("Alle"), " ", L.length),
+        ),
+        !all && bad.length === 0
+          ? React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft, padding: "0 2px" } }, _T("Alles richtig – stark!"))
+          : (all ? L.map((x, i) => ({ x, i })) : bad).map((v) => React.createElement(PhysReview, { key: v.x.q.id, e: v.x, i: v.i })),
+      ),
+    ),
+  );
+}
+// the area's own page: how far one is, practice, the mock exam, the topics
+function PhysScreen({ progress: s, onExit: r, onRound, onExam, onResume }) {
+  const [Q, off, again] = usePhys(),
+    wd = useWide(),
+    [n, setN] = useState((s.physX || []).length ? syN(s.physX[s.physX.length - 1].n) || 20 : 20),
+    [run, setRun] = useState(physExGet),
+    known = Q ? Q.filter((q) => physMark(s, q.id) > 0).length : 0,
+    bad = Q ? Q.filter((q) => physMark(s, q.id) < 0).length : 0,
+    last = (s.physX || []).slice(-4).reverse(),
+    box = { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "13px 14px 14px" },
+    soft = { fontSize: 13.5, color: C.inkSoft, lineHeight: 1.45 },
+    go = (t, b, ti) => Q && onRound(physRound(s, Q, t, b), ti),
+    drop = () => window.confirm(_T("Probeprüfung verwerfen? Deine Antworten gehen verloren.")) && (physExSet(null), setRun(null)),
+    resume = () => {
+      const L = physExQs(run, Q);
+      L ? onResume(run, L) : (physExSet(null), setRun(null));
+    };
+  return React.createElement(
+    "div",
+    { "data-phys": Q ? known : "load", style: { minHeight: PAGE_H, paddingBottom: 30 } },
+    React.createElement(TopBar, { onBack: r }, React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink } }, _T("Physikum-Training"))),
+    !Q
+      ? React.createElement(
+          "div",
+          { className: "ana-body", "data-phys-off": off ? "1" : "0", style: { ...soft, fontSize: 14.5, textAlign: "center", padding: "48px 18px" } },
+          off ? _T("Die Fragen konnten nicht geladen werden. Prüfe deine Internetverbindung.") : _T("Die Fragen werden geladen …"),
+          off && React.createElement("div", { style: { maxWidth: 260, margin: "16px auto 0" } }, React.createElement(Btn, { color: PHYS_COLOR, dark: PHYS_DARK, onClick: again }, _T("Nochmal versuchen"))),
+        )
+      : beside(
+          wd.w > 0,
+          React.createElement(
+            React.Fragment,
+            null,
+            React.createElement(
+              "div",
+              { style: { ...box, background: physSoft(), marginBottom: 12 } },
+              React.createElement("div", { className: "ana-display", style: { fontSize: 19, fontWeight: 700, color: C.ink, marginBottom: 8 } }, known === Q.length ? _T("Alle {0} Fragen gekonnt!", Q.length) : _T("{0} von {1} Fragen gekonnt", known, Q.length)),
+              React.createElement(ProgressBar, { value: known / Q.length, color: PHYS_COLOR, min: 0 }),
+              React.createElement("div", { className: "ana-body", style: { ...soft, fontSize: 13, marginTop: 9 } }, _T("Neue Fragen kommen zuerst. Was falsch war, kommt an einem anderen Tag noch einmal.")),
+              React.createElement(
+                InfoFold,
+                { label: _T("Was ist das Physikum?"), k: "phys", style: { marginTop: 4 } },
+                _T("Das Physikum (M1) ist der erste große Teil der ärztlichen Prüfung in Deutschland, meist nach dem vierten Semester. Der schriftliche Teil hat 320 Fragen an zwei Tagen, mit fünf Antworten pro Frage und etwa 90 Sekunden Zeit. Bestanden ist ab 60 % richtigen Antworten, in schweren Jahren auch mit etwas weniger. Hier übst du die Anatomie mit Histologie und Embryologie."),
+              ),
+            ),
+            React.createElement(
+              "div",
+              { style: { display: "flex", flexDirection: "column", gap: 9 } },
+              React.createElement(
+                Btn,
+                { color: PHYS_COLOR, dark: PHYS_DARK, onClick: () => go(null, !1, ""), "data-phys-go": "alle" },
+                _T("{0} Fragen üben", PHYS_N),
+                React.createElement("div", { className: "ana-body", style: { fontSize: 13.5, fontWeight: 600, letterSpacing: 0, marginTop: 2, lineHeight: 1.3 } }, _T("gemischt, mit Erklärung nach jeder Antwort")),
+              ),
+              bad > 0 && React.createElement(Btn, { ghost: !0, color: C.bad, onClick: () => go(null, !0, ""), "data-phys-go": "bad" }, _T("Fehler noch einmal üben ({0})", bad)),
+            ),
+            React.createElement(SectionLabel, null, _T("PROBEPRÜFUNG")),
+            React.createElement(
+              "div",
+              { style: box },
+              run
+                ? React.createElement(
+                    React.Fragment,
+                    null,
+                    React.createElement("div", { className: "ana-display", "data-phys-running": "1", style: { fontSize: 16.5, fontWeight: 700, color: C.ink } }, _T("Deine Probeprüfung läuft noch")),
+                    React.createElement("div", { className: "ana-body", style: { ...soft, margin: "3px 0 12px" } }, _T("{0} von {1} beantwortet, noch {2} Min.", run.ans.filter((v) => v != null).length, run.ids.length, fmtTime(Math.ceil(run.left)))),
+                    React.createElement(Btn, { color: PHYS_COLOR, dark: PHYS_DARK, onClick: resume, "data-phys-resume": "1" }, _T("Weitermachen")),
+                    React.createElement("button", { type: "button", onClick: drop, "data-phys-drop": "1", className: "ana-body", style: { display: "block", width: "100%", padding: "12px 0 2px", border: "none", background: "none", color: C.badText, fontSize: 14, fontWeight: 700, cursor: "pointer" } }, _T("Verwerfen")),
+                  )
+                : React.createElement(
+                    React.Fragment,
+                    null,
+                    React.createElement("div", { className: "ana-body", style: soft }, _T("Mit Uhr und ohne Lösungen zwischendurch, wie in der echten Prüfung. Am Ende siehst du, welche Themen schon sitzen.")),
+                    React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 7, margin: "11px 0 9px" } }, [20, 40, 80].map((v) => React.createElement(ChipToggle, { key: v, on: n === v, color: PHYS_COLOR, onClick: () => setN(v) }, _T("{0} Fragen", v)))),
+                    React.createElement("div", { className: "ana-body", style: { ...soft, fontSize: 13, marginBottom: 12 } }, _T("{0} Minuten, bestanden ab 60 %. Du kannst unterbrechen, die Uhr hält dann an.", (n * PHYS_SEC) / 60)),
+                    React.createElement(Btn, { color: PHYS_COLOR, dark: PHYS_DARK, onClick: () => ((x) => onExam(x, physExQs(x, Q)))(physExam(s, Q, n)), "data-phys-exam": n }, _T("Probeprüfung starten")),
+                  ),
+              last.length > 0 &&
+                React.createElement(
+                  "div",
+                  { "data-phys-last": last.length, style: { borderTop: `1px solid ${C.line}`, marginTop: 14, paddingTop: 8 } },
+                  last.map((v, i) => {
+                    const p = v.n ? v.c / v.n : 0;
+                    return React.createElement(
+                      "div",
+                      { key: i, className: "ana-body", style: { display: "flex", alignItems: "center", gap: 10, padding: "5px 0", fontSize: 13.5, color: C.ink } },
+                      React.createElement("span", { className: "ana-display", style: { flex: "0 0 52px", textAlign: "center", padding: "4px 0", borderRadius: 8, background: fillOf(p >= PHYS_PASS ? C.goodDark : C.bad), color: "#fff", fontSize: 13, fontWeight: 700 } }, Math.round(p * 100), PCT),
+                      React.createElement("span", { style: { flex: 1, minWidth: 0 } }, v.c, "/", v.n, _T(" richtig"), " \xB7 ", fmtTime(v.s), _T(" Min.")),
+                      React.createElement("span", { style: { fontSize: 12, color: C.inkSoft, whiteSpace: "nowrap" } }, fmtDay(v.date)),
+                    );
+                  }),
+                ),
+            ),
+          ),
+          React.createElement(
+            React.Fragment,
+            null,
+            React.createElement(SectionLabel, { top: wd.w > 0 }, _T("NACH THEMA")),
+            PHYS_TOPICS.map((t) => {
+              const L = Q.filter((q) => q.t === t.id),
+                d = L.filter((q) => physMark(s, q.id) > 0).length;
+              return React.createElement(PickRow, { key: t.id, "data-phys-go": t.id, pic: physPic(t, 34), title: t.label, sub: d === L.length ? _T("✓ alle {0}", d) : `${d}/${L.length}`, mark: d === L.length ? C.okText : null, value: d / L.length, color: d === L.length ? C.good : PHYS_COLOR, onClick: () => go(t.id, !1, t.label) });
+            }),
+            React.createElement(
+              "div",
+              { className: "ana-body", "data-phys-note": "1", style: { fontSize: 12.5, color: C.inkSoft, lineHeight: 1.45, padding: "10px 4px 0" } },
+              _T("Das sind eigene Übungsfragen von Anatomin, keine Originalfragen. Die App gehört nicht zum IMPP, das die echte Prüfung erstellt."),
+              " ",
+              React.createElement("a", { href: PHYS_LINK, target: "_blank", rel: "noopener", style: { color: inkOf(PHYS_COLOR), fontWeight: 700 } }, _T("Offizielle Beispielaufgaben des IMPP")),
+            ),
+          ),
+        ),
+  );
+}
 // ---------- mnemonics ----------
 const MNEMONICS = [
     { id: "carpus", region: "arm", title: _T("Handwurzelknochen"), text: _T("Ein Schiffchen fuhr im Mondenschein dreieckig um das Erbsenbein, Vieleck gro\xDF, Vieleck klein, der Kopf, der muss beim Haken sein."), explain: _T("Proximale Reihe von radial: Os scaphoideum (Kahnbein), lunatum (Mondbein), triquetrum (Dreiecksbein), pisiforme (Erbsenbein). Distale Reihe von radial: trapezium (gro\xDFes Vieleckbein), trapezoideum (kleines Vieleckbein), capitatum (Kopfbein), hamatum (Hakenbein)."), it: /\bos (scaphoideum|lunatum|triquetrum|pisiforme|trapezium|trapezoideum|capitatum|hamatum)\b|^ossa carpi$|^carpus$|^handwurzelknochen$/i },
@@ -32688,7 +33329,7 @@ const   REM_TX = {
   // the latest progress, the page on show, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
   REM = { s: null, at: "", t: 0, status: null },
   // a tap on the widget does not lead away from these pages
-  REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest", "duel"],
+  REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest", "duel", "physquiz", "physexam"],
   remBridge = () => {
     try {
       const h = typeof window < "u" && window.webkit && window.webkit.messageHandlers;
@@ -34735,6 +35376,28 @@ function AnatomiaApp() {
       );
       e({ name: "examresult", result: u, cfg: p, xpGain: g, coins: w, boosted: bx > 1 });
     };
+  // a mock exam of the Physikum-Training is handed in: its answers are kept like those of the practice (what was left open stays new)
+  const physDone = (u) => {
+    const c = u.L.filter((x) => x.ok).length,
+      ok = c / u.L.length >= PHYS_PASS,
+      bx = xm(),
+      g = c * 10 * bx,
+      w = c * 2 + (ok ? 50 : 0),
+      T = {};
+    u.L.forEach((x) => ((T[x.q.t] = T[x.q.t] || [0, 0]), (T[x.q.t][1] += 1), x.ok && (T[x.q.t][0] += 1)));
+    t(
+      {
+        ...s,
+        ...n(s),
+        xp: (s.xp || 0) + g,
+        coins: (s.coins || 0) + w,
+        phys: { ...(s.phys || {}), ...Object.fromEntries(u.L.filter((x) => x.a != null).map((x) => [x.q.id, x.ok ? dayNum() : -dayNum()])) },
+        physX: [...(s.physX || []), { date: todayStr(), n: u.L.length, c, s: u.s, t: T }].slice(-30),
+      },
+      { exam: ok ? 1 : 0, correct: c },
+    );
+    e({ name: "physresult", result: u, xpGain: g, coins: w, boosted: bx > 1 });
+  };
   const i = (u) => e({ name: "learn", lessonId: u }),
     l = (u) => {
       const p = findLesson(u);
@@ -34991,6 +35654,7 @@ function AnatomiaApp() {
               d({ cards: [...u, ...shuffle(w).slice(0, k - u.length)], title: _T("Karteikarten f\xFCr die Tages-Challenge"), ...free });
             },
             // go: straight into a mixed round (the day's challenge), else to the page with the regions
+            onPhys: () => e({ name: "phys" }),
             onCases: (go) => e({ name: "cases", ...(go === !0 ? { cases: caseRound(s, null) } : {}) }),
             onPics: () => e({ name: "pictest" }),
             onVersus: () => e({ name: cloudGuest() ? "friends" : "versus" }),
@@ -35131,7 +35795,7 @@ function AnatomiaApp() {
         } catch {}
         // (Taler that were paid for and not spent yet stay)
         const u = kasseKeep({ ...DEFAULT_STATE, owned: [], claimed: [], ...(s.needAccount != null ? { needAccount: s.needAccount } : {}), ...(s.paidTx ? { paid: s.paid, paidTx: s.paidTx, paidNew: s.paidNew } : {}) }, s, syN(s.paid));
-        (r(u), saveProgress(u), e({ name: "home", tab: "learn" }), (pg.current.y = {}), (area.current = { learn: {}, atlas: {} }));
+        (r(u), saveProgress(u), physExSet(null), e({ name: "home", tab: "learn" }), (pg.current.y = {}), (area.current = { learn: {}, atlas: {} }));
       },
     });
   else if (o.name === "examsetup")
@@ -35444,6 +36108,52 @@ function AnatomiaApp() {
         t({ ...s, xp: s.xp + u * 12 * bx, coins: (s.coins || 0) + u * 5, ...f });
         e({ name: "result", kind: "cases", pct: u / p, xpGain: u * 12 * bx, boosted: bx > 1, color: "#0B7285", dark: "#075661", back: { name: "cases" }, backLabel: _T("Weitere F\xE4lle") });
       },
+    });
+  else if (o.name === "phys")
+    A = React.createElement(PhysScreen, {
+      progress: s,
+      onExit: () => e({ name: "home" }),
+      onRound: (u, title) => u.length && e({ name: "physquiz", questions: u, title, key: Date.now() }),
+      onExam: (x, u) => (physExSet(x), e({ name: "physexam", exam: x, questions: u, key: Date.now() })),
+      onResume: (x, u) => e({ name: "physexam", exam: x, questions: u, key: Date.now() }),
+    });
+  else if (o.name === "physquiz")
+    A = React.createElement(PhysQuizScreen, {
+      key: o.key,
+      questions: o.questions,
+      title: o.title,
+      onExit: () => e({ name: "phys" }),
+      // each answer is kept at once and counts for the day's challenges, also when the round is left before its end
+      onAnswer: (id, ok) =>
+        r((g) => {
+          const M = dailyBump({ ...g, phys: { ...(g.phys || {}), [id]: ok ? dayNum() : -dayNum() } }, { correct: ok ? 1 : 0, hit: ok });
+          return (saveProgress(M), M);
+        }),
+      onFinish: (u, p) => {
+        const f = n(s),
+          bx = xm();
+        t({ ...s, xp: s.xp + u * 12 * bx, coins: (s.coins || 0) + u * 3, ...f });
+        e({ name: "result", kind: "practice", pct: u / p, xpGain: u * 12 * bx, boosted: bx > 1, color: PHYS_COLOR, dark: PHYS_DARK, back: { name: "phys" }, backLabel: _T("Zum Physikum-Training") });
+      },
+    });
+  else if (o.name === "physexam")
+    A = React.createElement(PhysExamScreen, { key: o.key, exam: o.exam, questions: o.questions, onExit: () => e({ name: "phys" }), onDone: physDone });
+  else if (o.name === "physresult")
+    A = React.createElement(PhysResultScreen, {
+      daily: dailyFresh(s),
+      onDailySeen: dailyShown,
+      onDailyClaim: dailyCollect,
+      streak: s.streakNote,
+      onStreakSeen: streakShown,
+      level: s.levelNote,
+      onLevelSeen: levelShown,
+      result: o.result,
+      xpGain: o.xpGain,
+      coins: o.coins,
+      boosted: !!o.boosted,
+      onWrong: (L) => e({ name: "physquiz", questions: shuffle(L).slice(0, PHYS_N).map((q) => physAsk(q)), title: "", key: Date.now() }),
+      onAgain: () => e({ name: "phys" }),
+      onHome: () => e({ name: "home" }),
     });
   else if (o.name === "flash")
     A = React.createElement(FlashScreen, {
