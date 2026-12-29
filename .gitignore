@@ -1,0 +1,3 @@
+# files that Python makes for itself
+__pycache__/
+*.pyc

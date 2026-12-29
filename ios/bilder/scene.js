@@ -67,11 +67,15 @@
   var go = function (r) { window.__anaGo(r); };
   var btn = function (t, all) { var b = [].slice.call(document.querySelectorAll("button")).filter(function (x) { return x.textContent.trim().indexOf(t) === 0 && x.getBoundingClientRect().height > 0; })[0]; b && b.click(); return !!b; };
   var T = function () { return _T.apply(null, arguments); };
-  var shown = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+  // on show: neither beyond the window's edge nor cut off by a box around it (the left column on the iPad scrolls by itself, and
+  // the app draws the avatars further down only when they come into view)
+  var shown = function (x) { var r = x.getBoundingClientRect(), t = Math.max(r.top, 0), b = Math.min(r.bottom, innerHeight); for (var p = x, s; r.width > 0 && b > t && p; p = p.parentElement) { s = getComputedStyle(p); if (p !== x && p !== document.body && p !== document.documentElement && s.overflowY !== "visible") { r = p.getBoundingClientRect(); t = Math.max(t, r.top); b = Math.min(b, r.bottom); } if (s.position === "fixed") break; } return r.width > 0 && b > t; };
   // the avatars on show (each is drawn into a canvas once its layers are loaded: that takes its time on a slow Mac)
   var avatars = function () { return [].slice.call(document.querySelectorAll("canvas[data-av]")).filter(shown); };
-  // all pictures of the page are there
-  var pics = async function () { await until(function () { return [].slice.call(document.images).filter(shown).every(function (x) { return x.complete; }); }, 12000); await until(function () { return avatars().every(function (c) { return c.getAttribute("data-av-ready"); }); }, 60000); await (document.fonts && document.fonts.ready); };
+  var open = function () { return avatars().filter(function (c) { return !c.getAttribute("data-av-ready"); }).length; };
+  // all pictures of the page are there. The avatars come one after the other, a second or two for each on a slow Mac, and the
+  // iPad shows some thirty of them: as long as more get ready, there is no hurry
+  var pics = async function () { await until(function () { return [].slice.call(document.images).filter(shown).every(function (x) { return x.complete; }); }, 12000); for (var n = open(), t = 0; n && t < 45000; t += 300) { await wait(300); var now = open(); if (now < n) t = 0; n = now; } await (document.fonts && document.fonts.ready); };
   var tab = async function (t) { go({ name: "stats" }); await wait(150); go({ name: "home", tab: t }); await wait(900); };
   var card = async function (id, n) { go({ name: "stats" }); await wait(150); go({ name: "learn", lessonId: id }); await wait(900); for (var i = 0; i < n; i++) { btn(T("Weiter")); await wait(450); } };
   // turned by so many degrees (a finger's way over the whole height is one full turn)
@@ -109,15 +113,21 @@
     cases: async function (o) { go({ name: "cases", cases: buildCases([CASES[o.i || 0]], 1) }); await wait(1300); if (o.right) { var c = document.querySelector("#ana-screen [data-ok='1']"); c && c.click(); await wait(1700); } },
     friend: async function (o) { go({ name: "friends" }); await until(function () { return document.querySelector("[data-board-row=friend]"); }, 15000); await wait(700); if (!o.name) return; var r = [].slice.call(document.querySelectorAll("[data-board-row=friend]")).filter(function (x) { return x.textContent.indexOf(o.name) >= 0; })[0]; r.querySelector("button").click(); await wait(1400); if (o.duo) { var d = document.querySelector("[data-duo=" + o.duo + "]"); d && d.click(); await wait(1600); } },
   };
-  var last = null, busy = false;
+  // on: the view on show since the page was loaded (a page that began again shows the start page, not the view)
+  // view: the view the tries belong to (the next one begins with the first try again)
+  var last = null, busy = false, on = null, view = ""; try { view = localStorage.getItem("shot:view") || ""; } catch (e) {}
+  var base = function (n) { return String(n).replace(/~\d+$/, ""); };
   var report = async function (o, err) { window.__shot = { n: o.n, err: err }; try { await F("http://127.0.0.1:8099/ready?n=" + o.n + "&err=" + encodeURIComponent(err), { mode: "no-cors" }); } catch (e) {} };
+  // a line for the Mac's log
+  var note = async function (t) { try { await F("http://127.0.0.1:8099/note?t=" + encodeURIComponent(t), { mode: "no-cors" }); } catch (e) {} };
   async function show(o) {
     // the same view painted anew (hidden and shown again: that drops what was painted, in all layers, also those of the bars at
     // the top and the bottom): the photo must stay the same. Now and then the simulator leaves out a piece of the page, or
     // tears a button or the letters. The 3D model is drawn once more as well
-    if (o.again) { var r = document.getElementById("root").style; r.visibility = "hidden"; await frames(4); await wait(150); r.visibility = ""; await frames(4); if (Object.keys(later).length) { var d = drawn; nudge(); await until(function () { return drawn > d; }, 30000); } await frames(6); await wait(600); return report(o, ""); }
+    if (o.again && on === base(o.n)) { var r = document.getElementById("root").style; r.visibility = "hidden"; await frames(4); await wait(150); r.visibility = ""; await frames(4); if (Object.keys(later).length) { var d = drawn; nudge(); await until(function () { return drawn > d; }, 30000); } await frames(6); await wait(600); return report(o, ""); }
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    pace = less = 0; seed = 4711; var err = ""; document.documentElement.classList.toggle("shot-still", !o.puls);
+    if (view !== base(o.n)) { view = base(o.n); turnNo = 0; try { localStorage.setItem("shot:view", view); localStorage.setItem("shot:try", 0); } catch (e) {} }
+    pace = less = 0; seed = 4711; var err = "", t0 = RD.now(); document.documentElement.classList.toggle("shot-still", !o.puls);
     // should the 3D model take the whole page down with it, the next start counts as the next try
     if (o.kind === "d3") try { localStorage.setItem("shot:try", Math.min(turnNo + 1, 3)); } catch (e) {} try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
     // the model is drawn once more and then stands still
@@ -126,8 +136,9 @@
     // pictures lost, or the view not as it should be: from the start with less to draw, three times at most
     var lost = avatars().filter(function (c) { return !c.getAttribute("data-av-ready") || !filled(c); }).length;
     if (lost) err += " " + lost + " Avatare leer";
+    if (err) await note(o.n + ", Versuch " + (turnNo + 1) + " nach " + Math.round((RD.now() - t0) / 1000) + " s:" + err + " (von " + avatars().length + " nicht gezeichnet: " + open() + ")");
     if (err && turnNo < 3) { try { localStorage.setItem("shot:try", turnNo + 1); } catch (e) {} location.reload(); return new Promise(function () {}); }
-    if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0;
+    if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0; on = base(o.n);
     await report(o, err);
   }
   async function look4() { if (busy) return; busy = true; try { var r = await F("scene.json?t=" + RD.now(), { cache: "no-store" }); if (r.ok) { var o = JSON.parse(await r.text()); if (o && o.n !== last) { last = o.n; await show(o); } } } catch (e) {} busy = false; }

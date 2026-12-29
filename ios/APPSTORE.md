@@ -139,6 +139,7 @@ WAS DICH ERWARTET
 • 3D-Modelle zum Drehen und Vergrößern
 • Jeder Name zum Anhören, mit drei Stimmen zur Auswahl
 • Über 300 erfundene klinische Fälle zum Üben
+• Physikum-Training: 200 eigene Fragen im Prüfungsstil, dazu eine Probeprüfung auf Zeit
 • Karteikarten, die wiederkommen, bevor du sie vergisst
 • Eselsbrücken, Prüfungsmodus und ein Fehlerbuch für alles, was noch nicht sitzt
 
@@ -184,6 +185,7 @@ WHAT YOU GET
 • 3D models to turn and zoom
 • Hear every name, with three voices to choose from
 • More than 300 made-up clinical cases for practice
+• Physikum training: 200 questions of our own in the style of the German preclinical exam, plus a timed mock exam
 • Flashcards that come back before you forget them
 • Memory aids, exam mode and an error log for everything that does not stick yet
 
@@ -229,6 +231,7 @@ QUÉ TE ESPERA
 • Modelos 3D para girar y ampliar
 • Escucha cada nombre, con tres voces para elegir
 • Más de 300 casos clínicos inventados para practicar
+• Entrenamiento Physikum: 200 preguntas propias al estilo del examen preclínico alemán y un simulacro con reloj
 • Tarjetas que vuelven antes de que las olvides
 • Trucos para memorizar, modo examen y un registro de errores para lo que aún no dominas
 
@@ -274,6 +277,7 @@ DET HÄR FÅR DU
 • 3D-modeller att vrida och zooma
 • Lyssna på varje namn, med tre röster att välja mellan
 • Mer än 300 påhittade kliniska fall att öva på
+• Physikum-träning: 200 egna frågor i stil med det tyska prekliniska provet och ett övningsprov på tid
 • Kort som kommer tillbaka innan du glömmer dem
 • Minnesregler, provläge och en fellogg för allt som inte sitter än
 
@@ -319,6 +323,7 @@ DETTE FÅR DU
 • 3D-modeller du kan snu og forstørre
 • Hør hvert navn lest opp
 • Mer enn 300 oppdiktede kliniske kasus å øve på
+• Physikum-trening: 200 egne spørsmål i stil med den tyske prekliniske eksamenen og en prøveeksamen på tid
 • Kort som kommer tilbake før du glemmer dem
 • Huskeregler, eksamensmodus og en feilbok for alt som ikke sitter ennå
 

@@ -16,13 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # which devices and languages: ios/bilder/auswahl.json
+  auswahl:
+    name: Auswahl
+    runs-on: ubuntu-latest
+    outputs:
+      geraete: ${{ steps.lesen.outputs.geraete }}
+      sprachen: ${{ steps.lesen.outputs.sprachen }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ios/bilder
+      - id: lesen
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'E'
+          import json
+          d = json.load(open("ios/bilder/auswahl.json", encoding="utf8"))
+          for k in ("geraete", "sprachen"):
+              print(k + "=" + json.dumps(d[k]))
+          E
+
   fotos:
+    needs: auswahl
     strategy:
       fail-fast: false
       matrix:
-        # one Mac for each device and language: five at a time, each about a quarter of an hour
-        sprachen: [de, en, es, sv, nb]
-        geraet: [iphone, ipad]
+        # one Mac for each device and language: five at a time, each about half an hour
+        sprachen: ${{ fromJSON(needs.auswahl.outputs.sprachen) }}
+        geraet: ${{ fromJSON(needs.auswahl.outputs.geraete) }}
     name: Fotos ${{ matrix.geraet }}-${{ matrix.sprachen }}
     # Intel Macs: slower, but free ones are there. On 25 December 2026 GitHub had one arm64 Mac (macos-latest) for six jobs,
     # the others ended after 15 minutes of waiting
@@ -49,10 +70,26 @@ jobs:
         run: python3 ios/bilder/shoot.py build/Debug-iphonesimulator/Anatomia.app ${{ matrix.geraet }} ${{ matrix.sprachen }} fotos
 
       - name: Fotos aufheben
+        id: aufheben
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: fotos-${{ matrix.geraet }}-${{ matrix.sprachen }}
           path: fotos/
           compression-level: 0
           retention-days: 14
+
+      # GitHub's store did not answer on 29 December 2026, and half an hour of photos was lost: once more after a pause
+      - name: Pause vor dem zweiten Versuch
+        if: always() && steps.aufheben.outcome == 'failure'
+        run: sleep 180
+      - name: Fotos aufheben (zweiter Versuch)
+        if: always() && steps.aufheben.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-${{ matrix.geraet }}-${{ matrix.sprachen }}
+          path: fotos/
+          compression-level: 0
+          retention-days: 14
+          overwrite: true

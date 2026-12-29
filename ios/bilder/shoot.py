@@ -4,7 +4,8 @@ running app, taken in Apple's simulator (runs on a Mac with Xcode).
 
 A new simulator is made for each run: the iPhone with 6.9" (1320 x 2868) or the iPad with 13" (2064 x 2752). The views stand
 in scenes.json. Which one is on show is told to the page (scene.js) by the file scene.json in the app's web folder; the page
-reports on 127.0.0.1:8099 when it is ready, then the photo is taken (without a report after a while all the same)."""
+reports on 127.0.0.1:8099 when it is ready, then the photo is taken. Without a report the app is started once more; a view
+that is still missing then makes the run fail (the photos are kept all the same)."""
 import http.server, json, os, plistlib, shutil, subprocess, sys, threading, time, urllib.parse
 
 APP, KIND, LANGS, OUT = sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4]
@@ -44,10 +45,14 @@ bell = threading.Condition()
 
 class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-        with bell:
-            ready[q.get("n", [""])[0]] = q.get("err", [""])[0]
-            bell.notify_all()
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        if u.path == "/note":
+            say("die Seite:", q.get("t", [""])[0])
+        else:
+            with bell:
+                ready[q.get("n", [""])[0]] = q.get("err", [""])[0]
+                bell.notify_all()
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
@@ -158,13 +163,16 @@ def heard(key, limit):
 
 def shot(o, key, f):
     """the photo of the view on show: the page is painted anew and photographed again until two of the photos are the same
-    and without a black strip (the simulator now and then leaves out a piece); gives how often, 0 without an agreement"""
+    and without a black strip (the simulator now and then leaves out a piece); gives how often, 0 without an agreement and
+    None when the page does not answer any more"""
     had, n = [], 0
     for k in range(6):
         if k:
             # painted anew, later the whole view from the start
             tell(web, {**o, "n": "%s~%d" % (key, k), "lang": LANG, **({"again": k} if k < 4 else {})})
-            heard("%s~%d" % (key, k), 60 if k < 4 else 420)
+            if not heard("%s~%d" % (key, k), 420):
+                n = None
+                break
             time.sleep(0.6)
         g = "%s~%d.png" % (f[:-4], k)
         if not photo(g):
@@ -183,7 +191,12 @@ def shot(o, key, f):
     # no two the same: the last one counts, all of them are kept to look at
     if had:
         shutil.copy(had[-1][0], f)
-    return 0
+    return n and 0
+
+
+def launch(lang):
+    sim(240, "launch", udid, BUNDLE, "-AppleLanguages", "(%s)" % lang, "-AppleLocale", LOCALE[lang])
+    say("App gestartet", lang)
 
 
 def tell(web, o):
@@ -193,6 +206,8 @@ def tell(web, o):
 
 
 scenes = json.load(open(HERE + "/scenes.json", encoding="utf8"))
+want = json.load(open(HERE + "/auswahl.json", encoding="utf8"))["ansichten"]
+scenes = [o for o in scenes if not want or o["n"] in want]
 boot(LANGS[0])
 sim(600, "install", udid, APP)
 web = None
@@ -207,17 +222,22 @@ for k, lang in enumerate(LANGS):
         web = sim(60, "get_app_container", udid, BUNDLE, "app").strip() + "/Web"
         if os.path.exists(web + "/scene.json"):
             os.remove(web + "/scene.json")
-        sim(240, "launch", udid, BUNDLE, "-AppleLanguages", "(%s)" % lang, "-AppleLocale", LOCALE[lang])
-        say("App gestartet", lang)
+        launch(lang)
     os.makedirs("%s/%s" % (OUT, lang), exist_ok=True)
-    for i, o in enumerate(scenes):
+    for o in scenes:
         if o.get("only") and lang not in o["only"]:
             continue
         key = lang + "-" + o["n"]
         appearance(o.get("mode", "light"))
         tell(web, {**o, "n": key, "lang": lang})
         t = time.time()
-        ok = heard(key, 420 if i == 0 or o["kind"] == "d3" else 150)
+        ok = heard(key, 420)
+        if not ok:
+            # the page hangs, or begins again and again: the app from the start, and the same view once more
+            say(key, "keine Meldung, die App noch einmal")
+            sim(60, "terminate", udid, BUNDLE, check=False, tries=1)
+            launch(lang)
+            ok = heard(key, 420)
         time.sleep(1)
         f = "%s/%s/%s.png" % (OUT, lang, o["n"])
         if o.get("puls"):
@@ -228,8 +248,11 @@ for k, lang in enumerate(LANGS):
             continue
         n = shot(o, key, f)
         got = os.path.exists(f)
+        # what the page says is wrong ("Versuch 2" alone is not: then it worked with the second try)
+        ok = ok and n is not None and not ready.get(key, "").split("Versuch")[0].strip()
         missing += not ok or not got
-        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "KEINE MELDUNG", ready.get(key, ""), "%d Fotos, zwei gleich" % n if n else "KEINE ZWEI GLEICHEN" if got else "KEIN FOTO")
+        say(key, "%.0f s" % (time.time() - t), "fertig" if ok else "NICHT GELUNGEN", ready.get(key, "keine Meldung"), "%d Fotos, zwei gleich" % n if n else "KEINE ZWEI GLEICHEN" if got else "KEIN FOTO")
 sim(120, "shutdown", udid, check=False, tries=1)
 sim(120, "delete", udid, check=False, tries=1)
-say("ohne Meldung oder Foto:", missing)
+say("nicht gelungen:", missing)
+sys.exit(1 if missing else 0)
