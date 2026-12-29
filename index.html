@@ -17666,7 +17666,10 @@ function AvatarArt({ look: lk, view = "full", size = 120, title, still, lazy }) 
       );
     if (had) show(av3Keep(av3Small, k, had, 120));
     else if (lazy && typeof IntersectionObserver === "function") {
-      io = new IntersectionObserver((E) => E.some((e) => e.isIntersecting) && (io.disconnect(), draw()), { rootMargin: "160px" });
+      // measured from the edge of the box that scrolls it (the left column on a tablet), otherwise the margin does not count there
+      let box = cv.current.parentElement;
+      while (box && box !== document.body && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      io = new IntersectionObserver((E) => E.some((e) => e.isIntersecting) && (io.disconnect(), draw()), { root: box && box !== document.body ? box : null, rootMargin: "160px" });
       io.observe(cv.current);
     } else draw();
     return () => {
