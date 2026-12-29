@@ -8,6 +8,8 @@ Hand: auf GitHub unter **Actions → App-Store-Bilder → Run workflow**. Danach
 (`fotos-iphone-de`, `fotos-ipad-de` und so weiter).
 
 - `scenes.json` – welche Ansichten fotografiert werden.
+- `auswahl.json` – für welche Geräte und Sprachen. Sollen nur einzelne Fotos neu gemacht werden, stehen unter `ansichten`
+  ihre Namen (zum Beispiel `["09-avatar"]`); leer heißt: alle.
 - `lena.json` – der erfundene Fortschritt und die Freunde.
 - `scene.js` – ruft die Ansichten in der App auf. `inject.py` setzt das Skript nur für die Fotos in die Seite.
 - `shoot.py` – startet auf dem Mac den Simulator und macht die Fotos.
