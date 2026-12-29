@@ -67,7 +67,9 @@
   var go = function (r) { window.__anaGo(r); };
   var btn = function (t, all) { var b = [].slice.call(document.querySelectorAll("button")).filter(function (x) { return x.textContent.trim().indexOf(t) === 0 && x.getBoundingClientRect().height > 0; })[0]; b && b.click(); return !!b; };
   var T = function () { return _T.apply(null, arguments); };
-  var shown = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+  // on show: neither beyond the window's edge nor cut off by a box around it (the left column on the iPad scrolls by itself, and
+  // the app draws the avatars further down only when they come into view)
+  var shown = function (x) { var r = x.getBoundingClientRect(), t = Math.max(r.top, 0), b = Math.min(r.bottom, innerHeight); for (var p = x, s; r.width > 0 && b > t && p; p = p.parentElement) { s = getComputedStyle(p); if (p !== x && p !== document.body && p !== document.documentElement && s.overflowY !== "visible") { r = p.getBoundingClientRect(); t = Math.max(t, r.top); b = Math.min(b, r.bottom); } if (s.position === "fixed") break; } return r.width > 0 && b > t; };
   // the avatars on show (each is drawn into a canvas once its layers are loaded: that takes its time on a slow Mac)
   var avatars = function () { return [].slice.call(document.querySelectorAll("canvas[data-av]")).filter(shown); };
   var open = function () { return avatars().filter(function (c) { return !c.getAttribute("data-av-ready"); }).length; };
