@@ -1,4 +1,4 @@
--- Anatomigo online: accounts, the learning progress of each account (sync between devices), friends and their
+-- Anatomin online: accounts, the learning progress of each account (sync between devices), friends and their
 -- leaderboard. Applied to the Supabase project through the Management API. Every table has row level security:
 -- an account reads and changes only its own rows; friends and the leaderboard go through the functions below.
 

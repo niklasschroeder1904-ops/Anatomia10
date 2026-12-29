@@ -109,7 +109,7 @@ struct StreakEntry: TimelineEntry {
 
     /// The word for the moment.
     var word: String {
-        guard let day = day else { return plan?.away ?? String(localized: "Öffne Anatomigo und lerne deine erste Lektion.") }
+        guard let day = day else { return plan?.away ?? String(localized: "Öffne Anatomin und lerne deine erste Lektion.") }
         switch mood {
         case .late: return day.late
         case .last: return day.last
@@ -125,8 +125,8 @@ struct StreakEntry: TimelineEntry {
     }
 
     /// Opens the app: at "Lernen", or at the cards due (AnatomiaApp).
-    static let learn = URL(string: "anatomigo://learn")!
-    static let review = URL(string: "anatomigo://review")!
+    static let learn = URL(string: "anatomin://learn")!
+    static let review = URL(string: "anatomin://review")!
 }
 
 /// A pose of the mascot (Assets: "Pose" and its name): the picture stands at the widget's lower edge on the right.
@@ -274,7 +274,7 @@ struct StreakWidgetView: View {
                 Text(day.cards)
                     .foregroundColor(.secondary)
             } else {
-                Text("Anatomigo").font(.system(.headline, design: .rounded)).widgetAccentable()
+                Text("Anatomin").font(.system(.headline, design: .rounded)).widgetAccentable()
                 Text(entry.word).lineLimit(2)
             }
         }
@@ -286,7 +286,7 @@ struct StreakWidgetView: View {
     }
 
     private var inline: some View {
-        Label(entry.day.map { "\($0.streak) · \(entry.mood == .last || entry.mood == .late ? entry.word : $0.cards)" } ?? "Anatomigo",
+        Label(entry.day.map { "\($0.streak) · \(entry.mood == .last || entry.mood == .late ? entry.word : $0.cards)" } ?? "Anatomin",
               systemImage: entry.mood == .done ? "checkmark.circle.fill" : "flame.fill")
     }
 }

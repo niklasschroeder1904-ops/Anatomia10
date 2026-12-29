@@ -1,6 +1,6 @@
-# Anatomigo als iPhone-App (Xcode)
+# Anatomin als iPhone-App (Xcode)
 
-Die App heißt **Anatomigo**. Projekt, Ordner und Bundle-ID tragen weiter den früheren Namen Anatomia. Das sieht
+Die App heißt **Anatomin**. Projekt, Ordner und Bundle-ID tragen weiter den früheren Namen Anatomia. Das sieht
 niemand, der die App benutzt, und so bleiben Fortschritt und Einstellungen beim Aktualisieren erhalten.
 
 Das Xcode-Projekt verpackt die Web-App in eine echte iPhone/iPad-App. Beim Bauen werden
@@ -116,10 +116,10 @@ die App mit Xcode 26 oder neuer gebaut sein.
 ohne die App kommt, gibt es die Aktion **„Countdown starten“** für die Kurzbefehle-App (ab iOS 17). Einmalig
 einrichten:
 
-1. Kurzbefehle-App öffnen (in Anatomigo: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
+1. Kurzbefehle-App öffnen (in Anatomin: Einstellungen → Erinnerungen → „Kurzbefehle öffnen“).
 2. Unten „Automation“ → „+“ (bzw. „Neue Automation“) → **„Tageszeit“**: 22:00, „Täglich“,
    **„Sofort ausführen“** → „Weiter“.
-3. Als Aktion **„Countdown starten“** von Anatomigo wählen → „Fertig“.
+3. Als Aktion **„Countdown starten“** von Anatomin wählen → „Fertig“.
 
 Die Aktion zeigt den Countdown nur, solange die Lektion des Tages fehlt, mit der Serie und den Texten
 vom letzten Öffnen der App (die App plant sie für zwei Wochen im Voraus). Ist die Lektion schon gemacht,
@@ -129,7 +129,7 @@ bleibt bis Mitternacht.
 In der App unter **Einstellungen → Erinnerungen**: an/aus, wie hartnäckig (sanft: 3 am Tag, normal: 6,
 hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), Countdown an/aus und **„Beispiel
 ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde). Nach der ersten
-geschafften Lektion fragt iOS, ob Anatomigo Mitteilungen senden darf – „Erlauben“ wählen.
+geschafften Lektion fragt iOS, ob Anatomin Mitteilungen senden darf – „Erlauben“ wählen.
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.
@@ -144,7 +144,7 @@ Prüfungstermin; ein Tipp auf die fälligen Karten startet gleich das Wiederhole
   22 Uhr, grün, sobald die Lektion des Tages gemacht ist. Das Maskottchen hat 28 Posen und zeigt jeden Tag eine andere;
   auch die Live-Aktivität wechselt sie ab.
 - **Hinzufügen:** Finger auf eine freie Stelle des Home-Bildschirms halten → oben links „Bearbeiten“ → „Widget
-  hinzufügen“ → nach Anatomigo suchen. Sperrbildschirm: Finger darauf halten → „Anpassen“ → „Widgets hinzufügen“.
+  hinzufügen“ → nach Anatomin suchen. Sperrbildschirm: Finger darauf halten → „Anpassen“ → „Widgets hinzufügen“.
 - **Woher es seine Zahlen hat:** Die App plant beim Öffnen und nach jeder Lektion zwei Wochen im Voraus und legt den Plan
   in einen Ordner, den sie mit dem Widget teilt (App Group `group.<Team>.<Bundle ID>`, `ios/Signing.xcconfig`). Xcode
   meldet die App Group beim ersten Bauen selbst bei Apple an, auch mit einer kostenlosen Apple-ID. Bleibt die App länger

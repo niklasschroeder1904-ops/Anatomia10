@@ -1,4 +1,4 @@
-# Anatomigo in den App Store bringen
+# Anatomin in den App Store bringen
 
 Schritt für Schritt, mit den fertigen Texten und Antworten für **App Store Connect** (appstoreconnect.apple.com).
 Stand der Regeln: Dezember 2026.
@@ -25,7 +25,7 @@ Stand der Regeln: Dezember 2026.
 
 ## 3. App in App Store Connect anlegen
 
-Apps → **+** → Neue App: iOS, Name **Anatomigo**, Hauptsprache Deutsch, Bundle-ID wie in `ios/Local.xcconfig`, SKU z. B. `anatomigo-1`.
+Apps → **+** → Neue App: iOS, Name **Anatomin**, Hauptsprache Deutsch, Bundle-ID wie in `ios/Local.xcconfig`, SKU z. B. `anatomin-1`.
 
 | Feld | Eintrag |
 | --- | --- |
@@ -96,7 +96,7 @@ Das Testkonto vorher in der App anlegen und bestätigen, zum Beispiel mit `…+a
 Passwort gehört nur in App Store Connect, nicht in dieses Repo. In das Feld „Anmerkungen“:
 
 ```
-Anatomigo is an education app for learning anatomy. It is not a medical device: it gives no diagnoses and no treatment advice (see Terms of use in the app and the note under every clinical case).
+Anatomin is an education app for learning anatomy. It is not a medical device: it gives no diagnoses and no treatment advice (see Terms of use in the app and the note under every clinical case).
 
 No account is needed: on the first screen tap "Try it without an account" ("Ohne Konto ausprobieren"). All lessons work offline, the content is part of the app.
 
@@ -128,12 +128,13 @@ medizin,studium,pflege,physiotherapie,latein,skelett,organe,herz,gehirn,quiz,atl
 Beschreibung:
 
 ```
-Anatomigo hilft dir, Anatomie Schritt für Schritt zu lernen: mit beschrifteten Bildern, 3D-Modellen und kurzen Fragen.
+Anatomin hilft dir, Anatomie Schritt für Schritt zu lernen: mit beschrifteten Bildern, 3D-Modellen und kurzen Fragen.
 
 WAS DICH ERWARTET
 • 491 Lektionen mit rund 2.500 Strukturen: Knochen, Gelenke, Muskeln, Gefäße, Nerven, Organe und Gehirn
 • Über 200 Abbildungen im Bildatlas, mit Suche und Selbsttest
 • 3D-Modelle zum Drehen und Vergrößern
+• Jeder Name zum Anhören, mit drei Stimmen zur Auswahl
 • Über 300 erfundene klinische Fälle zum Üben
 • Karteikarten, die wiederkommen, bevor du sie vergisst
 • Eselsbrücken, Prüfungsmodus und ein Fehlerbuch für alles, was noch nicht sitzt
@@ -152,7 +153,7 @@ Du brauchst kein Konto, und nach dem Laden geht das Lernen auch ohne Internet. K
 
 Für Studium, Ausbildung und alle, die wissen wollen, wie der Körper aufgebaut ist.
 
-Anatomigo ist nur zum Lernen da und ersetzt keinen ärztlichen Rat. Frag bei Beschwerden immer eine Ärztin oder einen Arzt.
+Anatomin ist nur zum Lernen da und ersetzt keinen ärztlichen Rat. Frag bei Beschwerden immer eine Ärztin oder einen Arzt.
 ```
 
 ### Englisch
@@ -172,12 +173,13 @@ medicine,student,nursing,physio,latin,skeleton,organs,heart,brain,quiz,atlas,3d,
 Beschreibung:
 
 ```
-Anatomigo helps you learn anatomy step by step: with labelled pictures, 3D models and short questions.
+Anatomin helps you learn anatomy step by step: with labelled pictures, 3D models and short questions.
 
 WHAT YOU GET
 • 491 lessons with around 2,500 structures: bones, joints, muscles, vessels, nerves, organs and the brain
 • More than 200 pictures in the picture atlas, with search and self-test
 • 3D models to turn and zoom
+• Hear every name, with three voices to choose from
 • More than 300 made-up clinical cases for practice
 • Flashcards that come back before you forget them
 • Memory aids, exam mode and an error log for everything that does not stick yet
@@ -196,7 +198,7 @@ You do not need an account, and once downloaded, learning also works without int
 
 For students, trainees and everyone who wants to know how the body is built.
 
-Anatomigo is for learning only and does not replace medical advice. If you have symptoms, always ask a doctor.
+Anatomin is for learning only and does not replace medical advice. If you have symptoms, always ask a doctor.
 ```
 
 ### Spanisch
@@ -216,12 +218,13 @@ medicina,estudiante,enfermería,fisioterapia,latín,esqueleto,órganos,corazón,
 Beschreibung:
 
 ```
-Anatomigo te ayuda a aprender anatomía paso a paso: con imágenes rotuladas, modelos 3D y preguntas cortas.
+Anatomin te ayuda a aprender anatomía paso a paso: con imágenes rotuladas, modelos 3D y preguntas cortas.
 
 QUÉ TE ESPERA
 • 491 lecciones con unas 2.500 estructuras: huesos, articulaciones, músculos, vasos, nervios, órganos y cerebro
 • Más de 200 imágenes en el atlas, con búsqueda y autoevaluación
 • Modelos 3D para girar y ampliar
+• Escucha cada nombre, con tres voces para elegir
 • Más de 300 casos clínicos inventados para practicar
 • Tarjetas que vuelven antes de que las olvides
 • Trucos para memorizar, modo examen y un registro de errores para lo que aún no dominas
@@ -240,7 +243,7 @@ No necesitas cuenta y, una vez descargada, también puedes aprender sin internet
 
 Para estudiantes y para todas las personas que quieren saber cómo está hecho el cuerpo.
 
-Anatomigo sirve solo para aprender y no sustituye el consejo médico. Si tienes molestias, consulta siempre a un médico.
+Anatomin sirve solo para aprender y no sustituye el consejo médico. Si tienes molestias, consulta siempre a un médico.
 ```
 
 ### Schwedisch
@@ -260,12 +263,13 @@ medicin,läkarstudent,sjuksköterska,fysioterapi,latin,organ,hjärta,hjärna,qui
 Beschreibung:
 
 ```
-Anatomigo hjälper dig att lära dig anatomi steg för steg: med bilder med namn, 3D-modeller och korta frågor.
+Appen Anatomin hjälper dig att lära dig anatomi steg för steg: med bilder med namn, 3D-modeller och korta frågor.
 
 DET HÄR FÅR DU
 • 491 lektioner med omkring 2 500 strukturer: skelett, leder, muskler, kärl, nerver, organ och hjärna
 • Mer än 200 bilder i bildatlasen, med sökning och självtest
 • 3D-modeller att vrida och zooma
+• Lyssna på varje namn, med tre röster att välja mellan
 • Mer än 300 påhittade kliniska fall att öva på
 • Kort som kommer tillbaka innan du glömmer dem
 • Minnesregler, provläge och en fellogg för allt som inte sitter än
@@ -284,7 +288,7 @@ Du behöver inget konto, och när appen är nedladdad kan du lära dig även uta
 
 För studenter och alla som vill veta hur kroppen är uppbyggd.
 
-Anatomigo är bara till för att lära sig och ersätter inte råd från läkare. Fråga alltid en läkare om du har besvär.
+Appen Anatomin är bara till för att lära sig och ersätter inte råd från läkare. Fråga alltid en läkare om du har besvär.
 ```
 
 ### Norwegisch
@@ -304,12 +308,13 @@ medisin,student,sykepleie,fysioterapi,latin,skjelett,organer,hjerte,hjerne,quiz,
 Beschreibung:
 
 ```
-Anatomigo hjelper deg med å lære anatomi steg for steg: med bilder med navn, 3D-modeller og korte spørsmål.
+Anatomin hjelper deg med å lære anatomi steg for steg: med bilder med navn, 3D-modeller og korte spørsmål.
 
 DETTE FÅR DU
 • 491 leksjoner med rundt 2500 strukturer: knokler, ledd, muskler, kar, nerver, organer og hjernen
 • Mer enn 200 bilder i bildeatlaset, med søk og selvtest
 • 3D-modeller du kan snu og forstørre
+• Hør hvert navn lest opp
 • Mer enn 300 oppdiktede kliniske kasus å øve på
 • Kort som kommer tilbake før du glemmer dem
 • Huskeregler, eksamensmodus og en feilbok for alt som ikke sitter ennå
@@ -328,7 +333,7 @@ Du trenger ingen konto, og når appen er lastet ned, kan du lære også uten int
 
 For studenter og alle som vil vite hvordan kroppen er bygd opp.
 
-Anatomigo er bare til for å lære og erstatter ikke råd fra lege. Spør alltid en lege hvis du har plager.
+Anatomin er bare til for å lære og erstatter ikke råd fra lege. Spør alltid en lege hvis du har plager.
 ```
 
 ## 8. Taler verkaufen (nur, wenn du möchtest)
@@ -355,15 +360,15 @@ in Xcode Product → Scheme → Edit Scheme → Run → Options → StoreKit Con
 In der EU verkauft **Apple** im eigenen Namen: Apple nimmt das Geld ein, führt die Mehrwertsteuer ab und kümmert sich um
 Widerruf und Erstattung. Einen eigenen Widerrufsknopf braucht die App deshalb nicht.
 
-**Pakete anlegen:** Apps → Anatomigo → Monetarisierung → In-App-Käufe → **+** → **Verbrauchbar**. Die Produkt-IDs müssen genau so
+**Pakete anlegen:** Apps → Anatomin → Monetarisierung → In-App-Käufe → **+** → **Verbrauchbar**. Die Produkt-IDs müssen genau so
 heißen, die Preise bestimmst du. Die App zeigt immer den Preis aus dem App Store.
 
 | Produkt-ID | Referenzname | Preis (Vorschlag) |
 | --- | --- | --- |
-| `anatomigo.taler.200` | 200 Taler | 0,49 € |
-| `anatomigo.taler.500` | 500 Taler | 0,99 € |
-| `anatomigo.taler.1200` | 1200 Taler | 1,99 € |
-| `anatomigo.taler.3500` | 3500 Taler | 4,99 € |
+| `anatomin.taler.200` | 200 Taler | 0,49 € |
+| `anatomin.taler.500` | 500 Taler | 0,99 € |
+| `anatomin.taler.1200` | 1200 Taler | 1,99 € |
+| `anatomin.taler.3500` | 3500 Taler | 4,99 € |
 
 Anzeigename und Beschreibung je Sprache (Zahl anpassen):
 

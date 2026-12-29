@@ -30,6 +30,8 @@ concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 
+# A job that goes red after 45 minutes in its first step, without a log, has lost its Mac ("The hosted runner lost communication
+# with the server", on 27 and 29 December 2026): nothing was checked, no time limit helps, it has to run again.
 jobs:
   app:
     # an Intel Mac with the same macOS and Xcode as macos-latest (arm64): on 23 and 24 December 2026 GitHub had no arm64
@@ -38,15 +40,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
-      # (the copy step takes half a minute; on 27 December 2026 it stood still for 45, until the job's limit: a time limit
-      # and a second try)
-      - id: kopie
-        uses: actions/checkout@v4
-        timeout-minutes: 6
-        continue-on-error: true
-      - if: steps.kopie.outcome != 'success'
-        uses: actions/checkout@v4
-        timeout-minutes: 6
+      - uses: actions/checkout@v4
 
       - name: Xcode-Version
         run: xcodebuild -version
@@ -435,13 +429,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
-      - id: kopie
-        uses: actions/checkout@v4
-        timeout-minutes: 6
-        continue-on-error: true
-      - if: steps.kopie.outcome != 'success'
-        uses: actions/checkout@v4
-        timeout-minutes: 6
+      - uses: actions/checkout@v4
 
       - name: Simulator starten
         timeout-minutes: 25
@@ -492,13 +480,7 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 65
     steps:
-      - id: kopie
-        uses: actions/checkout@v4
-        timeout-minutes: 6
-        continue-on-error: true
-      - if: steps.kopie.outcome != 'success'
-        uses: actions/checkout@v4
-        timeout-minutes: 6
+      - uses: actions/checkout@v4
 
       - name: Rundgang in die Seite (nur für diesen Test)
         run: |

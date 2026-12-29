@@ -1,4 +1,4 @@
-# Anatomigo online (Supabase)
+# Anatomin online (Supabase)
 
 Konten, Fortschritt-Abgleich zwischen Geräten, Freunde und Rangliste laufen über ein
 Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).

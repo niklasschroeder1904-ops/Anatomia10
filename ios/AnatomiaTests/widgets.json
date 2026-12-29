@@ -3,7 +3,7 @@
   "next": "Herzklappen & Klappenebene",
   "nextLabel": "ALS NÄCHSTES",
   "review": "Wiederholen",
-  "away": "Ich vermisse dich! Öffne Anatomigo.",
+  "away": "Ich vermisse dich! Öffne Anatomin.",
   "days": [
    {
     "day": "2027-01-14",
@@ -179,7 +179,7 @@
   "next": "Heart valves & valve plane",
   "nextLabel": "UP NEXT",
   "review": "Review",
-  "away": "I miss you! Open Anatomigo.",
+  "away": "I miss you! Open Anatomin.",
   "days": [
    {
     "day": "2027-01-14",
@@ -355,7 +355,7 @@
   "next": "Válvulas cardíacas y plano valvular",
   "nextLabel": "A CONTINUACIÓN",
   "review": "Repasar",
-  "away": "¡Te echo de menos! Abre Anatomigo.",
+  "away": "¡Te echo de menos! Abre Anatomin.",
   "days": [
    {
     "day": "2027-01-14",
@@ -531,7 +531,7 @@
   "next": "Hjärtklaffar & klaffplan",
   "nextLabel": "HÄRNÄST",
   "review": "Repetera",
-  "away": "Jag saknar dig! Öppna Anatomigo.",
+  "away": "Jag saknar dig! Öppna appen.",
   "days": [
    {
     "day": "2027-01-14",
@@ -707,7 +707,7 @@
   "next": "Hjerteklaffer og klaffeplan",
   "nextLabel": "NESTE",
   "review": "Repeter",
-  "away": "Jeg savner deg! Åpne Anatomigo.",
+  "away": "Jeg savner deg! Åpne Anatomin.",
   "days": [
    {
     "day": "2027-01-14",

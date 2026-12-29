@@ -42,7 +42,8 @@ struct WidgetDay: Codable, Equatable {
 /// The plan as a file in the folder that the app and its widget share (their App Group): the app writes it, the widget
 /// reads it. Without the App Group (a build without a signature) there is no folder, and the widget keeps its first look.
 enum WidgetStore {
-    /// the widget's name for iOS, to draw it anew
+    /// the widget's name for iOS, to draw it anew. It keeps the app's earlier name: with another one, a widget that is already
+    /// on a home screen would go blank
     static let kind = "AnatomigoStreak"
 
     static var file: URL? {

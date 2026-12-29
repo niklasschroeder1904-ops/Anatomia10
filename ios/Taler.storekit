@@ -33,7 +33,7 @@
           "locale": "nb"
         }
       ],
-      "productID": "anatomigo.taler.200",
+      "productID": "anatomin.taler.200",
       "referenceName": "200 Taler",
       "type": "Consumable"
     },
@@ -68,7 +68,7 @@
           "locale": "nb"
         }
       ],
-      "productID": "anatomigo.taler.500",
+      "productID": "anatomin.taler.500",
       "referenceName": "500 Taler",
       "type": "Consumable"
     },
@@ -103,7 +103,7 @@
           "locale": "nb"
         }
       ],
-      "productID": "anatomigo.taler.1200",
+      "productID": "anatomin.taler.1200",
       "referenceName": "1200 Taler",
       "type": "Consumable"
     },
@@ -138,7 +138,7 @@
           "locale": "nb"
         }
       ],
-      "productID": "anatomigo.taler.3500",
+      "productID": "anatomin.taler.3500",
       "referenceName": "3500 Taler",
       "type": "Consumable"
     }
