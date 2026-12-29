@@ -39,7 +39,8 @@ with steps 1 to 7; only what is missing is made.
    knows the language (Whisper); where neither understands them, the voice speaks them a dozen times more. `einzeln.py` does the
    same for one name and ways of writing it given by hand ("Aorta" was "Auta").
 5. `vergleich.py <set> <from> <to>`: the three voices against each other, as they sound after packing. What the second listener
-   understands from one voice but not from another is spoken anew by that other one (done for `la-de` and `de`).
+   understands from one voice but not from another is spoken anew by that other one (done for all sets). What stays unclear was
+   written by hand in several ways: `hand.py hand.txt`.
 6. `REC=<store> fertig.py <folder of the voice> <version> <set> …`: cuts, packs, writes the lists.
 7. The test: every name of the lessons and pictures is in the lists; `.github/workflows/stimme.yml` plays some in Safari.
 

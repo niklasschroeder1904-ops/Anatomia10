@@ -1,0 +1,201 @@
+# names that no new take made better, written in several ways (hand.py); a line: voice|set|name|spelling;spelling;…[|language …]
+# German, Latin as it is said in German, English and Spanish
+M1|de|Herz|Herz!;Härz;Hertz;Hertz!;Herrz;Härtz;Härrz!
+F5|de|Darm|Darm!;Daarm;Dahrm;Darrm;Darm.;Darrm!
+F3|de|Mastdarm|Mastdarm!;Mast-Darm;Mastdahrm;Mast-Darrm;Masst-Darm!
+M1|de|Mastdarm|Mastdarm!;Mast-Darm;Mastdahrm;Mast-Darrm;Masst-Darm!
+F3|de|Zähne|Zähne!;Tsähne!;Zehne;Tzähne;Zäne;Tsehne
+F5|de|Zähne|Zähne!;Tsähne!;Zehne;Tzähne;Tsähne;Tsehne
+F3|de|Eckzahn|Eckzahn!;Eck-Zahn;Ekkzahn;Eck-Tsahn;Eckzaan;Eck-Zahn!
+F5|de|Ecke|Ecke!;Ekke;Äcke;Ecke.;Ekke!
+F5|de|Nierenfaszie|Nierenfaszie!;Nieren-Faszje;Nierenfaszi-e;Nieren-Fastsie;Nieren-Faszi-e;Nierenfastsje
+F3|de|Flöckchen|Flöckchen!;Flöck-chen;Flökchen;Flökkchen;Flöckchen.
+F3|de|Encephalon|Enzephalon;Entsefalon;Enzefalon!;Enzephalon!
+F3|la-de|Crus|Kruhs;Kruus;Krus!;Kruhs!;Kruß;Cruhs
+F3|la-de|Arteria cystica|Arteria züstika;Arteria zystika!;Arteria tsüstika;Arteria züstika!;Arteria cystika
+M1|la-de|Infundibulum|Infundibulum!;Infundíbulum;Infundiebulum;In-fundibulum;Infundihbulum;Infun-dibulum
+F5|la-de|Nuclei basales|Nuklei basahles;Nukle-i basales;Nukleí basales;Nuklei basales!;Nukleh-i basahles;Nukle-i basahles!
+F5|la-de|Septum pellucidum|Septum pelluzidum;Septum pelutsidum!;Septum pellutsidum;Septum pelluzidum!
+F3|la-de|Pia mater|Pia mater!;Piha mater;Pia mahter;Pi-a Mater;Pia Mahter!
+M1|la-de|Septum interatriale|Septum interatriale!;Septum inter-atriale;Septum interatriahle;Septum inter-atriahle!
+F5|en|Thalamus|Thalamus!;Thallamus;Thal-amus;Thalla-mus;Thalamuss;Thallamus!
+F5|en|Vomer|Vohmer;Voh-mer;Voemer;Vomer!;Vohmer!;Vohmurr
+F3|en|Thumb|Thumb!;Thum;Thumm;Thumb.;Thum!
+M1|en|Ulna|Ullna!;Ul-na;Ulnah;Ulna!;Ullnuh
+M1|en|Trachea|Tray-kia;Traykeeah;Traykia!;Trachea!;Traykeeuh
+F5|en|Carpal bones|Carpal bones!;Carr-pal bones;Car-pal bones;Carpel bones;Carrpul bones
+M1|en|Pharynx|Farinks;Farrinx;Farrinks!;Pharynx!;Farringks;Fahrinks
+M1|en|Oropharynx|Oro-farinks;Oro-farrinx;Oroh-farrinks!;Oro-pharynx!
+M1|en|Pharyngeal recess|Farinjeal recess;Fuh-rinjeal recess;Farrinjeeal reesess;Pharyngeal recess!
+F3|en|Rhomboid fossa|Romboyd fossa;Rhomboid fossa!;Romboid fossuh;Rom-boid fossa
+M1|en|Rhomboid fossa|Romboyd fossa;Rhomboid fossa!;Romboid fossuh;Rom-boid fossa
+F3|en|Cerebellar tonsil|Serrebellar tonsil;Serebellar tonsil!;Serra-bellar tonsil;Cerebellar tonsil!
+F5|en|Alveolar pores|Alveeolar pores;Al-veeolar pores;Alveolar pores!;Alveeuhlar pores
+M1|en|Mesoappendix|Mezo-appendix;Meezo-appendix;Meso-appendix!;Mezzo-appendix
+F5|en|Ulnar artery|Ullnar artery;Ulnar artery!;Ul-nar artery;Ullnur artery!
+F5|en|Cavernous part|Cavvernous part;Cavernuss part;Cavernous part!;Cavurnous part
+F5|en|Renal pyramid|Reenal pyramid;Reenul pirramid;Renal pyramid!;Reenal pirramid!
+F3|en|Olfactory tract|Olfactory tract!;Ol-factory tract;Ollfactory tract;Ohlfactory tract
+F5|en|Lobar bronchi|Lohbar bronkai;Lobar bronkeye;Loh-bar bronk-eye;Lohbur bronkai!
+F5|en|Caudate lobe|Cawdate lobe;Caw-date lobe;Cawdayt lobe!;Caudate lobe!
+F5|la-en|Thalamus|Thalamus!;Thallamus;Thal-amus;Thalla-mus;Thallamus!
+F5|la-en|Pia mater|Pie-a mayter;Pya mayter;Peea mayter;Pyah mayter!;Pia mayter
+F3|la-en|Os longum|Oss longum;Oss long-gum;Oss longum!;Ohss longum
+F5|la-en|Angulus sterni|Angyoolus sternye;Angyulus sternai;Angyoolus sturn-eye;Angyulus sternye!
+F3|la-en|Costae verae|Kostee veeree;Costee veeree!;Kosstee veeree;Costee vee-ree
+M1|la-en|Linea arcuata|Linnia arkyouayta;Linnea arkew-ayta;Linnia arkew-ayta!;Linnia ark-you-ayta
+F5|la-en|Canalis carpi|Canaylis carpye;Canallis carp-eye;Canalis carpai;Canaylis carp-eye!
+F5|la-en|Musculi dorsi|Muskyoolye dorsye;Musskyulai dorsai;Muskew-lye dor-sigh;Muskyulye dorsye!
+F5|la-en|Dorsum linguae|Dorsum lingwee;Dorsum ling-wee!;Dorssum lingwee;Dorsum lingwi
+M1|la-en|Palatum molle|Palaytum mollee;Palaytum molly;Pallaytum mollee!;Palaytum mol-lee
+F3|la-es|Dens|Dens!;Déns;Denns;Déns!
+M1|la-es|Larynx|Lárinks;Lárinx;Larinx!;Lárinks!
+F3|la-es|Processus xiphoideus|Procesus xifoideus;Procesus ksifoideus;Prosésus sifoídeus;Procesus sifoideus!
+F5|la-es|Vena cephalica|Vena cefálica;Bena cefálica;Vena cefálica!;Vena zefálica
+F3|es|Pene|Pene!;Péne;¡Pene!;Penne
+M1|es|Vómer|Vómer!;Bómer;Vómerr;Vómer.;¡Bómer!
+# Swedish: Latin and the Swedish words
+F3|la-sv|Vena|Véna;Vehna;Väna;Vena!;Veena;Vena.|sv da
+M1|la-sv|Vena|Véna;Vehna;Väna;Vena!;Veena;Vena.|sv da
+F5|la-sv|Vena cava|Véna káva;Vena kava!;Väna kava;Vehna kahva;Veena kaava;Vena kawa|sv da
+F3|la-sv|Vena cava|Véna káva;Vena kava!;Väna kava;Vehna kahva;Veena kaava;Vena kawa|sv da
+F5|la-sv|Testes|Téstes;Tesstes!;Testess;Testes!;Tästes;Testehs|sv da
+F3|la-sv|Arcus aortae|Arkus a-orte;Arkus aorte!;Arkus aårte;Arrkus aorté;Arkus ahorte;Arkus aorrte|sv da
+F5|la-sv|Arcus aortae|Arkus a-orte;Arkus aorte!;Arkus aårte;Arrkus aorté;Arkus ahorte;Arkus aorrte|sv da
+M1|la-sv|Arcus aortae|Arkus a-orte;Arkus aorte!;Arkus aårte;Arrkus aorté;Arkus ahorte;Arkus aorrte|sv da
+F3|la-sv|Naris|Naris!;Nahris;Náris;Nariss;Naaris;Naris.|sv da
+F3|la-sv|Cerebrum|Särebrum;Sérebrum;Serebrum!;Seerebrum;Serébrum;Sehrebrum|sv da
+F5|la-sv|Cerebrum|Särebrum;Sérebrum;Serebrum!;Seerebrum;Serébrum;Sehrebrum|sv da
+M1|la-sv|Cerebrum|Särebrum;Sérebrum;Serebrum!;Seerebrum;Serébrum;Sehrebrum|sv da
+F3|la-sv|Venae basivertebrales|Véne basi-vertebrales;Väne basivertebrales;Vehne basi-värtebrales;Vene basi-vertebrales!;Veene basivertebráles|sv da
+F3|la-sv|Pars lumbalis|Pars lumbalis!;Parrs lumbalis;Paars lumbalis;Pasch lumbális;Pars lumbalis.|sv da
+F3|la-sv|T-cellsmognad|Te-cellsmognad!;Té-cells-mognad;Teh-cellsmognad;Tee-cellsmognad;Tä-cellsmognad|sv
+F5|la-sv|T-cellsmognad|Te-cellsmognad!;Té-cells-mognad;Teh-cellsmognad;Tee-cellsmognad;Tä-cellsmognad|sv
+M1|la-sv|T-cellsmognad|Te-cellsmognad!;Té-cells-mognad;Teh-cellsmognad;Tee-cellsmognad;Tä-cellsmognad|sv
+M1|la-sv|Pylorus|Pylórus;Py-lorus;Pylorus!;Pyloorus;Pyllorus;Pylohrus|sv da
+F3|la-sv|Pylorus|Pylórus;Py-lorus;Pylorus!;Pyloorus;Pyllorus;Pylohrus|sv da
+F3|la-sv|Venula|Vénula;Vehnula;Venula!;Veenula;Vänula;Venulla|sv da
+M1|la-sv|Os pisiforme|Os pisi-forme;Os pisifårme;Os pisiforme!;Oos pisiforme;Os pisiformé|sv da
+M1|la-sv|Skeleton|Skéleton;Skeleton!;Skeeleton;Skehleton;Skeletonn;Skäleton|sv da
+F5|la-sv|Genu|Génu;Gehnu;Genu!;Geenu;Gänu;Genu.|sv da
+M1|sv|Hål|Hål!;Hååhl;Håhl;Hål.;Hohl;Håål|sv da
+M1|sv|Näshålan|Näs-hålan;Näshålan!;Näs-hålan!;Näss-hålan;Näshåhlan|sv
+F3|sv|Näshålan|Näs-hålan;Näshålan!;Näs-hålan!;Näss-hålan;Näshåhlan|sv
+F3|sv|Slem|Slemm;Slem!;Slemm!;Slämm;Släm;Slem.|sv da
+M1|sv|Slem|Slemm;Slem!;Slemm!;Slämm;Släm;Slem.|sv da
+F5|sv|Kinden|Kinden!;Kjinden;Tjinden;Kinnden;Tjinnden;Schinden|sv
+M1|sv|Kinden|Kinden!;Kjinden;Tjinden;Kinnden;Tjinnden;Schinden|sv
+# the rest of Swedish, and Norwegian Latin
+F3|sv|VPM-kärnan|ve-pe-emm-kjärnan;vé-pé-emm-kärnan!;ve-pe-em tjärnan;Ve pe emm kärnan;vehpehemm-kjärnan|sv
+F3|sv|Takkärnan|Tak-kärnan;Tak-kjärnan;Tahk-kärnan;Tak-tjärnan;Takkjärnan!;Taak-kärnan!|sv
+F5|sv|Takkärnan|Tak-kärnan;Tak-kjärnan;Tahk-kärnan;Tak-tjärnan;Takkjärnan!;Taak-kärnan!|sv
+M1|sv|Takkärnan|Tak-kärnan;Tak-kjärnan;Tahk-kärnan;Tak-tjärnan;Takkjärnan!;Taak-kärnan!|sv
+F3|sv|Opariga venen|O-pariga venen;Opariga vehnen;Opahriga vénen;Opariga venen!;O-pariga vehnen;Oh-pariga venen|sv
+F3|sv|Alveolsäck|Alveol-säck;Alveohl-säck;Alveolsäck!;Alveolsekk;Alveol-sekk!;Alve-olsäck|sv
+F5|sv|Auerbachs plexus|Auerbacks plexus;Auerbachs pläxus;Auerbacks pläxus!;Au-erbaks plexus;Auerbaks plexus;Auerbacks plexuss|sv da
+F3|sv|T-cellsmognad|Tä-cellsmognad;Té-cells-mognad;Te-cellsmognad!;Teh-cellsmognad;Tä-cellsmognad!|sv
+F5|sv|T-cellsmognad|Tä-cellsmognad;Té-cells-mognad;Te-cellsmognad!;Teh-cellsmognad;Tä-cellsmognad!|sv
+F3|la-nb|Vena ulnaris|Vena ulnahris;Véna ulnaris;Vena ulnaris!;Vehna ulnaris;Vena ulnáris;Väna ulnaris|na sv
+M1|la-nb|Edshånd|Eds-hånn;Edshånn;Eds-hånd;Eeds-hånn;Edshånn!;Edds-hånn|na sv da
+F3|la-nb|Edshånd|Eds-hånn;Edshånn;Eds-hånd;Eeds-hånn;Edshånn!;Edds-hånn|na sv da
+F5|la-nb|Edshånd|Eds-hånn;Edshånn;Eds-hånd;Eeds-hånn;Edshånn!;Edds-hånn|na sv da
+F3|la-nb|Pes|Pehs;Péss;Pess;Pes!;Pees;Pes.|na sv de
+M1|sv|Ögat|Ögat!;Öögat;Öhgat;Ö-gat;Ögatt;Ögat.|sv da
+F5|sv|Genu|Gehnu;Genu!;Génu;Ghenu;Geenu;Gähnu|sv de da
+M1|sv|Genu|Gehnu;Genu!;Génu;Ghenu;Geenu;Gähnu|sv de da
+F3|sv|Genu|Gehnu;Genu!;Génu;Ghenu;Geenu;Gähnu|sv de da
+F5|la-nb|Os breve|Os bréve;Oos brehve;Os breve!;Os breeve;Os bräve;Us breve|na sv da
+F3|la-nb|Femur|Fehmur;Femurr;Féémur;Femur!;Feemur;Fämur|na sv da
+F5|la-nb|Femur|Fehmur;Femurr;Féémur;Femur!;Feemur;Fämur|na sv da
+M1|la-nb|Femur|Fehmur;Femurr;Féémur;Femur!;Feemur;Fämur|na sv da
+M1|la-nb|Endothelium|Endotelium!;Endo-telium;Endotehlium;Endotélium;Ennotelium;Endoteelium|na sv da
+F3|la-nb|Endothelium|Endotelium!;Endo-telium;Endotehlium;Endotélium;Ennotelium;Endoteelium|na sv da
+F3|la-nb|Chiasma opticum|Kiasma optikum!;Kiassma opptikum;Ki-asma optikum;Kiásma óptikum;Kiasma opticum;Kiasma opptikum!|na sv da
+M1|la-nb|Vena cystica|Vena sýstika;Véna systika!;Vehna systika;Vena systicka;Väna systika;Vena sysstika|na sv
+M1|la-nb|Fossa vesicae biliaris|Fossa vesike biliaris;Fossa vesíse biliáris;Fossa vesise biliaris!;Fossa vesisä bili-aris;Fossa vesisse biliahris|na sv da
+F3|la-nb|Areae 39, 40|Are-e trettini, førti;Aree trettini, førti!;Arehe trettini førti;Areä trettiní, førti;Are-e tretti-ni, førti;Aree trettini. Førti.|na da sv
+F5|la-nb|Areae 39, 40|Are-e trettini, førti;Aree trettini, førti!;Arehe trettini førti;Areä trettiní, førti;Are-e tretti-ni, førti;Aree trettini. Førti.|na da sv
+M1|la-nb|Areae 39, 40|Are-e trettini, førti;Aree trettini, førti!;Arehe trettini førti;Areä trettiní, førti;Are-e tretti-ni, førti;Aree trettini. Førti.|na da sv
+# what was still unclear after the comparison of all sets
+M1|de|Ohr|Ohr!;Oor;Ohr.;Oohr;Ohrr;Oor!
+F3|de|Zehen|Zeh-en;Zehen!;Zeehen;Tsehen;Zeh-enn;Zeh-en!
+M1|de|Zehenvenen|Zehen-Venen;Zeh-en-Venen;Zehen-Wehnen;Zehenvenen.;Zehen-Wenen;Zeh-en-Wehnen!
+M1|de|Höcker|Hökker;Höcker.;Hökker!;Höckerr;Höccker;Hök-ker
+M1|de|Vorkeil|Vor-Keil;Forkeil;Vor-Keil!;Vohrkeil;Vor-Kail;Forr-Keil
+F3|de|Corti-Organ|Korti-Organ;Korrti-Organ;Korti-Orgahn;Corrti-Orrgan;Korti-Organ!;Kortti-Organ
+F5|de|Corti-Organ|Korti-Organ;Korrti-Organ;Korti-Orgahn;Corrti-Orrgan;Korti-Organ!;Kortti-Organ
+F5|de|Oberlidheber|Ober-Lid-Heber;Oberlied-Heber;Oberlidheber!;Oberlitt-Heber;Oberlid-Hehber;Ober-Lied-Heber!
+F3|de|Leberläppchen|Leber-Läppchen;Leberläppchen!;Leber-Läpp-chen;Lehber-Läppchen;Leberleppchen;Leber-Läppchen!
+F5|de|Leberläppchen|Leberläppchen!;Leber-Läpp-chen;Lehber-Läppchen;Leberleppchen;Leber-Läppchen!;Leberläppchen.
+M1|de|Diaphyse|Dia-füse;Diafüse;Di-afüse;Diaphüse!;Dia-Füse!;Diafühse
+F3|de|Sehnerv|Seh-Nerv;Seh-Nerf;Sehnerf;Sehnerrf;Seh-Nerv!;Seh-Nerrf!
+F5|de|Sehnerv|Seh-Nerv;Seh-Nerf;Sehnerf;Sehnerrf;Seh-Nerv!;Seh-Nerrf!
+F3|de|Achselnerv|Achsel-Nerv;Achsel-Nerf;Aksel-Nerf;Achselnerf!;Achsel-Nerv!;Aksel-Nerrf
+F3|de|Masseternerv|Masseter-Nerv;Masehter-Nerf;Masseter-Nerf!;Masseh-ter-Nerv;Masehter-Nerv!
+F5|de|Großhirn|Groß-Hirn;Groß-Hirrn;Groß-Hirn!;Grohß-Hirn;Großhirrn!;Groß-Hürn
+F3|de|Gehirn|Gehirrn;Ge-hirn;Gehirn!;Ge-hirrn!;Gehirn.;Gehürn
+F5|de|Gehirn|Gehirrn;Ge-hirn;Gehirn!;Ge-hirrn!;Gehirn.;Gehürn
+F5|de|Hirnwasser|Hirn-Wasser;Hirrn-Wasser;Hirn-Wasser!;Hirnwasser.;Hirrnwasser!
+M1|de|Hirnvene|Hirn-Vene;Hirrn-Wehne;Hirnvene!;Hirrn-Vene;Hirn-Wene;Hirn-Wehne!
+F5|de|Ohrläppchen|Ohr-Läppchen;Ohrläppchen!;Oor-Läppchen;Ohr-Läpp-chen;Ohr-Läppchen!;Ohrleppchen
+F3|de|Bauchaorta|Bauch-A-orta;Bauch-Aorta;Bauch-Ah-orta;Bauch-Aorrta;Bauch-Aorta!;Bauch-A-orrta!
+F5|de|Jochfortsatz|Joch-Fortsatz;Jochfortsatz!;Joch-Vortsatz;Joch-Forrtsatz;Joch-Fortsatz!;Jochfort-Satz
+F5|de|Venen|Wehnen;Wenen;Wehnen!;Weenen;Venen.;Vehnen
+F3|de|Vene|Wehne;Wene;Wehne!;Weene;Vene.;Vehne
+M1|de|Vene|Wehne;Wene;Wehne!;Weene;Vene.;Vehne
+F3|de|Darm|Darrm!;Dar-m;Darmm;Dahrm!;Darrmm;der Darm
+F3|de|Mastdarm|Masst-Darrm;Mast-Darrm!;Mastdarmm;Mast-Dahrm!;Mast-Darmm!
+F3|de|Zahn|Tsahn!;Zahn.;Zaan!;Tzahn;Zahhn;Zahnn
+M1|de|Leerdarm|Leer-Darm;Leerdarm!;Lehr-Darrm;Leer-Darrm!;Lehrdarm
+F3|la-de|Aponeurosis epicranialis|Aponeurohsis epikraniahlis;Aponeurosis epikranialis!;Apo-neurosis epikranialis;Aponeurosis epi-kranialis;Aponoirosis epikranialis
+F3|la-de|Lamina propria mucosae|Lamina propria mukosä!;Lahmina propria mukohsä;Lamina propria mukose;Lamina pro-pria mukosä;Lamina propria mukohse!
+F3|la-de|Os ischii|Oss ischii;Os is-chi-i;Oss iss-chii;Os is-chii!;Os ischi-i;Oss ischihi
+M1|la-de|Fovea pterygoidea|Fovea pterügo-idea;Fohwea pterügoidea;Fowea pterygo-idea!;Foweia pterügoidea;Fowe-a pterügo-idea
+F3|la-de|Sinus venosus sclerae|Sinus wenohsus sklerä;Sinus wenosus sklerä!;Sinus wenosus sklehre;Siehnus wenosus sklerä!;Sinus venohsus sklerä
+F5|la-de|Sinus venosus sclerae|Sinus wenohsus sklerä;Sinus wenosus sklerä!;Sinus wenosus sklehre;Siehnus wenosus sklerä!;Sinus venohsus sklerä
+F3|la-de|Fornix|Forrnix;Fornix.;Fohrnix;Fornicks;Forr-nix;Forrnix!
+F5|la-de|Fornix|Forrnix;Fornix.;Fohrnix;Fornicks;Forr-nix;Forrnix!
+F5|la-de|Cuneus|Kuhneus;Ku-ne-us;Kuhne-us;Kuhne-us!;Kuneh-us;Kuhnäus
+F5|la-de|Olecranon|Ole-kranon;Olehkranon;Olekrahnon!;Olekranon!;Oh-lekranon;Olekra-non
+M1|la-de|Arbor vitae cerebelli|Arbor wite zerebelli;Arrbor wietä zerebelli;Arrbor vitä zerebelli!;Arbor wiete zerebelli!;Arbor wihtä zehrebelli
+M1|la-de|Diencephalon|Di-enzephalon;Dienzefalon;Di-en-zefalon;Di-enzefalon!;Di-enzehfalon;Dienzehfalon!
+M1|la-de|Venae|Wehnä;Wehne;Wenä;Wehne!;Wehnä!;Wene
+F3|la-de|Os scaphoideum|Os skafo-ideum;Oss skafoideum;Os skaphoideum!;Oss skafo-ide-um;Os skafo-ideum!
+F5|la-de|Os hyoideum|Os hüo-ideum;Oss hüoideum;Os hüoide-um;Oss hüo-ideum!;Os hüoihdeum
+M1|la-de|Membrana thyrohyoidea|Membrana türo-hüoidea;Membrahna türohüo-idea;Membrana türo-hüo-idea!;Membrana tührohüoidea;Membrana türo-hüoihdea
+M1|la-de|Vena saphena magna|Wehna safehna magna;Wena safena magna!;Wena safena mahgna;Vehna safehna magna;Wehna safena magna!
+F5|la-de|Septum pellucidum|Septum pelluzidum!;Septum pellutzidum;Zeptum pelluzidum;Septum pellu-zidum;Sseptum pelluzidum
+F5|la-en|Choanae|Ko-aynee;Koh-ay-nee;Co-Ainee;Ko-aynee!;Koaynee;Kowaynee
+F5|la-en|Thenar|Theener;Thee-ner;Theenar;Theener!;Theena;Theenerr
+F5|la-en|Os parietale|Oss puh-rye-uh-taylee;Oss parry-uh-taylee;Oss pariataylee;Oss perry-itaylee;Oss parrieataylee!
+M1|la-en|Ureter|Yurreter;Yoo-ritter;Yuriter;Yurriter!;Yoo-reeter;Yooritter
+F3|en|Ureter|Yurreter;Yoo-ritter;Yuriter;Yurriter!;Yoo-reeter;Yooritter
+F3|la-en|Gonadae|Guh-naydee;Gonaydee;Gonay-dee!;Ganaydee;Gunnaydee
+M1|la-en|Gonadae|Guh-naydee;Gonaydee;Gonay-dee!;Ganaydee;Gunnaydee
+F5|la-en|Collum radii|Collum raydee-eye;Collum ray-dee-eye;Collum raydee-eye!;Colum raydy-eye
+F5|la-en|Cauda equina|Cawda ee-kwyna;Cawda equyna;Kawda ekwine-uh;Cawda ekwyna!;Cawda ihkwina
+F5|la-en|Musculus deltoideus|Muskyulus deltoydeeus;Musculus deltoy-dee-us;Musculus deltoidius!;Muscyoolus deltoydius
+F3|la-en|Palatum molle|Palaytum molly;Puh-laytum molly;Palaytum mollee!;Palaytum molly!
+F5|la-en|Venae gluteae|Veenee glootee-ee;Venee gluty-ee;Veeny glootie-ee!;Veenee glutee-ee
+F3|la-en|Raphe palati|Rayfee palay-tie;Rayfee pa-lay-tye;Rayfee pallaytie!;Rayfie palaytye
+F3|en|Coccygeus|Cock-sidge-ius;Coxidgeus;Coxidgius;Cocksidgeus!;Cok-sijius
+M1|en|Coccygeus|Cock-sidge-ius;Coxidgeus;Coxidgius;Cocksidgeus!;Cok-sijius
+F5|en|Saccule|Sack-yule;Sakyool;Sack-yool!;Sackyule;Sackyool
+F5|en|Ulnar nerve|Ulner nerve;Ulnar nerve!;Ullner nurve;Ulnerr nerve!;Ulnar nurve
+F5|en|Alveolar pores|Al-vee-olar pores;Alveeolar pores;Alveolar pores!;Alveeoler pores;Alveolar paws
+F5|en|Brachialis|Bracky-aylis;Brakiaylis;Brakeyaylis!;Bracky-aylis!
+M1|en|Popliteal artery|Popliteal artery!;Pop-litteal artery;Poplit-eal artery;Poplitial artery
+F3|sv|Portio|Portsio;Porrtsio;Portio!;Portsio!;Port-sio;Portjo|sv da
+F5|sv|Gelékärnan|Schelé-kärnan;Gelé-kärnan;Sjelé-kärnan;Sjelékjärnan;Gelé-kjärnan!;Sjele-tjärnan|sv
+F3|sv|Gelékärnan|Schelé-kärnan;Gelé-kärnan;Sjelé-kärnan;Sjelékjärnan;Gelé-kjärnan!;Sjele-tjärnan|sv
+F5|sv|Lymfkärl|Lymf-kärl;Lymf-kjärl;Lymf-tjärl;Lymfkjärl!;Lymf-kärl!|sv
+F5|sv|Magportvakten|Mag-portvakten;Mag-port-vakten;Magport-vakten!;Magg-portvakten;Mag-porrtvakten|sv
+F3|sv|Tymusmärgen|Tymus-märgen;Tymus-märrgen;Tymus-märjen;Tymus-märgen!;Tymusmärjen!|sv
+F3|sv|Njurmärgen|Njur-märgen;Njur-märjen;Njur-märrjen!;Njurmärjen;Njuhr-märgen|sv
+F3|sv|Tarmkäxet|Tarm-käxet;Tarm-kjäxet;Tarm-tjäxet;Tarm-käxet!;Tarrm-kjexet|sv
+F3|la-sv|Jejunum|Jejunum!;Je-junum;Jejuhnum;Jejunumm;Jäjunum;Jejúnum|sv da
+F5|la-sv|Os hyoideum|Os hyo-ideum;Os hyoideum!;Oos hyo-ide-um;Os hyoidéum;Os hyo-ideum!|sv da
+F3|la-nb|Pharynx|Farynks;Farynks!;Fáryngks;Farrynks;Fa-rynks;Fahrynks|na sv da
+M1|la-nb|Pharynx|Farynks;Farynks!;Fáryngks;Farrynks;Fa-rynks;Fahrynks|na sv da
+F3|la-nb|Costae spuriae|Koste spurie;Kåste spurie;Koste spurie!;Kosste spuhrie;Koste spuri-e|na sv da
+F5|la-nb|Oesophagus|Øsofagus;Øsófagus;Øsofagus!;Ösofagus;Ø-sofagus;Øsåfagus|na sv da

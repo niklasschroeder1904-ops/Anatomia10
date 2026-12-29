@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v284";
+window.ANA_V = "anatomia-v285";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -28551,7 +28551,7 @@ const LA_ABBR = [
   // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
   // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js and stimme/version.json)
   VOICES = ["klar", "sanft", "mann"],
-  REC_V = "3",
+  REC_V = "4",
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
   REC_NR = "anatomia-stimme",
