@@ -38,7 +38,15 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      # (the copy step takes half a minute; on 27 December 2026 it stood still for 45, until the job's limit: a time limit
+      # and a second try)
+      - id: kopie
+        uses: actions/checkout@v4
+        timeout-minutes: 6
+        continue-on-error: true
+      - if: steps.kopie.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 6
 
       - name: Xcode-Version
         run: xcodebuild -version
@@ -242,8 +250,15 @@ jobs:
           print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
           xcrun simctl list devices | grep "$UDID"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xs 300 boot "$UDID" || true
-          xs 900 bootstatus "$UDID" -b > /dev/null
+          # the start sometimes hangs on the slow Intel Mac: each try has a time limit, the second one starts from scratch
+          if ! xs 480 bootstatus "$UDID" -b > /dev/null; then
+            echo "Der Simulator hängt beim Starten: noch einmal von vorn"
+            xs 60 shutdown "$UDID" || true
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep 5
+            xs 120 erase "$UDID" || true
+            xs 600 bootstatus "$UDID" -b > /dev/null
+          fi
           xs 300 install "$UDID" "$APP"
           mkdir -p shots
           shoot() { for t in 20 40; do sleep 20; xs 60 io "$UDID" screenshot "shots/$1-${t}s.png" > /dev/null 2>&1 || echo "kein Foto bei ${t}s"; done; }
@@ -420,7 +435,13 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - id: kopie
+        uses: actions/checkout@v4
+        timeout-minutes: 6
+        continue-on-error: true
+      - if: steps.kopie.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 6
 
       - name: Simulator starten
         timeout-minutes: 25
@@ -471,7 +492,13 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 65
     steps:
-      - uses: actions/checkout@v4
+      - id: kopie
+        uses: actions/checkout@v4
+        timeout-minutes: 6
+        continue-on-error: true
+      - if: steps.kopie.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 6
 
       - name: Rundgang in die Seite (nur für diesen Test)
         run: |
