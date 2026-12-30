@@ -10,8 +10,9 @@
 # An area keeps its own colour and only gets stronger in it: a pale one fuller, a light one a little darker, a dark one brighter,
 # by as much as it takes to be seen equally well on all of them (ZIEL, a colour distance after CIEDE2000, in the middle of its
 # points; the page shows GLOW of it). What has no colour, the drawings in black and white, takes a light tone of the line's colour;
-# what is black there turns that colour itself.
-import json, os, sys
+# what is black there turns that colour itself. Where a vessel or a muscle lies across a pale area, fuller colours would make that
+# one shine and not the area: such an area takes a light tone of its own colour (own), which leaves strong colours as they are.
+import colorsys, json, os, sys
 import numpy as np
 from multiprocessing import Pool
 from PIL import Image, ImageDraw
@@ -104,6 +105,15 @@ def black(p, k, m):
     return p + k * (1 - (1 - p) * (1 - MARKS[m][0]) - p)
 
 
+# a light tone laid over an area: its colour (one of 64, all around the circle) and how strong it is (OWN: the letter for it)
+HUES = np.array([colorsys.hsv_to_rgb(i / 64, 1, 1) for i in range(64)])
+OWN = {"A": 0.08, "B": 0.14, "C": 0.2, "D": 0.27, "E": 0.34, "7": 0.42, "8": 0.5, "9": 0.6}
+
+
+def own(p, h, s):
+    return p * (1 - s * (1 - HUES[h]))
+
+
 def smooth(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -132,7 +142,45 @@ def look(p, m):
         if distance(p, fuller(p, B, S)) >= ZIEL:
             break
     u, v = round((round(B, 2) - 0.7) * 80), round((round(S, 2) - 1) * 20)
-    return ALPH[u] + ALPH[v], lambda q: fuller(q, 0.7 + u / 80, 1 + v / 20)
+    as_is = lambda q: fuller(q, 0.7 + u / 80, 1 + v / 20)
+    n = shining(p, as_is)
+    if len(p) >= 40 and light >= 55 and np.median(C) <= 26 and 0.012 < n <= 0.16:
+        k, f = tone(p)
+        if k and shining(p, f) < 0.3 * n and spoilt(p, f) <= max(0.02, 0.35 * n):
+            return k, f
+    return ALPH[u] + ALPH[v], as_is
+
+
+def seen(p, f):
+    """how colourful the points of an area are, before and as the page shows them lit, and by how much their hue turns"""
+    A, B = lab(p), lab((1 - GLOW) * p + GLOW * f(p))
+    turn = np.arctan2(B[:, 2], B[:, 1]) - np.arctan2(A[:, 2], A[:, 1])
+    return np.hypot(A[:, 1], A[:, 2]), np.hypot(B[:, 1], B[:, 2]), np.degrees(np.abs((turn + np.pi) % (2 * np.pi) - np.pi))
+
+
+def shining(p, f):
+    """how much of an area gains much more colour than the area as a whole and sticks out of it: something that lies across it"""
+    a, b, _ = seen(p, f)
+    return float(((b - a > np.median(b - a) + 9) & (b > np.median(b) + 26) & (a > np.median(a) + 16)).mean())
+
+
+def spoilt(p, f):
+    """how much of an area loses its colour or gets another one"""
+    a, b, turn = seen(p, f)
+    return float((((a > 5) & (turn > 45)) | ((a > 9) & (turn > 28)) | ((a > 6) & (b < a - 3.5))).mean())
+
+
+def tone(p):
+    """the light tone of its own colour that makes an area as clear as the others (letters and function), if there is one"""
+    c = np.median(lab(p), 0)
+    for l, s in OWN.items():
+        t = np.array([np.median(lab(own(p, h, s)), 0) for h in range(64)])
+        turn = np.abs((np.arctan2(t[:, 2], t[:, 1]) - np.arctan2(c[2], c[1]) + np.pi) % (2 * np.pi) - np.pi)
+        h = int(np.argmin(np.where(np.hypot(t[:, 1], t[:, 2]) > np.hypot(c[1], c[2]), turn, 9)))
+        f = lambda q, h=h, s=s: own(q, h, s)
+        if distance(p, f(p)) >= ZIEL:
+            return l + ALPH[h], f
+    return None, None
 
 
 def beside(im, area):

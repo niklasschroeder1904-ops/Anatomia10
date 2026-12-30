@@ -9,8 +9,8 @@
 // that also in the picture made larger over the whole screen, where a copy drawn too small would be blurred. At last nothing of
 // it moves. Photos in the folder "bilder" (…_ohne: without the light).
 const pw = require("playwright"), fs = require("fs");
-const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], ["atl-2101-2", "gaster-intestinum"], ["arm-arterien", "a-brach"], ["atl-1122-4", "mm-adductores"], ["wirbelsaeule", "hws"], ["mimik-kau", "zygom"], ["atl-815-1", "ossa-carpi"], ["speicheldruesen", "sp-parotis"], ["hohlvenen-pfortader", "vcs"], ["atl-704-4", "septum-nasi"], ["basalganglien", "bg-striat"]];
-const LARGE = ["schaedel", "atl-1122-4", "speicheldruesen", "hohlvenen-pfortader"];
+const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], ["atl-2101-2", "gaster-intestinum"], ["arm-arterien", "a-brach"], ["atl-1122-4", "mm-adductores"], ["wirbelsaeule", "hws"], ["mimik-kau", "zygom"], ["atl-815-1", "ossa-carpi"], ["speicheldruesen", "sp-parotis"], ["hohlvenen-pfortader", "vcs"], ["atl-704-4", "septum-nasi"], ["basalganglien", "bg-striat"], ["atl-2610-3", "medulla"]];
+const LARGE = ["schaedel", "atl-1122-4", "speicheldruesen", "hohlvenen-pfortader", "atl-2610-3"];
 (async () => {
   const b = await pw[process.env.ENGINE || "webkit"].launch(), p = await b.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 }), er = [];
   p.on("pageerror", (e) => er.push(e.message));
