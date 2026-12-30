@@ -11,16 +11,17 @@
   // chance: the same in every run
   var seed = 4711; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   window.__anaTest = 1; window.__anaFirst = 1;
-  // the field that stands for a picture still loading would be more or less strong on each photo: it rests
-  var css = document.createElement("style"); css.textContent = ".ana-wait { animation: none !important }"; document.documentElement.appendChild(css);
+  // the field that stands for a picture still loading would be more or less strong on each photo: it rests. What is marked on a
+  // picture pulses: all photos show it at its height
+  var css = document.createElement("style"); css.textContent = ".ana-wait { animation: none !important } .ana-area-glow, .ana-part-glow { animation: none !important; opacity: 1 !important } .ana-ping { animation: none !important }"; document.documentElement.appendChild(css);
   // the 3D model is drawn again and again, and large: too much for a simulator without a graphics card, which then loses all
   // pictures drawn so far. So it is drawn only now and then (pace: ms between two frames), on the iPad without smoothed edges,
-  // and in each further try in fewer pixels
+  // and in each further try in fewer pixels. The time it is told is always that of the pulse's height (every 1.6 seconds)
   var RAF = window.requestAnimationFrame.bind(window), CAF = window.cancelAnimationFrame.bind(window), pace = 0, later = {}, no = 1e9, drawn = 0, probe = null, seen = 0;
   var tablet = Math.min(screen.width, screen.height) > 700, turnNo = 0; try { turnNo = +localStorage.getItem("shot:try") || 0; } catch (e) {}
   window.requestAnimationFrame = function (f) {
     if (!pace) return RAF(f);
-    var id = ++no, go = function () { if (!later[id]) return; clearTimeout(later[id].t); later[id].r = later[id].r || RAF(function (t) { delete later[id]; f(t); drawn++; probe && probe(); }); }; later[id] = { t: setTimeout(go, pace), go: go }; return id;
+    var id = ++no, go = function () { if (!later[id]) return; clearTimeout(later[id].t); later[id].r = later[id].r || RAF(function (t) { delete later[id]; f(Math.ceil(t / 1600) * 1600); drawn++; probe && probe(); }); }; later[id] = { t: setTimeout(go, pace), go: go }; return id;
   };
   var nudge = function () { Object.keys(later).forEach(function (id) { later[id].go(); }); };
   window.cancelAnimationFrame = function (id) { var x = later[id]; if (!x) return CAF(id); clearTimeout(x.t); x.r && CAF(x.r); delete later[id]; };

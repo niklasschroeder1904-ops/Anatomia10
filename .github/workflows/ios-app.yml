@@ -727,8 +727,9 @@ jobs:
           ls -la tour
 
       # marked structures on the cards of some lessons, as iOS draws them: a muscle, a vein, a gland up close, bones drawn in black
-      # and white. They are lit a little in their own colour, those without one in a light tone of the line's; nothing of it moves.
-      # Then two of the pictures over the whole screen, made larger: the lit area as sharp as the picture. A film to look at,
+      # and white, an artery. They pulse in their own colour, those without one in a light tone of the name's, no line is around them,
+      # a thin one shines a little beyond its edge. Then a question whose long narrow picture opens larger by itself: it pulses, too,
+      # as sharp as the picture. Then two of the pictures over the whole screen, made larger: there it rests. A film to look at,
       # nothing fails (what can be measured is in safari-bilder.yml)
       - name: Karten filmen
         timeout-minutes: 7
@@ -744,16 +745,20 @@ jobs:
           s = """<script>
           window.__anaTest = 1;
           addEventListener("load", function () {
-            var L = ["mimik-kau", "hohlvenen-pfortader", "speicheldruesen", "schaedel", "wirbelsaeule"], i = 0, go = function () {
+            var L = ["mimik-kau", "hohlvenen-pfortader", "speicheldruesen", "schaedel", "wirbelsaeule", "arm-arterien"], i = 0, go = function () {
               if (typeof window.__anaGo !== "function") return setTimeout(go, 300);
-              if (i < L.length) (window.__anaGo({ name: "learn", lessonId: L[i++] }), setTimeout(go, 5000)); else large(["speicheldruesen", "schaedel"]);
+              if (i < L.length) (window.__anaGo({ name: "learn", lessonId: L[i++] }), setTimeout(go, 5000)); else (ask(), setTimeout(function () { large(["speicheldruesen", "schaedel"]); }, 7000));
+            }, ask = function () {
+              var F = findLesson("arm-arterien"), I = F.items.filter(function (x) { return x.id === "a-brach"; })[0], q = null;
+              for (var k = 0; k < 400 && !(q && q.kind === "ringpick"); k++) q = makeQuestion(I, F, "fig");
+              q && window.__anaGo({ name: "quiz", lessonId: F.id, questions: [q] });
             }, last = function (s) { return [].slice.call(document.querySelectorAll(s)).pop(); }, large = function (G) {
               if (!G.length) return;
               window.__anaGo({ name: "learn", lessonId: G[0] });
               setTimeout(function () {
                 var im = document.querySelector("[data-limg] img"); im && im.click();
                 for (var k = 0; k < 10; k++) setTimeout(function () {
-                  var S = last("[data-area]"), q = S && S.querySelector("clipPath path").getAttribute("d").replace(/^M[^Z]*Z/, "").match(/[0-9.]+ [0-9.]+/g), R = S && S.getBoundingClientRect(), x = 0, y = 0; if (!S) return;
+                  var S = last("[data-area]"), q = S && S.querySelector("path").getAttribute("d").split("Z")[0].match(/[0-9.]+ [0-9.]+/g), R = S && S.getBoundingClientRect(), x = 0, y = 0; if (!S) return;
                   q.forEach(function (t) { t = t.split(" "); x += t[0] / q.length; y += t[1] / q.length; });
                   last("[data-limg]").dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: R.left + R.width * x, clientY: R.top + R.height * y, bubbles: true, cancelable: true }));
                 }, 1000 + 120 * k);
@@ -769,9 +774,10 @@ jobs:
           python3 karten.py "$APP/Web/index.html"
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/karten.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
-          lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          # (the script takes about 50 seconds from the first card on; a slow Mac needs half a minute more before that)
-          sleep 95
+          # (should this command hang on a slow Mac, the app has started all the same: the film goes on)
+          lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE || true
+          # (the script takes about 65 seconds from the first card on; a slow Mac needs half a minute more before that)
+          sleep 110
           kill -INT $VID 2>/dev/null || true
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
           kill -9 $VID 2>/dev/null || true
