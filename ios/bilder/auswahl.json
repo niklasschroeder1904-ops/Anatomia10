@@ -1,5 +1,5 @@
 {
   "geraete": ["iphone", "ipad"],
   "sprachen": ["de", "en", "es", "sv", "nb"],
-  "ansichten": []
+  "ansichten": ["01-herz", "02-gehirn", "03-quiz", "05-atlas", "06-karten", "10-dunkel"]
 }
