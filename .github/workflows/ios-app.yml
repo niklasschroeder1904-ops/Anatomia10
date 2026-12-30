@@ -317,17 +317,18 @@ jobs:
             # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND (eventMessage BEGINSWITH "Haptics:" OR eventMessage BEGINSWITH "Voice:")' > vibration.txt 2>/dev/null || true
             VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
+            # a name read aloud: the app's recording and, six seconds or on a slow Mac much more after it, the iPhone's voice
+            SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
+            SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
             # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
             PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
-            [ "$VIB" -lt 40 ] || [ "$PLAN" = nein ] || break
+            [ "$VIB" -lt 40 ] || [ "$PLAN$SPRICHT$SPIELT" != jajaja ] || break
             [ $((SECONDS - T0)) -lt 300 ] || break
             sleep 10
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 4 || true
-          SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
-          SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
           echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"
