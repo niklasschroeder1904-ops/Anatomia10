@@ -11,16 +11,17 @@
   // chance: the same in every run
   var seed = 4711; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   window.__anaTest = 1; window.__anaFirst = 1;
-  // a mark that pulses would be more or less strong on each photo: it rests (puls: photos to look at the pulsing itself)
-  var css = document.createElement("style"); css.textContent = "html.shot-still .ana-part-glow, html.shot-still .ana-ping, html.shot-still .ana-wait { animation: none !important }"; document.documentElement.appendChild(css);
+  // the field that stands for a picture still loading would be more or less strong on each photo: it rests. What is marked on a
+  // picture pulses: all photos show it at its height
+  var css = document.createElement("style"); css.textContent = ".ana-wait { animation: none !important } .ana-area-glow, .ana-part-glow { animation: none !important; opacity: 1 !important } .ana-ping { animation: none !important }"; document.documentElement.appendChild(css);
   // the 3D model is drawn again and again, and large: too much for a simulator without a graphics card, which then loses all
   // pictures drawn so far. So it is drawn only now and then (pace: ms between two frames), on the iPad without smoothed edges,
-  // and in each further try in fewer pixels
+  // and in each further try in fewer pixels. The time it is told is always that of the pulse's height (every 1.6 seconds)
   var RAF = window.requestAnimationFrame.bind(window), CAF = window.cancelAnimationFrame.bind(window), pace = 0, later = {}, no = 1e9, drawn = 0, probe = null, seen = 0;
   var tablet = Math.min(screen.width, screen.height) > 700, turnNo = 0; try { turnNo = +localStorage.getItem("shot:try") || 0; } catch (e) {}
   window.requestAnimationFrame = function (f) {
     if (!pace) return RAF(f);
-    var id = ++no, go = function () { if (!later[id]) return; clearTimeout(later[id].t); later[id].r = later[id].r || RAF(function (t) { delete later[id]; f(t); drawn++; probe && probe(); }); }; later[id] = { t: setTimeout(go, pace), go: go }; return id;
+    var id = ++no, go = function () { if (!later[id]) return; clearTimeout(later[id].t); later[id].r = later[id].r || RAF(function (t) { delete later[id]; f(Math.ceil(t / 1600) * 1600); drawn++; probe && probe(); }); }; later[id] = { t: setTimeout(go, pace), go: go }; return id;
   };
   var nudge = function () { Object.keys(later).forEach(function (id) { later[id].go(); }); };
   window.cancelAnimationFrame = function (id) { var x = later[id]; if (!x) return CAF(id); clearTimeout(x.t); x.r && CAF(x.r); delete later[id]; };
@@ -103,7 +104,9 @@
       seen = 0; probe = function () { var c = model(); if (c && filled(c)) seen++; }; await more(2); probe = null; if (!seen) throw "3D leer";
     },
     flash: async function (o) { var L = findLesson(o.lesson), it = L.items[o.item || 0]; go({ name: "stats" }); await wait(150); go({ name: "flash", cards: [{ item: it, lesson: L, key: L.id + "/" + it.id, box: 2 }].concat(dueCards(STATE, 11)), title: T("Fällige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }); await wait(1700);
-      if (o.back) { document.querySelector("[data-swipe] > div:last-child").click(); await wait(1600); } },
+      if (o.back) { document.querySelector("[data-swipe] > div:last-child").click(); await wait(1600); }
+      // on the iPad there is room for the whole picture: up close, the names at its edge would be cut off
+      if (o.whole && innerWidth > 700) { var w = document.querySelector("[data-whole=whole]"); w && w.click(); await wait(1200); } },
     quiz: async function (o) { var s = seed; seed = o.seed || 5; var L = findLesson(o.lesson), IT = L.items.slice(o.item || 0).concat(L.items.slice(0, o.item || 0)), Q = IT.map(function (it) { return makeQuestion(it, L, o.ask || "la-de"); }); seed = s; go({ name: "stats" }); await wait(150); go({ name: "quiz", lessonId: o.lesson, questions: Q }); await wait(1600); if (o.right) { var r = Q[0].options.filter(function (x) { return x.correct; })[0].label, b = [].slice.call(document.querySelectorAll("#ana-screen button")).filter(function (x) { return x.textContent.trim() === r; })[0]; b && b.click(); await wait(1700); } },
     fig: async function (o) { go({ name: "figure", src: o.src, sel: o.sel, from: {} }); await wait(1800); if (o.tap) { btn(o.tap); await wait(1200); scrollTo(0, 0); await wait(300); } },
     avatar: async function (o) { go({ name: "shop", tab: "Avatar" }); await wait(1500); if (o.section) { document.querySelector("[data-avsec=" + o.section + "]").click(); await wait(2600); scrollTo(0, 0); }
@@ -127,7 +130,7 @@
     if (o.again && on === base(o.n)) { var r = document.getElementById("root").style; r.visibility = "hidden"; await frames(4); await wait(150); r.visibility = ""; await frames(4); if (Object.keys(later).length) { var d = drawn; nudge(); await until(function () { return drawn > d; }, 30000); } await frames(6); await wait(600); return report(o, ""); }
     if ((o.lang || "de") !== lang || (o.mode || "light") !== mode) { try { localStorage.setItem("shot:lang", o.lang || "de"); localStorage.setItem("shot:mode", o.mode || "light"); } catch (e) {} location.reload(); return new Promise(function () {}); }
     if (view !== base(o.n)) { view = base(o.n); turnNo = 0; try { localStorage.setItem("shot:view", view); localStorage.setItem("shot:try", 0); } catch (e) {} }
-    pace = less = 0; seed = 4711; var err = "", t0 = RD.now(); document.documentElement.classList.toggle("shot-still", !o.puls);
+    pace = less = 0; seed = 4711; var err = "", t0 = RD.now();
     // should the 3D model take the whole page down with it, the next start counts as the next try
     if (o.kind === "d3") try { localStorage.setItem("shot:try", Math.min(turnNo + 1, 3)); } catch (e) {} try { await V[o.kind](o); } catch (e) { err = String(e).slice(0, 200); }
     // the model is drawn once more and then stands still

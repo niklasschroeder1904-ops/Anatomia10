@@ -3,7 +3,7 @@
   {"n":"03-quiz","kind":"quiz","lesson":"auge","ask":"fig","item":1,"seed":7,"right":1},
   {"n":"04-lernen","kind":"home"},
   {"n":"05-atlas","kind":"fig","src":"./705_Lateral_View_of_Skull-01.jpg","tap":"Os temporale"},
-  {"n":"06-karten","kind":"flash","lesson":"niere-harnwege","item":1,"back":1},
+  {"n":"06-karten","kind":"flash","lesson":"niere-harnwege","item":1,"back":1,"whole":1},
   {"n":"07-fall","kind":"cases","i":0,"right":1},
   {"n":"08-freunde","kind":"friend"},
   {"n":"09-avatar","kind":"avatar","section":"hair"},
