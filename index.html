@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v289";
+window.ANA_V = "anatomia-v290";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -15105,6 +15105,8 @@ const STORAGE_KEY = "anatomia-v1",
     combo: [[783.99, 0, 0.09], [1046.5, 0.08, 0.09], [1318.51, 0.16, 0.2]],
     win: [[523.25, 0, 0.12], [659.25, 0.11, 0.12], [783.99, 0.22, 0.12], [1046.5, 0.33, 0.32]],
     level: [[523.25, 0, 0.1], [659.25, 0.09, 0.1], [783.99, 0.18, 0.1], [1046.5, 0.27, 0.1], [1318.51, 0.36, 0.36]],
+    // the streak's flame (FlamePage): a rush of air as it catches, a low thump, then the number rolls on, and today's tick
+    streak: [[420, 0, 0.75, "rush"], [98, 0.32, 0.3, "triangle"], [523.25, 0.61, 0.12], [659.25, 0.7, 0.12], [783.99, 0.79, 0.12], [1046.5, 0.88, 0.42], [1318.51, 1.61, 0.1], [1567.98, 1.69, 0.26]],
   },
   // a sound with the vibration of the same name (n: what that depends on); nh: only the sound
   sfx = (k, nh, ...n) => {
@@ -15125,8 +15127,21 @@ const STORAGE_KEY = "anatomia-v1",
       c.state === "suspended" && c.resume();
       const t0 = c.currentTime + 0.02;
       SND_SETS[k].forEach(([f, at, len, type]) => {
-        const o = c.createOscillator(),
-          g = c.createGain();
+        const g = c.createGain();
+        // a rush of air: noise through a filter that opens and closes
+        if (type === "rush") {
+          const n = Math.ceil(c.sampleRate * len),
+            b = c.createBuffer(1, n, c.sampleRate),
+            q = c.createBufferSource(),
+            w = c.createBiquadFilter(),
+            v = b.getChannelData(0);
+          for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1;
+          ((q.buffer = b), (w.type = "bandpass"), (w.Q.value = 0.8), w.frequency.setValueAtTime(f * 0.5, t0 + at), w.frequency.exponentialRampToValueAtTime(f * 5, t0 + at + len * 0.48), w.frequency.exponentialRampToValueAtTime(f, t0 + at + len));
+          (g.gain.setValueAtTime(1e-4, t0 + at), g.gain.exponentialRampToValueAtTime(0.16, t0 + at + len * 0.46), g.gain.exponentialRampToValueAtTime(1e-4, t0 + at + len));
+          (q.connect(w), w.connect(g), g.connect(c.destination), q.start(t0 + at), q.stop(t0 + at + len));
+          return;
+        }
+        const o = c.createOscillator();
         ((o.type = type || "sine"), o.frequency.setValueAtTime(f, t0 + at));
         (g.gain.setValueAtTime(1e-4, t0 + at), g.gain.exponentialRampToValueAtTime(type ? 0.11 : 0.09, t0 + at + 0.015), g.gain.exponentialRampToValueAtTime(1e-4, t0 + at + len));
         (o.connect(g), g.connect(c.destination), o.start(t0 + at), o.stop(t0 + at + len + 0.03));
@@ -20179,43 +20194,465 @@ function CoinCount({ value: v }) {
   }, [v]);
   return React.createElement("span", { style: { fontSize: 13.5 } }, "\u{1FA99} ", fmtN(sh));
 }
-// what a round just completed: shown once on the result screen
-// the streak's Taler just paid: shown once on the result screen, with what comes next
-function StreakGiftBanner({ note: s }) {
-  if (!s || !(s.daily || s.pack || s.tokens)) return null;
-  const nx = streakNext(s.days),
-    line = (t, c, z) => React.createElement("div", { className: z ? "ana-body" : "ana-display", style: z ? { fontSize: 13, color: C.inkSoft, marginTop: 3 } : { fontSize: 14.5, fontWeight: 700, color: c, marginTop: 2 } }, t);
-  return React.createElement(
-    "div",
-    {
-      className: "ana-pop",
-      "data-streak-gift": "1",
-      style: {
-        width: "100%",
-        maxWidth: 340,
-        boxSizing: "border-box",
-        textAlign: "left",
-        background: C.goldBg,
-        border: `1.5px solid ${C.gold}`,
-        borderRadius: 14,
-        padding: "10px 14px",
-        margin: "-8px 0 18px",
+// ---------- the day's streak has grown: a page of its own between the result of the day's first round and what follows. The
+// flame lies there cold with yesterday's number, the mascot comes running with a torch and lights it; the number rolls on, today is
+// ticked in the row of days, and the day's Taler are named. All of it is a function of the time t (seconds since it began), so
+// a tap can jump to its end, and tests can look at any moment
+const FLAME_AT = { fire: 0.92, joy: 1.06, num: 1.2, title: 1.42, say: 1.62, week: 1.78, day: 2.2, gold: 2.5, go: 2.85, end: 3.5 },
+  // the mascot's cheer, another one every day; a milestone has its own
+  FLAME_JOY = ["five", "hug", "hero", "thumb", "strong", "cool"],
+  FLAME_TOP = ["rocket", "crown", "cup"],
+  // the days that are a milestone, apart from those with a package of Taler
+  FLAME_MILES = { 7: "Eine ganze Woche am St\xFCck!", 14: "Zwei Wochen ohne Pause!", 30: "Ein ganzer Monat!", 50: "Unglaublich! Weiter so.", 100: "Du bist eine Legende!", 200: "Einfach nur Respekt!", 365: "Ein ganzes Jahr! Gigantisch!" },
+  FLAME_TX = [
+    "Deine Flamme brennt heller als gestern.",
+    "Dein Gehirn gl\xFCht vor Freude.",
+    "Genau so wird man richtig gut.",
+    "Nichts l\xF6scht diese Flamme!",
+    "So bleibt alles im Kopf.",
+    "Hei\xDF gelaufen! Weiter so.",
+    "Dein Herz und ich sind stolz auf dich.",
+    "Tag f\xFCr Tag ein St\xFCck kl\xFCger.",
+    "Stark! Das schaffen nicht viele.",
+  ],
+  flameSay = (d) => (d === 1 ? _T("Deine Serie beginnt. Bis morgen!") : FLAME_MILES[d] ? _T(FLAME_MILES[d]) : d % 10 === 0 ? _T("Was f\xFCr eine Serie!") : _T(FLAME_TX[d % FLAME_TX.length])),
+  flamePic = (d) => (FLAME_MILES[d] || streakGift(d) ? FLAME_TOP[Math.floor(d / 5) % FLAME_TOP.length] : FLAME_JOY[d % FLAME_JOY.length]),
+  // its pictures, loaded while the result is still on show
+  flameLoad = (d) => ["flame", "torch", flamePic(d)].map((n) => Object.assign(new Image(), { src: `./mg-${n}.webp` })),
+  fl01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v),
+  // from 0 to 1 between the times a and a + len
+  flP = (t, a, len) => fl01((t - a) / len),
+  flOut = (p) => 1 - Math.pow(1 - p, 3),
+  flBack = (p, k = 1.9) => 1 + (k + 1) * Math.pow(p - 1, 3) + k * Math.pow(p - 1, 2),
+  // the flame's picture on a canvas, moved by a shader: its tongues sway, the foot stands still; lit 0: cold ash, 1: it burns, in
+  // between the fire climbs up; hit: the flash of the moment it catches. No WebGL: null (then the picture itself shows)
+  flameGL = (cv, img) => {
+    const g = cv.getContext("webgl", { alpha: !0, premultipliedAlpha: !0, antialias: !1 });
+    if (!g) return null;
+    const sh = (k, src) => {
+        const s = g.createShader(k);
+        (g.shaderSource(s, src), g.compileShader(s));
+        return s;
       },
+      p = g.createProgram();
+    g.attachShader(p, sh(g.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}"));
+    g.attachShader(
+      p,
+      sh(
+        g.FRAGMENT_SHADER,
+        // (an iPhone counts "mediump" with 16 bits: after some seconds the time would only go on in jerks)
+        `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;uniform sampler2D T;uniform float t,lit,hit;
+float w(vec2 p){return sin(p.x*6.3+p.y*4.1)*.5+sin(p.x*3.7-p.y*7.9+1.3)*.3+sin(p.x*11.1+p.y*2.3+4.2)*.2;}
+void main(){
+float a=mix(.3,1.,lit),h=smoothstep(.16,1.,v.y);vec2 q=v;
+q.x+=a*h*(.034*sin(v.y*5.6-t*4.4)+.017*sin(v.y*12.-t*8.1+1.7)+.012*w(vec2(v.x*1.5,v.y*2.-t*1.6)));
+q.y+=a*h*h*(.030*sin(t*3.2+v.x*5.)+.020*sin(t*6.7+v.x*9.+2.));
+vec4 c=texture2D(T,q),d=texture2D(T,q+vec2(a*h*.016*sin(v.y*9.-t*6.1+.8),a*h*.012*sin(t*5.3)));
+if(d.a>.99&&c.a>.99)c=d;
+float l=dot(c.rgb,vec3(.3,.59,.11))/max(c.a,.01),y=v.y+.05*w(vec2(v.x*3.,t*2.)),e=lit*1.42-.12;
+vec3 ash=mix(vec3(.25,.29,.41),vec3(.74,.79,.90),smoothstep(.42,.97,l))*c.a;
+vec3 fire=c.rgb*(1.+.07*sin(t*9.+v.x*4.)*h)+c.a*hit*vec3(.55,.42,.20);
+float rim=(smoothstep(e-.16,e-.02,y)-smoothstep(e-.02,e+.05,y))*step(.001,lit)*step(lit,.999);
+vec3 o=mix(fire,ash,smoothstep(e-.05,e+.05,y))+c.a*rim*vec3(1.,.72,.25);
+gl_FragColor=vec4(min(o,vec3(c.a)),c.a);}`,
+      ),
+    );
+    g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) return null;
+    g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+    (g.enableVertexAttribArray(0), g.bindAttribLocation(p, 0, "a"));
+    const at = g.getAttribLocation(p, "a");
+    (g.enableVertexAttribArray(at), g.vertexAttribPointer(at, 2, g.FLOAT, !1, 0, 0));
+    g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    (g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, !0), g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0));
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+    [
+      [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
+      [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
+      [g.TEXTURE_MIN_FILTER, g.LINEAR],
+      [g.TEXTURE_MAG_FILTER, g.LINEAR],
+    ].forEach(([k, v]) => g.texParameteri(g.TEXTURE_2D, k, v));
+    const u = ["t", "lit", "hit"].map((n) => g.getUniformLocation(p, n));
+    return {
+      draw: (...v) => {
+        (g.viewport(0, 0, cv.width, cv.height), g.clearColor(0, 0, 0, 0), g.clear(g.COLOR_BUFFER_BIT));
+        (u.forEach((k, i) => g.uniform1f(k, v[i])), g.drawArrays(g.TRIANGLE_STRIP, 0, 4));
+      },
+      end: () => {
+        const x = g.getExtension("WEBGL_lose_context");
+        x && x.loseContext();
+      },
+    };
+  },
+  // the sparks: at the moment it catches they fly off, then embers rise; another burst where today is ticked; a milestone brings
+  // confetti. Everything follows from its number and the time
+  flameDust = (x, W, H, t, o) => {
+    x.clearRect(0, 0, W, H);
+    const rnd = (i, k) => {
+        const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+        return v - Math.floor(v);
+      },
+      // on the light ground white and yellow show, on the dark one also orange
+      col = o.dim ? ["255,246,205", "255,221,96", "255,176,58", "255,118,44"] : ["255,255,255", "255,250,214", "255,238,130", "255,255,255"],
+      // a spark with a small glow; (px, py): where it was a moment ago, so that a fast one draws a line
+      dot = (X, Y, r, c, a, px, py) => {
+        if (a <= 0.02 || r <= 0) return;
+        if (px != null) {
+          ((x.strokeStyle = `rgba(${c},${a * 0.8})`), (x.lineWidth = r * 1.5), x.beginPath(), x.moveTo(px, py), x.lineTo(X, Y), x.stroke());
+        }
+        ((x.fillStyle = `rgba(${c},${a * 0.22})`), x.beginPath(), x.arc(X, Y, r * 2.3, 0, 7), x.fill());
+        ((x.fillStyle = `rgba(${c},${a})`), x.beginPath(), x.arc(X, Y, r, 0, 7), x.fill());
+      };
+    ((x.globalCompositeOperation = o.dim ? "lighter" : "source-over"), (x.lineCap = "round"));
+    const s = o.u;
+    // the burst
+    for (let i = 0, u = t - FLAME_AT.fire; u > 0 && u < 1.6 && i < 64; i++) {
+      const L = 0.6 + 0.8 * rnd(i, 1),
+        q = u / L;
+      if (q >= 1) continue;
+      const w = Math.PI * (0.12 - 1.24 * ((i + rnd(i, 2)) / 64)),
+        v = (560 + 760 * rnd(i, 3)) * s,
+        at = (m) => {
+          const k = (1 - Math.exp(-3.4 * m)) / 3.4;
+          return [o.x + Math.cos(w) * v * k, o.y + Math.sin(w) * v * k + 210 * s * m * m];
+        };
+      dot(...at(u), (1.5 + 2.6 * rnd(i, 4)) * s * (1 - q * 0.55), col[i % 4], 1 - q * q, ...at(Math.max(0, u - 0.045)));
+    }
+    // the embers
+    for (let i = 0; i < 400; i++) {
+      const b = FLAME_AT.fire + 0.2 + i * 0.085,
+        L = 1.5 + 1.3 * rnd(i, 5),
+        u = t - b;
+      if (u < 0) break;
+      if (u > L) continue;
+      const q = u / L;
+      dot(o.x + (rnd(i, 6) - 0.5) * 230 * s + Math.sin(u * 3 + i) * 14 * s, o.y + 20 * s - u * (95 + 80 * rnd(i, 7)) * s, (1.1 + 2.1 * rnd(i, 8)) * s, col[i % 4], (1 - q) * Math.min(1, u * 6) * 0.95);
+    }
+    // today's tick
+    for (let i = 0, u = t - FLAME_AT.day - 0.06; o.day && u > 0 && u < 0.7 && i < 16; i++) {
+      const w = (i / 16) * 2 * Math.PI + rnd(i, 9) * 0.4,
+        k = (26 + 26 * rnd(i, 10)) * flOut(u / 0.7);
+      dot(o.day[0] + Math.cos(w) * k, o.day[1] + Math.sin(w) * k, 2.4, col[i % 3], 1 - u / 0.7);
+    }
+    x.globalCompositeOperation = "source-over";
+    if (o.big)
+      for (let i = 0; i < 90; i++) {
+        const u = t - FLAME_AT.num - rnd(i, 11) * 1.1,
+          y = -20 + u * (150 + 120 * rnd(i, 12));
+        if (u < 0 || y > H + 20) continue;
+        (x.save(), x.translate(rnd(i, 13) * W + Math.sin(u * 2 + i) * 16, y), x.rotate(u * (2 + 4 * rnd(i, 14)) + i));
+        ((x.fillStyle = ["#FFE36B", "#FFFFFF", "#7CC4FF", "#5BD778", "#FF6B9A", "#B79CFF"][i % 6]), x.scale(1, Math.cos(u * 5 + i)), x.fillRect(-4.5, -3, 9, 6), x.restore());
+      }
+  };
+// the row of days: five before today, today (ticked at its time) and tomorrow, those of the streak joined by a band
+function FlameWeek({ progress: s, look: k }) {
+  const L = s.log || {},
+    I = new Set(s.iced || []),
+    now = calDate(todayStr()),
+    day = (n) => {
+      const d = new Date(now);
+      return (d.setDate(d.getDate() + n), d);
     },
-    React.createElement("div", { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.flameInk, marginBottom: 2 } }, "\u{1F525} ", s.days, s.days === 1 ? _T(" Tag gelernt") : _T(" Tage in Folge gelernt!")),
-    s.daily ? line(_T("+{0} 🪙 Taler für die Serie", s.daily), C.goldInk) : null,
-    // a package of today's day, or ones of days passed before streak Taler came (paid once now)
-    s.pack
-      ? line(
-          s.packDay && s.packDay !== s.days ? _T("🎁 Nachgereichte Extra-Pakete: +{0} 🪙 Taler", s.pack) : _T("🎁 Extra-Paket für {0} Tage: +{1} 🪙 Taler", s.days, s.pack),
-          C.goldInk,
-        )
-      : null,
-    s.tokens ? line(_T("+{0} 🔑 Freischalt-Token", s.tokens), C.goldInk) : null,
-    line(
-      _T("Morgen +{0} Taler, wenn du weiterlernst", streakDaily(s.days + 1)) + (nx ? _T(" · nächstes Paket bei {0} Tagen (+{1})", nx, streakGift(nx)) : "") + ".",
-      null,
-      !0,
+    names = [_T("So"), _T("Mo"), _T("Di"), _T("Mi"), _T("Do"), _T("Fr"), _T("Sa")],
+    c = [-5, -4, -3, -2, -1, 0, 1].map((n) => {
+      const d = day(n),
+        x = calStr(d);
+      return { n, w: names[d.getDay()], st: n === 1 ? "next" : n === 0 ? "today" : L[x] != null ? "on" : I.has(x) ? "ice" : "off" };
+    }),
+    in_ = (v) => v && ["on", "ice", "today"].includes(v.st),
+    e = React.createElement;
+  return e(
+    "div",
+    { "data-fl": "week", role: "img", "aria-label": _T("Heute ist abgehakt"), style: { width: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(7, 1fr)", padding: "10px 8px 12px", borderRadius: 20, background: k.card } },
+    c.map((v, i) =>
+      e(
+        "div",
+        { key: v.n, style: { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 } },
+        e("div", { className: "ana-body", style: { fontSize: 12, fontWeight: 700, lineHeight: 1, color: v.n === 0 ? k.now : k.cardInk } }, v.w),
+        // the band to the day before
+        in_(v) && in_(c[i - 1]) && e("div", { "data-fl": v.n === 0 ? "band" : void 0, style: { position: "absolute", zIndex: 0, left: "-50%", width: "100%", bottom: 11, height: 12, background: k.band, transformOrigin: "left" } }),
+        e(
+          "div",
+          {
+            style: {
+              position: "relative",
+              zIndex: 1,
+              width: 34,
+              height: 34,
+              boxSizing: "border-box",
+              borderRadius: "50%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: v.st === "on" ? "linear-gradient(160deg, #FFB02E, #F2591E)" : v.st === "ice" ? "linear-gradient(160deg, #BFE6FF, #4FA9E8)" : k.hole,
+              border: v.st === "next" ? `2px dashed ${k.dash}` : "none",
+              fontSize: 16,
+            },
+          },
+          v.st === "on" && e(Check, { size: 19, color: "#fff", strokeWidth: 3.6 }),
+          v.st === "ice" && "\u2744\uFE0F",
+          v.st === "next" && e("span", { style: { fontSize: 14, opacity: 0.75, filter: "grayscale(1)" } }, "\u{1F525}"),
+          v.st === "today" &&
+            e("div", { "data-fl": "tick", style: { position: "absolute", inset: -3, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(160deg, #FFC53D, #F2591E)", boxShadow: `0 0 0 3px ${k.ring}, 0 3px 10px rgba(180,60,0,.35)` } }, e(Check, { size: 23, color: "#fff", strokeWidth: 3.8 })),
+        ),
+      ),
+    ),
+  );
+}
+function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
+  const [nt] = useState(nt0 || { days: Math.max(1, s.streak || 1), daily: 0, pack: 0 }),
+    d = nt.days,
+    big = !!(FLAME_MILES[d] || streakGift(d)),
+    root = useRef(null),
+    // how large the scene is: the window's height decides
+    [sz, setSz] = useState([window.innerWidth, window.innerHeight]),
+    [say] = useState(() => flameSay(d)),
+    // (a phone held sideways: the scene on the left, the rest beside it)
+    side = sz[1] < 500 && sz[0] >= 560,
+    u = side ? Math.max(0.6, Math.min(1.1, (sz[1] - 30) / 320, (sz[0] - 340) / 344)) : Math.max(0.6, Math.min(sz[0] >= 700 ? 1.5 : 1.16, (sz[1] - 420) / 300, sz[0] / 344)),
+    low = sz[1] < 640,
+    // a tablet: larger letters
+    wide = sz[0] >= 700 && sz[1] >= 700,
+    dim = !!C.dim,
+    // light: a phone in light mode has dark letters in its status bar, so the page stays light at its top
+    k = dim
+      ? { a: "linear-gradient(180deg, #171F38 0%, #232B49 100%)", b: "linear-gradient(180deg, #4A1220 0%, #A5321A 46%, #E8651C 100%)", ink: "#fff", soft: "rgba(255,255,255,.88)", card: "rgba(28,12,16,.42)", cardInk: "rgba(255,255,255,.8)", now: "#FFD66B", band: "rgba(255,150,50,.55)", hole: "rgba(255,255,255,.13)", dash: "rgba(255,255,255,.45)", ring: "rgba(255,235,190,.9)", btn: ["#8A2A06", "#FFF3D6", "#E0B46A"] }
+      : { a: "linear-gradient(180deg, #C3CCE0 0%, #93A1C2 100%)", b: "linear-gradient(180deg, #FFD36A 0%, #FF9E33 48%, #F56A22 100%)", ink: "#4A1600", soft: "#5E2205", card: "rgba(255,255,255,.93)", cardInk: "#5B6B80", now: "#C2410C", band: "#FFCB99", hole: "#E9EDF5", dash: "#B9C3D6", ring: "#FFE2B8", btn: ["#B23A0A", "#FFFFFF", "#F0C08C"] },
+    nx = streakNext(d),
+    // how far it is from the last package to the next
+    last = (() => {
+      for (let i = d; i > 0; i--) if (streakGift(i)) return i;
+      return 0;
+    })(),
+    frac = (v) => (nx ? fl01((v - last) / (nx - last)) : 1),
+    left = nx ? nx - d : 0,
+    from = d > 1 ? String(d - 1) : "",
+    to = String(d),
+    n = Math.max(from.length, to.length),
+    fs = [74, 74, 70, 54, 42][Math.min(4, n)],
+    e = React.createElement,
+    // (the body ends in the light at the foot of the scene; the rocket is whole)
+    pic = (w, o) => {
+      const m = o === "rocket" ? void 0 : "linear-gradient(180deg, #000 78%, transparent 99%)";
+      return e("img", { "data-fl": w, src: `./mg-${o}.webp`, alt: "", draggable: !1, style: { position: "absolute", left: 164 * u, bottom: 0, width: 180 * u, height: 180 * u, opacity: 0, willChange: "transform", WebkitMaskImage: m, maskImage: m } });
+    };
+  useEffect(() => {
+    const f = () => setSz([window.innerWidth, window.innerHeight]);
+    (window.addEventListener("resize", f), onSeen && onSeen());
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  // the motion: everything on the page is set from the time (frame); a tap before the end jumps to it (skip: true when the tap
+  // was for that, or came too early)
+  const run = useRef({ u, big, skip: () => !0 });
+  ((run.current.u = u), (run.current.d = d));
+  useEffect(() => {
+    const el = root.current,
+      R = run.current,
+      q = (w) => el.querySelector(`[data-fl="${w}"]`),
+      P = Object.fromEntries(["page", "warm", "rays", "halo", "ring", "flash", "flame", "still", "num", "run", "joy", "title", "say", "week", "band", "tick", "gold", "bar", "go", "dust"].map((w) => [w, w === "page" ? el : q(w)])),
+      still = PATH_STILL,
+      css = (w, o) => P[w] && Object.assign(P[w].style, o),
+      rise = (w, t, a) => {
+        const p = flP(t, a, 0.42);
+        css(w, { opacity: fl01(p * 2.2), transform: `translateY(${(1 - flBack(p)) * 26}px)` });
+      };
+    let gl = null,
+      raf = 0,
+      t0 = 0,
+      // what a tap has skipped; without motion all of it
+      add = still ? FLAME_AT.end : 0,
+      dead = !1;
+    // the canvases in the pixels of the screen
+    const fit = () => {
+      const r = Math.min(2, window.devicePixelRatio || 1),
+        c = P.dust;
+      ((c.width = Math.round(el.clientWidth * r)), (c.height = Math.round(el.clientHeight * r)), (R.r = r), (R.w = el.clientWidth), (R.h = el.clientHeight));
+      const f = P.flame,
+        b = Math.min(2.5, window.devicePixelRatio || 1);
+      ((f.width = Math.round(f.clientWidth * b)), (f.height = Math.round(f.clientHeight * b)));
+      const o = el.getBoundingClientRect(),
+        g = f.getBoundingClientRect(),
+        k1 = P.tick && P.tick.parentNode.getBoundingClientRect();
+      R.sh = from && to.length > from.length ? P.num.firstChild.offsetWidth / 2 : 0;
+      // how far the mascot runs: from the window's edge
+      R.way = Math.max(230 * R.u, R.w - (P.run.parentNode.getBoundingClientRect().left - o.left) - 164 * R.u);
+      ((R.x = g.left - o.left + g.width / 2), (R.y = g.top - o.top + g.height * 0.62), ["rays", "halo", "ring"].forEach((w) => css(w, { left: R.x + "px", top: R.y - 6 * R.u + "px" })), (R.day = k1 && [k1.left - o.left + k1.width / 2, k1.top - o.top + k1.height / 2]));
+    };
+    const frame = (t) => {
+      const A = FLAME_AT,
+        U = R.u,
+        lit = still ? 1 : flP(t, A.fire, 0.42),
+        q1 = t - A.fire,
+        hit = q1 > 0 ? Math.exp(-5.5 * q1) : 0;
+      // the ground turns warm; rays turn behind the flame
+      (css("warm", { opacity: flP(t, A.fire, 0.4) }), css("rays", { opacity: 0.95 * flP(t, A.fire + 0.1, 0.7), transform: `translate(-50%,-50%) rotate(${t * 7}deg) scale(${3.7 * U})` }));
+      css("halo", { opacity: 0.25 + 0.75 * lit, transform: `translate(-50%,-50%) scale(${0.7 + 0.32 * lit + 0.03 * Math.sin(t * 3.1) + 0.35 * hit})` });
+      const r = flP(t, A.fire, 0.75);
+      css("ring", { opacity: r > 0 && r < 1 ? 0.9 * (1 - r) : 0, transform: `translate(-50%,-50%) scale(${0.3 + 2.9 * flOut(r)})` });
+      css("flash", { opacity: q1 > 0 ? 0.85 * Math.exp(-9 * q1) : 0 });
+      // the flame: cold it breathes, ducks for a moment, then springs up
+      const sp = q1 > 0 ? 0.34 * Math.exp(-4.6 * q1) * Math.sin(14 * q1) : -0.06 * Math.sin(Math.PI * flP(t, A.fire - 0.24, 0.24)),
+        base = 0.93 + 0.07 * flP(t, A.fire, 0.2),
+        tf = `scale(${base - sp * 0.55 + 0.008 * Math.sin(t * 2.3)},${base + sp + 0.012 * Math.sin(t * 2.9)})`;
+      if (gl) (css("flame", { transform: tf }), gl.draw(t, lit, hit));
+      else css("still", { transform: tf, filter: lit < 1 ? `grayscale(${1 - lit}) brightness(${0.75 + 0.25 * lit})` : "none" });
+      css("num", { transform: `translate(calc(-50% - ${R.sh * (1 - flOut(flP(t, A.num, 0.4)))}px),-50%) scale(${1 + 0.5 * Math.max(0, sp)})` });
+      // the number rolls on, digit by digit
+      P.num.querySelectorAll("[data-roll]").forEach((c, i) => {
+        const p = flP(t, A.num + 0.09 * i, 0.5),
+          y = c.dataset.roll === "1" ? flBack(p, 1.5) : p > 0.3 ? 1 : 0;
+        c.style.transform = `translateY(${-50 * y}%)`;
+      });
+      P.num.style.color = lit > 0.55 ? "#7A2A00" : "#3A4560";
+      // the mascot runs in with the torch, leans over, and cheers
+      const p1 = flP(t, 0, 0.62),
+        lean = Math.sin(Math.PI * flP(t, 0.62, 0.44));
+      css("run", { opacity: t < A.joy ? fl01(t * 9) : 0, transform: `translate(${(1 - flOut(p1)) * R.way - 16 * lean * U}px,${(-Math.abs(Math.sin(p1 * Math.PI * 3)) * 15 * (1 - p1 * 0.6) + 3 * lean) * U}px) rotate(${-5 * (1 - p1) - 11 * lean}deg)` });
+      const p2 = flP(t, A.joy, 0.5),
+        idle = still ? 0 : Math.max(0, t - A.joy - 0.7),
+        hop = Math.pow(Math.abs(Math.sin(idle * 2.6)), 1.5) * (idle % 3.6 < 1.21 ? 1 : 0);
+      css("joy", { opacity: t >= A.joy ? 1 : 0, transform: `translateY(${-(Math.sin(Math.PI * fl01(p2 * 1.15)) * 26 + hop * 9) * U}px) scale(${still ? 1 : 0.72 + 0.28 * flBack(p2, 2.6)}) rotate(${Math.sin(idle * 2.6) * 1.5}deg)` });
+      (rise("title", t, A.title), rise("say", t, A.say), rise("week", t, A.week), rise("gold", t, A.gold), rise("go", t, A.go));
+      const p3 = flP(t, A.day, 0.4);
+      (css("band", { transform: `scaleX(${flOut(flP(t, A.day - 0.22, 0.25))})` }), css("tick", { transform: `scale(${p3 <= 0 ? 0 : flBack(p3, 3.4)}) rotate(${(1 - p3) * -50}deg)` }));
+      css("bar", { width: `${100 * (frac(d - 1) + (frac(d) - frac(d - 1)) * flOut(flP(t, A.gold + 0.25, 0.6)))}%` });
+      const x = P.dust.getContext("2d");
+      still || (x.setTransform(R.r, 0, 0, R.r, 0, 0), flameDust(x, R.w, R.h, t, { x: R.x, y: R.y, u: U, dim, big, day: R.day }));
+    };
+    // seconds since it began (the tests stop the clock at a moment: window.__flameT)
+    const now = () => (window.__anaTest && window.__flameT != null ? window.__flameT : (performance.now() - t0) / 1e3),
+      go = () => {
+        if (dead) return;
+        frame(still ? add : now() + add);
+        still || (raf = requestAnimationFrame(go));
+      },
+      later = [],
+      img = Object.assign(new Image(), { src: "./mg-flame.webp" }),
+      begin = () => {
+        if (dead || t0) return;
+        fit();
+        try {
+          gl = still || !img.naturalWidth ? null : flameGL(P.flame, img);
+        } catch {}
+        // (without WebGL the picture itself)
+        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+        t0 = performance.now();
+        // (the second one of a double tap on the page before does nothing)
+        R.skip = () => {
+          const t = now();
+          if (t < 0.6) return !0;
+          if (t + add >= FLAME_AT.go) return !1;
+          (later.forEach(clearTimeout), (add = FLAME_AT.end - t));
+          return !0;
+        };
+        // the sound and the vibration swell before the flame catches (HAP_SETS.streak, SND_SETS.streak: at 0.33 s); then a tap as
+        // today is ticked, on a day with a package its burst instead
+        const snd = () => sfx("streak", !1, 0, !!nt.pack);
+        still ? snd() : later.push(setTimeout(snd, (FLAME_AT.fire - 0.33) * 1e3), nt.pack ? 0 : setTimeout(() => hapTap("pick"), FLAME_AT.day * 1e3));
+        go();
+      };
+    // it begins once its pictures are there, at the latest after a moment
+    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(begin);
+    const w = setTimeout(begin, 1500),
+      re = () => t0 && (fit(), still && go());
+    window.addEventListener("resize", re);
+    return () => {
+      ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), later.forEach(clearTimeout), window.removeEventListener("resize", re), gl && gl.end());
+    };
+  }, []);
+  const done = () => {
+      if (run.current.skip()) return;
+      (onDone(), hapTap());
+    },
+    // with a keyboard: Enter is the button
+    keys = useRef(null),
+    fw = 264 * u,
+    fh = (fw * 720) / 647,
+    cx = 128 * u,
+    // the day's Taler, and a package (of this day, or ones of days before the streak paid any)
+    gold = [nt.daily && _T("+{0} \u{1FA99} Serie", nt.daily), nt.pack && _T("\u{1F381} +{0} \u{1FA99} Extra-Paket", nt.pack)].filter(Boolean);
+  keys.current = done;
+  useEffect(() => {
+    const f = (ev) => ev.key === "Enter" && !(ev.target && ev.target.closest && ev.target.closest("button")) && (ev.preventDefault(), keys.current());
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, []);
+  return e(
+    "div",
+    { ref: root, "data-flame-page": d, role: "dialog", "aria-modal": "true", "aria-label": d === 1 ? _T("Tag 1 geschafft!") : _T("{0} Tage in Folge!", d), onClick: () => run.current.skip(), style: { position: "fixed", inset: 0, zIndex: 80, overflow: "hidden", background: k.a, color: k.ink, WebkitUserSelect: "none", userSelect: "none" } },
+    e("div", { "data-fl": "warm", style: { position: "fixed", inset: 0, background: k.b, opacity: 0, pointerEvents: "none" } }),
+    e("div", { "data-fl": "rays", style: { position: "fixed", width: 300, height: 300, willChange: "transform", opacity: 0, background: `repeating-conic-gradient(${dim ? "rgba(255,190,90,.17)" : "rgba(255,255,255,.34)"} 0 11deg, transparent 11deg 24deg)`, WebkitMaskImage: "radial-gradient(circle, #000 8%, transparent 62%)", maskImage: "radial-gradient(circle, #000 8%, transparent 62%)", pointerEvents: "none" } }),
+    e("div", { "data-fl": "halo", style: { position: "fixed", width: 420 * u, height: 420 * u, borderRadius: "50%", opacity: 0.25, background: `radial-gradient(circle, ${dim ? "rgba(255,190,80,.75), rgba(255,120,30,.28) 45%" : "rgba(255,255,235,.95), rgba(255,235,170,.45) 45%"}, transparent 68%)`, pointerEvents: "none" } }),
+    e("div", { "data-fl": "ring", style: { position: "fixed", width: 170 * u, height: 170 * u, boxSizing: "border-box", borderRadius: "50%", border: `${9 * u}px solid #FFF1C4`, opacity: 0, pointerEvents: "none" } }),
+    e("canvas", { "data-fl": "dust", "aria-hidden": "true", style: { position: "fixed", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 3 } }),
+    // (it scrolls when the window is too low for all of it)
+    e(
+      "div",
+      { "data-fl": "all", style: { position: "relative", height: "100%", overflow: "hidden auto" } },
+      e(
+        "div",
+        { style: { minHeight: "100%", maxWidth: side ? 860 : wide ? 540 : 440, margin: "0 auto", boxSizing: "border-box", padding: side ? "10px max(18px, env(safe-area-inset-right)) 14px max(18px, env(safe-area-inset-left))" : "calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 18px)", display: "flex", flexDirection: side ? "row" : "column", justifyContent: side ? "center" : void 0, gap: side ? 14 : 0, alignItems: side ? "flex-start" : "center", textAlign: "center" } },
+        !side && e("div", { style: { flex: "1 1 0" } }),
+        // the scene
+        e(
+          "div",
+          { "aria-hidden": "true", style: { position: "relative", width: 344 * u, height: 296 * u, flex: "none", margin: side ? "auto 0" : 0 } },
+          e("canvas", { "data-fl": "flame", style: { position: "absolute", left: cx - fw / 2, bottom: 0, width: fw, height: fh, transformOrigin: "50% 96%" } }),
+          e("img", { "data-fl": "still", src: "./mg-flame.webp", alt: "", style: { position: "absolute", left: cx - fw / 2, bottom: 0, width: fw, height: fh, transformOrigin: "50% 96%", visibility: "hidden" } }),
+          e(
+            "div",
+            { "data-fl": "num", className: "ana-display", style: { position: "absolute", left: cx + fw * 0.026, top: 296 * u - fh * 0.185, display: "flex", height: fs * u, fontSize: fs * u, lineHeight: `${fs * u}px`, fontWeight: 700, color: "#3A4560", transform: "translate(-50%,-50%)" } },
+            Array.from({ length: n }, (_, i) => {
+              const a = from.padStart(n, "\u2007")[i],
+                b = to.padStart(n, "\u2007")[i];
+              return e("span", { key: i, style: { display: "block", height: fs * u, overflow: "hidden" } }, e("span", { "data-roll": a === b ? "0" : "1", style: { display: "block" } }, e("span", { style: { display: "block" } }, from ? a : "\u2007"), e("span", { style: { display: "block" } }, b)));
+            }),
+          ),
+          pic("run", "torch"),
+          pic("joy", flamePic(d)),
+          e("div", { "data-fl": "flash", style: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: "50%", opacity: 0, background: "radial-gradient(circle, #FFFDF0, rgba(255,240,190,.75) 30%, transparent 68%)", pointerEvents: "none" } }),
+        ),
+        e(
+          ...(side ? ["div", { style: { flex: "1 1 0", minWidth: 0, maxWidth: 440, margin: "auto 0", display: "flex", flexDirection: "column", alignItems: "center" } }] : [React.Fragment, null]),
+          e("div", { "data-fl": "title", className: "ana-display", style: { fontSize: wide ? 42 : Math.round(Math.max(25, 31 * Math.min(1.15, u))), fontWeight: 700, lineHeight: 1.12, marginTop: low ? 6 : 12, opacity: 0 } }, d === 1 ? _T("Tag 1 geschafft!") : _T("{0} Tage in Folge!", d)),
+          e("div", { "data-fl": "say", className: "ana-body", style: { fontSize: wide ? 20 : 16, fontWeight: 600, lineHeight: 1.35, color: k.soft, marginTop: 4, opacity: 0 } }, say),
+          e("div", { style: { width: "100%", marginTop: low ? 9 : 14 } }, e(FlameWeek, { progress: s, look: k })),
+          e(
+            "div",
+            { "data-fl": "gold", style: { width: "100%", boxSizing: "border-box", marginTop: low ? 8 : 10, padding: "10px 14px 11px", borderRadius: 20, background: k.card, color: dim ? "#fff" : C.ink, textAlign: "left", opacity: 0 } },
+            gold.length > 0 && e("div", { "data-flame-gold": nt.daily + "/" + (nt.pack || 0), style: { display: "flex", flexWrap: "wrap", gap: 7 } }, gold.map((x, i) => e("span", { key: i, className: "ana-display", style: { padding: "4px 11px", borderRadius: 99, fontSize: 15, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", color: dim ? "#FFE08A" : "#8A5000", background: dim ? "rgba(255,190,60,.2)" : "#FFF0CC" } }, x))),
+            nx &&
+              sz[1] > 350 &&
+              e(
+                "div",
+                { style: { display: "flex", alignItems: "center", gap: 9, marginTop: gold.length ? 9 : 0 } },
+                e("div", { style: { flex: 1, height: 10, borderRadius: 9, overflow: "hidden", background: k.hole } }, e("div", { "data-fl": "bar", style: { height: "100%", borderRadius: 9, background: "linear-gradient(90deg, #FFC53D, #F2741E)" } })),
+                e("div", { "aria-hidden": "true", style: { fontSize: 19, lineHeight: 1 } }, "\u{1F381}"),
+              ),
+            nx && e("div", { className: "ana-body", style: { fontSize: 13, fontWeight: 600, lineHeight: 1.35, marginTop: 5, color: dim ? "rgba(255,255,255,.82)" : C.inkSoft } }, left === 1 ? _T("Morgen gibt es das n\xE4chste Paket: +{0} \u{1FA99}", streakGift(nx)) : _T("Noch {0} Tage bis zum n\xE4chsten Paket: +{1} \u{1FA99}", left, streakGift(nx))),
+          ),
+          e("div", { style: { flex: "1.2 1 0" } }),
+          e(
+            "button",
+            {
+              "data-fl": "go",
+              "data-flame-go": "1",
+              type: "button",
+              className: "ana-display",
+              onClick: (ev) => (ev.stopPropagation(), done()),
+              style: { width: "100%", flex: "none", marginTop: low ? 11 : 16, padding: low ? "12px 18px" : "14px 18px", border: "none", borderRadius: 16, fontSize: 18, fontWeight: 700, letterSpacing: 0.2, cursor: "pointer", color: k.btn[0], background: k.btn[1], boxShadow: `0 4px 0 ${k.btn[2]}`, opacity: 0 },
+            },
+            _T("Weiter"),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -31129,8 +31566,6 @@ function ResultScreen({
   daily: dly,
   onDailySeen: dSeen,
   onDailyClaim: dClaim,
-  streak: sn,
-  onStreakSeen: sSeen,
   wrong: wg,
   due: du = 0,
   onDue: goDue,
@@ -31151,15 +31586,14 @@ function ResultScreen({
   const d = starsFor(r),
     c = s !== "test" || e,
     [dl] = useState(dly),
-    [sg] = useState(sn),
     // a new XP level reached with this round
     [lvn] = useState(lvl),
     // something to celebrate
     // (a duel celebrates by itself, once it is won)
     ok = !!lvn || (c && r >= 0.5 && !hd);
   useEffect(() => {
-    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen(), tp && tSeen && tSeen());
-    (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : sg ? "streak" : ok ? "win" : "", s === "quiz" ? d : 0, !!(sg && sg.pack)));
+    (dl && dSeen && dSeen(), lvn && lSeen && lSeen(), tp && tSeen && tSeen());
+    (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : ok ? "win" : "", s === "quiz" ? d : 0));
   }, []);
   return React.createElement(
     "div",
@@ -31259,7 +31693,6 @@ function ResultScreen({
         React.createElement("div", { style: { fontSize: 13, color: pl.k >= pl.T ? C.okText2 : C.inkSoft, marginTop: 1 } }, daysTo(pl.days)),
       ),
     lvn && React.createElement(LevelBanner, { n: lvn }),
-    sg && React.createElement(StreakGiftBanner, { note: sg }),
     dl && React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim }),
     tp && React.createElement(AccountTip, { where: "result", mood: tp[0], title: tp[1], text: tp[2], onAccount: goAccount }),
     React.createElement(WrongList, { items: wg, color: t }),
@@ -32003,12 +32436,11 @@ function BarRow({ label: s, right: r, value: o, color: e, pic: p = null }) {
     React.createElement(ProgressBar, { value: o, color: e, min: 0 }),
   );
 }
-function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst, onAgain: t, onHome: a, onErrors: n, daily: dly, onDailySeen: dSeen, onDailyClaim: dClaim, streak: sn, onStreakSeen: sSeen, level: lvl, onLevelSeen: lSeen }) {
+function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst, onAgain: t, onHome: a, onErrors: n, daily: dly, onDailySeen: dSeen, onDailyClaim: dClaim, level: lvl, onLevelSeen: lSeen }) {
   const [dl] = useState(dly),
-    [sg] = useState(sn),
     [lvn] = useState(lvl);
   useEffect(() => {
-    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen());
+    (dl && dSeen && dSeen(), lvn && lSeen && lSeen());
     sfx(lvn ? "level" : gradeFor(s.total ? s.correct / s.total : 0) <= 4 && s.correct > 0 ? "win" : "");
   }, []);
   const i = s.total ? s.correct / s.total : 0,
@@ -32082,7 +32514,6 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
       ),
       React.createElement("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, marginTop: 4 } }, _T("Bestanden ab 60 %")),
       lvn && React.createElement("div", { style: { display: "flex", justifyContent: "center", marginTop: 22 } }, React.createElement(LevelBanner, { n: lvn })),
-      sg && React.createElement("div", { style: { display: "flex", justifyContent: "center", marginTop: 22 } }, React.createElement(StreakGiftBanner, { note: sg })),
       dl && React.createElement("div", { style: { display: "flex", justifyContent: "center", marginTop: 22 } }, React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim })),
     ),
     React.createElement(SectionLabel, null, _T("NACH REGION")),
@@ -32566,9 +32997,8 @@ function PhysReview({ e, i }) {
       ),
   );
 }
-function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWrong, onAgain, onHome, daily: dly, onDailySeen: dSeen, onDailyClaim: dClaim, streak: sn, onStreakSeen: sSeen, level: lvl, onLevelSeen: lSeen }) {
+function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWrong, onAgain, onHome, daily: dly, onDailySeen: dSeen, onDailyClaim: dClaim, level: lvl, onLevelSeen: lSeen }) {
   const [dl] = useState(dly),
-    [sg] = useState(sn),
     [lvn] = useState(lvl),
     [all, setAll] = useState(!1),
     wd = useWide(),
@@ -32581,7 +33011,7 @@ function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWron
       .filter((v) => v.l.length)
       .map((v) => ({ ...v, r: v.l.filter((x) => x.ok).length }));
   useEffect(() => {
-    (dl && dSeen && dSeen(), sg && sSeen && sSeen(), lvn && lSeen && lSeen());
+    (dl && dSeen && dSeen(), lvn && lSeen && lSeen());
     (sfx(lvn ? "level" : ok ? "win" : "", !0), haptic(lvn ? "level" : ok ? "win" : ""));
   }, []);
   const banner = (x) => x && React.createElement("div", { style: { display: "flex", justifyContent: "center", marginTop: 18 } }, x);
@@ -32603,7 +33033,6 @@ function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWron
       React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } }, "+", o, _T(" XP"), bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null, " \xB7 \u{1FA99} +", e),
       React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 4 } }, _T("Bestanden ab 60 %")),
       banner(lvn && React.createElement(LevelBanner, { n: lvn })),
-      banner(sg && React.createElement(StreakGiftBanner, { note: sg })),
       banner(dl && React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim })),
     ),
     beside(
@@ -34884,6 +35313,9 @@ function TourSpots({ at, fresh, onStep: go, onEnd: end, onStart }) {
     ),
   );
 }
+// the pages with a round's result; the streak's page (FlamePage) follows them. Tests of other things go without it
+const RESULTS = ["result", "examresult", "physresult"],
+  TEST_NO_FLAME = () => typeof window < "u" && !!window.__anaTest && !window.__anaFlame;
 function AnatomiaApp() {
   const [s, r] = useState(null),
     // the phone's look (light or dark), kept up to date (SYS_SCHEME)
@@ -34908,6 +35340,8 @@ function AnatomiaApp() {
     pg = useRef({ from: "", y: {} }),
     pgKey = o.name === "home" ? "home/" + tab : o.name,
     e = (u) => {
+      // the day's first round has made the streak grow: its page (FlamePage) comes between the result and what follows
+      if (s && s.streakNote && RESULTS.includes(o.name) && !RESULTS.includes(u.name) && !TEST_NO_FLAME()) u = { name: "flame", next: u };
       ((pg.current.y[pgKey] = window.scrollY || 0), (pg.current.from = o.name), u.name === "home" && (u.tab || u.q || u.unlock) && setTab(u.tab || "learn"), go(u));
     },
     toTab = (k) => {
@@ -35230,7 +35664,7 @@ function AnatomiaApp() {
     },
     // the challenges done since they were shown last are shown now (result screen, menu); on the menu today's three are
     // also kept, so that they stay the same all day
-    // a streak gift is shown once
+    // the streak's page is shown once
     streakShown = () =>
       r((p) => {
         if (!p.streakNote) return p;
@@ -35280,6 +35714,14 @@ function AnatomiaApp() {
         ? { ...o, ...remAt, streakGift: o.streak, streakCoins: c, streakNote: { days: o.streak, daily: day, pack: g.taler, packDay: g.day } }
         : { ...o, ...remAt, streakGift: o.streak };
     };
+  const fn = s && s.streakNote;
+  useEffect(() => {
+    fn && flameLoad(fn.days);
+  }, [!!fn]);
+  useEffect(() => {
+    // (the app closed on the result, or a round without one: it comes on the menu, but only on the same day)
+    if (fn && o.name === "home" && o.spot == null) s.lastDay === todayStr() && !TEST_NO_FLAME() ? e({ name: "flame", next: o }) : streakShown();
+  }, [!!fn, o]);
   // the sounds follow their switch in the settings
   SND.on = !!s && s.sound !== !1;
   HAP.on = !!s && s.vibration !== !1;
@@ -35857,8 +36299,6 @@ function AnatomiaApp() {
       daily: dailyFresh(s),
       onDailySeen: dailyShown,
       onDailyClaim: dailyCollect,
-      streak: s.streakNote,
-      onStreakSeen: streakShown,
       level: s.levelNote,
       onLevelSeen: levelShown,
       result: o.result,
@@ -35915,6 +36355,7 @@ function AnatomiaApp() {
       onFail: () => e({ name: "stats" }),
     });
   else if (o.name === "streak") A = React.createElement(StreakScreen, { progress: s, onExit: () => e({ name: "home" }) });
+  else if (o.name === "flame") A = React.createElement(FlamePage, { note: s.streakNote, progress: s, onSeen: streakShown, onDone: () => e(o.next || { name: "home" }) });
   else if (o.name === "xplog") A = React.createElement(XpScreen, { progress: s, onExit: () => e({ name: "home" }) });
   else if (o.name === "figatlas")
     A = React.createElement(FigureAtlasScreen, {
@@ -36175,8 +36616,6 @@ function AnatomiaApp() {
       daily: dailyFresh(s),
       onDailySeen: dailyShown,
       onDailyClaim: dailyCollect,
-      streak: s.streakNote,
-      onStreakSeen: streakShown,
       level: s.levelNote,
       onLevelSeen: levelShown,
       result: o.result,
@@ -36246,8 +36685,6 @@ function AnatomiaApp() {
       daily: dailyFresh(s),
       onDailySeen: dailyShown,
       onDailyClaim: dailyCollect,
-      streak: s.streakNote,
-      onStreakSeen: streakShown,
       level: s.levelNote,
       onLevelSeen: levelShown,
       // a guest: why an account, after the first lesson and then every third
