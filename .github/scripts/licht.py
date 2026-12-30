@@ -1,13 +1,16 @@
-# How each marked structure lights up on its picture (index.html: areaLit, MarkGlow), measured from the pictures: written as field
-# "c" into window.ANATOMIA_AREAS, two letters for each outlined area in the order of their numbers. To be run again when a
-# picture or an outline has changed (needs Pillow and numpy):
+# How each structure is marked on its picture (index.html: MARKS, areaLit, MarkGlow), measured from the pictures: written as field
+# "c" into window.ANATOMIA_AREAS, three letters for each outlined area in the order of their numbers: the colour of the line around
+# it, then how the area itself is lit. To be run again when a picture or an outline has changed (needs Pillow and numpy):
 #
 #     python3 .github/scripts/licht.py            writes index.html
 #     python3 .github/scripts/licht.py --pruefen  only tells whether it is up to date
 #
+# The line is blue, green or orange: the one that goes with the colour of the area (LINE_FOR), so that like structures look alike,
+# but where that one does not show well enough on this picture and another one shows better, the other (line).
 # An area keeps its own colour and only gets stronger in it: a pale one fuller, a light one a little darker, a dark one brighter,
 # by as much as it takes to be seen equally well on all of them (ZIEL, a colour distance after CIEDE2000, in the middle of its
-# points). What has no colour, the drawings in black and white, takes a light blue; what is black there turns blue itself.
+# points; the page shows GLOW of it). What has no colour, the drawings in black and white, takes a light tone of the line's colour;
+# what is black there turns that colour itself.
 import json, os, sys
 import numpy as np
 from multiprocessing import Pool
@@ -17,7 +20,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 MARK = "window.ANATOMIA_AREAS = "
 ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 ZIEL, ZIEL_SCHWARZ = 10.5, 13
-PALE, BLUE = np.array([0xBF, 0xD6, 0xFF]) / 255, np.array([0x17, 0x69, 0xE0]) / 255
+GLOW = 0.6
+rgb = lambda h: np.array([int(h[i : i + 2], 16) for i in (0, 2, 4)]) / 255
+# as MARKS in the page: the line, and the light tone for what has no colour of its own
+MARKS = {"b": (rgb("1769E0"), rgb("BFD6FF")), "g": (rgb("0A9A4A"), rgb("BFEBCD")), "o": (rgb("E85D00"), rgb("FFD9B8"))}
 
 
 def outline(s):
@@ -57,8 +63,8 @@ def lab(c):
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def distance(p, q):
-    """how different two sets of points look, in the middle (CIEDE2000)"""
+def distances(p, q):
+    """how different two sets of points look, point by point (CIEDE2000)"""
     (L1, a1, b1), (L2, a2, b2) = lab(p).T, lab(q).T
     Cm = (np.hypot(a1, b1) + np.hypot(a2, b2)) / 2
     G = 0.5 * (1 - np.sqrt(Cm**7 / (Cm**7 + 25.0**7)))
@@ -74,7 +80,12 @@ def distance(p, q):
     T = 1 - 0.17 * cos(hm - 30) + 0.24 * cos(2 * hm) + 0.32 * cos(3 * hm + 6) - 0.2 * cos(4 * hm - 63)
     SL, SC, SH = 1 + 0.015 * (Lm - 50) ** 2 / np.sqrt(20 + (Lm - 50) ** 2), 1 + 0.045 * Cm, 1 + 0.015 * Cm * T
     RT = -2 * np.sqrt(Cm**7 / (Cm**7 + 25.0**7)) * np.sin(np.radians(60 * np.exp(-(((hm - 275) / 25) ** 2))))
-    return float(np.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * dC / SC * dH / SH).mean())
+    return np.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * dC / SC * dH / SH)
+
+
+def distance(p, q):
+    """the same, in the middle"""
+    return float(distances(p, q).mean())
 
 
 # what the page draws (MarkGlow), in the way browsers reckon it
@@ -84,13 +95,13 @@ def fuller(p, b, s):
     return np.clip(y + s * (p - y), 0, 1)
 
 
-def pale(p, b):
-    return np.clip(p * PALE * b, 0, 1)
+def pale(p, b, m):
+    return np.clip(p * MARKS[m][1] * b, 0, 1)
 
 
-def blue(p, k):
-    p = p * PALE
-    return p + k * (1 - (1 - p) * (1 - BLUE) - p)
+def black(p, k, m):
+    p = p * MARKS[m][1]
+    return p + k * (1 - (1 - p) * (1 - MARKS[m][0]) - p)
 
 
 def smooth(x, a, b):
@@ -98,18 +109,19 @@ def smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def look(p):
-    """the two letters for an area with these points"""
+def look(p, m):
+    """how an area with these points and a line of the colour m is lit: two letters, and the function that does it"""
     L, a, b = lab(p).T
     C, light = np.hypot(a, b), float(L.mean())
     if np.median(C) < 4:
         u = round(float(np.clip((88 - light) / 100, 0, 0.3)), 2)
-        if light >= 35 and distance(p, pale(p, 1 + u)) >= 9:
-            return "-" + ALPH[round(u * 100)]
+        if light >= 35 and distance(p, pale(p, 1 + u, m)) >= 9:
+            return "-" + ALPH[round(u * 100)], lambda q: pale(q, 1 + u, m)
         for k in np.arange(0.16, 1.0, 0.04):
-            if distance(p, blue(p, k)) >= ZIEL_SCHWARZ:
+            if distance(p, black(p, k, m)) >= ZIEL_SCHWARZ:
                 break
-        return "_" + ALPH[round(round(float(k), 2) * 50)]
+        k = round(round(float(k), 2) * 50)
+        return "_" + ALPH[k], lambda q: black(q, k / 50, m)
     c, h = max(4.0, float(np.percentile(C, 75))), float(np.degrees(np.arctan2(b.mean(), a.mean())) % 360)
     # colours that are strongest when they are light (yellow, green, turquoise) turn brown when made darker: they hardly are
     pure = smooth(h, 45, 80) * (1 - smooth(h, 205, 245))
@@ -119,13 +131,66 @@ def look(p):
         B, S = float(np.clip(1 + (b - 1) * t, 0.76, 1.42)), float(np.clip(1 + (s - 1) * t, 1.15, 4.15))
         if distance(p, fuller(p, B, S)) >= ZIEL:
             break
-    return ALPH[round((round(B, 2) - 0.7) * 80)] + ALPH[round((round(S, 2) - 1) * 20)]
+    u, v = round((round(B, 2) - 0.7) * 80), round((round(S, 2) - 1) * 20)
+    return ALPH[u] + ALPH[v], lambda q: fuller(q, 0.7 + u / 80, 1 + v / 20)
+
+
+def beside(im, area):
+    """the colours along the edge of an area where the line runs: those just inside and those just outside of it"""
+    H, W = im.shape[:2]
+    P = [np.array(outline(s)) * [W, H] for s in area.split(" ")]
+    ends = [np.roll(z, -1, 0) for z in P]
+
+    def inside(x, y):
+        n = 0
+        for a, b in zip(P, ends):
+            c = (a[:, 1] > y) != (b[:, 1] > y)
+            n += int(np.count_nonzero(x < (b[c, 0] - a[c, 0]) * (y - a[c, 1]) / (b[c, 1] - a[c, 1]) + a[c, 0]))
+        return n % 2 == 1
+
+    d, step, o = max(1.5, 0.0055 * W), max(1.0, sum(np.hypot(*(b - a).T).sum() for a, b in zip(P, ends)) / 90), ([], [])
+    for a, b in ((a, b) for z in zip(P, ends) for a, b in zip(*z)):
+        l = np.hypot(*(b - a))
+        for t in np.arange(min(step, l) / 2, l, step):
+            for s in (1, -1):
+                x, y = a + (b - a) * t / l + s * d * np.array([a[1] - b[1], b[0] - a[0]]) / l
+                if 0 <= x < W and 0 <= y < H:
+                    o[0 if inside(x, y) else 1].append(im[int(y), int(x)] / 255)
+    return [np.array(x) for x in o]
+
+
+# the line for an area whose colour has this hue (up to so many degrees); for one that is nearly grey: a bone, a drawing
+LINE_FOR = [(68, "g"), (165, "b"), (300, "o"), (360, "g")]
+LINE_PALE = "o"
+
+
+def line(p, near, out):
+    """the colour of the line around an area with these points, at its edge and beside it: b, g or o"""
+    _, a, b = lab(p).T
+    e = lab(near if len(near) > 2 else p).mean(0)
+    c, h = np.hypot(e[1], e[2]), np.degrees(np.arctan2(e[2], e[1])) % 360
+    m = LINE_PALE if c < 14 or np.median(np.hypot(a, b)) < 4 else next(m for u, m in LINE_FOR if h < u or u == 360)
+    if min(len(near), len(out)) < 3:
+        return m
+    # how well each one shows on most of the way around: against the area's edge and the whole of it, lit, and against what lies
+    # beside it
+    s = {}
+    for k, v in MARKS.items():
+        lit = look(p, k)[1]
+        s[k] = min(np.percentile(distances(x, np.repeat(v[0][None], len(x), 0)), 25) for x in [(1 - GLOW) * x + GLOW * lit(x) for x in (near, p)] + [out])
+    best = max(s, key=s.get)
+    return best if s[m] < 28 and s[best] >= s[m] + 4 else m
 
 
 def picture(kv):
     name, v = kv
     im = np.asarray(Image.open(os.path.join(ROOT, name)).convert("RGB"))
-    return name, "".join(look(points(im, v["a"][k])) for k in sorted(v["a"], key=int))
+    o = ""
+    for k in sorted(v["a"], key=int):
+        p = points(im, v["a"][k])
+        m = line(p, *beside(im, v["a"][k]))
+        o += m + look(p, m)[0]
+    return name, o
 
 
 if __name__ == "__main__":
@@ -137,7 +202,7 @@ if __name__ == "__main__":
         new = dict(pool.map(picture, [(k, v) for k, v in data.items() if v["a"]], chunksize=2))
     old = {k: v["c"] for k, v in data.items() if v.get("c")}
     other = [k for k in data if new.get(k) != old.get(k)]
-    print(sum(len(c) // 2 for c in new.values()), "Flächen auf", len(new), "Bildern;", len(other), "Bilder neu" + (": " + ", ".join(other[:8]) if other else ""))
+    print(sum(len(c) // 3 for c in new.values()), "Flächen auf", len(new), "Bildern;", len(other), "Bilder neu" + (": " + ", ".join(other[:8]) if other else ""))
     if "--pruefen" in sys.argv:
         sys.exit(1 if other else 0)
     for k, v in data.items():
