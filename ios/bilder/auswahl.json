@@ -1,5 +1,5 @@
 {
-  "geraete": ["ipad"],
-  "sprachen": ["nb"],
-  "ansichten": ["10-dunkel"]
+  "geraete": ["iphone", "ipad"],
+  "sprachen": ["de", "en", "es", "sv", "nb"],
+  "ansichten": []
 }
