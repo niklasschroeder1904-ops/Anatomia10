@@ -15137,7 +15137,7 @@ const STORAGE_KEY = "anatomia-v1",
             v = b.getChannelData(0);
           for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1;
           ((q.buffer = b), (w.type = "bandpass"), (w.Q.value = 0.8), w.frequency.setValueAtTime(f * 0.5, t0 + at), w.frequency.exponentialRampToValueAtTime(f * 5, t0 + at + len * 0.48), w.frequency.exponentialRampToValueAtTime(f, t0 + at + len));
-          (g.gain.setValueAtTime(1e-4, t0 + at), g.gain.exponentialRampToValueAtTime(0.16, t0 + at + len * 0.46), g.gain.exponentialRampToValueAtTime(1e-4, t0 + at + len));
+          (g.gain.setValueAtTime(0.006, t0 + at), g.gain.exponentialRampToValueAtTime(0.16, t0 + at + len * 0.46), g.gain.exponentialRampToValueAtTime(1e-4, t0 + at + len));
           (q.connect(w), w.connect(g), g.connect(c.destination), q.start(t0 + at), q.stop(t0 + at + len));
           return;
         }
@@ -20370,7 +20370,7 @@ function FlameWeek({ progress: s, look: k }) {
     e = React.createElement;
   return e(
     "div",
-    { "data-fl": "week", role: "img", "aria-label": _T("Heute ist abgehakt"), style: { width: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(7, 1fr)", padding: "10px 8px 12px", borderRadius: 20, background: k.card } },
+    { "data-fl": "week", role: "img", "aria-label": _T("Heute ist abgehakt"), style: { width: "100%", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(7, 1fr)", padding: "10px 8px 12px", borderRadius: 20, background: k.card, opacity: 0 } },
     c.map((v, i) =>
       e(
         "div",
@@ -20406,7 +20406,8 @@ function FlameWeek({ progress: s, look: k }) {
     ),
   );
 }
-function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
+// wait: the page comes as the app opens, the loading screen still lies over it
+function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
   const [nt] = useState(nt0 || { days: Math.max(1, s.streak || 1), daily: 0, pack: 0 }),
     d = nt.days,
     big = !!(FLAME_MILES[d] || streakGift(d)),
@@ -20489,6 +20490,8 @@ function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
       const A = FLAME_AT,
         U = R.u,
         lit = still ? 1 : flP(t, A.fire, 0.42),
+        // flame and number fade in (before the start nothing but the ground is there)
+        there = fl01(t * 7),
         q1 = t - A.fire,
         hit = q1 > 0 ? Math.exp(-5.5 * q1) : 0;
       // the ground turns warm; rays turn behind the flame
@@ -20501,9 +20504,9 @@ function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
       const sp = q1 > 0 ? 0.34 * Math.exp(-4.6 * q1) * Math.sin(14 * q1) : -0.06 * Math.sin(Math.PI * flP(t, A.fire - 0.24, 0.24)),
         base = 0.93 + 0.07 * flP(t, A.fire, 0.2),
         tf = `scale(${base - sp * 0.55 + 0.008 * Math.sin(t * 2.3)},${base + sp + 0.012 * Math.sin(t * 2.9)})`;
-      if (gl) (css("flame", { transform: tf }), gl.draw(t, lit, hit));
-      else css("still", { transform: tf, filter: lit < 1 ? `grayscale(${1 - lit}) brightness(${0.75 + 0.25 * lit})` : "none" });
-      css("num", { transform: `translate(calc(-50% - ${R.sh * (1 - flOut(flP(t, A.num, 0.4)))}px),-50%) scale(${1 + 0.5 * Math.max(0, sp)})` });
+      if (gl) (css("flame", { transform: tf, opacity: there }), gl.draw(t, lit, hit));
+      else css("still", { transform: tf, opacity: there, filter: lit < 1 ? `grayscale(${1 - lit}) brightness(${0.75 + 0.25 * lit})` : "none" });
+      css("num", { opacity: there, transform: `translate(calc(-50% - ${R.sh * (1 - flOut(flP(t, A.num, 0.4)))}px),-50%) scale(${1 + 0.5 * Math.max(0, sp)})` });
       // the number rolls on, digit by digit
       P.num.querySelectorAll("[data-roll]").forEach((c, i) => {
         const p = flP(t, A.num + 0.09 * i, 0.5),
@@ -20558,10 +20561,13 @@ function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
         still ? snd() : later.push(setTimeout(snd, (FLAME_AT.fire - 0.33) * 1e3), nt.pack ? 0 : setTimeout(() => hapTap("pick"), FLAME_AT.day * 1e3));
         go();
       };
-    // it begins once its pictures are there, at the latest after a moment
-    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(begin);
-    const w = setTimeout(begin, 1500),
+    // it begins once its pictures are there, at the latest after a moment; as the app opens, once the loading screen has gone (the
+    // iPhone app draws its own, which fades after the page has reported)
+    const hold = wait ? 900 : 0,
+      ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
+      w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), still && go());
+    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(() => (hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), later.forEach(clearTimeout), window.removeEventListener("resize", re), gl && gl.end());
@@ -20608,7 +20614,7 @@ function FlamePage({ note: nt0, progress: s, onSeen, onDone }) {
           e("img", { "data-fl": "still", src: "./mg-flame.webp", alt: "", style: { position: "absolute", left: cx - fw / 2, bottom: 0, width: fw, height: fh, transformOrigin: "50% 96%", visibility: "hidden" } }),
           e(
             "div",
-            { "data-fl": "num", className: "ana-display", style: { position: "absolute", left: cx + fw * 0.026, top: 296 * u - fh * 0.185, display: "flex", height: fs * u, fontSize: fs * u, lineHeight: `${fs * u}px`, fontWeight: 700, color: "#3A4560", transform: "translate(-50%,-50%)" } },
+            { "data-fl": "num", className: "ana-display", style: { position: "absolute", left: cx + fw * 0.026, top: 296 * u - fh * 0.185, display: "flex", height: fs * u, fontSize: fs * u, lineHeight: `${fs * u}px`, fontWeight: 700, color: "#3A4560", transform: "translate(-50%,-50%)", opacity: 0 } },
             Array.from({ length: n }, (_, i) => {
               const a = from.padStart(n, "\u2007")[i],
                 b = to.padStart(n, "\u2007")[i];
@@ -35718,9 +35724,9 @@ function AnatomiaApp() {
   useEffect(() => {
     fn && flameLoad(fn.days);
   }, [!!fn]);
-  useEffect(() => {
-    // (the app closed on the result, or a round without one: it comes on the menu, but only on the same day)
-    if (fn && o.name === "home" && o.spot == null) s.lastDay === todayStr() && !TEST_NO_FLAME() ? e({ name: "flame", next: o }) : streakShown();
+  useLayoutEffect(() => {
+    // (the app closed on the result, or a round without one: it comes instead of the menu, but only on the same day)
+    if (fn && o.name === "home" && o.spot == null) s.lastDay === todayStr() && !TEST_NO_FLAME() ? e({ name: "flame", next: o, wait: !pg.current.from }) : streakShown();
   }, [!!fn, o]);
   // the sounds follow their switch in the settings
   SND.on = !!s && s.sound !== !1;
@@ -36355,7 +36361,7 @@ function AnatomiaApp() {
       onFail: () => e({ name: "stats" }),
     });
   else if (o.name === "streak") A = React.createElement(StreakScreen, { progress: s, onExit: () => e({ name: "home" }) });
-  else if (o.name === "flame") A = React.createElement(FlamePage, { note: s.streakNote, progress: s, onSeen: streakShown, onDone: () => e(o.next || { name: "home" }) });
+  else if (o.name === "flame") A = React.createElement(FlamePage, { note: s.streakNote, progress: s, wait: o.wait, onSeen: streakShown, onDone: () => e(o.next || { name: "home" }) });
   else if (o.name === "xplog") A = React.createElement(XpScreen, { progress: s, onExit: () => e({ name: "home" }) });
   else if (o.name === "figatlas")
     A = React.createElement(FigureAtlasScreen, {

@@ -591,7 +591,7 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       # the streak's page after the day's first round, as the app shows it: twelve days, written into its storage before the page
-      # starts (only here, in the simulator's copy of the app). A film and photos to look at, nothing fails: whether the page works
+      # starts (only here, in the simulator's copy of the app). A film and a photo to look at, nothing fails: whether the page works
       # is checked in Safari's engine (safari-bilder.yml)
       - name: Flamme filmen
         timeout-minutes: 10
@@ -609,7 +609,8 @@ jobs:
               var k = "ana:anatomia-v1", s = JSON.parse(localStorage.getItem(k) || "{}"), i, day = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(function (x) { return String(x).padStart(2, "0"); }).join("-"); };
               s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
               s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
-              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 0, packDay: 12 };
+              // (without reminders, else iOS's question whether they may come lies over the page)
+              s.remind = s.remindLive = false; s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 0, packDay: 12 };
               localStorage.setItem(k, JSON.stringify(s));
             } catch (e) {}
           })();
@@ -621,10 +622,11 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/flamme.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
           lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          for i in 1 2 3; do sleep 12; lim 60 xcrun simctl io "$UDID" screenshot "tour/flamme-$i.png" > /dev/null 2>&1 || true; done
+          sleep 75
           kill -INT $VID 2>/dev/null || true
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
           kill -9 $VID 2>/dev/null || true
+          lim 60 xcrun simctl io "$UDID" screenshot tour/flamme.png > /dev/null 2>&1 || true
           ls -la tour
 
       - name: Film aufheben

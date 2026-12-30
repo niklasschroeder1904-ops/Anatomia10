@@ -23,8 +23,10 @@ const RUNS = [["hell", 393, 852, 12, 0, "de"], ["dunkel", 393, 852, 30, 1, "de"]
     }, [days, ui]);
     await p.goto((process.env.URL || "http://127.0.0.1:8080") + "/index.html");
     await p.waitForSelector("[data-flame-page]", { timeout: 90000 });
-    // it has begun once its canvas has the size of the window
-    await p.waitForFunction(() => document.querySelector('canvas[data-fl="dust"]').width === innerWidth * 2, null, { timeout: 20000 });
+    // it has begun once its canvas has the size of the window; before, only the ground is there
+    const begun = () => p.waitForFunction(() => document.querySelector('canvas[data-fl="dust"]').width === innerWidth * 2, null, { timeout: 20000 });
+    (await p.evaluate(() => document.querySelector('canvas[data-fl="dust"]').width !== 300 || ["num", "title", "say", "week", "gold", "go"].every((w) => +getComputedStyle(document.querySelector(`[data-fl="${w}"]`)).opacity === 0))) || bad.push("vor dem Anfang schon etwas zu sehen");
+    await begun();
     const gl = await p.evaluate(() => getComputedStyle(document.querySelector('canvas[data-fl="flame"]')).visibility === "visible");
     const share = [];
     for (const t of AT) {
@@ -43,7 +45,7 @@ const RUNS = [["hell", 393, 852, 12, 0, "de"], ["dunkel", 393, 852, 30, 1, "de"]
     z.title.includes(String(days)) || bad.push("Titel"); z.num === String(days) || bad.push("Zahl " + z.num); z.say && z.gold || bad.push("Text fehlt"); z.go || bad.push("Knopf nicht im Bild"); z.out && bad.push("Text ragt hinaus");
     // now with its clock running: a tap jumps to the end, the button leads on
     await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ana:anatomia-v1")); s.streakNote = { days: s.streak, daily: 30, pack: 0 }; localStorage.setItem("ana:anatomia-v1", JSON.stringify(s)); });
-    await p.reload(); await p.waitForSelector("[data-flame-page]", { timeout: 90000 });
+    await p.reload(); await p.waitForSelector("[data-flame-page]", { timeout: 90000 }); await begun();
     const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(), f = () => { n++; const t = performance.now() - t0; t > 1500 ? r(Math.round((n * 1e3) / t)) : requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     await p.evaluate(() => document.querySelector("[data-flame-page]").click()); await p.waitForTimeout(250);
     (await p.evaluate(() => +getComputedStyle(document.querySelector("[data-flame-go]")).opacity > 0.98)) || bad.push("Tippen springt nicht ans Ende");
