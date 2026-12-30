@@ -24,7 +24,7 @@ struct AnatomiaApp: App {
                     .ignoresSafeArea()
                 // the loading animation (SplashView) over the web view until the page reports that the app is on screen
                 if splash.visible {
-                    SplashView()
+                    SplashView(clock: splash.clock)
                         .ignoresSafeArea()
                         // it comes a little nearer as it goes, like the web app's
                         .transition(.scale(scale: 1.18).combined(with: .opacity))

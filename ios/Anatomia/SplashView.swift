@@ -7,27 +7,58 @@ import SwiftUI
 /// the page's big scripts, so its animation would stand still while the page loads. AnatomiaApp lays it over the web view
 /// until the page reports that the app is on screen (SplashModel).
 struct SplashView: View {
+    let clock: SplashClock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var phone
-    @State private var start = Date()
     @State private var look = AppLook.kept
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { timeline in
             Canvas { context, size in
-                SplashScene.draw(in: &context, size: size, t: timeline.date.timeIntervalSince(start), still: reduceMotion,
+                SplashScene.draw(in: &context, size: size, t: clock.time(at: timeline.date, still: reduceMotion), still: reduceMotion,
                                  dark: look == "auto" ? phone == .dark : look == "dark")
             }
         }
         // the colour of the launch screen: the ground's run of colour comes over it
         .background(Color("LaunchBackground"))
         .accessibilityHidden(true)
-        // felt as well: the two halves as they meet, then the first heartbeat, when the brain is at its largest
-        .onAppear {
-            if !reduceMotion {
-                Haptics.shared.startScreen(clap: SplashScene.clap, beat: SplashScene.beatStart + 0.3)
-            }
+    }
+}
+
+/// The animation's own time: it begins with the first picture drawn and does not jump while the head comes together. A start
+/// that stutters (the web view is made at the same moment) would swallow just that.
+final class SplashClock {
+    /// when the first picture was drawn
+    private(set) var begun: Date?
+    private var last = Date()
+    private var t = 0.0
+    private var felt = false
+
+    /// the time (s) of the picture drawn at `now`
+    func time(at now: Date, still: Bool) -> Double {
+        if begun == nil {
+            begun = Date()
+        } else {
+            let step = max(0, now.timeIntervalSince(last))
+            t += t < 1.2 ? min(step, 0.05) : step
         }
+        last = now
+        // felt as well: the two halves as they meet, then the first heartbeat, when the brain is at its largest. A little
+        // ahead, so that the vibration is not late
+        if !felt && !still && t > SplashScene.clap - 0.15 {
+            felt = true
+            let clap = SplashScene.clap - t
+            let beat = SplashScene.beatStart + 0.3 - t
+            DispatchQueue.main.async { Haptics.shared.startScreen(clap: max(0, clap), beat: max(0.2, beat)) }
+        }
+        return t
+    }
+
+    /// from the beginning again
+    func restart() {
+        begun = nil
+        t = 0
+        felt = false
     }
 }
 
@@ -50,7 +81,7 @@ enum AppLook {
 /// the app is on screen, at least 1.6 s so that the animation can be seen, at the latest after 20 s.
 final class SplashModel: ObservableObject {
     @Published private(set) var visible = true
-    private var shownAt = Date()
+    let clock = SplashClock()
     private var fallback: DispatchWorkItem?
 
     init() {
@@ -60,7 +91,7 @@ final class SplashModel: ObservableObject {
     /// the app is on screen: the animation fades out (once it has been shown long enough)
     func done() {
         guard visible else { return }
-        let wait = max(0, 1.6 - Date().timeIntervalSince(shownAt))
+        let wait = max(0, 1.6 - Date().timeIntervalSince(clock.begun ?? Date()))
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self = self, self.visible else { return }
             self.fallback?.cancel()
@@ -72,7 +103,7 @@ final class SplashModel: ObservableObject {
 
     /// the page loads again (iOS ended its process): the animation is shown again meanwhile
     func show() {
-        shownAt = Date()
+        clock.restart()
         visible = true
         armFallback()
     }
@@ -219,6 +250,17 @@ enum SplashScene {
         guard let g = glyphs[c] else { return nil }
         return Letter(width: g.0, shape: outline(g.1))
     }
+
+    /// "Anatomin" in one piece, once all its letters stand (a hundredth of the letter size between them)
+    static let name: Path = {
+        var p = Path()
+        var x = 0.0
+        for letter in word.dropLast() {
+            p.addPath(letter.shape, transform: CGAffineTransform(translationX: x, y: 0))
+            x += letter.width + 10
+        }
+        return p
+    }()
 
     /// an SVG path of M, L, Q, C and Z with absolute places, everything apart by blanks
     static func outline(_ d: String) -> Path {
@@ -434,11 +476,19 @@ enum SplashScene {
         var x: Double = middle - total / 2
         var c = ctx
         c.addFilter(.shadow(color: rgb(6, 20, 90, 0.35), radius: 0.15 * size, x: 0, y: 0.06 * size))
+        let stands = t > 1.6
+        if stands {
+            var all = c
+            all.translateBy(x: x, y: top + 0.919 * size)
+            all.scaleBy(x: unit, y: unit)
+            all.fill(name, with: .color(.white))
+        }
         for (i, letter) in word.enumerated() {
             let width: Double = letter.width * unit + space
             var l = c
             l.translateBy(x: x, y: top)
             x += width
+            if stands && i < word.count - 1 { continue }
             if i < word.count - 1 {
                 let p = progress(t, 0.56 + 0.045 * Double(i), 0.6)
                 guard p > 0 else { continue }
