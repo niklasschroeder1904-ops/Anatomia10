@@ -10,7 +10,7 @@ name: iPhone-App prüfen
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
 # and the countdown planned for the next evenings, and the names read aloud (VoiceTests): heard on silent, a voice for each
 # language, a recording of the app's own voices. A third one goes through the first steps of a new app to its first lesson
-# ("einfuehrung").
+# ("einfuehrung", there also a film of the streak's burning flame).
 on:
   push:
     branches: [main]
@@ -460,7 +460,9 @@ jobs:
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep "^Trennung:" test.log || true
           grep "^Von selbst gestartet:" test.log || true
-          grep -q "Executed 24 tests, with 0 failures" test.log || { echo "nicht alle vierundzwanzig Prüfungen gelaufen"; exit 1; }
+          # as many as there are in the three files
+          N=$(cat ios/AnatomiaTests/WidgetTests.swift ios/AnatomiaTests/ReminderTests.swift ios/AnatomiaTests/VoiceTests.swift | grep -cE '^ *func test')
+          grep -q "Executed $N tests, with 0 failures" test.log || { echo "nicht alle $N Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
       - name: Bilder des Widgets aufheben
@@ -559,11 +561,13 @@ jobs:
             lim 120 xcrun simctl erase "$UDID" || true
             lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
           fi
-          xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
+          # so can any other word to it: on 30 December 2026 one of them never came back, until the 45 minutes were over
+          two() { lim "$@" || { echo "noch einmal: $*" >&2; sleep 10; lim "$@"; }; }
+          two 300 xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
           mkdir -p tour
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/rundgang.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
-          xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          two 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
           # the page writes how far it came into its storage (a database of WebKit, its texts in UTF-16)
           cat > stand.py <<'EOF'
           import os, sys
@@ -573,7 +577,7 @@ jobs:
                       b = open(os.path.join(d, f), "rb").read(); i = b.rfind("TOUR-".encode("utf-16-le"))
                       if i >= 0: print(b[i:i + 160].decode("utf-16-le", "ignore").split("\0")[0][:70])
           EOF
-          DATA=$(xcrun simctl get_app_container "$UDID" de.anatomia.app data); T0=$SECONDS; R=""
+          DATA=$(two 120 xcrun simctl get_app_container "$UDID" de.anatomia.app data); T0=$SECONDS; R=""
           # 72 looks, not twelve minutes: on 27 December 2026 the whole Mac stood still for eleven minutes in the middle of the
           # steps, the simulator's clock, too; it reached the lesson right after the check had given up
           for i in $(seq 1 72); do sleep 10; R=$(python3 stand.py "$DATA" | tail -n 1); [ -z "$R" ] || break; done
@@ -584,6 +588,44 @@ jobs:
           kill -9 $VID 2>/dev/null || true
           ls -la tour
           case "$R" in *TOUR-FERTIG*) ;; *) echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1;; esac
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      # the streak's page after the day's first round, as the app shows it: twelve days, written into its storage before the page
+      # starts (only here, in the simulator's copy of the app). A film and photos to look at, nothing fails: whether the page works
+      # is checked in Safari's engine (safari-bilder.yml)
+      - name: Flamme filmen
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          lim 60 xcrun simctl terminate "$UDID" de.anatomia.app || true
+          APP=$(lim 60 xcrun simctl get_app_container "$UDID" de.anatomia.app app)
+          cat > flamme.py <<'EOF'
+          import sys
+          p = sys.argv[1]; t = open(p, encoding="utf-8").read()
+          s = """<script>
+          (function () {
+            try {
+              var k = "ana:anatomia-v1", s = JSON.parse(localStorage.getItem(k) || "{}"), i, day = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(function (x) { return String(x).padStart(2, "0"); }).join("-"); };
+              s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
+              s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
+              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 0, packDay: 12 };
+              localStorage.setItem(k, JSON.stringify(s));
+            } catch (e) {}
+          })();
+          </script>"""
+          assert t.count("<head>") == 1
+          open(p, "w", encoding="utf-8").write(t.replace("<head>", "<head>" + s))
+          EOF
+          python3 flamme.py "$APP/Web/index.html"
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/flamme.mp4 > /dev/null 2>&1 & VID=$!
+          sleep 2
+          lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          for i in 1 2 3; do sleep 12; lim 60 xcrun simctl io "$UDID" screenshot "tour/flamme-$i.png" > /dev/null 2>&1 || true; done
+          kill -INT $VID 2>/dev/null || true
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
+          kill -9 $VID 2>/dev/null || true
+          ls -la tour
 
       - name: Film aufheben
         if: always()
