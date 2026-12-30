@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v296";
+window.ANA_V = "anatomia-v297";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -9365,54 +9365,75 @@ const areaLit = (src, ar, m) => {
     ];
   });
 };
-// a thin or a tiny structure, a vessel, a nerve, a hole in a bone, shines softly beyond its edge when it lights up: the change within
-// it could hardly be seen. How strongly (k), how far (w: the width of the line around it and its softness, in px) and in which
-// colours: [[shape, colour]] for each of its areas (ar), on a picture laid out x px wide, q times as high, and shown zs times as large;
-// null: it is large enough. The colour is its own at its fullest or one near it (the fourth letter of c: one of 62, all around the
-// circle), the mark's for one without a colour ("-")
+// the pieces of an area (its outlines g, on a picture q times as high as wide): each with the holes in it, how much it covers and
+// how long its edge is (the picture's width: 1)
+const PIECES = new WeakMap(),
+  piecesOf = (g, q) => {
+    if (PIECES.has(g)) return PIECES.get(g);
+    const P = g.map((z) => {
+        let s = 0,
+          u = 0;
+        z.forEach(([x, y], i) => {
+          const [X, Y] = z[(i + 1) % z.length];
+          s += x * Y - X * y;
+          u += Math.hypot(X - x, (Y - y) * q);
+        });
+        return { z, a: (Math.abs(s) / 2) * q, u };
+      }),
+      around = P.map((o) => P.filter((v) => v !== o && v.a > o.a && inPoly(v.z, ...o.z[0])).sort((v, w) => v.a - w.a)),
+      O = new Map();
+    // (an outline within an odd number of others is a hole, in the smallest one around it)
+    P.forEach((o, i) => around[i].length % 2 || O.set(o, { g: [o.z], a: o.a, u: o.u }));
+    P.forEach((o, i) => {
+      const v = around[i].length % 2 && O.get(around[i][0]);
+      v && (v.g.push(o.z), (v.a -= o.a), (v.u += o.u));
+    });
+    PIECES.set(g, [...O.values()]);
+    return PIECES.get(g);
+  };
+// a thin or a small structure, a vessel, a nerve, a hole in a bone, shines softly beyond its edge when it lights up: the change within
+// it could hardly be seen. D: for each piece of the areas ar that needs it its shape, colour, how strongly it shines and how far (the
+// width of the line around it, in px); w: how soft; on a picture laid out x px wide, q times as high, and shown zs times as large.
+// Null: all are large enough. The colour is the area's own at its fullest or one near it (the fourth letter of c: one of 62, all around
+// the circle), the mark's for one without a colour ("-")
 const areaShine = (src, ar, m, x, q, zs = 1) => {
   const A = areasFor(src),
-    w = x * zs;
-  let a = 0,
-    u = 0,
-    n = 0;
-  ar.forEach((g) =>
-    g.forEach((z) => {
-      let s = 0;
-      z.forEach(([x, y], i) => {
-        const [X, Y] = z[(i + 1) % z.length];
-        s += x * Y - X * y;
-        u += Math.hypot(X - x, (Y - y) * q);
-      });
-      a += (Math.abs(s) / 2) * q;
-      n++;
-    }),
-  );
-  // from a thickness of 9 px on not at all, up to 4 px as much as can be
-  const k = A && w && u ? Math.min(1, (9 - (2 * a * w) / u) / 5) : 0;
-  if (k <= 0) return null;
-  const D = [];
+    w = x * zs,
+    D = [];
+  if (!A || !w) return null;
   Object.keys(A.a).forEach((j, i) => {
     if (!ar.includes(A.a[j])) return;
-    const h = AREA_ALPH.indexOf(A.c[4 * i + 3]);
-    D.push([areaPath(A.a[j]), h >= 0 && h < 62 ? `hsl(${Math.round((h * 360) / 62)},95%,50%)` : m.line]);
+    const h = AREA_ALPH.indexOf(A.c[4 * i + 3]),
+      c = h >= 0 && h < 62 ? `hsl(${Math.round((h * 360) / 62)},95%,50%)` : m.line;
+    piecesOf(A.a[j], q).forEach(({ g, a, u }) => {
+      // from a thickness of 9 px on not at all, up to 4 px as much as can be; a compact one from 26 px each way on not at all, less than
+      // half as wide by three quarters
+      const s = Math.sqrt(Math.max(0, a)) * w,
+        k = Math.max(Math.min(1, (9 - (2 * a * w) / u) / 5), Math.min(0.75, (26 - s) / 16));
+      k > 0 && D.push([areaPath(g), c, k, (s < 7 ? 9.5 : s < 10 ? 7 : 5) / zs]);
+    });
   });
-  return { k, w: [(a * w * w) / n < 45 ? 7.5 : 5, 2.4].map((v) => v / zs), D };
+  return D.length ? { w: 2.4 / zs, D } : null;
 };
+// how many times larger the fingers have made the picture a mark is drawn in, in steps: not drawn anew with every move of theirs
+const Zoomed = React.createContext(1),
+  zoomStep = (z) => Math.max(1, Math.round(z * 2) / 2);
 // what is marked pulses as a whole, in its own colour: over the picture lies the same picture once more, only its marked areas (lit:
 // [[shape, look]]) and these in stronger colours, and it comes and goes. So nothing is covered, every fibre and line in a structure
-// stays to be seen. shine: what of it shines beyond its edge (areaShine), under it. place: where the picture lies in the part of it
+// stays to be seen. shine: what of it shines beyond its edge (areaShine, for the present size), under it. place: where the picture lies in the part of it
 // that is on view (view), exactly as the one under it (none: that is all of it); dim: toned down in dark mode as that one
-function MarkGlow({ src, lit, place, view = [0, 0, 1, 1], shine = null, dim = !0 }) {
+function MarkGlow({ src, lit, place, view = [0, 0, 1, 1], shine: sh = null, dim = !0 }) {
   const h = React.createElement,
     all = { position: "absolute", inset: 0 },
+    zo = React.useContext(Zoomed),
+    shine = sh && sh(zo),
     // its shine: soft beyond the edge, under the picture's own colours, and a little of it over them too: in a pale thin vessel these
     // alone would look grey within it
     glow = (n, over) =>
       h(
         "svg",
-        { "data-shine": n, viewBox: view.join(" "), preserveAspectRatio: "none", style: { ...all, width: "100%", height: "100%", opacity: over ? 0.45 * shine.k : shine.k, filter: over ? void 0 : `blur(${shine.w[1]}px)` } },
-        shine.D.map(([d, c], i) => h("path", { key: i, d, fill: c, fillRule: "evenodd", ...(over ? null : { stroke: c, strokeWidth: shine.w[0], strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" }) })),
+        { "data-shine": n, viewBox: view.join(" "), preserveAspectRatio: "none", style: { ...all, width: "100%", height: "100%", opacity: over ? 0.45 : 1, filter: over ? void 0 : `blur(${shine.w}px)` } },
+        shine.D.map(([d, c, k, w], i) => h("path", { key: i, d, fill: c, fillRule: "evenodd", opacity: k, ...(over ? null : { stroke: c, strokeWidth: w, strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" }) })),
       );
   return h(
     "div",
@@ -9470,7 +9491,7 @@ function LabeledImage({
     mk = useMemo(() => (cl === C.good ? MARKS.g : markOf(s, ar, mi)), [s, ark, mi, cl]),
     t = cl || mk.line,
     lit = useMemo(() => (ok && ar && ar.length && im.current && im.current.naturalWidth > 0 ? areaLit(s, ar, mk) : []), [s, ark]),
-    glow = (place) => (lit.length ? React.createElement(MarkGlow, { key: "g" + ark, src: s, lit, place, view: x ? m : void 0, shine: y && y.w ? areaShine(s, ar, mk, S.w, y.h / y.w, zz) : null }) : null),
+    glow = (place) => (lit.length ? React.createElement(MarkGlow, { key: "g" + ark, src: s, lit, place, view: x ? m : void 0, shine: y && y.w ? (z) => areaShine(s, ar, mk, S.w, y.h / y.w, zz * z) : null }) : null),
     pic = (st) => React.createElement("img", { ref: im, src: s, alt: "", decoding: "sync", draggable: !1, onLoad: () => setRdy(s), onError: () => setRdy(s), style: { display: "block", width: "100%", userSelect: "none", ...st } }),
     wait = ok ? null : React.createElement("div", { "aria-hidden": "true", "data-wait": "1", className: "ana-wait", style: { position: "absolute", inset: 0, borderRadius: 8, background: "rgba(91,107,128,0.16)", pointerEvents: "none" } }),
     B = React.createElement(
@@ -9817,7 +9838,7 @@ function ZoomViewer({ src: s, title: r, credit: o, mode: e = "la", hl: t = null,
               transition: h.current ? "none" : "transform 0.18s ease-out",
             },
           },
-          React.createElement(LabeledImage, { src: s, mode: i, hl: t, maxHeight: zb.h > 40 ? zb.h - 16 : 360, area: cardArea(s, t) }),
+          React.createElement(Zoomed.Provider, { value: zoomStep(d.s) }, React.createElement(LabeledImage, { src: s, mode: i, hl: t, maxHeight: zb.h > 40 ? zb.h - 16 : 360, area: cardArea(s, t) })),
         ),
       ),
       React.createElement(
@@ -10061,7 +10082,7 @@ function PinchPic({ reset: rs, children: o }) {
           transition: gs.current ? "none" : "transform 0.18s ease-out",
         },
       },
-      o,
+      React.createElement(Zoomed.Provider, { value: zoomStep(z.s) }, o),
     ),
     on &&
       React.createElement(
@@ -30896,10 +30917,14 @@ function OrderAnswer({ q: s, color: r, dark: dk, done: e, onResult: o }) {
           v.currentTarget.setPointerCapture(d.id);
         } catch {}
       }
-      const dy = Math.max(-d.i * d.h - 14, Math.min((n - 1 - d.i) * d.h + 14, y)),
-        to = Math.max(0, Math.min(n - 1, Math.round(d.i + dy / d.h)));
+      const [dy, to] = at(d, y);
       to !== d.to && ((d.to = to), haptic("pick"));
       setDg({ i: d.i, to, dy, h: d.h });
+    },
+    // how far a row moved by y px is on show, and the place it would take
+    at = (d, y) => {
+      const dy = Math.max(-d.i * d.h - 14, Math.min((n - 1 - d.i) * d.h + 14, y));
+      return [dy, Math.max(0, Math.min(n - 1, Math.round(d.i + dy / d.h)))];
     },
     up = (v) => {
       const d = g.current;
@@ -30907,7 +30932,8 @@ function OrderAnswer({ q: s, color: r, dark: dk, done: e, onResult: o }) {
       g.current = null;
       const off = v.type === "pointercancel";
       if (!d.on) return void (off || tap(d.i));
-      const to = off ? d.i : d.to;
+      // (where it is let go counts: the last bit of a quick move may not have been told before)
+      const to = off ? d.i : at(d, v.clientY - d.y)[1];
       // it glides into its place, then the rows are put in the new order
       busy.current = !0;
       setDg({ i: d.i, to, dy: (to - d.i) * d.h, h: d.h, end: !0 });
