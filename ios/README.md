@@ -141,7 +141,7 @@ Home-Bildschirm und in drei Formen für den Sperrbildschirm. Das mittlere zeigt 
 Prüfungstermin; ein Tipp auf die fälligen Karten startet gleich das Wiederholen.
 
 - **Farbe und Maskottchen gehen mit dem Tag:** ruhig, solange noch Zeit ist, orange ab 18 Uhr, rot mit Countdown ab
-  22 Uhr, grün, sobald die Lektion des Tages gemacht ist. Das Maskottchen hat 28 Posen und zeigt jeden Tag eine andere;
+  22 Uhr, grün, sobald die Lektion des Tages gemacht ist. Das Maskottchen hat 52 Posen und zeigt jeden Tag eine andere;
   auch die Live-Aktivität wechselt sie ab.
 - **Hinzufügen:** Finger auf eine freie Stelle des Home-Bildschirms halten → oben links „Bearbeiten“ → „Widget
   hinzufügen“ → nach Anatomin suchen. Sperrbildschirm: Finger darauf halten → „Anpassen“ → „Widgets hinzufügen“.

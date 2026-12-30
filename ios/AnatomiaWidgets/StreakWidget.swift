@@ -142,12 +142,19 @@ struct Pose {
 
     static let all: [StreakEntry.Mood: [Pose]] = [
         .calm: [Pose("CalmWave", 0.09), Pose("CalmBook", 0.03), Pose("CalmMug"), Pose("CalmYou", 0.08),
-                Pose("CalmThink"), Pose("CalmBone", 0.08), Pose("CalmIdea", 0.15), Pose("CalmYawn", 0.08)],
+                Pose("CalmThink"), Pose("CalmBone", 0.08), Pose("CalmIdea", 0.15), Pose("CalmYawn", 0.08),
+                Pose("CalmPot"), Pose("CalmFlag", 0.06)],
         .done: [Pose("DoneThumb", 0.08), Pose("DoneCup"), Pose("DoneCool"), Pose("DoneHeart"),
-                Pose("DoneParty"), Pose("DoneSleep", 0.17), Pose("DoneStrong", 0.1), Pose("DoneMedal", 0.04)],
-        .late: [Pose("LateWatch", 0.08), Pose("LateFlame"), Pose("LateNails"), Pose("LatePlease")],
-        .last: [Pose("LastAlarm", -0.02), Pose("LastScream", 0.03), Pose("LastHorn", -0.02), Pose("LastFire", 0.1)],
-        .away: [Pose("AwayWeb"), Pose("AwayBroken", 0.03), Pose("AwaySearch", 0.05), Pose("AwayTissue")],
+                Pose("DoneParty"), Pose("DoneSleep", 0.17), Pose("DoneStrong", 0.1), Pose("DoneMedal", 0.04),
+                Pose("DoneRocket", 0.06), Pose("DoneCrown"), Pose("DoneFive", 0.09), Pose("DoneChair", 0.09),
+                Pose("DoneHug", 0.03), Pose("DoneHero", 0.09)],
+        .late: [Pose("LateWatch", 0.08), Pose("LateDoctor"), Pose("LateFlame"), Pose("LatePeek", 0.08), Pose("LateNails"),
+                Pose("LateSign"), Pose("LatePlease"), Pose("LateBuddy", 0.07), Pose("LateBalance", 0.07), Pose("LateHourglass"),
+                Pose("LateXray", 0.02), Pose("LateBooks"), Pose("LateCandle")],
+        .last: [Pose("LastAlarm", -0.02), Pose("LastBell", 0.05), Pose("LastScream", 0.03), Pose("LastTorch", 0.08),
+                Pose("LastHorn", -0.02), Pose("LastSiren"), Pose("LastFire", 0.1), Pose("LastPhone", 0.03)],
+        .away: [Pose("AwayWeb"), Pose("AwayBroken", 0.03), Pose("AwayRain"), Pose("AwaySearch", 0.05), Pose("AwayTissue"),
+                Pose("AwayPatch")],
     ]
 }
 

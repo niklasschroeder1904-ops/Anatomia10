@@ -5237,7 +5237,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v288";
+window.ANA_V = "anatomia-v289";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -33223,44 +33223,76 @@ const   REM_TX = {
   // way straight into the next lesson
   remVer = () => (typeof window < "u" && window.__anaRemind) || 1,
   // the words of the countdown on the lock screen, each with the mascot's pose; they take turns from day to day. on: a streak to
-  // save, none: no streak yet, done: learnt, lost: midnight has passed
+  // save, none: no streak yet, done: learnt; once midnight has passed: saved (by a Serien-Schutz), lost, or fresh (there was none)
   LIVE_TX = {
     on: [
-      ["LateWatch", "Nur 3 Minuten bis zur Rettung!"],
-      ["LatePlease", "Bitte, bitte: nur eine Lektion!"],
+      ["LateDoctor", "Puls schwach: Rette die Flamme!"],
       ["LastAlarm", "H\xF6rst du die Uhr ticken?"],
+      ["LatePeek", "Huhu! Vergiss mich nicht!"],
       ["LateNails", "Ich kau schon an den N\xE4geln!"],
+      ["LastTorch", "Ich renn schon mal vor. Komm!"],
       ["LastScream", "Nein, nicht unsere Serie!"],
+      ["LateSign", "Nur eine einzige. Versprochen!"],
       ["LateFlame", "Ich halt deine Flamme warm!"],
+      ["LastSiren", "Tat\xFCtata! Das ist ein Notfall!"],
       ["LastHorn", "Achtung: Serie in Gefahr!"],
+      ["LateBuddy", "Wir zwei warten auf dich!"],
       ["LastFire", "Noch brennt sie. Rette sie!"],
+      ["LateBalance", "Ich halt sie noch. Beeil dich!"],
       ["LateWatch", "Das schaffst du locker noch!"],
+      ["LateHourglass", "Der Sand l\xE4uft. Lern mit mir!"],
       ["LatePlease", "Lass mich nicht h\xE4ngen!"],
+      ["LateXray", "R\xF6ntgen zeigt: Ich brauch dich!"],
       ["LastAlarm", "Erst lernen, dann schlafen!"],
       ["LateNails", "Mir zittern schon die Knie!"],
+      ["LateBooks", "Keine Angst: nur eine Lektion!"],
       ["LastScream", "Heute noch nichts gelernt?!"],
       ["LateFlame", "Eine Lektion h\xE4lt sie am Leben!"],
+      ["LastPhone", "Antippen, lernen, gerettet!"],
       ["LastHorn", "Handy hoch, Lektion an!"],
       ["LastFire", "Jede Minute z\xE4hlt!"],
+      ["LateCandle", "Ich bleib extra f\xFCr dich wach!"],
+      ["LateWatch", "Nur 3 Minuten bis zur Rettung!"],
+      ["LastBell", "Ding-dong: Zeit f\xFCr eine Lektion!"],
+      ["LatePlease", "Bitte, bitte: nur eine Lektion!"],
     ],
     none: [
       ["CalmWave", "Starte heute noch deine Serie!"],
+      ["CalmPot", "Heute pflanzen wir Tag 1!"],
       ["CalmYou", "Tag 1 wartet auf dich!"],
+      ["CalmFlag", "Auf die Pl\xE4tze, fertig, Tag 1!"],
       ["DoneStrong", "F\xFCr Tag 1 reicht eine Lektion!"],
     ],
     done: [
+      ["DoneRocket", "Deine Serie hebt ab!"],
       ["DoneThumb", "Starke Leistung. Bis morgen!"],
+      ["DoneCrown", "Die Krone geh\xF6rt heute dir!"],
       ["DoneCup", "Den Pokal hast du dir verdient!"],
+      ["DoneFive", "Schlag ein! Bis morgen."],
       ["DoneCool", "L\xE4uft bei dir. Bis morgen!"],
+      ["DoneChair", "F\xFC\xDFe hoch, du hast frei!"],
       ["DoneHeart", "Mein Herz schl\xE4gt f\xFCr dich!"],
+      ["DoneHug", "Unsere Flamme ist in Sicherheit!"],
       ["DoneParty", "Das wird gefeiert!"],
+      ["DoneHero", "Du hast den Tag gerettet!"],
       ["DoneSleep", "Jetzt schlafen wir beide gut."],
       ["DoneStrong", "Dein Gehirn hat trainiert!"],
       ["DoneMedal", "Gold f\xFCr dich! Bis morgen."],
     ],
     lost: [
       ["AwayBroken", "Kopf hoch: Heute fangen wir neu an!"],
+      ["AwayRain", "Nach Regen kommt Tag 1."],
       ["AwayTissue", "Das tut weh. Starten wir eine neue?"],
+      ["AwayPatch", "Das flicken wir wieder zusammen!"],
+    ],
+    saved: [
+      ["CalmIce", "Dein Serien-Schutz hielt sie auf Eis. Heute z\xE4hlt's wieder!"],
+      ["CalmMug", "Ein Serien-Schutz hat deine Serie gehalten. Heute z\xE4hlt's wieder!"],
+    ],
+    fresh: [
+      ["CalmWave", "Starte heute deine Serie!"],
+      ["CalmPot", "Heute pflanzen wir Tag 1!"],
+      ["CalmFlag", "Auf die Pl\xE4tze, fertig, Tag 1!"],
     ],
   },
   liveSay = (k, dn) => LIVE_TX[k][((dn % LIVE_TX[k].length) + LIVE_TX[k].length) % LIVE_TX[k].length],
@@ -33502,7 +33534,7 @@ const   REM_TX = {
         const dn = Math.floor(at(d, 12, 0) / 864e5),
           [pose, say] = liveSay(dd ? "done" : m > 0 ? "on" : "none", dn),
           saved = m > 0 && g > 0,
-          [lostPose, sorry] = saved ? ["CalmMug", "Ein Serien-Schutz hat deine Serie gehalten. Heute z\xE4hlt's wieder!"] : m > 0 ? liveSay("lost", dn) : ["CalmWave", "Starte heute deine Serie!"];
+          [lostPose, sorry] = liveSay(saved ? "saved" : m > 0 ? "lost" : "fresh", dn);
         return {
           done: dd,
           streak: m,
