@@ -150,8 +150,9 @@ def many(p):
     return bool((np.abs((h - mid + np.pi) % (2 * np.pi) - np.pi) > np.radians(55)).mean() > 0.2)
 
 
-def look(p, m, ziel=ZIEL):
-    """how an area with these points and a mark of the colour m lights up: two letters, and the function that does it"""
+def look(p, m, ziel=ZIEL, broad=False):
+    """how an area with these points and a mark of the colour m lights up: two letters, and the function that does it (broad: no
+    vessel, no nerve, see breadth)"""
     L, a, b = lab(p).T
     C, light = np.hypot(a, b), float(L.mean())
     # what is solid black (a dot, an arrow, a hole) turns the colour of the line itself; a muscle drawn in tones of dark grey does not
@@ -170,13 +171,27 @@ def look(p, m, ziel=ZIEL):
     # colours that are strongest when they are light (yellow, green, turquoise) turn brown when made darker: they hardly are
     pure = smooth(h, 45, 80) * (1 - smooth(h, 205, 245))
     s, mixed = float(np.clip(1 + 28 / c, 1.3, 4)), np.median(C) > 18 and many(p)
-    # (a strong colour of middle lightness, a vessel, gets brighter as a dark one does)
-    dark = light < 52 + 8 * smooth(c, 35, 55)
-    b = 1.2 + max(0, 52 - light) * 0.006 if dark else 1 - (0.06 + 0.0025 * min(c, 60)) * (1 - 0.6 * pure)
-    for t in np.arange(0.5, 1.75, 0.05):
-        B, S = float(np.clip(1 + (b - 1) * t, 0.76, 1.42)), float(np.clip(1 + (s - 1) * t, 1.15, 1.8 if mixed else 4.15))
-        if distance(p, fuller(p, B, S)) >= ziel:
-            break
+
+    def fit(dark):
+        b = 1.2 + max(0, 52 - light) * 0.006 if dark else 1 - (0.06 + 0.0025 * min(c, 60)) * (1 - 0.6 * pure)
+        for t in np.arange(0.5, 1.75, 0.05):
+            B, S = float(np.clip(1 + (b - 1) * t, 0.76, 1.42)), float(np.clip(1 + (s - 1) * t, 1.15, 1.8 if mixed else 4.15))
+            if distance(p, fuller(p, B, S)) >= ziel:
+                break
+        return B, S
+
+    # a strong colour of middle lightness, a vessel, gets brighter as a dark one does; but where that would turn a broad red into
+    # orange, a chamber of the heart, a muscle, it stays red and only gets fuller. So does an area of several colours that would
+    # turn glaring pink in one of them
+    B, S = fit(light < 52 + 8 * smooth(c, 35, 55))
+    if light >= 52 and B > 1:
+        B0, S0 = fit(False)
+        q, r = lab(fuller(p, B0, S0)), lab(fuller(p, B, S))
+        x, y, d = np.median(q, 0), np.median(r, 0), distance(p, fuller(p, B0, S0))
+        red = 25 <= np.degrees(np.arctan2(x[2], x[1])) <= 55
+        pink = mixed and ((np.hypot(r[:, 1], r[:, 2]) > 55) & (np.degrees(np.arctan2(r[:, 2], r[:, 1])) % 360 > 285)).mean() > 0.08
+        if (broad and red and d >= 7 and np.hypot(x[1], x[2]) >= np.hypot(y[1], y[2])) or (pink and d >= 6):
+            B, S = B0, S0
     u, v = round((round(B, 2) - 0.7) * 80), round((round(S, 2) - 1) * 20)
     as_is = lambda q: fuller(q, 0.7 + u / 80, 1 + v / 20)
     if mixed:
@@ -333,7 +348,7 @@ def shine(p, out, m, k):
     return ALPH[at(next((x for x, y in zip(near, s) if y >= 15), near[int(np.argmax(s))]))]
 
 
-def line(p, near, out):
+def line(p, near, out, broad=False):
     """the colour of the line around an area with these points, at its edge and beside it: b, g or o"""
     _, a, b = lab(p).T
     e = lab(near if len(near) > 2 else p).mean(0)
@@ -345,7 +360,7 @@ def line(p, near, out):
     # beside it
     s = {}
     for k, v in MARKS.items():
-        lit = look(p, k)[1]
+        lit = look(p, k, broad=broad)[1]
         s[k] = min(np.percentile(distances(x, np.repeat(v[0][None], len(x), 0)), 25) for x in [(1 - GLOW) * x + GLOW * lit(x) for x in (near, p)] + [out])
     best = max(s, key=s.get)
     return best if s[m] < 28 and s[best] >= s[m] + 4 else m
@@ -362,6 +377,21 @@ def sample(im, x, y):
 
 # so much of what lies between the pieces of an area its shine may fill (of the area's own size)
 OPEN = 0.2
+# from here on an area is no vessel any more (see breadth)
+BROAD = 12
+
+
+def breadth(im, area):
+    """how broad an area is on the whole, in thousandths of the picture's width: a vessel some 5 to 12, a muscle 15 and more"""
+    H, W = im.shape[:2]
+    m, l = np.zeros((H, W), bool), 0
+    for s in area.split(" "):
+        z = np.array(outline(s)) * [W, H]
+        i = Image.new("1", (W, H))
+        ImageDraw.Draw(i).polygon([tuple(v) for v in z], fill=1)
+        m ^= np.array(i)
+        l += np.hypot(*(np.roll(z, -1, 0) - z).T).sum()
+    return 2000 * m.sum() / max(l, 1) / W
 
 
 def reach(im, area):
@@ -454,10 +484,11 @@ def picture(kv):
     for k in sorted(v["a"], key=int):
         p = points(im, v["a"][k])
         near, out = beside(im, v["a"][k])
-        m = line(p, near, out)
+        broad = breadth(im, v["a"][k]) >= BROAD
+        m = line(p, near, out, broad)
         r, thick = reach(im, v["a"][k])
         net = r < 5 and thick < 11
-        l = look(p, m, ZIEL_FEIN if net else aim(im, v["a"][k]))
+        l = look(p, m, ZIEL_FEIN if net else aim(im, v["a"][k]), broad)
         l = (apart(p, between(im, v["a"][k]), l, ZIEL_FEIN) if net else l)[0]
         if r < 13:
             h[k] = ALPH[r]
