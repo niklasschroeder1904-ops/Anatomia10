@@ -1,15 +1,16 @@
 # How each structure is marked on its picture (index.html: MARKS, areaLit, MarkGlow), measured from the pictures: written as field
-# "c" into window.ANATOMIA_AREAS, three letters for each outlined area in the order of their numbers: the colour of the line around
-# it, then how the area itself is lit. To be run again when a picture or an outline has changed (needs Pillow and numpy):
+# "c" into window.ANATOMIA_AREAS, four letters for each outlined area in the order of their numbers: the colour of its name and of
+# the line to it, then (two) how the area itself lights up, then in which colour it shines beyond its edge where it is thin or tiny.
+# To be run again when a picture or an outline has changed (needs Pillow and numpy):
 #
 #     python3 .github/scripts/licht.py            writes index.html
 #     python3 .github/scripts/licht.py --pruefen  only tells whether it is up to date
 #
-# The line is blue, green or orange: the one that goes with the colour of the area (LINE_FOR), so that like structures look alike,
+# Name and line are blue, green or orange: the one that goes with the colour of the area (LINE_FOR), so that like structures look alike,
 # but where that one does not show well enough on this picture and another one shows better, the other (line).
 # An area keeps its own colour and only gets stronger in it: a pale one fuller, a light one a little darker, a dark one brighter,
 # by as much as it takes to be seen equally well on all of them (ZIEL, a colour distance after CIEDE2000, in the middle of its
-# points; the page shows GLOW of it). What has no colour, the drawings in black and white, takes a light tone of the line's colour;
+# points, at the height of the pulse, a small one more; GLOW: how much of it is seen on the average). What has no colour, the drawings in black and white, takes a light tone of the line's colour;
 # what is black there turns that colour itself. Where a vessel or a muscle lies across a pale area, fuller colours would make that
 # one shine and not the area: such an area takes a light tone of its own colour (own), which leaves strong colours as they are.
 import colorsys, json, os, sys
@@ -21,6 +22,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 MARK = "window.ANATOMIA_AREAS = "
 ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 ZIEL, ZIEL_SCHWARZ = 10.5, 13
+# a small area needs more, up to so much where it is as wide as a twentieth of its picture
+ZIEL_KLEIN = 17
 GLOW = 0.6
 rgb = lambda h: np.array([int(h[i : i + 2], 16) for i in (0, 2, 4)]) / 255
 # as MARKS in the page: the line, and the light tone for what has no colour of its own
@@ -119,8 +122,16 @@ def smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def look(p, m):
-    """how an area with these points and a line of the colour m is lit: two letters, and the function that does it"""
+def aim(im, area):
+    """how clear the change of an area has to be, after its size"""
+    H, W = im.shape[:2]
+    P = [np.array(outline(s)) * [W, H] for s in area.split(" ")]
+    s = sum(abs(np.dot(z[:, 0], np.roll(z[:, 1], -1)) - np.dot(z[:, 1], np.roll(z[:, 0], -1))) / 2 for z in P) / len(P)
+    return ZIEL_KLEIN - (ZIEL_KLEIN - ZIEL) * float(smooth(np.sqrt(s) / W, 0.05, 0.17))
+
+
+def look(p, m, ziel=ZIEL):
+    """how an area with these points and a mark of the colour m lights up: two letters, and the function that does it"""
     L, a, b = lab(p).T
     C, light = np.hypot(a, b), float(L.mean())
     if np.median(C) < 4:
@@ -139,13 +150,13 @@ def look(p, m):
     b = 1.2 + max(0, 52 - light) * 0.006 if light < 52 else 1 - (0.06 + 0.0025 * min(c, 60)) * (1 - 0.6 * pure)
     for t in np.arange(0.5, 1.75, 0.05):
         B, S = float(np.clip(1 + (b - 1) * t, 0.76, 1.42)), float(np.clip(1 + (s - 1) * t, 1.15, 4.15))
-        if distance(p, fuller(p, B, S)) >= ZIEL:
+        if distance(p, fuller(p, B, S)) >= ziel:
             break
     u, v = round((round(B, 2) - 0.7) * 80), round((round(S, 2) - 1) * 20)
     as_is = lambda q: fuller(q, 0.7 + u / 80, 1 + v / 20)
     n = shining(p, as_is)
     if len(p) >= 40 and light >= 55 and np.median(C) <= 26 and 0.012 < n <= 0.16:
-        k, f = tone(p)
+        k, f = tone(p, ziel)
         if k and shining(p, f) < 0.3 * n and spoilt(p, f) <= max(0.02, 0.35 * n):
             return k, f
     return ALPH[u] + ALPH[v], as_is
@@ -170,7 +181,7 @@ def spoilt(p, f):
     return float((((a > 5) & (turn > 45)) | ((a > 9) & (turn > 28)) | ((a > 6) & (b < a - 3.5))).mean())
 
 
-def tone(p):
+def tone(p, ziel=ZIEL):
     """the light tone of its own colour that makes an area as clear as the others (letters and function), if there is one"""
     c = np.median(lab(p), 0)
     for l, s in OWN.items():
@@ -178,7 +189,7 @@ def tone(p):
         turn = np.abs((np.arctan2(t[:, 2], t[:, 1]) - np.arctan2(c[2], c[1]) + np.pi) % (2 * np.pi) - np.pi)
         h = int(np.argmin(np.where(np.hypot(t[:, 1], t[:, 2]) > np.hypot(c[1], c[2]), turn, 9)))
         f = lambda q, h=h, s=s: own(q, h, s)
-        if distance(p, f(p)) >= ZIEL:
+        if distance(p, f(p)) >= ziel or l == "9":
             return l + ALPH[h], f
     return None, None
 
@@ -210,6 +221,27 @@ def beside(im, area):
 # the line for an area whose colour has this hue (up to so many degrees); for one that is nearly grey: a bone, a drawing
 LINE_FOR = [(68, "g"), (165, "b"), (300, "o"), (360, "g")]
 LINE_PALE = "o"
+# a structure shines in its own colour at its fullest (one of 62, all around the circle; yellow a little towards orange: on paper it
+# could not be seen); where that one hardly changes what lies beside it, a red muscle among others, in the next one to it that does
+# (red: amber, blue: light blue; no yellow, no purple). What has no colour shines in that of its mark ("-")
+SHINE = np.array([colorsys.hls_to_rgb(i / 62, 0.5, 0.95) for i in range(62)])
+
+
+def shine(p, out, m, k):
+    """the letter for the colour in which an area with these points (its mark: m, its look: k) shines on what lies beside it"""
+    _, a, b = lab(p).T
+    if k[0] in "-_" or np.median(np.hypot(a, b)) < 5:
+        return "-"
+    r, g, b = np.median(p, 0)
+    h = colorsys.rgb_to_hls(r, g, b)[0] * 360
+    h = 40 if 40 < h < 78 else h
+    at = lambda h: round(h / 360 * 62) % 62
+    if len(out) < 3:
+        return ALPH[at(h)]
+    over = lambda c: float(np.percentile(distances(out, 0.4 * out + 0.6 * c), 40))
+    near = [h] + [x for x in ((h + d) % 360 for d in (22, -22, 36, -36, 50, -50)) if not (46 < x < 95 or 255 < x < 340)]
+    s = [over(SHINE[at(x)]) for x in near]
+    return ALPH[at(next((x for x, y in zip(near, s) if y >= 15), near[int(np.argmax(s))]))]
 
 
 def line(p, near, out):
@@ -236,8 +268,10 @@ def picture(kv):
     o = ""
     for k in sorted(v["a"], key=int):
         p = points(im, v["a"][k])
-        m = line(p, *beside(im, v["a"][k]))
-        o += m + look(p, m)[0]
+        near, out = beside(im, v["a"][k])
+        m = line(p, near, out)
+        l = look(p, m, aim(im, v["a"][k]))[0]
+        o += m + l + shine(p, out, m, l)
     return name, o
 
 
@@ -250,7 +284,7 @@ if __name__ == "__main__":
         new = dict(pool.map(picture, [(k, v) for k, v in data.items() if v["a"]], chunksize=2))
     old = {k: v["c"] for k, v in data.items() if v.get("c")}
     other = [k for k in data if new.get(k) != old.get(k)]
-    print(sum(len(c) // 3 for c in new.values()), "Flächen auf", len(new), "Bildern;", len(other), "Bilder neu" + (": " + ", ".join(other[:8]) if other else ""))
+    print(sum(len(c) // 4 for c in new.values()), "Flächen auf", len(new), "Bildern;", len(other), "Bilder neu" + (": " + ", ".join(other[:8]) if other else ""))
     if "--pruefen" in sys.argv:
         sys.exit(1 if other else 0)
     for k, v in data.items():
