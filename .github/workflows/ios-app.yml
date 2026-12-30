@@ -570,6 +570,8 @@ jobs:
           EOF
 
       - name: App bauen (Simulator)
+        # it takes two to five minutes; on 30 December 2026 it hung for more than half an hour
+        timeout-minutes: 20
         run: |
           xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
             SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
