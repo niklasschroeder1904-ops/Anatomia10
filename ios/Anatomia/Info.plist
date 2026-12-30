@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- the launch screen: the blue of the web app's loading screen (color LaunchBackground in the asset catalog), so
-	     the start shows neither white nor black and goes straight on into the loading animation -->
+	<!-- the launch screen: the blue of the loading animation (color LaunchBackground in the asset catalog, light and dark), so
+	     the start shows neither white nor black and goes straight on into it -->
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -2,11 +2,11 @@ name: Bilder in Safari prüfen
 # The marks on the pictures in Safari's engine (Playwright's WebKit, on a Linux machine): on twelve cards, up close and as the
 # whole picture, a marked structure is in view, with the blue line around it and its name (.github/scripts/marks.js). The
 # iPhone app and Safari draw the lessons with this engine, the other tests use Chrome's. The same for the streak's page after the
-# day's first round, the burning flame (.github/scripts/flame.js). Runs when a pull request changes the page; the photos are kept
-# with the run ("safari-bilder").
+# day's first round, the burning flame (.github/scripts/flame.js), and for the loading screen (.github/scripts/splash.js). Runs
+# when a pull request changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,11 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node .github/scripts/flame.js
+
+      - name: Ladebildschirm ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node .github/scripts/splash.js
 
       - name: Fotos aufheben
         if: always()

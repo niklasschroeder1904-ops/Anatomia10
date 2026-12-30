@@ -1,0 +1,48 @@
+// The loading screen (#ana-splash) in Safari's engine (Playwright's WebKit; ENGINE=chromium: in Chrome's): the app's icon in
+// large. First alone, the page cut off behind it, at set moments on an iPhone (light and dark, upright and turned), a small one
+// and an iPad, photos in the folder "bilder"; then once with the whole page. Fails when a picture in it is missing, the head
+// has not its colours (face, skull, brain, the ground behind it), the eye does not close, something sticks out of the window,
+// the words are not in the page's language, it does not go once the app is there, or the page reports a mistake.
+const pw = require("playwright"), fs = require("fs");
+const RUNS = [["hell", 393, 852, 0, "de", "Wird geladen …"], ["dunkel", 393, 852, 1, "sv", "Laddar …"], ["klein", 320, 568, 0, "en", "Loading …"], ["quer", 852, 393, 0, "nb", "Laster inn …"], ["ipad", 820, 1180, 0, "es", "Cargando …"]];
+// places on the head in % of its box, and what colour is there
+const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && b > 100 && b < 190 && r - b > 40], "Schädel": [80, 42.5, (r, g, b) => r > 195 && g > 180 && b > 150 && r - b < 80], Gehirn: [36, 20, (r, g, b) => r > 200 && b > g + 5 && g < 190], Auge: [26.2, 59, (r, g, b) => r > 200 && g > 200 && b > 200] };
+(async () => {
+  const b = await pw[process.env.ENGINE || "webkit"].launch(), URL = (process.env.URL || "http://127.0.0.1:8080") + "/index.html";
+  console.log(await b.version()); fs.mkdirSync("bilder", { recursive: true });
+  const open = async (width, height, dark, ui, cut) => {
+    const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", colorScheme: dark ? "dark" : "light" }), p = await c.newPage(); p.er = [];
+    p.on("pageerror", (e) => p.er.push(e.message));
+    await p.addInitScript((ui) => { window.__anaSplashTest = 1; localStorage.setItem("ana:lang", JSON.stringify({ ui })); localStorage.setItem("ana:anatomia-v1", JSON.stringify({ needAccount: 0, guest: { d: Math.floor(Date.now() / 864e5), off: Math.floor(Date.now() / 864e5), pop: 99999 }, tut: 1, xp: 50 })); }, ui);
+    if (cut) await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) }); });
+    await p.goto(URL, { waitUntil: cut ? "load" : "commit" }); return p;
+  };
+  const one = async ([name, width, height, dark, ui, words]) => {
+    const bad = [], p = await open(width, height, dark, ui, true);
+    const pics = await p.evaluate(async () => { await document.fonts.load("700 40px Fredoka"); const O = []; for (const q of [".as-pic", ".as-iris", ".as-lid"]) { const im = new Image(); im.src = getComputedStyle(document.querySelector(q)).backgroundImage.slice(5, -2); await im.decode().catch(() => {}); O.push(im.naturalWidth); } return O; });
+    pics.every((n) => n > 50) || bad.push("Bilder " + pics); const seen = {};
+    for (const t of [0.05, 1.34, 2.5, 4.6]) {
+      await p.evaluate((t) => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * 1000; }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); }, t);
+      const png = await p.screenshot({ path: `bilder/laden-${name}-${String(t).replace(".", "_")}.png` });
+      const at = [...Object.values(SPOTS).map(([a, b]) => [a, b]), [33, 53]];
+      seen[t] = await p.evaluate(async ([src, at]) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement("canvas"); ((c.width = im.width), (c.height = im.height)); const x = c.getContext("2d"); x.drawImage(im, 0, 0); const k = im.width / innerWidth, r = document.querySelector(".as-logo").getBoundingClientRect(), px = (a, b) => [...x.getImageData(Math.round(a * k), Math.round(b * k), 1, 1).data].slice(0, 3); return [...at.map(([a, b]) => px(r.left + (r.width * a) / 100, r.top + (r.height * b) / 100)), px(3, 3), px(innerWidth - 3, innerHeight - 3)]; }, ["data:image/png;base64," + png.toString("base64"), at]);
+    }
+    // whole from the start in Safari; in Chrome the halves are still apart then
+    const wk = await p.evaluate(() => document.documentElement.classList.contains("as-wk"));
+    for (const t of wk ? [0.05, 4.6] : [4.6]) Object.entries(SPOTS).forEach(([w, [, , f]], i) => f(...seen[t][i]) || bad.push(`${w} bei ${t} s: ${seen[t][i]}`));
+    const lid = seen[1.34][4]; SPOTS.Gesicht[2](...lid) || bad.push("Auge geht nicht zu: " + lid);
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 9), [top, low] = seen[4.6].slice(-2);
+    near(top, dark ? [31, 58, 143] : [61, 120, 255]) || bad.push("Grund oben " + top); near(low, dark ? [10, 20, 64] : [28, 63, 208]) || bad.push("Grund unten " + low);
+    const z = await p.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), l = q(".as-logo"), w = q(".as-word"), o = q(".as-load"), out = [l, w, o, q(".as-ecg")].filter((r) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).length; return { kopf: Math.round(l.width), mitte: Math.round(((l.top + l.bottom) / 2 / innerHeight) * 100), schief: Math.round(Math.abs(w.left + w.right - innerWidth) / 2), drüber: Math.round(l.bottom - w.top), out, text: document.querySelector(".as-load").textContent, word: document.querySelector(".as-word").textContent }; });
+    z.out && bad.push("ragt hinaus"); z.schief > 2 && bad.push("nicht in der Mitte"); z.text === words || bad.push("Text " + z.text); z.word === "Anatomin." || bad.push(z.word); z.drüber > 0 && bad.push("Schrift auf dem Kopf"); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
+    console.log(bad.length ? "FAIL" : "ok  ", name.padEnd(7), JSON.stringify({ Bilder: pics, ...z }), bad.join(", ")); await p.context().close(); return bad.length;
+  };
+  // with the whole page: it goes once the app is there, and nothing of it stays
+  const all = async () => {
+    const p = await open(393, 852, 0, "de"), t0 = Date.now(); await p.waitForSelector("#ana-splash", { timeout: 20000 }); await p.waitForFunction(() => !document.getElementById("ana-splash"), null, { timeout: 40000 });
+    const z = await p.evaluate(() => ({ klassen: document.documentElement.className, leiste: !!document.querySelector("[data-tabbar]") })); await p.screenshot({ path: "bilder/laden-danach.png" });
+    const bad = !!z.klassen || !z.leiste || p.er.length > 0; console.log(bad ? "FAIL" : "ok  ", "danach ", JSON.stringify({ ...z, "weg nach": ((Date.now() - t0) / 1000).toFixed(1) + " s" }), p.er.slice(0, 2).join(" | ")); await p.context().close(); return bad;
+  };
+  const R = await Promise.all([...RUNS.map(one), all()].map((x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)))), n = R.filter(Boolean).length;
+  console.log(R.length, "Ansichten,", n, "schlecht"); await b.close(); process.exit(n ? 1 : 0);
+})();

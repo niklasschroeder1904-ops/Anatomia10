@@ -10,7 +10,7 @@ name: iPhone-App prüfen
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
 # and the countdown planned for the next evenings, and the names read aloud (VoiceTests): heard on silent, a voice for each
 # language, a recording of the app's own voices. A third one goes through the first steps of a new app to its first lesson
-# ("einfuehrung", there also a film of the streak's burning flame).
+# ("einfuehrung", there also films of the streak's burning flame and of a start in dark mode).
 on:
   push:
     branches: [main]
@@ -703,6 +703,25 @@ jobs:
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
           kill -9 $VID 2>/dev/null || true
           lim 60 xcrun simctl io "$UDID" screenshot tour/flamme.png > /dev/null 2>&1 || true
+          ls -la tour
+
+      # the start once more with the iPhone in dark mode: launch screen, loading animation and the page after it. A film to look at,
+      # nothing fails
+      - name: Start im Dunkelmodus filmen
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          lim 60 xcrun simctl terminate "$UDID" de.anatomia.app || true
+          lim 60 xcrun simctl ui "$UDID" appearance dark
+          sleep 3
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/start-dunkel.mp4 > /dev/null 2>&1 & VID=$!
+          sleep 2
+          lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
+          sleep 45
+          kill -INT $VID 2>/dev/null || true
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
+          kill -9 $VID 2>/dev/null || true
           ls -la tour
 
       # (as above: off before the pictures are saved)

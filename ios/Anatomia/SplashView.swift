@@ -1,29 +1,79 @@
 import Foundation
 import SwiftUI
 
-/// The loading animation of the iPhone app, the same as the web app's (index.html, #ana-splash): the bone grows in,
-/// the heart pops out of one end and beats with the ECG line under the "Anatomin." wordmark, the star shoots out of the
-/// other end and twinkles, Latin names drift in the background. The app draws it itself instead of the web view: the
-/// web view can only draw between the page's big scripts, so its animation would stand still while the page loads.
-/// AnatomiaApp lays it over the web view until the page reports that the app is on screen (SplashModel).
+/// The loading animation of the iPhone app, the same as the web app's (index.html, #ana-splash): the app's icon in large.
+/// The face and the skull come together, then the brain throbs with the heartbeat's line under the "Anatomin." wordmark,
+/// and the eye looks around and blinks. The app draws it itself instead of the web view: the web view can only draw between
+/// the page's big scripts, so its animation would stand still while the page loads. AnatomiaApp lays it over the web view
+/// until the page reports that the app is on screen (SplashModel).
 struct SplashView: View {
+    let clock: SplashClock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var start = Date()
+    @Environment(\.colorScheme) private var phone
+    @State private var look = AppLook.kept
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { timeline in
             Canvas { context, size in
-                SplashScene.draw(in: &context, size: size, t: timeline.date.timeIntervalSince(start), still: reduceMotion)
+                SplashScene.draw(in: &context, size: size, t: clock.time(at: timeline.date, still: reduceMotion), still: reduceMotion,
+                                 dark: look == "auto" ? phone == .dark : look == "dark")
             }
         }
-        .background(SplashScene.navy)
+        // the colour of the launch screen: the ground's run of colour comes over it
+        .background(Color("LaunchBackground"))
         .accessibilityHidden(true)
-        // the first heartbeat is felt as well: at the top of the beat (it starts after 0.6 s, SplashScene.beat)
-        .onAppear {
-            if !reduceMotion {
-                Haptics.shared.heartbeat(after: 0.6 + 0.31)
-            }
+    }
+}
+
+/// The animation's own time: it begins with the first picture drawn and does not jump while the head comes together. A start
+/// that stutters (the web view is made at the same moment) would swallow just that.
+final class SplashClock {
+    /// when the first picture was drawn
+    private(set) var begun: Date?
+    private var last = Date()
+    private var t = 0.0
+    private var felt = false
+
+    /// the time (s) of the picture drawn at `now`
+    func time(at now: Date, still: Bool) -> Double {
+        if begun == nil {
+            begun = Date()
+        } else {
+            let step = max(0, now.timeIntervalSince(last))
+            t += t < 1.2 ? min(step, 0.05) : step
         }
+        last = now
+        // felt as well: the two halves as they meet, then the first heartbeat, when the brain is at its largest. A little
+        // ahead, so that the vibration is not late
+        if !felt && !still && t > SplashScene.clap - 0.15 {
+            felt = true
+            let clap = SplashScene.clap - t
+            let beat = SplashScene.beatStart + 0.3 - t
+            DispatchQueue.main.async { Haptics.shared.startScreen(clap: max(0, clap), beat: max(0.2, beat)) }
+        }
+        return t
+    }
+
+    /// from the beginning again
+    func restart() {
+        begun = nil
+        t = 0
+        felt = false
+    }
+}
+
+/// "light" or "dark" as set in the app, or like the phone ("auto"). The page reports it together with its ground
+/// (ThemeBridge); it is kept for the next start, because the loading animation comes before the page.
+enum AppLook {
+    private static let key = "look"
+
+    static var kept: String {
+        UserDefaults.standard.string(forKey: key) ?? "auto"
+    }
+
+    static func keep(_ look: String) {
+        guard ["auto", "light", "dark"].contains(look) else { return }
+        UserDefaults.standard.set(look, forKey: key)
     }
 }
 
@@ -31,7 +81,7 @@ struct SplashView: View {
 /// the app is on screen, at least 1.6 s so that the animation can be seen, at the latest after 20 s.
 final class SplashModel: ObservableObject {
     @Published private(set) var visible = true
-    private var shownAt = Date()
+    let clock = SplashClock()
     private var fallback: DispatchWorkItem?
 
     init() {
@@ -41,7 +91,7 @@ final class SplashModel: ObservableObject {
     /// the app is on screen: the animation fades out (once it has been shown long enough)
     func done() {
         guard visible else { return }
-        let wait = max(0, 1.6 - Date().timeIntervalSince(shownAt))
+        let wait = max(0, 1.6 - Date().timeIntervalSince(clock.begun ?? Date()))
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self = self, self.visible else { return }
             self.fallback?.cancel()
@@ -53,7 +103,7 @@ final class SplashModel: ObservableObject {
 
     /// the page loads again (iOS ended its process): the animation is shown again meanwhile
     func show() {
-        shownAt = Date()
+        clock.restart()
         visible = true
         armFallback()
     }
@@ -69,21 +119,21 @@ final class SplashModel: ObservableObject {
 }
 
 /// The drawing, frame by frame at time t (s) since the start. Times and sizes follow the CSS of the web app's loading
-/// screen (in index.html: #ana-splash-css), so both look the same.
+/// screen (in index.html: #ana-splash-css), so both look the same: all sizes hang on the head's width, one `em` is a
+/// tenth of 243 points of it.
 enum SplashScene {
-    static let navy = Color(red: 30 / 255, green: 40 / 255, blue: 54 / 255)
-    static let mint = Color(red: 94 / 255, green: 242 / 255, blue: 195 / 255)
-    static let heartRed = Color(red: 239 / 255, green: 72 / 255, blue: 72 / 255)
-    static let dotRed = Color(red: 1, green: 90 / 255, blue: 90 / 255)
-    static let starGold = Color(red: 247 / 255, green: 190 / 255, blue: 18 / 255)
-    static let sparkGold = Color(red: 1, green: 229 / 255, blue: 138 / 255)
-    static let termColor = Color(red: 226 / 255, green: 220 / 255, blue: 1, opacity: 0.2)
+    /// when the two halves of the head meet, and when the heartbeat begins
+    static let clap = 0.54
+    static let beatStart = 1.1
 
-    static func violet(_ a: Double) -> Color { Color(red: 116 / 255, green: 81 / 255, blue: 232 / 255, opacity: a) }
-    static func lilac(_ a: Double) -> Color { Color(red: 160 / 255, green: 130 / 255, blue: 1, opacity: a) }
-    static func ink(_ a: Double) -> Color { Color(red: 14 / 255, green: 20 / 255, blue: 32 / 255, opacity: a) }
+    static func rgb(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color {
+        Color(red: r / 255, green: g / 255, blue: b / 255, opacity: a)
+    }
 
     // MARK: timing (the CSS easing curves and keyframes)
+
+    typealias Ease = (Double) -> Double
+    typealias Keys = [(Double, Double)]
 
     /// CSS cubic-bezier(x1, y1, x2, y2) at progress p (0...1)
     static func bezier(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ p: Double) -> Double {
@@ -115,7 +165,7 @@ enum SplashScene {
     }
 
     /// the value of keyframes [(place 0...1, value)] at p, each step eased with `ease`
-    static func keyframes(_ p: Double, _ k: [(Double, Double)], ease: (Double) -> Double = { $0 }) -> Double {
+    static func keyframes(_ p: Double, _ k: Keys, ease: Ease = { $0 }) -> Double {
         guard let first = k.first, let last = k.last else { return 0 }
         if p <= first.0 { return first.1 }
         for i in 1..<k.count where p <= k[i].0 {
@@ -129,59 +179,40 @@ enum SplashScene {
 
     // MARK: shapes
 
-    /// the bone, centred on (0, 0), lying flat (the drawing turns it by -45°)
-    static let bone: [Path] = [
-        Path(roundedRect: CGRect(x: -54, y: -9, width: 108, height: 18), cornerRadius: 9),
-        Path(ellipseIn: CGRect(x: -65.5, y: -21.5, width: 23, height: 23)),
-        Path(ellipseIn: CGRect(x: -65.5, y: -1.5, width: 23, height: 23)),
-        Path(ellipseIn: CGRect(x: 42.5, y: -21.5, width: 23, height: 23)),
-        Path(ellipseIn: CGRect(x: 42.5, y: -1.5, width: 23, height: 23)),
+    /// the head's height to its width, and the seam between face and skull (all places on the head in % of its box)
+    static let headHeight: Double = 944 / 847
+    static let seam: Double = 54.43
+    static let iris = Part(x: 29.52, y: 52.86, w: 14.76, h: 13.67)
+    static let lid = Part(x: 21.84, y: 47.78, w: 23.26, h: 20.44)
+
+    struct Part {
+        let x: Double
+        let y: Double
+        let w: Double
+        let h: Double
+    }
+
+    /// the brain's outline and the height it throbs from
+    static let brainMiddle: Double = 22.79
+    static let brainOutline: Keys = [
+        (88.22, 18.45), (89.56, 20.37), (90.92, 23.34), (91.53, 25.52), (92.29, 30.14), (91.91, 32.71), (90.95, 35.49),
+        (89.79, 37.12), (88.37, 38.19), (86.75, 38.71), (85.03, 38.7), (82.72, 38.19), (76.88, 36.52), (74.6, 36.19),
+        (72.54, 36.15), (70.56, 36.29), (67.29, 36.89), (62.54, 38.42), (60.33, 38.91), (58.68, 39.02), (57.23, 38.86),
+        (56.2, 38.51), (54.81, 37.74), (54.24, 37.63), (51.84, 38.74), (49.53, 39.08), (48.07, 38.98), (46.44, 38.66),
+        (40.21, 36.64), (36.4, 36.07), (33.96, 36.13), (31.64, 36.47), (25.43, 38.32), (23.22, 38.73), (21.65, 38.62),
+        (20.85, 38.35), (19.88, 37.79), (18.69, 36.57), (17.75, 34.84), (16.99, 32.01), (16.85, 29.72), (17.58, 25.47),
+        (18.12, 23.6), (19.49, 20.91), (21.35, 18.45), (22.34, 17.19), (23.96, 14.6), (26.38, 12.4), (28.06, 11.21),
+        (31.15, 9.58), (34.02, 7.65), (36.67, 6.44), (38.66, 5.93), (41.23, 5.75), (44.72, 4.22), (47.6, 3.64),
+        (50.15, 3.61), (51.55, 3.84), (52.62, 4.26), (54.17, 5.44), (54.68, 5.63), (55.19, 5.48), (56.47, 4.56),
+        (57.87, 3.95), (59.15, 3.67), (60.78, 3.59), (62.77, 3.75), (64.55, 4.18), (65.79, 4.65), (67.7, 5.67),
+        (70.14, 5.76), (71.55, 6), (75.41, 7.57), (81.16, 10.88), (83.34, 12.46), (85.21, 14.31), (87.14, 17.16),
     ]
 
-    /// the heart in a 40 × 36 box
-    static let heart: Path = {
-        var p = Path()
-        p.move(to: CGPoint(x: 20, y: 34))
-        p.addCurve(to: CGPoint(x: 1, y: 10.5), control1: CGPoint(x: 8, y: 25), control2: CGPoint(x: 1, y: 18))
-        p.addCurve(to: CGPoint(x: 10.4, y: 1), control1: CGPoint(x: 1, y: 5), control2: CGPoint(x: 5.2, y: 1))
-        p.addCurve(to: CGPoint(x: 20, y: 6.6), control1: CGPoint(x: 14.2, y: 1), control2: CGPoint(x: 17.6, y: 3.2))
-        p.addCurve(to: CGPoint(x: 29.6, y: 1), control1: CGPoint(x: 22.4, y: 3.2), control2: CGPoint(x: 25.8, y: 1))
-        p.addCurve(to: CGPoint(x: 39, y: 10.5), control1: CGPoint(x: 34.8, y: 1), control2: CGPoint(x: 39, y: 5))
-        p.addCurve(to: CGPoint(x: 20, y: 34), control1: CGPoint(x: 39, y: 18), control2: CGPoint(x: 32, y: 25))
-        p.closeSubpath()
-        return p
-    }()
-
-    /// the five-pointed star in a 40 × 40 box
-    static let star: Path = {
-        var p = Path()
-        for k in 0..<10 {
-            let a = -Double.pi / 2 + Double(k) * Double.pi / 5
-            let r = k % 2 == 0 ? 19.5 : 8.2
-            let pt = CGPoint(x: 20 + r * cos(a), y: 21 + r * sin(a))
-            if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-        }
-        p.closeSubpath()
-        return p
-    }()
-
-    /// a small four-pointed sparkle in a 12 × 12 box
-    static let spark: Path = {
-        let pts: [(Double, Double)] = [(6, 0), (7.3, 4.7), (12, 6), (7.3, 7.3), (6, 12), (4.7, 7.3), (0, 6), (4.7, 4.7)]
-        var p = Path()
-        for (i, q) in pts.enumerated() {
-            let pt = CGPoint(x: q.0, y: q.1)
-            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-        }
-        p.closeSubpath()
-        return p
-    }()
-
-    /// four heartbeats of the ECG: one beat is 100 wide, the line 26 down in a 44 high strip
+    /// four heartbeats of the line: one beat is 100 wide, the line 26 down in a 44 high strip
     static let trace: Path = {
-        let beat: [(Double, Double)] = [(0, 26), (14, 26), (16, 23.5), (19, 21.5), (22, 23.5), (24, 26), (30, 26), (33, 29),
-                                        (37, 4), (41, 36), (44, 26), (52, 26), (55, 24.2), (58, 20.8), (61, 19.6), (64, 21),
-                                        (67, 24.4), (70, 26), (100, 26)]
+        let beat: Keys = [(0, 26), (14, 26), (16, 23.5), (19, 21.5), (22, 23.5), (24, 26), (30, 26), (33, 29),
+                          (37, 4), (41, 36), (44, 26), (52, 26), (55, 24.2), (58, 20.8), (61, 19.6), (64, 21),
+                          (67, 24.4), (70, 26), (100, 26)]
         var p = Path()
         p.move(to: CGPoint(x: 0, y: 26))
         for k in 0..<4 {
@@ -192,89 +223,73 @@ enum SplashScene {
         return p
     }()
 
-    /// the height of the pen (the bright dot at the end of the ECG line) during one beat: it follows the line
-    static let pen: [(Double, Double)] = [(0.04, 0), (0.06, -2.5), (0.09, -4.5), (0.12, -2.5), (0.14, 0), (0.2, 0), (0.23, 3),
-                                          (0.27, -22), (0.31, 10), (0.34, 0), (0.42, 0), (0.45, -1.8), (0.48, -5.2),
-                                          (0.51, -6.4), (0.54, -5), (0.57, -1.6), (0.6, 0), (0.9, 0), (1, 0)]
+    /// the height of the pen (the bright dot at the end of the line) during one beat: it follows the line
+    static let pen: Keys = [(0.04, 0), (0.06, -2.5), (0.09, -4.5), (0.12, -2.5), (0.14, 0), (0.2, 0), (0.23, 3),
+                            (0.27, -22), (0.31, 10), (0.34, 0), (0.42, 0), (0.45, -1.8), (0.48, -5.2),
+                            (0.51, -6.4), (0.54, -5), (0.57, -1.6), (0.6, 0), (0.9, 0), (1, 0)]
 
-    /// the heartbeat (scale), with the R spike of the ECG passing the pen at 27 % of the beat
-    static let beat: [(Double, Double)] = [(0, 1), (0.25, 1), (0.31, 1.24), (0.38, 0.95), (0.45, 1.1), (0.55, 1), (1, 1)]
-
-    // MARK: the Latin names in the background
-
-    struct Term {
-        let name: String
-        let size: Double
-        let duration: Double
-        let delay: Double
-    }
-
-    struct Row {
-        let top: Double
-        let pad: Double
-        let terms: [Term]
-    }
-
-    struct Edge {
-        let fromLeft: Bool
-        let x: Double
-        let top: Double
-        let term: Term
-    }
-
-    static let rows: [Row] = [
-        Row(top: 0.036, pad: 0.00, terms: [
-            Term(name: "Os femoris", size: 14, duration: 8.6, delay: -0.4),
-            Term(name: "Cor", size: 17, duration: 7.4, delay: -4.3),
-            Term(name: "Hepar", size: 17, duration: 7.9, delay: -0.7),
-            Term(name: "Scapula", size: 16, duration: 7.3, delay: -0.7),
-            Term(name: "Clavicula", size: 16, duration: 7.2, delay: -4.1),
-        ]),
-        Row(top: 0.129, pad: 0.06, terms: [
-            Term(name: "Humerus", size: 18, duration: 9.5, delay: -9.0),
-            Term(name: "Pulmo", size: 17, duration: 9.3, delay: -0.5),
-            Term(name: "Radius", size: 14, duration: 7.2, delay: -6.2),
-            Term(name: "Ulna", size: 15, duration: 8.7, delay: -4.7),
-            Term(name: "Sternum", size: 17, duration: 8.2, delay: -6.7),
-        ]),
-        Row(top: 0.194, pad: 0.12, terms: [
-            Term(name: "Tibia", size: 17, duration: 9.3, delay: -1.7),
-            Term(name: "Patella", size: 13, duration: 9.2, delay: -0.6),
-            Term(name: "Cranium", size: 13, duration: 9.5, delay: -4.7),
-            Term(name: "Aorta", size: 17, duration: 8.7, delay: -2.7),
-            Term(name: "Atlas", size: 17, duration: 10.7, delay: -3.9),
-        ]),
-        Row(top: 0.775, pad: 0.00, terms: [
-            Term(name: "Mandibula", size: 14, duration: 9.8, delay: -2.4),
-            Term(name: "Vena cava", size: 17, duration: 8.2, delay: -4.1),
-            Term(name: "Nervus vagus", size: 15, duration: 9.9, delay: -2.9),
-            Term(name: "Cerebrum", size: 13, duration: 7.5, delay: -3.1),
-            Term(name: "Talus", size: 15, duration: 7.6, delay: -3.7),
-        ]),
-        Row(top: 0.851, pad: 0.06, terms: [
-            Term(name: "Fibula", size: 18, duration: 7.3, delay: -4.1),
-            Term(name: "Diaphragma", size: 15, duration: 8.4, delay: -2.9),
-            Term(name: "Pancreas", size: 16, duration: 9.3, delay: -4.3),
-            Term(name: "Ren", size: 13, duration: 10.8, delay: -5.1),
-            Term(name: "Axis", size: 18, duration: 7.3, delay: -5.3),
-        ]),
-        Row(top: 0.936, pad: 0.12, terms: [
-            Term(name: "M. deltoideus", size: 17, duration: 11.0, delay: -9.0),
-            Term(name: "Calcaneus", size: 15, duration: 9.9, delay: -8.8),
-            Term(name: "Vertebrae", size: 15, duration: 7.1, delay: -3.3),
-            Term(name: "Lien", size: 14, duration: 9.4, delay: -4.7),
-            Term(name: "Gaster", size: 14, duration: 10.1, delay: -1.3),
-        ]),
+    /// the wordmark's letters (Fredoka bold, the font of the web app): width and outline in thousandths of the letter size,
+    /// the outline from the baseline
+    static let glyphs: [Character: (Double, String)] = [
+        "A": (711, "M 690 -118 Q 705 -88 706 -67 Q 707 -46 693 -30 Q 679 -14 648 2 Q 600 25 574 16 Q 548 8 525 -41 L 355 -389 L 187 -40 Q 163 7 137 16 Q 111 24 64 1 Q 33 -14 18 -30 Q 4 -46 5 -67 Q 6 -88 21 -118 L 272 -638 Q 284 -662 308 -676 Q 331 -691 356 -691 Q 374 -691 390 -684 Q 405 -678 418 -666 Q 431 -654 439 -637 Z M 197 -136 L 273 -292 L 438 -292 L 514 -136 Z"),
+        "n": (566, "M 120 8 Q 75 8 56 -6 Q 37 -19 34 -40 Q 30 -61 30 -83 L 30 -412 Q 30 -434 34 -454 Q 38 -474 57 -486 Q 76 -499 121 -499 Q 162 -499 180 -488 Q 199 -478 204 -463 Q 209 -448 208 -436 Q 208 -423 210 -420 L 202 -414 Q 201 -429 214 -444 Q 226 -459 246 -472 Q 267 -484 290 -492 Q 314 -499 335 -499 Q 385 -499 423 -480 Q 461 -461 486 -426 Q 512 -392 525 -346 Q 538 -300 538 -246 L 538 -82 Q 538 -60 534 -39 Q 530 -18 512 -5 Q 493 8 447 8 Q 401 8 382 -6 Q 363 -19 359 -40 Q 355 -61 355 -83 L 355 -246 Q 355 -269 346 -285 Q 338 -301 322 -310 Q 307 -318 284 -318 Q 262 -318 246 -309 Q 229 -300 220 -284 Q 211 -268 211 -246 L 211 -82 Q 211 -60 207 -39 Q 203 -18 184 -5 Q 166 8 120 8 Z"),
+        "a": (557, "M 436 7 Q 391 7 370 -8 Q 348 -23 349 -42 L 363 -42 Q 358 -35 344 -24 Q 329 -12 305 -2 Q 281 7 246 7 Q 201 7 160 -14 Q 118 -34 86 -70 Q 53 -106 34 -152 Q 15 -197 15 -247 Q 15 -296 34 -341 Q 53 -386 86 -422 Q 119 -457 160 -478 Q 201 -498 246 -498 Q 280 -498 304 -488 Q 327 -478 342 -466 Q 356 -454 361 -446 L 350 -446 Q 349 -471 370 -485 Q 392 -499 437 -499 Q 482 -499 500 -486 Q 519 -472 523 -451 Q 527 -430 527 -408 L 527 -83 Q 527 -61 523 -40 Q 519 -19 500 -6 Q 482 7 436 7 Z M 271 -174 Q 290 -174 306 -184 Q 321 -194 330 -210 Q 340 -227 340 -246 Q 340 -266 330 -282 Q 321 -298 305 -308 Q 289 -318 269 -318 Q 249 -318 232 -308 Q 216 -298 206 -282 Q 196 -265 196 -245 Q 196 -226 206 -210 Q 217 -194 234 -184 Q 251 -174 271 -174 Z"),
+        "t": (429, "M 302 9 Q 249 9 210 -3 Q 171 -15 146 -40 Q 120 -65 108 -103 Q 95 -141 95 -192 L 95 -580 Q 95 -603 99 -622 Q 103 -642 122 -654 Q 141 -667 186 -667 Q 230 -667 249 -654 Q 268 -640 272 -619 Q 276 -598 276 -576 L 276 -201 Q 276 -190 278 -182 Q 279 -175 282 -171 Q 285 -167 290 -165 Q 295 -163 303 -163 Q 329 -163 350 -159 Q 370 -155 382 -138 Q 393 -121 393 -81 Q 393 -36 379 -17 Q 365 2 344 6 Q 323 9 302 9 Z M 74 -493 L 191 -493 L 329 -498 Q 351 -498 372 -494 Q 392 -490 406 -471 Q 419 -452 419 -406 Q 419 -364 406 -345 Q 392 -326 372 -321 Q 351 -316 328 -316 L 201 -319 L 70 -319 Q 36 -321 23 -341 Q 10 -361 10 -407 Q 10 -450 26 -472 Q 42 -493 74 -493 Z"),
+        "o": (558, "M 280 18 Q 234 18 187 0 Q 140 -19 100 -54 Q 61 -88 38 -136 Q 14 -185 14 -245 Q 14 -300 35 -348 Q 56 -396 92 -432 Q 129 -469 176 -490 Q 224 -511 278 -511 Q 352 -511 412 -476 Q 472 -440 508 -380 Q 544 -320 544 -246 Q 544 -183 520 -134 Q 496 -85 457 -51 Q 418 -17 372 0 Q 325 18 280 18 Z M 278 -165 Q 293 -165 312 -172 Q 332 -180 346 -198 Q 361 -216 361 -247 Q 361 -272 350 -290 Q 340 -308 321 -318 Q 302 -328 277 -328 Q 255 -328 237 -318 Q 219 -307 208 -288 Q 197 -270 197 -246 Q 197 -216 211 -198 Q 225 -180 244 -172 Q 263 -165 278 -165 Z"),
+        "m": (791, "M 118 9 Q 73 9 54 -4 Q 35 -18 32 -39 Q 28 -60 28 -82 L 28 -409 Q 28 -432 32 -452 Q 36 -473 55 -486 Q 74 -499 120 -499 Q 165 -499 186 -482 Q 206 -464 206 -425 L 189 -430 Q 189 -430 196 -440 Q 204 -451 218 -465 Q 233 -479 254 -490 Q 275 -500 302 -500 Q 333 -500 359 -492 Q 385 -484 406 -468 Q 428 -451 444 -427 Q 455 -440 474 -457 Q 493 -474 520 -487 Q 546 -500 579 -500 Q 638 -500 680 -470 Q 721 -440 742 -383 Q 764 -326 764 -245 L 764 -82 Q 764 -60 760 -39 Q 756 -18 737 -4 Q 718 9 672 9 Q 627 9 608 -5 Q 589 -19 586 -40 Q 582 -61 582 -83 L 582 -246 Q 582 -270 576 -286 Q 571 -301 560 -309 Q 550 -317 534 -317 Q 517 -317 506 -310 Q 496 -303 492 -288 Q 487 -272 487 -245 L 487 -82 Q 487 -60 483 -39 Q 479 -18 460 -4 Q 441 9 395 9 Q 350 9 331 -5 Q 312 -19 308 -40 Q 305 -61 305 -83 L 305 -246 Q 305 -270 300 -286 Q 295 -302 284 -310 Q 274 -317 257 -317 Q 237 -317 227 -307 Q 217 -297 214 -281 Q 210 -265 210 -246 L 210 -81 Q 210 -59 206 -38 Q 202 -17 183 -4 Q 164 9 118 9 Z"),
+        "i": (251, "M 125 9 Q 80 9 61 -4 Q 42 -18 38 -39 Q 35 -60 35 -82 L 35 -408 Q 35 -430 39 -450 Q 43 -471 62 -484 Q 81 -498 126 -498 Q 171 -498 190 -484 Q 208 -471 212 -450 Q 216 -429 216 -406 L 216 -81 Q 216 -59 212 -38 Q 208 -17 190 -4 Q 171 9 125 9 Z M 125 -547 Q 80 -547 61 -560 Q 42 -574 38 -595 Q 35 -616 35 -638 Q 35 -661 39 -682 Q 43 -702 62 -715 Q 81 -728 126 -728 Q 171 -728 190 -714 Q 208 -701 212 -680 Q 216 -659 216 -637 Q 216 -615 212 -594 Q 208 -573 190 -560 Q 171 -547 125 -547 Z"),
+        ".": (220, "M 110 10 Q 57 10 36 -11 Q 14 -32 14 -84 Q 14 -121 24 -142 Q 33 -163 54 -172 Q 75 -182 111 -182 Q 164 -182 185 -160 Q 206 -139 206 -85 Q 206 -50 197 -29 Q 188 -8 167 1 Q 146 10 110 10 Z"),
     ]
 
-    static let edges: [Edge] = [
-        Edge(fromLeft: true, x: -0.05, top: 0.34, term: Term(name: "Costae", size: 14, duration: 8.6, delay: -7.9)),
-        Edge(fromLeft: false, x: -0.04, top: 0.40, term: Term(name: "Pelvis", size: 16, duration: 7.3, delay: -3.3)),
-        Edge(fromLeft: true, x: -0.06, top: 0.50, term: Term(name: "Ilium", size: 17, duration: 8.1, delay: -1.1)),
-        Edge(fromLeft: false, x: -0.05, top: 0.56, term: Term(name: "Sacrum", size: 16, duration: 10.5, delay: -2.9)),
-        Edge(fromLeft: true, x: -0.04, top: 0.66, term: Term(name: "Carpus", size: 16, duration: 10.9, delay: -7.5)),
-        Edge(fromLeft: false, x: -0.06, top: 0.72, term: Term(name: "Tarsus", size: 16, duration: 10.8, delay: -1.6)),
-    ]
+    struct Letter {
+        let width: Double
+        let shape: Path
+    }
+
+    static let word: [Letter] = "Anatomin.".compactMap { c in
+        guard let g = glyphs[c] else { return nil }
+        return Letter(width: g.0, shape: outline(g.1))
+    }
+
+    /// "Anatomin" in one piece, once all its letters stand (a hundredth of the letter size between them)
+    static let name: Path = {
+        var p = Path()
+        var x = 0.0
+        for letter in word.dropLast() {
+            p.addPath(letter.shape, transform: CGAffineTransform(translationX: x, y: 0))
+            x += letter.width + 10
+        }
+        return p
+    }()
+
+    /// an SVG path of M, L, Q, C and Z with absolute places, everything apart by blanks
+    static func outline(_ d: String) -> Path {
+        var p = Path()
+        var place: [Double] = []
+        var command: Substring = ""
+        func point(_ i: Int) -> CGPoint { CGPoint(x: place[i], y: place[i + 1]) }
+        func done() {
+            switch command {
+            case "M" where place.count == 2: p.move(to: point(0))
+            case "L" where place.count == 2: p.addLine(to: point(0))
+            case "Q" where place.count == 4: p.addQuadCurve(to: point(2), control: point(0))
+            case "C" where place.count == 6: p.addCurve(to: point(4), control1: point(0), control2: point(2))
+            case "Z": p.closeSubpath()
+            default: break
+            }
+            place = []
+        }
+        for word in d.split(separator: " ") {
+            if let number = Double(word) {
+                place.append(number)
+            } else {
+                done()
+                command = word
+            }
+        }
+        done()
+        return p
+    }
 
     /// the line under the animation in the phone's language (the web app starts in it too)
     static let loadingText: String = {
@@ -289,245 +304,237 @@ enum SplashScene {
 
     // MARK: drawing
 
-    static func draw(in ctx: inout GraphicsContext, size: CGSize, t rawT: Double, still: Bool) {
+    static func draw(in ctx: inout GraphicsContext, size: CGSize, t rawT: Double, still: Bool, dark: Bool) {
         let w = Double(size.width)
         let h = Double(size.height)
-        // with reduced motion: the finished picture, standing still
+        // with reduced motion: the finished picture, and nothing that goes on for as long as it loads
         let t = still ? 5.0 : rawT
-        let lt = still ? 0.6 : rawT
-        let whole = Path(CGRect(origin: .zero, size: size))
+        let lt = still ? 0.0 : rawT
 
-        // the ground, the violet light from the top left (as in the icon) and the darker corner
-        ctx.fill(whole, with: .color(navy))
-        var aura = ctx
-        aura.opacity = easeOut(progress(t, 0.05, 1.1))
-        aura.fill(whole, with: .radialGradient(
-            Gradient(stops: [.init(color: violet(0.9), location: 0), .init(color: violet(0.38), location: 0.4),
-                             .init(color: violet(0), location: 0.72)]),
-            center: CGPoint(x: 0.12 * w, y: 0), startRadius: 0, endRadius: (1.3 * w + 0.7 * h) / 2))
-        aura.fill(whole, with: .radialGradient(
-            Gradient(stops: [.init(color: ink(0.85), location: 0), .init(color: ink(0), location: 0.7)]),
-            center: CGPoint(x: w, y: h), startRadius: 0, endRadius: (0.9 * w + 0.5 * h) / 2))
+        // the ground: the icon's blue, or that of its dark form
+        let colors = dark ? [rgb(31, 58, 143), rgb(10, 20, 64)] : [rgb(61, 120, 255), rgb(28, 63, 208)]
+        var ground = ctx
+        ground.opacity = easeOut(progress(t, 0, 0.35))
+        ground.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+            Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
 
-        if !still {
-            drawTerms(&ctx, w: w, h: h, t: t)
-        }
+        // the block in the middle: head, wordmark, the heartbeat's line and the words under it, 42.66 em high
+        let k: Double = min(0.66 * w, 0.36 * h, 400)
+        let em: Double = k / 24.3
+        let high: Double = k * headHeight
+        let top: Double = (h - 42.66 * em) / 2 + 1.215 * em
+        let float: Double = -0.7 * em * keyframes(phase(lt, 1.6, 3.4), [(0, 0), (0.5, 1), (1, 0)], ease: easeInOut)
 
-        // the block in the middle: logo 176, wordmark, ECG, loading line (326 high, a little above the centre)
-        let top: Double = (h - 326) / 2 - 0.02 * h
-        let lx: Double = w / 2 - 88
-        let float: Double = t < 1.4 || still ? 0 : keyframes(phase(t, 1.4, 3.2), [(0, 0), (0.5, -5), (1, 0)], ease: easeInOut)
-        let ly: Double = top + float
-        let beatPlace = phase(lt, 0.6, 1.0)
-        let beating = lt > 0.6
+        drawLight(ctx, x: w / 2, y: top + float + high / 2, em: em, t: t, lt: lt, dark: dark)
 
-        // the glow behind the logo, pulsing with the heart
-        let glowIn = easeOut(progress(t, 0.1, 1.1))
-        if glowIn > 0 {
-            let pulse = beating ? keyframes(beatPlace, [(0, 1), (0.25, 1), (0.32, 1.12), (0.7, 1), (1, 1)], ease: easeOut) : 1
-            let bright = beating ? keyframes(beatPlace, [(0, 0.85), (0.25, 0.85), (0.32, 1), (0.7, 0.85), (1, 0.85)], ease: easeOut) : 0.85
-            let r: Double = 160 * (0.55 + 0.45 * glowIn) * pulse
-            let gx: Double = lx + 88
-            let gy: Double = ly + 88
-            var g = ctx
-            g.opacity = glowIn * bright
-            g.fill(Path(ellipseIn: CGRect(x: gx - r, y: gy - r, width: 2 * r, height: 2 * r)), with: .radialGradient(
-                Gradient(stops: [.init(color: lilac(0.5), location: 0), .init(color: lilac(0.16), location: 0.42),
-                                 .init(color: lilac(0), location: 0.7)]),
-                center: CGPoint(x: gx, y: gy), startRadius: 0, endRadius: r))
-        }
+        // the head, from its upper left corner; as the halves meet, it gives a little
+        var head = ctx
+        head.translateBy(x: w / 2 - k / 2, y: top + float)
+        let squeeze = progress(t, clap, 0.62)
+        let sx = keyframes(squeeze, [(0, 1), (0.18, 0.93), (0.42, 1.045), (0.66, 0.985), (1, 1)], ease: easeOut)
+        let sy = keyframes(squeeze, [(0, 1), (0.18, 1.05), (0.42, 0.97), (0.66, 1.012), (1, 1)], ease: easeOut)
+        scale(&head, x: sx, y: sy, around: CGPoint(x: seam / 100 * k, y: 0.62 * high))
+        drawHead(head, k: k, high: high, em: em, t: t, lt: lt)
 
-        // the bone grows from its middle (turned by -45°, with a soft shadow)
-        let boneP = progress(t, 0.12, 0.8)
-        if boneP > 0 {
-            let e = bezier(0.3, 1.45, 0.5, 1, boneP)
-            var b = ctx
-            b.opacity = min(1, boneP / 0.35)
-            b.translateBy(x: lx + 88, y: ly + 88)
-            b.rotate(by: .degrees(-45))
-            b.scaleBy(x: max(0.001, 0.08 + 0.92 * e), y: max(0.001, 0.5 + 0.5 * e))
-            var shadow = b
-            shadow.opacity = b.opacity * 0.28
-            shadow.drawLayer { layer in
-                layer.translateBy(x: 0, y: 3)
-                for part in bone {
-                    layer.fill(part, with: .color(Color(red: 20 / 255, green: 10 / 255, blue: 60 / 255)))
-                }
-            }
-            for part in bone {
-                b.fill(part, with: .color(.white))
-            }
-        }
-
-        // the heart pops out of the lower end and beats, with rings at each beat
-        let heartP = progress(t, 0.45, 0.6)
-        if heartP > 0 {
-            let e = max(0.001, back(heartP))
-            var hc = ctx
-            hc.opacity = min(1, heartP / 0.35)
-            hc.translateBy(x: lx + 31 + 14 * (1 - e), y: ly + 147 - 14 * (1 - e))
-            hc.scaleBy(x: e, y: e)
-            for (delay, color) in [(0.6, Color(red: 1, green: 98 / 255, blue: 98 / 255, opacity: 0.8)),
-                                   (0.74, Color(red: 1, green: 150 / 255, blue: 150 / 255, opacity: 0.55))] where lt > delay {
-                let p = phase(lt, delay, 1.0)
-                let s = keyframes(p, [(0, 0.5), (0.25, 0.5), (0.78, 2.7), (1, 2.7)], ease: easeOut)
-                let a = keyframes(p, [(0, 0), (0.25, 0), (0.28, 0.95), (0.78, 0), (1, 0)], ease: easeOut)
-                if a > 0.001 {
-                    var ring = hc
-                    ring.opacity *= a
-                    let r = 19 * s
-                    ring.stroke(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)), with: .color(color), lineWidth: 2 * s)
-                }
-            }
-            let s = beating ? keyframes(beatPlace, beat, ease: easeInOut) : 1
-            hc.translateBy(x: 0, y: 1.8)
-            hc.scaleBy(x: s, y: s)
-            hc.translateBy(x: -20, y: -19.8)
-            hc.fill(heart, with: .color(heartRed))
-            var shine = hc
-            shine.opacity *= 0.35
-            shine.translateBy(x: 11, y: 9)
-            shine.rotate(by: .degrees(-30))
-            shine.fill(Path(ellipseIn: CGRect(x: -4.2, y: -2.8, width: 8.4, height: 5.6)), with: .color(.white))
-        }
-
-        // the star shoots out of the upper end, then twinkles, with sparkles around it
-        let starP = progress(t, 0.6, 0.75)
-        if starP > 0 {
-            let e = max(0.001, back(starP))
-            var sc = ctx
-            sc.opacity = min(1, starP / 0.3)
-            sc.translateBy(x: lx + 147 - 30 * (1 - e), y: ly + 29 + 30 * (1 - e))
-            sc.rotate(by: .degrees(-160 * (1 - e)))
-            sc.scaleBy(x: e, y: e)
-            for (x, y, delay) in [(-12.0, 2.0, 1.5), (40.0, 10.0, 2.1), (14.0, 40.0, 2.7)] where lt > delay {
-                let p = phase(lt, delay, 2.4)
-                let a = keyframes(p, [(0, 0), (0.45, 1), (0.7, 0), (1, 0)], ease: easeInOut)
-                let k = keyframes(p, [(0, 0), (0.45, 1), (0.7, 0.2), (1, 0)], ease: easeInOut)
-                let turn = keyframes(p, [(0, 0), (0.45, 90), (0.7, 140), (1, 0)], ease: easeInOut)
-                if a > 0.001 && k > 0.001 {
-                    var sp = sc
-                    sp.opacity *= a
-                    sp.translateBy(x: x - 16, y: y - 16)
-                    sp.rotate(by: .degrees(turn))
-                    sp.scaleBy(x: k, y: k)
-                    sp.translateBy(x: -6, y: -6)
-                    sp.fill(spark, with: .color(sparkGold))
-                }
-            }
-            let tw = lt > 1.4 ? keyframes(phase(lt, 1.4, 2.4), [(0, 0), (0.5, 1), (1, 0)], ease: easeInOut) : 0
-            sc.rotate(by: .degrees(16 * tw))
-            sc.scaleBy(x: 1 + 0.12 * tw, y: 1 + 0.12 * tw)
-            sc.translateBy(x: -20, y: -20)
-            sc.fill(star, with: .color(starGold))
-        }
-
-        // the wordmark: the letters rise one after another, then the red dot pops in and beats with the heart
-        let wordY: Double = top + 176 + 14 + 23
-        let font = Font.system(size: 42, weight: .bold, design: .rounded)
-        let big = CGSize(width: 400, height: 100)
-        let letters = "Anatomin".map { ctx.resolve(Text(String($0)).font(font).foregroundColor(.white)) }
-        let dot = ctx.resolve(Text(".").font(font).foregroundColor(dotRed))
-        let widths: [Double] = letters.map { Double($0.measure(in: big).width) }
-        let dotWidth = Double(dot.measure(in: big).width)
-        let total: Double = widths.reduce(0, +) + dotWidth + Double(letters.count) * 0.5
-        var x: Double = w / 2 - total / 2
-        var word = ctx
-        word.addFilter(.shadow(color: Color(red: 8 / 255, green: 6 / 255, blue: 30 / 255, opacity: 0.35), radius: 7, x: 0, y: 3))
-        for (i, letter) in letters.enumerated() {
-            let p = progress(t, 0.5 + 0.05 * Double(i), 0.65)
-            if p > 0 {
-                let e = bezier(0.2, 0.9, 0.3, 1.25, p)
-                var l = word
-                l.opacity = min(1, e)
-                l.translateBy(x: x + widths[i] / 2, y: wordY + 18 * (1 - e))
-                l.scaleBy(x: 0.9 + 0.1 * e, y: 0.9 + 0.1 * e)
-                l.draw(letter, at: .zero, anchor: .center)
-            }
-            x += widths[i] + 0.5
-        }
-        let dotP = progress(t, 1.05, 0.5)
-        if dotP > 0 {
-            let e = max(0.001, back(dotP))
-            let k = beating ? keyframes(beatPlace, [(0, 1), (0.25, 1), (0.31, 1.45), (0.38, 1), (1, 1)], ease: easeInOut) : 1
-            var d = word
-            d.opacity = min(1, dotP / 0.35)
-            d.translateBy(x: x + dotWidth / 2 + 14 * (1 - e), y: wordY - 14 * (1 - e))
-            d.scaleBy(x: e, y: e)
-            d.translateBy(x: 0, y: 12)
-            d.scaleBy(x: k, y: k)
-            d.translateBy(x: 0, y: -12)
-            d.draw(dot, at: .zero, anchor: .center)
-        }
-
-        // the ECG: the line scrolls past the pen, one beat per second, fading out to the left
-        let ecgY: Double = top + 176 + 14 + 46 + 12
-        let ex: Double = w / 2 - 112
-        let ecgIn = easeOut(progress(t, 0.55, 0.6))
-        if ecgIn > 0 {
-            let shift = beating ? 100 * beatPlace : 0
-            let window = CGRect(x: ex, y: ecgY, width: 210, height: 44)
-            var ecg = ctx
-            ecg.opacity = ecgIn
-            ecg.drawLayer { layer in
-                layer.clip(to: Path(window))
-                let line = trace.offsetBy(dx: ex - shift, dy: ecgY)
-                layer.stroke(line, with: .color(mint.opacity(0.22)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
-                layer.stroke(line, with: .color(mint), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-                layer.blendMode = .destinationIn
-                layer.fill(Path(window), with: .linearGradient(Gradient(colors: [.clear, .black]),
-                                                               startPoint: CGPoint(x: ex, y: 0), endPoint: CGPoint(x: ex + 115.5, y: 0)))
-            }
-            let py = beating ? keyframes(beatPlace, pen) : 0
-            var dotPen = ecg
-            dotPen.addFilter(.shadow(color: mint.opacity(0.85), radius: 6))
-            dotPen.fill(Path(ellipseIn: CGRect(x: ex + 206, y: ecgY + 22 + py, width: 8, height: 8)), with: .color(.white))
-        }
+        let wordTop: Double = top + high + 1.41 * em
+        drawWord(ctx, middle: w / 2, top: wordTop, size: 4.7 * em, t: t, lt: lt)
+        let lineTop: Double = wordTop + 6.17 * em
+        drawLine(ctx, left: w / 2 - 11.2 * em, top: lineTop, em: em, t: t, lt: lt)
 
         // "Wird geladen …", if it takes longer
-        let loadIn = easeOut(progress(t, 2.2, 0.6))
+        let loadIn = easeOut(progress(t, 2.4, 0.6))
         if loadIn > 0 {
             var l = ctx
             l.opacity = loadIn
-            l.draw(Text(loadingText).font(.system(size: 14, weight: .medium, design: .rounded)).foregroundColor(Color.white.opacity(0.62)),
-                   at: CGPoint(x: w / 2, y: ecgY + 44 + 16 + 9), anchor: .center)
+            l.draw(Text(loadingText).font(.system(size: max(13, 1.5 * em), weight: .medium, design: .rounded))
+                    .foregroundColor(Color.white.opacity(0.86)),
+                   at: CGPoint(x: w / 2, y: lineTop + 7 * em), anchor: .center)
         }
     }
 
-    /// the Latin names: rows above and below the logo, the names spread out in each row, and some at the edges; each
-    /// fades in, drifts up a little and fades out again, in its own rhythm
-    static func drawTerms(_ ctx: inout GraphicsContext, w: Double, h: Double, t: Double) {
-        var c = ctx
-        c.opacity = easeOut(progress(t, 0.3, 1.4))
-        guard c.opacity > 0 else { return }
-        let big = CGSize(width: 1000, height: 100)
-        func one(_ term: Term, x: Double, y: Double, text: GraphicsContext.ResolvedText) {
-            let u: Double = (t - term.delay).truncatingRemainder(dividingBy: term.duration) / term.duration
-            let a: Double = u < 0.18 ? u / 0.18 : (u > 0.82 ? (1 - u) / 0.18 : 1)
-            var tc = c
-            tc.opacity *= a
-            tc.draw(text, at: CGPoint(x: x, y: y + 11 - 22 * u), anchor: .center)
+    static func scale(_ c: inout GraphicsContext, x: Double, y: Double, around p: CGPoint) {
+        c.translateBy(x: p.x, y: p.y)
+        c.scaleBy(x: max(0.001, x), y: max(0.001, y))
+        c.translateBy(x: -p.x, y: -p.y)
+    }
+
+    /// the light behind the head, the ring that goes out from it as the halves meet, and the fainter ones after that
+    static func drawLight(_ ctx: GraphicsContext, x: Double, y: Double, em: Double, t: Double, lt: Double, dark: Bool) {
+        func disc(_ r: Double) -> Path {
+            Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
         }
-        func resolved(_ term: Term) -> GraphicsContext.ResolvedText {
-            c.resolve(Text(term.name).font(.custom("Georgia-Italic", size: term.size)).foregroundColor(termColor))
+        let stops: [Gradient.Stop]
+        if dark {
+            stops = [Gradient.Stop(color: rgb(92, 140, 255, 0.5), location: 0),
+                     Gradient.Stop(color: rgb(80, 126, 250, 0.18), location: 0.4),
+                     Gradient.Stop(color: rgb(70, 110, 240, 0), location: 0.68)]
+        } else {
+            stops = [Gradient.Stop(color: rgb(170, 205, 255, 0.62), location: 0),
+                     Gradient.Stop(color: rgb(140, 185, 255, 0.24), location: 0.38),
+                     Gradient.Stop(color: rgb(120, 170, 255, 0), location: 0.68)]
         }
-        for row in rows {
-            let texts = row.terms.map(resolved)
-            let widths: [Double] = texts.map { Double($0.measure(in: big).width) }
-            let left: Double = -0.12 * w + row.pad * w
-            let used: Double = widths.reduce(0, +)
-            let gap: Double = (1.12 * w - left - used) / Double(texts.count)
-            var x: Double = left + gap / 2
-            for (i, text) in texts.enumerated() {
-                one(row.terms[i], x: x + widths[i] / 2, y: row.top * h + 10, text: text)
-                x += widths[i] + gap
+        var glow = ctx
+        glow.opacity = easeOut(progress(t, 0, 0.7))
+        let far: Double = 23 * 1.4142 * em
+        glow.fill(disc(23 * em), with: .radialGradient(Gradient(stops: stops), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: far))
+        func ring(_ s: Double, _ width: Double, _ opacity: Double) {
+            guard opacity > 0.002 else { return }
+            ctx.stroke(disc((15 - width / 2) * em * s), with: .color(Color.white.opacity(opacity)), lineWidth: width * em * s)
+        }
+        let first = progress(t, clap, 0.8)
+        if first > 0 && first < 1 {
+            let ease: Ease = { bezier(0.15, 0.65, 0.35, 1, $0) }
+            ring(keyframes(first, [(0, 0.72), (1, 2)], ease: ease), 0.5,
+                 0.85 * keyframes(first, [(0, 0), (0.12, 1), (1, 0)], ease: ease))
+        }
+        if lt > 1.35 {
+            let ease: Ease = { bezier(0.2, 0.6, 0.4, 1, $0) }
+            let p = phase(lt, 1.35, 2)
+            ring(keyframes(p, [(0, 0.8), (0.01, 0.8), (0.78, 1.75), (1, 1.75)], ease: ease), 0.3,
+                 0.5 * keyframes(p, [(0, 0), (0.01, 0), (0.1, 0.5), (0.78, 0), (1, 0)], ease: ease))
+        }
+    }
+
+    /// the head in its box of k × high points: two halves until they have met, then one picture with the brain over it
+    static func drawHead(_ head: GraphicsContext, k: Double, high: Double, em: Double, t: Double, lt: Double) {
+        let picture = head.resolve(Image("SplashHead"))
+        let whole = CGRect(x: 0, y: 0, width: k, height: high)
+        let cut: Double = seam / 100 * k
+        let p = progress(t, 0, clap)
+        if p < 1 {
+            // apart, a little turned; first they only appear, then they come together faster and faster
+            let near = p > 0.45
+            let u = near ? bezier(0.7, 0, 0.95, 0.55, (p - 0.45) / 0.55) : bezier(0.2, 0.7, 0.4, 1, p / 0.45)
+            let away: Double = (near ? 4.6 * (1 - u) : 6.4 - 1.8 * u) * em
+            let down: Double = near ? 0 : 0.6 * (1 - u) * em
+            let turn: Double = near ? 7 * (1 - u) : 10 - 3 * u
+            for side in [-1.0, 1.0] {
+                var half = head
+                half.opacity = near ? 1 : u
+                half.translateBy(x: cut + side * away, y: 0.6 * high + down)
+                half.rotate(by: .degrees(side * turn))
+                half.translateBy(x: -cut, y: -0.6 * high)
+                half.clip(to: Path(side < 0 ? CGRect(x: -1, y: -1, width: cut + 1, height: high + 2)
+                                            : CGRect(x: cut, y: -1, width: k - cut + 1, height: high + 2)))
+                half.draw(picture, in: whole)
+                if side < 0 { drawEye(half, k: k, high: high, lt: 0) }
+            }
+        } else {
+            head.draw(picture, in: whole)
+            drawEye(head, k: k, high: high, lt: lt)
+            // the brain throbs with the heartbeat
+            let s = keyframes(phase(lt, beatStart, 1), [(0, 1), (0.2, 1), (0.3, 1.045), (0.4, 1.005), (0.5, 1.022), (0.66, 1), (1, 1)],
+                              ease: easeInOut)
+            if s > 1.0005 {
+                var brain = head
+                scale(&brain, x: s, y: s, around: CGPoint(x: cut, y: brainMiddle / 100 * high))
+                var shape = Path()
+                shape.addLines(brainOutline.map { CGPoint(x: $0.0 / 100 * k, y: $0.1 / 100 * high) })
+                shape.closeSubpath()
+                brain.clip(to: shape)
+                brain.draw(picture, in: whole)
             }
         }
-        for edge in edges {
-            let text = resolved(edge.term)
-            let width = Double(text.measure(in: big).width)
-            let cx: Double = edge.fromLeft ? edge.x * w + width / 2 : w - edge.x * w - width / 2
-            one(edge.term, x: cx, y: edge.top * h + 10, text: text)
+        // a flash along the seam
+        let f = progress(t, 0.5, 0.5)
+        if f > 0 && f < 1 {
+            var flash = head
+            flash.opacity = keyframes(f, [(0, 0), (0.2, 1), (1, 0)], ease: easeOut)
+            flash.translateBy(x: cut, y: high / 2)
+            flash.scaleBy(x: 0.7 * em * keyframes(f, [(0, 1), (0.2, 1), (1, 0.4)], ease: easeOut),
+                          y: 0.56 * high * keyframes(f, [(0, 0.1), (0.2, 1), (1, 1.05)], ease: easeOut))
+            flash.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .radialGradient(
+                Gradient(stops: [.init(color: .white, location: 0), .init(color: Color.white.opacity(0.75), location: 0.45),
+                                 .init(color: Color.white.opacity(0), location: 1)]),
+                center: .zero, startRadius: 0, endRadius: 1))
         }
+    }
+
+    /// the iris looks to the left and up now and then, the lid comes down over it for a moment
+    static func drawEye(_ head: GraphicsContext, k: Double, high: Double, lt: Double) {
+        let px: Double = k / 100
+        let py: Double = high / 100
+        let p = phase(lt, 1, 5)
+        let ease: Ease = { bezier(0.6, 0, 0.2, 1, $0) }
+        let across: Keys = [(0, 0), (0.2, 0), (0.245, -0.41), (0.38, -0.41), (0.42, -0.2), (0.53, -0.2), (0.57, 0), (1, 0)]
+        let up: Keys = [(0, 0), (0.2, 0), (0.245, -0.03), (0.38, -0.03), (0.42, -0.14), (0.53, -0.14), (0.57, 0), (1, 0)]
+        let ix: Double = iris.x + iris.w * keyframes(p, across, ease: ease)
+        let iy: Double = iris.y + iris.h * keyframes(p, up, ease: ease)
+        head.draw(Image("SplashIris"), in: CGRect(x: ix * px, y: iy * py, width: iris.w * px, height: iris.h * py))
+        let blink: Keys = [(0, 0), (0.046, 0), (0.062, 1), (0.074, 1), (0.096, 0), (0.53, 0), (0.546, 1), (0.558, 1), (0.58, 0), (1, 0)]
+        let down = keyframes(p, blink)
+        if down > 0.01 {
+            head.draw(Image("SplashLid"), in: CGRect(x: lid.x * px, y: lid.y * py, width: lid.w * px, height: lid.h * py * down))
+        }
+    }
+
+    /// the wordmark: the letters rise one after another, then the dot pops in and beats with the heart
+    static func drawWord(_ ctx: GraphicsContext, middle: Double, top: Double, size: Double, t: Double, lt: Double) {
+        let unit: Double = size / 1000
+        let space: Double = 0.01 * size
+        let total: Double = word.reduce(0) { $0 + $1.width * unit + space }
+        var x: Double = middle - total / 2
+        var c = ctx
+        c.addFilter(.shadow(color: rgb(6, 20, 90, 0.35), radius: 0.15 * size, x: 0, y: 0.06 * size))
+        let stands = t > 1.6
+        if stands {
+            var all = c
+            all.translateBy(x: x, y: top + 0.919 * size)
+            all.scaleBy(x: unit, y: unit)
+            all.fill(name, with: .color(.white))
+        }
+        for (i, letter) in word.enumerated() {
+            let width: Double = letter.width * unit + space
+            var l = c
+            l.translateBy(x: x, y: top)
+            x += width
+            if stands && i < word.count - 1 { continue }
+            if i < word.count - 1 {
+                let p = progress(t, 0.56 + 0.045 * Double(i), 0.6)
+                guard p > 0 else { continue }
+                let e = bezier(0.2, 0.9, 0.3, 1.3, p)
+                l.opacity = min(1, e)
+                l.translateBy(x: 0, y: 0.45 * size * (1 - e))
+                scale(&l, x: 0.88 + 0.12 * e, y: 0.88 + 0.12 * e, around: CGPoint(x: width / 2, y: 0.55 * size))
+            } else {
+                let p = progress(t, 1.02, 0.5)
+                guard p > 0 else { continue }
+                let e = back(p)
+                let s = keyframes(phase(lt, beatStart, 1), [(0, 1), (0.2, 1), (0.3, 1.4), (0.42, 1), (1, 1)], ease: easeInOut)
+                l.opacity = min(1, p / 0.35)
+                l.translateBy(x: 0, y: -0.5 * size * (1 - e))
+                scale(&l, x: e, y: e, around: CGPoint(x: width / 2, y: 0.55 * size))
+                scale(&l, x: s, y: s, around: CGPoint(x: width / 2, y: 0.858 * size))
+            }
+            l.translateBy(x: 0, y: 0.919 * size)
+            l.scaleBy(x: unit, y: unit)
+            l.fill(letter.shape, with: .color(i < word.count - 1 ? .white : rgb(255, 143, 179)))
+        }
+    }
+
+    /// the heartbeat's line: it runs past the pen, one beat per second, fading out to the left
+    static func drawLine(_ ctx: GraphicsContext, left: Double, top: Double, em: Double, t: Double, lt: Double) {
+        let shown = easeOut(progress(t, 0.85, 0.5))
+        guard shown > 0 else { return }
+        let u: Double = em / 10
+        let place = phase(lt, beatStart, 1)
+        let window = CGRect(x: 0, y: 0, width: 210, height: 44)
+        var c = ctx
+        c.opacity = shown
+        c.translateBy(x: left, y: top)
+        c.scaleBy(x: u, y: u)
+        c.drawLayer { layer in
+            layer.clip(to: Path(window))
+            let line = trace.offsetBy(dx: -100 * place, dy: 0)
+            layer.stroke(line, with: .color(Color.white.opacity(0.22)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            layer.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+            layer.blendMode = .destinationIn
+            layer.fill(Path(window), with: .linearGradient(Gradient(colors: [.clear, .black]),
+                                                           startPoint: .zero, endPoint: CGPoint(x: 126, y: 0)))
+        }
+        var dot = c
+        dot.addFilter(.shadow(color: Color.white.opacity(0.75), radius: 0.7 * em))
+        let y: Double = 26 + (lt > beatStart ? keyframes(place, pen) : 0)
+        dot.fill(Path(ellipseIn: CGRect(x: 206, y: y - 4, width: 8, height: 8)), with: .color(.white))
     }
 }
