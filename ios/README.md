@@ -231,10 +231,11 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).
 - Start: Der Startbildschirm von iOS ist das Blau der Ladeanimation (Farbe `LaunchBackground`
-  in `Assets.xcassets`, eingetragen in `Info.plist`). Danach zeigt `Anatomia/SplashView.swift` die
-  Ladeanimation (Knochen, schlagendes Herz mit EKG, Stern – wie in der Web-App), von der App selbst
-  gezeichnet: Die Web-Ansicht könnte sie nur zwischen den großen Skripten der Seite zeichnen, sie
-  würde beim Laden stehen bleiben. Sobald die App auf dem Bildschirm ist, meldet die Seite das
+  in `Assets.xcassets`, hell und dunkel, eingetragen in `Info.plist`). Danach zeigt `Anatomia/SplashView.swift` die
+  Ladeanimation: das App-Symbol in groß. Gesicht und Schädel rasten ein, das Gehirn pocht mit der Herzlinie, das Auge
+  blinzelt (wie in der Web-App). Die App zeichnet sie selbst: Die Web-Ansicht könnte sie nur zwischen den großen
+  Skripten der Seite zeichnen, sie würde beim Laden stehen bleiben. Hell oder dunkel wie zuletzt in der App
+  eingestellt (`AppLook`, die Seite meldet es mit „theme“). Sobald die App auf dem Bildschirm ist, meldet die Seite das
   („splash“, `SplashBridge`) und die Animation blendet aus. iOS merkt sich den Startbildschirm: Zeigt
   die App nach dem Update noch den alten, hilft einmal das iPhone neu zu starten (nicht die App
   löschen – das löscht den Fortschritt).

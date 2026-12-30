@@ -26,12 +26,13 @@ struct AnatomiaApp: App {
                 if splash.visible {
                     SplashView()
                         .ignoresSafeArea()
-                        .transition(.opacity)
+                        // it comes a little nearer as it goes, like the web app's
+                        .transition(.scale(scale: 1.18).combined(with: .opacity))
                         .zIndex(1)
                 }
             }
             // the blue of the launch screen and of the loading animation: no white or black at the start
-            .background(Color(red: 0.118, green: 0.157, blue: 0.212).ignoresSafeArea())
+            .background(Color("LaunchBackground").ignoresSafeArea())
             // a tap on the widget or on the countdown: anatomin://learn, anatomin://review or anatomin://lesson
             .onOpenURL { url in
                 Reminders.shared.open(url.host ?? "")

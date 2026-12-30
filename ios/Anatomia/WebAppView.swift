@@ -10,9 +10,9 @@ import WebKit
 /// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
 /// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
 /// its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore), "voice" (the names read aloud, heard
-/// on silent, too, NameVoice) and "theme" (the page's ground
-/// colour, shown where the page is pulled past its top or bottom: dark in dark mode, ThemeBridge). Its alert() and confirm() dialogs are shown as native
-/// alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
+/// on silent, too, NameVoice) and "theme" (the page's ground colour, shown where the page is pulled past its top or
+/// bottom: dark in dark mode, and the look set in the app, for the next start's loading animation, ThemeBridge). Its
+/// alert() and confirm() dialogs are shown as native alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
 struct WebAppView: UIViewRepresentable {
     static let startURL = URL(string: "\(BundleSchemeHandler.scheme)://app/index.html")!
@@ -69,8 +69,8 @@ struct WebAppView: UIViewRepresentable {
 
     /// Shows the page's alert(), confirm() and prompt() as native alerts, and sets the colour behind the page.
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
-        /// the blue of the launch screen and of the page's loading screen (#1E2836)
-        static let startColor = UIColor(red: 0.118, green: 0.157, blue: 0.212, alpha: 1)
+        /// the blue of the launch screen, the middle of the loading animation's ground (light and dark, in the asset catalog)
+        static let startColor = UIColor(named: "LaunchBackground") ?? UIColor(red: 0.173, green: 0.357, blue: 0.906, alpha: 1)
         /// the page's light ground (#F4F6FB): shows where the page is pulled past its top or bottom, until the page
         /// reports its own (ThemeBridge)
         static let pageColor = UIColor(red: 0.957, green: 0.965, blue: 0.984, alpha: 1)
@@ -184,7 +184,7 @@ final class SplashBridge: NSObject, WKScriptMessageHandler {
 }
 
 /// The page's ground colour ("#RRGGBB", e.g. #11161E in dark mode), shown where the page is pulled past its top or
-/// bottom instead of a light ground.
+/// bottom instead of a light ground; behind it, after a "|", the look set in the app ("auto", "light" or "dark", AppLook).
 final class ThemeBridge: NSObject, WKScriptMessageHandler {
     static let name = "theme"
     private weak var coordinator: WebAppView.Coordinator?
@@ -195,8 +195,13 @@ final class ThemeBridge: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let hex = message.body as? String, let color = Self.color(hex), let webView = message.webView else { return }
+        // the ground's colour and the look set in the app: "#11161E|auto"
+        let parts = (message.body as? String ?? "").split(separator: "|").map(String.init)
+        guard let hex = parts.first, let color = Self.color(hex), let webView = message.webView else { return }
         coordinator?.setGround(color, of: webView)
+        if parts.count > 1 {
+            AppLook.keep(parts[1])
+        }
     }
 
     static func color(_ hex: String) -> UIColor? {
@@ -258,7 +263,7 @@ func showOnTop(_ controller: UIViewController, of view: UIView, tries: Int = 20)
 /// Plays the app's vibrations with Core Haptics (every iPhone this app runs on has it, no iPad). A vibration is a list of
 /// strokes: a tap [at, strength, edge] or a hum [at, strength, edge, length, strength at its end, edge at its end]. Times
 /// are in seconds, strength and edge go from 0 to 1 (edge 0: dull as a thud, 1: sharp as a click). What each event feels
-/// like stands in the page (HAP_SETS in index.html); the app itself only plays the heartbeat of its start screen.
+/// like stands in the page (HAP_SETS in index.html); the app itself only plays that of its start screen.
 final class Haptics {
     static let shared = Haptics()
     static let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
@@ -273,10 +278,11 @@ final class Haptics {
         set { UserDefaults.standard.set(newValue, forKey: Self.switchKey) }
     }
 
-    /// A heartbeat (as hapBeat in the page): the start screen's heart, `after` seconds from now.
-    func heartbeat(after: Double) {
+    /// The start screen: a firm click as the two halves of the head meet, `clap` seconds from now, then a heartbeat (as
+    /// hapBeat in the page).
+    func startScreen(clap: Double, beat: Double) {
         guard isOn else { return }
-        play([[after, 0.6, 0.15], [after + 0.13, 0.38, 0.1]])
+        play([[clap, 1, 0.65], [clap + 0.045, 0.45, 0.2], [beat, 0.6, 0.15], [beat + 0.13, 0.38, 0.1]])
     }
 
     /// Plays the strokes; what still vibrates ends.
