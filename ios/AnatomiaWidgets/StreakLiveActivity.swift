@@ -81,12 +81,14 @@ struct LiveFace {
     private static func pose(_ kind: Kind, day: Date) -> String {
         let all: [String]
         switch kind {
-        case .done: all = ["DoneThumb", "DoneCup", "DoneCool", "DoneHeart", "DoneParty", "DoneSleep", "DoneStrong", "DoneMedal"]
-        case .night, .alarm: all = ["LastAlarm", "LastScream", "LastHorn", "LastFire"]
-        case .late: all = ["LateWatch", "LateFlame", "LateNails", "LatePlease"]
-        case .lost: all = ["AwayBroken", "AwayTissue"]
-        case .saved: all = ["CalmMug"]
-        case .calm, .fresh: all = ["CalmWave", "CalmYou"]
+        case .done: all = ["DoneThumb", "DoneCup", "DoneCool", "DoneHeart", "DoneParty", "DoneSleep", "DoneStrong", "DoneMedal",
+                           "DoneRocket", "DoneCrown", "DoneFive", "DoneChair", "DoneHug", "DoneHero"]
+        case .night, .alarm: all = ["LastAlarm", "LastBell", "LastScream", "LastTorch", "LastHorn", "LastSiren", "LastFire", "LastPhone"]
+        case .late: all = ["LateWatch", "LateDoctor", "LateFlame", "LatePeek", "LateNails", "LateSign", "LatePlease", "LateBuddy",
+                           "LateBalance", "LateHourglass", "LateXray", "LateBooks", "LateCandle"]
+        case .lost: all = ["AwayBroken", "AwayRain", "AwayTissue", "AwayPatch"]
+        case .saved: all = ["CalmIce", "CalmMug"]
+        case .calm, .fresh: all = ["CalmWave", "CalmPot", "CalmYou", "CalmFlag"]
         }
         return all[(Calendar.current.ordinality(of: .day, in: .era, for: day) ?? 0) % all.count]
     }

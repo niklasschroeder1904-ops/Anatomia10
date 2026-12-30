@@ -32,10 +32,12 @@ final class WidgetTests: XCTestCase {
         return try JSONDecoder().decode([String: WidgetPlan].self, from: Data(contentsOf: file))
     }
 
-    /// The countdowns of the page in plan.json: twelve days of streak on fourteen evenings, and eight days with the lesson done.
+    /// The countdowns of the page in plan.json: twelve days of streak on fourteen evenings, and eight days with the lesson done;
+    /// every: each sentence with its picture (on: a streak to save, none: no streak yet, done, and after midnight saved, lost, fresh).
     private struct Countdowns: Decodable {
         var days: [StreakAttributes.ContentState]
         var finished: [StreakAttributes.ContentState]
+        var every: [String: [StreakAttributes.ContentState]]
         var demo: StreakAttributes.ContentState
     }
 
@@ -106,12 +108,12 @@ final class WidgetTests: XCTestCase {
         for name in ["Mascot", "MascotCheer", "MascotSad", "MascotPanic", "MascotWorried"] { XCTAssertTrue(there(name), name) }
         // the poses of the countdown, as the page names them and those of a state without one
         for plan in try countdowns().values {
-            for state in plan.days + plan.finished + [plan.demo] {
+            for state in plan.days + plan.finished + [plan.demo] + plan.every.values.flatMap({ $0 }) {
                 for name in [state.pose, state.lostPose] { XCTAssertTrue(there("Pose" + (name ?? "?")), name ?? "?") }
             }
         }
         for level in 0...6 {
-            for step in 0..<8 {
+            for step in 0..<28 {
                 for (done, late, streak) in [(false, false, 3), (true, false, 3), (false, true, 3), (false, true, 0)] {
                     let start = time(2027, 1, 14 + step, 22)
                     let old = StreakAttributes.ContentState(streak: streak, done: done, level: level, start: start, deadline: start.addingTimeInterval(7200),
@@ -152,6 +154,33 @@ final class WidgetTests: XCTestCase {
         let open = LiveFace(day, stale: false, now: start), over = LiveFace(day, stale: true, now: start)
         XCTAssertTrue(open.running && open.next == day.next && open.chip == day.chip && open.title == day.head)
         XCTAssertTrue(!over.running && over.next.isEmpty && over.chip == day.lostChip && over.title == day.lostTitle && over.pose == day.lostPose)
+    }
+
+    /// The mascot's sentences, in every language: on one line beside the picture while the time runs, on two once it is over
+    /// (a narrow phone; SwiftUI makes the letters a little smaller where it has to).
+    func testEverySentenceFits() throws {
+        let plain = UIFont.systemFont(ofSize: 14, weight: .semibold)
+        let font = UIFont(descriptor: try XCTUnwrap(plain.fontDescriptor.withDesign(.rounded)), size: 14)
+        let heavy = UIFont.systemFont(ofSize: 24, weight: .heavy)
+        let large = UIFont(descriptor: try XCTUnwrap(heavy.fontDescriptor.withDesign(.rounded)), size: 24)
+        let room: CGFloat = 344 - 5 - 116 - 6 - 14
+        for (language, plan) in try countdowns() {
+            XCTAssertEqual(Set(plan.every.keys), ["on", "none", "done", "saved", "lost", "fresh"], language)
+            for (kind, states) in plan.every {
+                let over = ["saved", "lost", "fresh"].contains(kind)
+                XCTAssertEqual(Set(states.map { over ? $0.lostMessage : $0.message }).count, states.count, "\(language) \(kind): each once")
+                for state in states {
+                    let words = over ? state.lostMessage : state.message
+                    let width = (words as NSString).size(withAttributes: [.font: font]).width
+                    let lines: CGFloat = kind == "on" || kind == "none" ? room / 0.75 : room / 0.8 * 1.85
+                    XCTAssertLessThanOrEqual(width, lines, "\(language) \(kind): \(words)")
+                    let title = over ? state.lostTitle : state.head ?? state.title
+                    if over || kind == "done" {
+                        XCTAssertLessThanOrEqual((title as NSString).size(withAttributes: [.font: large]).width, room / 0.7, "\(language) \(kind): \(title)")
+                    }
+                }
+            }
+        }
     }
 
     /// A countdown that an older version of the app has started (without the new words) is still read and drawn.
@@ -273,6 +302,13 @@ final class WidgetTests: XCTestCase {
         for (step, day) in german.days.enumerated() { try shoot(day, "de-nacht-\(step)", island: step == 0 || step == 13) }
         for step in [1, 2, 4, 7] { try shoot(german.days[step], "de-alarm-\(step)", left: 2282, island: step == 2) }
         for (step, day) in german.finished.enumerated() { try shoot(day, "de-fertig-\(step)", island: step == 4) }
+        // every sentence with its picture, by turns before and after 23:00
+        for (kind, states) in german.every {
+            let over = ["saved", "lost", "fresh"].contains(kind)
+            for (step, state) in states.enumerated() {
+                try shoot(state, "de-satz-\(kind)-\(step < 10 ? "0" : "")\(step)", left: over ? -60 : step % 2 == 0 ? 6180 : 2282, stale: over)
+            }
+        }
         var day = german.days[0]
         try shoot(day, "de-gerettet", left: -60, stale: true, island: true)
         day.level = 4

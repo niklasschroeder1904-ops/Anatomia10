@@ -1,0 +1,103 @@
+name: App-Symbol ansehen
+# Builds the app and photographs its icon on the home screen of the iPhone simulator, light and dark: iOS cuts the corners there
+# and lays its glass over it. For the photos the icon is put into the dock. Runs only when the icon changes; the photos are
+# kept with the run ("app-symbol").
+on:
+  pull_request:
+    paths: ["ios/Anatomia/Assets.xcassets/AppIcon.appiconset/**", ".github/workflows/app-symbol.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-symbol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  symbol:
+    # (why an Intel Mac: ios-app.yml)
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App bauen (Simulator)
+        run: |
+          xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
+          grep -E ': (error|warning):' build.log || echo "keine Fehler, keine Warnungen"
+
+      # light, dark and tinted: what Xcode has made of the three pictures (checked at the end, after the photos)
+      - name: Formen des Symbols in der App
+        run: |
+          xcrun assetutil --info build/Debug-iphonesimulator/Anatomia.app/Assets.car > assets.json
+          cat > formen.py <<'EOF'
+          import json
+          L = [e for e in json.load(open("assets.json")) if "AppIcon" in str(e.get("Name"))]
+          for e in L:
+              print({k: e[k] for k in ("Name", "AssetType", "Appearance", "Idiom", "PixelWidth", "Scale", "Colorspace", "Opaque") if k in e})
+          F = sorted({str(e.get("Appearance", "hell")) for e in L})
+          print(len(L), "Bilder, Formen:", F)
+          open("formen.txt", "w").write(str(len(F)))
+          EOF
+          python3 formen.py
+
+      - name: Startbildschirm fotografieren
+        timeout-minutes: 40
+        run: |
+          # (every call with a time limit in seconds, as in ios-app.yml)
+          xs() { local n=$1; shift; perl -e 'alarm shift; exec @ARGV' "$n" xcrun simctl "$@"; }
+          foto() { xs 60 io "$UDID" screenshot "shots/$1.png" > /dev/null 2>&1 || echo "kein Foto: $1"; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep "$UDID"
+          hoch() {
+            xs 480 bootstatus "$UDID" -b > /dev/null && return 0
+            echo "Der Simulator hängt beim Starten, noch einmal"
+            xs 60 shutdown "$UDID" || true
+            xs 600 bootstatus "$UDID" -b > /dev/null
+          }
+          mkdir -p shots
+          hoch
+          xs 300 install "$UDID" build/Debug-iphonesimulator/Anatomia.app
+          # the home screen writes down where its icons are
+          sleep 30
+          foto 1-nach-dem-einbau
+          xs 120 shutdown "$UDID"
+          cat > dock.py <<'EOF'
+          import glob, os, plistlib, sys
+          D = os.path.expanduser("~/Library/Developer/CoreSimulator/Devices/%s/data/Library/SpringBoard" % sys.argv[1])
+          print(sorted(os.listdir(D)) if os.path.isdir(D) else "kein Ordner " + D)
+          A = "de.anatomia.app"
+          for f in glob.glob(D + "/*IconState*.plist"):
+              P = plistlib.load(open(f, "rb"))
+              print(os.path.basename(f), sorted(P), [len(x) for x in P.get("iconLists", [])], P.get("buttonBar"))
+              P["iconLists"] = [[i for i in L if i != A] for L in P.get("iconLists", [])]
+              P["buttonBar"] = [A] + [i for i in P.get("buttonBar", []) if i != A][:3]
+              plistlib.dump(P, open(f, "wb"), fmt=plistlib.FMT_BINARY)
+          EOF
+          python3 dock.py "$UDID"
+          hoch
+          sleep 25
+          foto 2-hell
+          xs 60 ui "$UDID" appearance dark || true
+          sleep 12
+          foto 3-dunkel
+          # the small icon: in the settings, in the list of the apps
+          xs 120 openurl "$UDID" "App-prefs:de.anatomia.app" || true
+          sleep 15
+          foto 4-einstellungen
+          ls -la shots
+          test "$(cat formen.txt)" -ge 3 || { echo "Eine Form des App-Symbols (hell, dunkel, getönt) fehlt in der App"; exit 1; }
+
+      - name: Fotos aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-symbol
+          path: shots
+          retention-days: 14
