@@ -31,7 +31,8 @@ concurrency:
   cancel-in-progress: true
 
 # A job that goes red after 45 minutes in its first step, without a log, has lost its Mac ("The hosted runner lost communication
-# with the server", on 27 and 29 December 2026): nothing was checked, no time limit helps, it has to run again.
+# with the server", on 27 and 29 December 2026): nothing was checked, no time limit helps, it has to run again. On 30 December
+# one was lost while the photos were being saved, every step before it was green: since then the simulator is shut down first.
 jobs:
   app:
     # an Intel Mac with the same macOS and Xcode as macos-latest (arm64): on 23 and 24 December 2026 GitHub had no arm64
@@ -411,12 +412,26 @@ jobs:
             [ -n "$f" ] || continue
             N=$((N + 1)); mkdir -p shots; cp "$f" shots/ || true; python3 crash.py "$f" || true
           done <<< "$(find "$HOME/Library/Logs/DiagnosticReports" -name 'Anatomia*.ips' -newer build.log 2>/dev/null)"
-          xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "Anatomia" AND (eventMessage CONTAINS "Terminating app" OR eventMessage CONTAINS[c] "completion handler" OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -n 20 || true
+          perl -e 'alarm shift; exec @ARGV' 180 xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "Anatomia" AND (eventMessage CONTAINS "Terminating app" OR eventMessage CONTAINS[c] "completion handler" OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -n 20 || true
           echo "Abstürze: $N"
           test "$N" = 0
 
+      # the simulator draws and computes until the job ends: it goes off (and the log says what kept the Mac busy), the photos and
+      # films are saved after that. They are there to be looked at: when that does not work, the check itself still counts
+      - name: Simulator ausschalten
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          uptime; sysctl -n vm.swapusage
+          lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13 || true
+          lim 120 xcrun simctl shutdown all || killall -9 com.apple.CoreSimulator.CoreSimulatorService launchd_sim || true
+
       - name: Bildschirmfotos aufheben
         if: always()
+        continue-on-error: true
+        timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
           name: iphone-simulator
@@ -466,8 +481,21 @@ jobs:
           grep -q "Executed $N tests, with 0 failures" test.log || { echo "nicht alle $N Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
+      # (as above: off before the pictures are saved)
+      - name: Simulator ausschalten
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          uptime; sysctl -n vm.swapusage
+          lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13 || true
+          lim 120 xcrun simctl shutdown all || killall -9 com.apple.CoreSimulator.CoreSimulatorService launchd_sim || true
+
       - name: Bilder des Widgets aufheben
         if: always()
+        continue-on-error: true
+        timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
           name: widget-bilder
@@ -481,7 +509,7 @@ jobs:
   einfuehrung:
     name: Einführung
     runs-on: macos-26-intel
-    timeout-minutes: 65
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -520,17 +548,25 @@ jobs:
                 ["[data-tut=prize]", 4500, next], ["[data-tut-figure=f]", 3500, click("[data-tut-figure=f]")], ["[data-tut-figure=f][aria-checked=true]", 3000, next], ["[data-tut=plan]", 4500, exam], ["[data-tut=plan]", 4500, next],
                 ["[data-spot=practice]", 3500, spot], ["[data-spot=atlas]", 3500, spot], ["[data-spot=profile]", 3500, spot], ["[data-spot=learn]", 3500, spot], ["[data-piccard]", 3000, function () {}],
               ],
-              tell = function (t) { try { localStorage.setItem("ana:ci-tour", t); } catch (e) {} },
+              // how far it is, each step with its time: the check looks at it from outside
+              tell = function (t) { try { localStorage.setItem("ana:ci-tour", "TOUR-" + Date.now() + "-" + t + ";"); } catch (e) {} },
               go = function (i) {
-                if (i === W.length) return tell("TOUR-FERTIG");
+                if (i === W.length) return tell("FERTIG");
+                tell("SCHRITT " + (i + 1) + " " + W[i][0]);
                 var t0 = Date.now(), k = setInterval(function () {
                   if (q(W[i][0])) (clearInterval(k), setTimeout(function () { W[i][2](); go(i + 1); }, W[i][1]));
-                  else if (Date.now() - t0 > 180000) (clearInterval(k), tell("TOUR-STECKT bei " + W[i][0]));
+                  else if (Date.now() - t0 > 180000) (clearInterval(k), tell("STECKT bei " + W[i][0]));
                 }, 200);
               };
             go(0);
           });
           </script>
+          EOF
+          # started once more because it got stuck: from the beginning again, before the page reads what it has saved
+          python3 - <<'EOF'
+          p = "index.html"; t = open(p, encoding="utf-8").read()
+          assert t.count("<head>") == 1
+          open(p, "w", encoding="utf-8").write(t.replace("<head>", '<head><script>try { localStorage.getItem("ana:ci-tour") && localStorage.clear(); } catch (e) {}</script>'))
           EOF
 
       - name: App bauen (Simulator)
@@ -544,7 +580,7 @@ jobs:
       # top changes its minute while a mark on the card pulses, and reaches from the clock's left edge to the mark's lower
       # right corner)
       - name: Rundgang filmen
-        timeout-minutes: 45
+        timeout-minutes: 60
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -568,27 +604,65 @@ jobs:
           mkdir -p tour
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/rundgang.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
-          two 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          # the page writes how far it came into its storage (a database of WebKit, its texts in UTF-16)
+          # the film ends with this signal: only then it can be played
+          schnitt() {
+            local n
+            kill -INT $VID 2>/dev/null || true
+            for n in $(seq 1 30); do kill -0 $VID 2>/dev/null || break; sleep 1; done
+            kill -9 $VID 2>/dev/null || true
+          }
+          start() { two 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE; }
+          # what keeps the Mac busy
+          wer() { uptime; sysctl -n vm.swapusage; lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13; }
+          start
+          # the page writes each of its steps into its storage (a database of WebKit, its texts in UTF-16): the newest one, if it is
+          # newer than the time given
           cat > stand.py <<'EOF'
-          import os, sys
+          import os, re, sys
+          best = (int(sys.argv[2]), "")
           for d, _, fs in os.walk(sys.argv[1]):
               for f in fs:
                   if "sqlite" in f or "localstorage" in f.lower():
-                      b = open(os.path.join(d, f), "rb").read(); i = b.rfind("TOUR-".encode("utf-16-le"))
-                      if i >= 0: print(b[i:i + 160].decode("utf-16-le", "ignore").split("\0")[0][:70])
+                      try: b = open(os.path.join(d, f), "rb").read()
+                      except OSError: continue
+                      for m in re.finditer(re.escape("TOUR-".encode("utf-16-le")), b):
+                          k = re.match(r"TOUR-(\d{13})-([^;]{1,80});", b[m.start():m.start() + 240].decode("utf-16-le", "ignore"))
+                          if k and int(k[1]) > best[0]: best = (int(k[1]), k[2])
+          print(*best)
           EOF
-          DATA=$(two 120 xcrun simctl get_app_container "$UDID" de.anatomia.app data); T0=$SECONDS; R=""
-          # 72 looks, not twelve minutes: on 27 December 2026 the whole Mac stood still for eleven minutes in the middle of the
-          # steps, the simulator's clock, too; it reached the lesson right after the check had given up
-          for i in $(seq 1 72); do sleep 10; R=$(python3 stand.py "$DATA" | tail -n 1); [ -z "$R" ] || break; done
-          echo "Stand nach $((SECONDS - T0)) s, $i-mal nachgesehen: ${R:-nichts}"
+          DATA=$(two 120 xcrun simctl get_app_container "$UDID" de.anatomia.app data)
+          # the steps take two to three minutes. On 30 December 2026 the whole Mac stood still for five minutes in the middle of
+          # them, and the page did not go on for the half hour after that (three days before it did, after eleven minutes): when no
+          # step has followed for 24 looks (not four minutes: a Mac that stands still does not look either), the app is started
+          # once more and begins again, without a film, that is less work; the last time the simulator starts anew, too
+          T0=$SECONDS; T1=$SECONDS; AB=0; Z=0; R=""; LAST="-"; STILL=0; NEU=0
+          for i in $(seq 1 150); do
+            sleep 10
+            read -r Z R <<< "$(python3 stand.py "$DATA" "$AB" || true)"
+            [ "$R" != FERTIG ] || break
+            STILL=$((STILL + 1)); [ "$R" = "$LAST" ] || { STILL=0; LAST=$R; T1=$SECONDS; }
+            case "$R" in STECKT*) ;; *) [ $STILL -ge 24 ] || continue;; esac
+            echo "Nach $((SECONDS - T0)) s: ${R:-noch kein Schritt}, seit $((SECONDS - T1)) s nicht weiter"
+            wer || true
+            [ $NEU -lt 2 ] || break
+            NEU=$((NEU + 1)); STILL=0; LAST="-"; AB=${Z:-$AB}; T1=$SECONDS
+            echo "Noch einmal von vorn ($NEU)"
+            lim 60 xcrun simctl io "$UDID" screenshot "tour/haengt-$NEU.png" > /dev/null 2>&1 || true
+            [ $NEU -gt 1 ] || schnitt
+            lim 60 xcrun simctl terminate "$UDID" de.anatomia.app || true
+            if [ $NEU -gt 1 ]; then
+              lim 120 xcrun simctl shutdown "$UDID" || killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+              sleep 5
+              lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null || true
+            fi
+            sleep 5
+            start || true
+          done
+          echo "Stand nach $((SECONDS - T0)) s, $i-mal nachgesehen, $NEU-mal von vorn: ${R:-nichts}"
           lim 120 xcrun simctl io "$UDID" screenshot tour/ende.png > /dev/null 2>&1 || true
-          kill -INT $VID 2>/dev/null || true
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do kill -0 $VID 2>/dev/null || break; sleep 1; done
-          kill -9 $VID 2>/dev/null || true
+          [ $NEU -gt 0 ] || schnitt
           ls -la tour
-          case "$R" in *TOUR-FERTIG*) ;; *) echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1;; esac
+          [ "$R" = FERTIG ] || { echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1; }
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       # the streak's page after the day's first round, as the app shows it: twelve days, written into its storage before the page
@@ -608,6 +682,7 @@ jobs:
           (function () {
             try {
               var k = "ana:anatomia-v1", s = JSON.parse(localStorage.getItem(k) || "{}"), i, day = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(function (x) { return String(x).padStart(2, "0"); }).join("-"); };
+              localStorage.removeItem("ana:ci-tour");
               s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
               s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
               // (without reminders, else iOS's question whether they may come lies over the page)
@@ -630,8 +705,21 @@ jobs:
           lim 60 xcrun simctl io "$UDID" screenshot tour/flamme.png > /dev/null 2>&1 || true
           ls -la tour
 
+      # (as above: off before the pictures are saved)
+      - name: Simulator ausschalten
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          uptime; sysctl -n vm.swapusage
+          lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13 || true
+          lim 120 xcrun simctl shutdown all || killall -9 com.apple.CoreSimulator.CoreSimulatorService launchd_sim || true
+
       - name: Film aufheben
         if: always()
+        continue-on-error: true
+        timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
           name: einfuehrung
