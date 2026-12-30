@@ -768,7 +768,8 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/karten.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
           lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          sleep 72
+          # (the script takes about 50 seconds from the first card on; a slow Mac needs half a minute more before that)
+          sleep 95
           kill -INT $VID 2>/dev/null || true
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
           kill -9 $VID 2>/dev/null || true

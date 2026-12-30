@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v293";
+window.ANA_V = "anatomia-v294";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -9391,7 +9391,7 @@ function MarkGlow({ src, lit, place, dim = !0 }) {
       h(
         "div",
         { key: i, style: { ...(place || all), clipPath: clip, WebkitClipPath: clip, filter: q.f } },
-        h("img", { src, alt: "", draggable: !1, style: { display: "block", width: "100%", height: "100%", maxWidth: "none", userSelect: "none" } }),
+        h("img", { src, alt: "", decoding: "sync", draggable: !1, style: { display: "block", width: "100%", height: "100%", maxWidth: "none", userSelect: "none" } }),
         q.tint && h("div", { style: { ...all, background: q.tint, mixBlendMode: "multiply" } }),
         q.line && h("div", { style: { ...all, background: q.line, mixBlendMode: "screen", opacity: q.k } }),
         dim && picDim(),
@@ -9419,7 +9419,8 @@ function LabeledImage({
   const y = labelsFor(s),
     b = useRef(null),
     // a picture still loading: its place is kept free (its size stands in the label data), the names and marks come with it,
-    // not before. rdy: the picture that is there (or cannot be had: then the names alone)
+    // not before. rdy: the picture that is there (or cannot be had: then the names alone). decoding "sync": painted at once with
+    // them (Safari unpacks a large picture beside the painting, and on a slow device they stood there without it for a moment)
     im = useRef(null),
     [rdy, setRdy] = useState(null),
     ok = rdy === s,
@@ -9439,7 +9440,7 @@ function LabeledImage({
     t = cl || mk.line,
     lit = useMemo(() => (ok && ar && ar.length && im.current && im.current.naturalWidth > 0 ? areaLit(s, ar, mk) : []), [s, ark]),
     glow = (place) => (lit.length ? React.createElement(MarkGlow, { key: "g" + ark, src: s, lit, place }) : null),
-    pic = (st) => React.createElement("img", { ref: im, src: s, alt: "", draggable: !1, onLoad: () => setRdy(s), onError: () => setRdy(s), style: { display: "block", width: "100%", userSelect: "none", ...st } }),
+    pic = (st) => React.createElement("img", { ref: im, src: s, alt: "", decoding: "sync", draggable: !1, onLoad: () => setRdy(s), onError: () => setRdy(s), style: { display: "block", width: "100%", userSelect: "none", ...st } }),
     wait = ok ? null : React.createElement("div", { "aria-hidden": "true", "data-wait": "1", className: "ana-wait", style: { position: "absolute", inset: 0, borderRadius: 8, background: "rgba(91,107,128,0.16)", pointerEvents: "none" } }),
     B = React.createElement(
       "div",
