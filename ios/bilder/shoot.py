@@ -240,12 +240,6 @@ for k, lang in enumerate(LANGS):
             ok = heard(key, 420)
         time.sleep(1)
         f = "%s/%s/%s.png" % (OUT, lang, o["n"])
-        if o.get("puls"):
-            # to look at a mark while it pulses: a few photos in a row
-            for j in range(4):
-                sim(90, "io", udid, "screenshot", "--type=png", "--mask=ignored", "%s-%d.png" % (f[:-4], j + 1), check=False, tries=1)
-            say(key, "Kontrollfotos")
-            continue
         n = shot(o, key, f)
         got = os.path.exists(f)
         # what the page says is wrong ("Versuch 2" alone is not: then it worked with the second try)
