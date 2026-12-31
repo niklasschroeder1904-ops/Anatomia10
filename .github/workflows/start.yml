@@ -10,6 +10,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   start:
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [alt, neu, neub, probe]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -32,13 +36,15 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b | tail -n 1
       - name: Filmen
         run: |
-          mkdir -p filme neu
-          # today's version (alt) and the one of the branch with the change (neu): only its page and its service worker are others
+          mkdir -p filme neu neub
+          # today's version (alt), the one of the branch with the change (neu; neub: the ground first, then what is on it) and a
+          # page to find out when iOS takes the start picture away (probe)
           git fetch -q --depth=1 origin claude/start-ohne-weiss
-          for f in *; do case "$f" in neu|filme|dd|index.html|sw.js) ;; *) ln -s "$PWD/$f" "neu/$f" ;; esac; done
-          git show FETCH_HEAD:index.html > neu/index.html; git show FETCH_HEAD:sw.js > neu/sw.js
-          python3 .github/scripts/start/server.py "$UDID" filme alt=. neu=neu > filme/server.txt 2>&1 &
-          TEST_RUNNER_SITES=alt,neu xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > filme/test.txt 2>&1 || echo "Test: Ende $?"
+          for f in *; do case "$f" in neu|neub|filme|dd|index.html|sw.js) ;; *) ln -s "$PWD/$f" "neu/$f"; ln -s "$PWD/$f" "neub/$f" ;; esac; done
+          git show FETCH_HEAD:index.html > neu/index.html; git show FETCH_HEAD:sw.js > neu/sw.js; cp neu/sw.js neub/sw.js
+          python3 -c 't=open("neu/index.html",encoding="utf8").read(); a="sp.classList.add(\"as-wait\");"; assert t.count(a)==1; open("neub/index.html","w",encoding="utf8").write(t.replace(a,""))'
+          python3 .github/scripts/start/server.py "$UDID" filme alt=. neu=neu neub=neub probe=. > filme/server.txt 2>&1 &
+          TEST_RUNNER_SITES=${{ matrix.site }} xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > filme/test.txt 2>&1 || echo "Test: Ende $?"
           grep -E "TAP|NOT THERE|error:|passed|failed" filme/test.txt | cut -c1-220 | tail -n 90 || true
           D="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips"
           find "$D" -type f | sed "s|$D||" || true
@@ -48,6 +54,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: start
+          name: start-${{ matrix.site }}
           path: filme
           retention-days: 7

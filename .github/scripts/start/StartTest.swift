@@ -73,8 +73,16 @@ final class StartTest: XCTestCase {
         if !there { tree(safari, "no button"); order("photo?name=\(site)-4-no-button") }
         nap(3)
         order("photo?name=\(site)-5-add")
-        if !tap(["Add"], in: safari, wait: 5) { tree(safari, "add"); _ = tap(["Add"], in: home, wait: 2) }
-        nap(4)
+        // the button works once the page's name and picture have come; then the sheet goes and the icon comes
+        let add = safari.buttons["Add"].firstMatch
+        for _ in 0..<60 where !(add.exists && add.isEnabled) { nap(0.5) }
+        for _ in 0..<4 where add.exists {
+            _ = tap(["Add"], in: safari, wait: 2)
+            for _ in 0..<16 where add.exists { nap(0.5) }
+        }
+        for _ in 0..<30 where !home.icons[site].exists { nap(1) }
+        print("ICON", home.icons[site].exists)
+        nap(3)
         order("photo?name=\(site)-6-added")
     }
 
@@ -98,10 +106,17 @@ final class StartTest: XCTestCase {
         for site in (ProcessInfo.processInfo.environment["SITES"] ?? "alt").split(separator: ",").map(String.init) {
             order("line?wait=0&rate=0&off=0")
             add(site)
+            if site == "probe" {
+                for m in 1...5 { start(site, "\(m)", line: "wait=0&rate=0&off=0&mode=\(m)", seconds: 10) }
+                continue
+            }
             start(site, "1-erster", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
             start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
             start(site, "3-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 16)
             start(site, "4-ohne", line: "wait=0&rate=0&off=1", seconds: 12)
+            order("look?mode=dark")
+            start(site, "5-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
+            order("look?mode=light")
         }
     }
 }

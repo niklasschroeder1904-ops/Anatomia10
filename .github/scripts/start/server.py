@@ -5,7 +5,7 @@ import gzip, hashlib, http.server, mimetypes, os, re, signal, subprocess, sys, t
 SIM, OUT = sys.argv[1], sys.argv[2]
 SITES = {k: os.path.abspath(v) for k, v in (a.split("=", 1) for a in sys.argv[3:])}
 mimetypes.add_type("application/manifest+json", ".webmanifest"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("model/gltf-binary", ".glb")
-line = {"wait": 0.0, "rate": 0.0, "off": 0}   # seconds until the first byte, bytes a second (0: as fast as it can), no connection
+line = {"wait": 0.0, "rate": 0.0, "off": 0, "mode": 0}   # (mode: which of the pages below "probe" is) seconds until the first byte, bytes a second (0: as fast as it can), no connection
 t0 = time.time(); packed = {}; film = {}; lock = threading.Lock()
 def say(*a): print("%8.3f" % (time.time() - t0), *a, flush=True)
 def body(site, path):
@@ -42,6 +42,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if p.startswith("/_"): return self.order(p, q)
         site, _, rest = p[1:].partition("/")
         if site in SITES and "/" not in p[1:]: self.send_response(301); self.send_header("Location", p + "/"); self.send_header("Content-Length", "0"); return self.end_headers()
+        if site == "probe" and rest in ("", "index.html"): return self.probe()
         page = rest in ("", "index.html", "sw.js") or rest.endswith(".js")
         if page: say("ask ", self.command, p, "|", self.headers.get("Sec-Fetch-Dest", "-"), self.headers.get("If-None-Match") and "if-none-match" or "", "(no line)" if line["off"] else "")
         if line["off"]: self.close_connection = True; return self.connection.close()
@@ -60,6 +61,19 @@ class H(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b[i:i + n])
             if line["rate"]: time.sleep(max(0, t + (i + n) / line["rate"] - time.time()))
         if page: say("sent", p, len(b), "bytes in %.2f s" % (time.time() - t))
+    # a page to find out when iOS takes the start picture away: blue is the start picture, orange the page's own ground, green what is on it
+    def probe(self):
+        m = int(line["mode"]); say("ask  probe", m)
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Cache-Control", "no-store"); self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+        def out(s): b = s.encode(); self.wfile.write(b"%x\r\n" % len(b) + b + b"\r\n"); self.wfile.flush(); say("     part", len(b))
+        ground = '<div style="position:fixed;top:0;right:0;bottom:0;left:0;background:linear-gradient(#00aa44,#008833);color:#fff;font:20px/1.4 sans-serif;padding:80px 20px">'
+        text = "what is on the page " * 30; busy = "for (var t = Date.now(); Date.now() - t < 1500;);"
+        out('<!doctype html><html style="background:#ff8800"><head><meta charset="utf-8"><title>probe</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">'
+            '<meta name="apple-mobile-web-app-title" content="probe"><link rel="apple-touch-icon" href="./icon-v2-180.png"><link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./startup/1206x2622.jpg">'
+            '<!-- ' + "x" * 4000 + ' --></head><body style="margin:0">'
+            + {4: ground, 5: ground + '<svg width="300" height="44" viewBox="0 0 300 44"><path d="M0 22H300" stroke="#fff" stroke-width="3"/></svg><br>Anatomin. Loading', 2: ground + text + "<script>document.body.offsetWidth;" + busy + "</script>", 3: ground + text + "</div><script>" + busy + "</script>", 0: ground + text}.get(m, ""))
+        if m in (1, 4, 5): time.sleep(2.5); out((ground if m == 1 else "") + text + "</div>")
+        out("</body></html>"); self.wfile.write(b"0\r\n\r\n")
     def order(self, p, q):
         say("order", p, q)
         if p == "/_line": line.update({k: float(v) for k, v in q.items()})
@@ -72,6 +86,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if not l or "started" in l: break
         elif p == "/_cut": stop()
         elif p == "/_photo": subprocess.run(["xcrun", "simctl", "io", SIM, "screenshot", f"{OUT}/{q['name']}.png"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif p == "/_look": subprocess.run(["xcrun", "simctl", "ui", SIM, "appearance", q["mode"]], stdout=subprocess.DEVNULL)
         # the web app's process goes: the next start is a cold one
         elif p == "/_kill":
             r = subprocess.run("ps -axo pid,command | grep -E '/Web.app/Web( |$)|com.apple.WebKit' | grep CoreSimulator | grep -v grep", shell=True, capture_output=True, text=True).stdout; say(re.sub(r"/Library/\S*?/(?=[^/ ]+( |$))", "", r)[:900])
