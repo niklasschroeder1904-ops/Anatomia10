@@ -32,15 +32,17 @@ jobs:
           npm install playwright@1.63.0 --no-audit --no-fund
           npx playwright install --with-deps webkit
 
-      - name: Ohne Soundkarte
+      - name: Namen anhören, noch ohne die Absicherung
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
-          NAME: without a sound card
+          ENGINE: webkit
+          PORT: 8080
+          LANGS: de
+          OK: 1
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
-          sudo apt-get install -y -qq gdb > /dev/null 2>&1; which gdb
-          timeout 600 node .github/scripts/ton.js || true
+          node tests/voice.js
 
       - name: Fotos aufheben
         if: always()
