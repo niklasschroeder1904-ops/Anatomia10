@@ -1,0 +1,3 @@
+/* what to say to Siri for it (AnatomiaShortcuts) */
+"Starte den Countdown in ${applicationName}" = "Lance le compte à rebours dans ${applicationName}";
+"${applicationName} Countdown starten" = "Lancer le compte à rebours de ${applicationName}";

@@ -4,7 +4,8 @@
 // has not its colours (face, skull, brain, the ground behind it), the eye does not close, something sticks out of the window,
 // the words are not in the page's language, it does not go once the app is there, or the page reports a mistake.
 const pw = require("playwright"), fs = require("fs");
-const RUNS = [["hell", 393, 852, 0, "de", "Wird geladen …"], ["dunkel", 393, 852, 1, "sv", "Laddar …"], ["klein", 320, 568, 0, "en", "Loading …"], ["quer", 852, 393, 0, "nb", "Laster inn …"], ["ipad", 820, 1180, 0, "es", "Cargando …"]];
+const RUNS = [["hell", 393, 852, 0, "de", "Wird geladen …"], ["dunkel", 393, 852, 1, "sv", "Laddar …"], ["klein", 320, 568, 0, "en", "Loading …"], ["quer", 852, 393, 0, "nb", "Laster inn …"], ["ipad", 820, 1180, 0, "es", "Cargando …"],
+  ["franz", 375, 667, 1, "fr", "Chargement…"], ["ital", 414, 896, 0, "it", "Caricamento…"], ["poln", 360, 780, 0, "pl", "Ładowanie…"]];
 // places on the head in % of its box, and what colour is there
 const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && b > 100 && b < 190 && r - b > 40], "Schädel": [80, 42.5, (r, g, b) => r > 195 && g > 180 && b > 150 && r - b < 80], Gehirn: [36, 20, (r, g, b) => r > 200 && b > g + 5 && g < 190], Auge: [26.2, 59, (r, g, b) => r > 200 && g > 200 && b > 200] };
 (async () => {

@@ -1,7 +1,8 @@
 name: App-Store-Bilder
 # Takes the photos for the App Store pictures (ios/App-Store-Bilder) in the iPhone and the iPad simulator on a Mac at
-# GitHub, in all five languages, with a made-up learner and made-up friends (ios/bilder). Runs only when the scripts in
-# ios/bilder change in a pull request, or by hand ("Run workflow"); the photos are kept with the run ("Artifacts").
+# GitHub, in the languages of ios/bilder/auswahl.json, with a made-up learner and made-up friends (ios/bilder). Runs only when
+# the scripts in ios/bilder change in a pull request, or by hand ("Run workflow"); the photos are kept with the run
+# ("Artifacts").
 # ios/bilder/README.md says how the finished pictures are made from them.
 on:
   pull_request:

@@ -25,8 +25,8 @@
     "calm": "1 Lektion fehlt noch",
     "late": "Serie in Gefahr!",
     "last": "Rette deine Serie!",
-    "due": 54,
-    "cards": "54 Karten fällig",
+    "due": 56,
+    "cards": "56 Karten fällig",
     "exam": "Prüfung in 9 Tagen"
    },
    {
@@ -37,8 +37,8 @@
     "calm": "1 Lektion fehlt noch",
     "late": "Serie in Gefahr!",
     "last": "Rette deine Serie!",
-    "due": 105,
-    "cards": "105 Karten fällig",
+    "due": 95,
+    "cards": "95 Karten fällig",
     "exam": "Prüfung in 8 Tagen"
    },
    {
@@ -49,8 +49,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 150,
-    "cards": "150 Karten fällig",
+    "due": 130,
+    "cards": "130 Karten fällig",
     "exam": "Prüfung in 7 Tagen"
    },
    {
@@ -61,8 +61,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 202,
-    "cards": "202 Karten fällig",
+    "due": 166,
+    "cards": "166 Karten fällig",
     "exam": "Prüfung in 6 Tagen"
    },
    {
@@ -73,8 +73,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 238,
-    "cards": "238 Karten fällig",
+    "due": 204,
+    "cards": "204 Karten fällig",
     "exam": "Prüfung in 5 Tagen"
    },
    {
@@ -85,8 +85,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 286,
-    "cards": "286 Karten fällig",
+    "due": 240,
+    "cards": "240 Karten fällig",
     "exam": "Prüfung in 4 Tagen"
    },
    {
@@ -97,8 +97,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 342,
-    "cards": "342 Karten fällig",
+    "due": 280,
+    "cards": "280 Karten fällig",
     "exam": "Prüfung in 3 Tagen"
    },
    {
@@ -109,8 +109,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 384,
-    "cards": "384 Karten fällig",
+    "due": 315,
+    "cards": "315 Karten fällig",
     "exam": "Prüfung in 2 Tagen"
    },
    {
@@ -121,8 +121,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 434,
-    "cards": "434 Karten fällig",
+    "due": 353,
+    "cards": "353 Karten fällig",
     "exam": "Prüfung morgen"
    },
    {
@@ -133,8 +133,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 479,
-    "cards": "479 Karten fällig",
+    "due": 388,
+    "cards": "388 Karten fällig",
     "exam": "Heute ist deine Prüfung – viel Erfolg!"
    },
    {
@@ -145,8 +145,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 535,
-    "cards": "535 Karten fällig",
+    "due": 436,
+    "cards": "436 Karten fällig",
     "exam": ""
    },
    {
@@ -157,8 +157,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 590,
-    "cards": "590 Karten fällig",
+    "due": 469,
+    "cards": "469 Karten fällig",
     "exam": ""
    },
    {
@@ -169,8 +169,8 @@
     "calm": "Starte heute deine Serie!",
     "late": "Starte heute deine Serie!",
     "last": "Starte heute deine Serie!",
-    "due": 643,
-    "cards": "643 Karten fällig",
+    "due": 505,
+    "cards": "505 Karten fällig",
     "exam": ""
    }
   ]
@@ -201,8 +201,8 @@
     "calm": "1 lesson to go",
     "late": "Streak in danger!",
     "last": "Save your streak!",
-    "due": 54,
-    "cards": "54 cards due",
+    "due": 56,
+    "cards": "56 cards due",
     "exam": "Exam in 9 days"
    },
    {
@@ -213,8 +213,8 @@
     "calm": "1 lesson to go",
     "late": "Streak in danger!",
     "last": "Save your streak!",
-    "due": 105,
-    "cards": "105 cards due",
+    "due": 95,
+    "cards": "95 cards due",
     "exam": "Exam in 8 days"
    },
    {
@@ -225,8 +225,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 150,
-    "cards": "150 cards due",
+    "due": 130,
+    "cards": "130 cards due",
     "exam": "Exam in 7 days"
    },
    {
@@ -237,8 +237,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 202,
-    "cards": "202 cards due",
+    "due": 166,
+    "cards": "166 cards due",
     "exam": "Exam in 6 days"
    },
    {
@@ -249,8 +249,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 238,
-    "cards": "238 cards due",
+    "due": 204,
+    "cards": "204 cards due",
     "exam": "Exam in 5 days"
    },
    {
@@ -261,8 +261,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 286,
-    "cards": "286 cards due",
+    "due": 240,
+    "cards": "240 cards due",
     "exam": "Exam in 4 days"
    },
    {
@@ -273,8 +273,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 342,
-    "cards": "342 cards due",
+    "due": 280,
+    "cards": "280 cards due",
     "exam": "Exam in 3 days"
    },
    {
@@ -285,8 +285,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 384,
-    "cards": "384 cards due",
+    "due": 315,
+    "cards": "315 cards due",
     "exam": "Exam in 2 days"
    },
    {
@@ -297,8 +297,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 434,
-    "cards": "434 cards due",
+    "due": 353,
+    "cards": "353 cards due",
     "exam": "Exam tomorrow"
    },
    {
@@ -309,8 +309,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 479,
-    "cards": "479 cards due",
+    "due": 388,
+    "cards": "388 cards due",
     "exam": "Your exam is today – good luck!"
    },
    {
@@ -321,8 +321,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 535,
-    "cards": "535 cards due",
+    "due": 436,
+    "cards": "436 cards due",
     "exam": ""
    },
    {
@@ -333,8 +333,8 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 590,
-    "cards": "590 cards due",
+    "due": 469,
+    "cards": "469 cards due",
     "exam": ""
    },
    {
@@ -345,8 +345,184 @@
     "calm": "Start your streak today!",
     "late": "Start your streak today!",
     "last": "Start your streak today!",
-    "due": 643,
-    "cards": "643 cards due",
+    "due": 505,
+    "cards": "505 cards due",
+    "exam": ""
+   }
+  ]
+ },
+ "fr": {
+  "next": "Valves du cœur et plan valvulaire",
+  "nextLabel": "À SUIVRE",
+  "review": "Réviser",
+  "away": "Tu me manques ! Ouvre Anatomin.",
+  "days": [
+   {
+    "day": "2027-01-14",
+    "streak": 12,
+    "done": true,
+    "unit": "jours de série",
+    "calm": "Journée réussie !",
+    "late": "Journée réussie !",
+    "last": "Journée réussie !",
+    "due": 9,
+    "cards": "9 cartes à revoir",
+    "exam": "Examen dans 10 jours"
+   },
+   {
+    "day": "2027-01-15",
+    "streak": 12,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Encore 1 leçon",
+    "late": "Série en danger !",
+    "last": "Sauve ta série !",
+    "due": 56,
+    "cards": "56 cartes à revoir",
+    "exam": "Examen dans 9 jours"
+   },
+   {
+    "day": "2027-01-16",
+    "streak": 12,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Encore 1 leçon",
+    "late": "Série en danger !",
+    "last": "Sauve ta série !",
+    "due": 95,
+    "cards": "95 cartes à revoir",
+    "exam": "Examen dans 8 jours"
+   },
+   {
+    "day": "2027-01-17",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 130,
+    "cards": "130 cartes à revoir",
+    "exam": "Examen dans 7 jours"
+   },
+   {
+    "day": "2027-01-18",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 166,
+    "cards": "166 cartes à revoir",
+    "exam": "Examen dans 6 jours"
+   },
+   {
+    "day": "2027-01-19",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 204,
+    "cards": "204 cartes à revoir",
+    "exam": "Examen dans 5 jours"
+   },
+   {
+    "day": "2027-01-20",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 240,
+    "cards": "240 cartes à revoir",
+    "exam": "Examen dans 4 jours"
+   },
+   {
+    "day": "2027-01-21",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 280,
+    "cards": "280 cartes à revoir",
+    "exam": "Examen dans 3 jours"
+   },
+   {
+    "day": "2027-01-22",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 315,
+    "cards": "315 cartes à revoir",
+    "exam": "Examen dans 2 jours"
+   },
+   {
+    "day": "2027-01-23",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 353,
+    "cards": "353 cartes à revoir",
+    "exam": "Examen demain"
+   },
+   {
+    "day": "2027-01-24",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 388,
+    "cards": "388 cartes à revoir",
+    "exam": "Examen aujourd'hui – bonne chance !"
+   },
+   {
+    "day": "2027-01-25",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 436,
+    "cards": "436 cartes à revoir",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-26",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 469,
+    "cards": "469 cartes à revoir",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-27",
+    "streak": 0,
+    "done": false,
+    "unit": "jours de série",
+    "calm": "Commence ta série !",
+    "late": "Commence ta série !",
+    "last": "Commence ta série !",
+    "due": 505,
+    "cards": "505 cartes à revoir",
     "exam": ""
    }
   ]
@@ -377,8 +553,8 @@
     "calm": "Falta 1 lección",
     "late": "¡Racha en peligro!",
     "last": "¡Salva tu racha!",
-    "due": 54,
-    "cards": "54 tarjetas pendientes",
+    "due": 56,
+    "cards": "56 tarjetas pendientes",
     "exam": "Examen en 9 días"
    },
    {
@@ -389,8 +565,8 @@
     "calm": "Falta 1 lección",
     "late": "¡Racha en peligro!",
     "last": "¡Salva tu racha!",
-    "due": 105,
-    "cards": "105 tarjetas pendientes",
+    "due": 95,
+    "cards": "95 tarjetas pendientes",
     "exam": "Examen en 8 días"
    },
    {
@@ -401,8 +577,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 150,
-    "cards": "150 tarjetas pendientes",
+    "due": 130,
+    "cards": "130 tarjetas pendientes",
     "exam": "Examen en 7 días"
    },
    {
@@ -413,8 +589,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 202,
-    "cards": "202 tarjetas pendientes",
+    "due": 166,
+    "cards": "166 tarjetas pendientes",
     "exam": "Examen en 6 días"
    },
    {
@@ -425,8 +601,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 238,
-    "cards": "238 tarjetas pendientes",
+    "due": 204,
+    "cards": "204 tarjetas pendientes",
     "exam": "Examen en 5 días"
    },
    {
@@ -437,8 +613,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 286,
-    "cards": "286 tarjetas pendientes",
+    "due": 240,
+    "cards": "240 tarjetas pendientes",
     "exam": "Examen en 4 días"
    },
    {
@@ -449,8 +625,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 342,
-    "cards": "342 tarjetas pendientes",
+    "due": 280,
+    "cards": "280 tarjetas pendientes",
     "exam": "Examen en 3 días"
    },
    {
@@ -461,8 +637,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 384,
-    "cards": "384 tarjetas pendientes",
+    "due": 315,
+    "cards": "315 tarjetas pendientes",
     "exam": "Examen en 2 días"
    },
    {
@@ -473,8 +649,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 434,
-    "cards": "434 tarjetas pendientes",
+    "due": 353,
+    "cards": "353 tarjetas pendientes",
     "exam": "Examen mañana"
    },
    {
@@ -485,8 +661,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 479,
-    "cards": "479 tarjetas pendientes",
+    "due": 388,
+    "cards": "388 tarjetas pendientes",
     "exam": "Hoy es tu examen: ¡mucha suerte!"
    },
    {
@@ -497,8 +673,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 535,
-    "cards": "535 tarjetas pendientes",
+    "due": 436,
+    "cards": "436 tarjetas pendientes",
     "exam": ""
    },
    {
@@ -509,8 +685,8 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 590,
-    "cards": "590 tarjetas pendientes",
+    "due": 469,
+    "cards": "469 tarjetas pendientes",
     "exam": ""
    },
    {
@@ -521,8 +697,360 @@
     "calm": "¡Empieza hoy tu racha!",
     "late": "¡Empieza hoy tu racha!",
     "last": "¡Empieza hoy tu racha!",
-    "due": 643,
-    "cards": "643 tarjetas pendientes",
+    "due": 505,
+    "cards": "505 tarjetas pendientes",
+    "exam": ""
+   }
+  ]
+ },
+ "it": {
+  "next": "Valvole cardiache e piano valvolare",
+  "nextLabel": "PROSSIMO PASSO",
+  "review": "Ripassa",
+  "away": "Mi manchi! Apri Anatomin.",
+  "days": [
+   {
+    "day": "2027-01-14",
+    "streak": 12,
+    "done": true,
+    "unit": "giorni di serie",
+    "calm": "Fatto per oggi!",
+    "late": "Fatto per oggi!",
+    "last": "Fatto per oggi!",
+    "due": 9,
+    "cards": "9 schede da ripassare",
+    "exam": "Esame tra 10 giorni"
+   },
+   {
+    "day": "2027-01-15",
+    "streak": 12,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Manca 1 lezione",
+    "late": "Serie in pericolo!",
+    "last": "Salva la tua serie!",
+    "due": 56,
+    "cards": "56 schede da ripassare",
+    "exam": "Esame tra 9 giorni"
+   },
+   {
+    "day": "2027-01-16",
+    "streak": 12,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Manca 1 lezione",
+    "late": "Serie in pericolo!",
+    "last": "Salva la tua serie!",
+    "due": 95,
+    "cards": "95 schede da ripassare",
+    "exam": "Esame tra 8 giorni"
+   },
+   {
+    "day": "2027-01-17",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 130,
+    "cards": "130 schede da ripassare",
+    "exam": "Esame tra 7 giorni"
+   },
+   {
+    "day": "2027-01-18",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 166,
+    "cards": "166 schede da ripassare",
+    "exam": "Esame tra 6 giorni"
+   },
+   {
+    "day": "2027-01-19",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 204,
+    "cards": "204 schede da ripassare",
+    "exam": "Esame tra 5 giorni"
+   },
+   {
+    "day": "2027-01-20",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 240,
+    "cards": "240 schede da ripassare",
+    "exam": "Esame tra 4 giorni"
+   },
+   {
+    "day": "2027-01-21",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 280,
+    "cards": "280 schede da ripassare",
+    "exam": "Esame tra 3 giorni"
+   },
+   {
+    "day": "2027-01-22",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 315,
+    "cards": "315 schede da ripassare",
+    "exam": "Esame tra 2 giorni"
+   },
+   {
+    "day": "2027-01-23",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 353,
+    "cards": "353 schede da ripassare",
+    "exam": "Esame domani"
+   },
+   {
+    "day": "2027-01-24",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 388,
+    "cards": "388 schede da ripassare",
+    "exam": "Oggi c'è l'esame – in bocca al lupo!"
+   },
+   {
+    "day": "2027-01-25",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 436,
+    "cards": "436 schede da ripassare",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-26",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 469,
+    "cards": "469 schede da ripassare",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-27",
+    "streak": 0,
+    "done": false,
+    "unit": "giorni di serie",
+    "calm": "Inizia oggi la tua serie!",
+    "late": "Inizia oggi la tua serie!",
+    "last": "Inizia oggi la tua serie!",
+    "due": 505,
+    "cards": "505 schede da ripassare",
+    "exam": ""
+   }
+  ]
+ },
+ "pl": {
+  "next": "Zastawki serca i płaszczyzna zastawek",
+  "nextLabel": "NASTĘPNIE",
+  "review": "Powtórz",
+  "away": "Tęsknię za tobą! Otwórz Anatomin.",
+  "days": [
+   {
+    "day": "2027-01-14",
+    "streak": 12,
+    "done": true,
+    "unit": "dni passy",
+    "calm": "Na dziś gotowe!",
+    "late": "Na dziś gotowe!",
+    "last": "Na dziś gotowe!",
+    "due": 9,
+    "cards": "9 kart do powtórki",
+    "exam": "Egzamin za 10 dni"
+   },
+   {
+    "day": "2027-01-15",
+    "streak": 12,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Została 1 lekcja",
+    "late": "Passa gaśnie!",
+    "last": "Ratuj swoją passę!",
+    "due": 56,
+    "cards": "56 kart do powtórki",
+    "exam": "Egzamin za 9 dni"
+   },
+   {
+    "day": "2027-01-16",
+    "streak": 12,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Została 1 lekcja",
+    "late": "Passa gaśnie!",
+    "last": "Ratuj swoją passę!",
+    "due": 95,
+    "cards": "95 kart do powtórki",
+    "exam": "Egzamin za 8 dni"
+   },
+   {
+    "day": "2027-01-17",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 130,
+    "cards": "130 kart do powtórki",
+    "exam": "Egzamin za 7 dni"
+   },
+   {
+    "day": "2027-01-18",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 166,
+    "cards": "166 kart do powtórki",
+    "exam": "Egzamin za 6 dni"
+   },
+   {
+    "day": "2027-01-19",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 204,
+    "cards": "204 karty do powtórki",
+    "exam": "Egzamin za 5 dni"
+   },
+   {
+    "day": "2027-01-20",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 240,
+    "cards": "240 kart do powtórki",
+    "exam": "Egzamin za 4 dni"
+   },
+   {
+    "day": "2027-01-21",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 280,
+    "cards": "280 kart do powtórki",
+    "exam": "Egzamin za 3 dni"
+   },
+   {
+    "day": "2027-01-22",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 315,
+    "cards": "315 kart do powtórki",
+    "exam": "Egzamin za 2 dni"
+   },
+   {
+    "day": "2027-01-23",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 353,
+    "cards": "353 karty do powtórki",
+    "exam": "Egzamin jutro"
+   },
+   {
+    "day": "2027-01-24",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 388,
+    "cards": "388 kart do powtórki",
+    "exam": "Dziś twój egzamin – powodzenia!"
+   },
+   {
+    "day": "2027-01-25",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 436,
+    "cards": "436 kart do powtórki",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-26",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 469,
+    "cards": "469 kart do powtórki",
+    "exam": ""
+   },
+   {
+    "day": "2027-01-27",
+    "streak": 0,
+    "done": false,
+    "unit": "dni passy",
+    "calm": "Zacznij dziś swoją passę!",
+    "late": "Zacznij dziś swoją passę!",
+    "last": "Zacznij dziś swoją passę!",
+    "due": 505,
+    "cards": "505 kart do powtórki",
     "exam": ""
    }
   ]
@@ -553,8 +1081,8 @@
     "calm": "1 lektion kvar",
     "late": "Sviten i fara!",
     "last": "Rädda din svit!",
-    "due": 54,
-    "cards": "54 kort väntar",
+    "due": 56,
+    "cards": "56 kort väntar",
     "exam": "Prov om 9 dagar"
    },
    {
@@ -565,8 +1093,8 @@
     "calm": "1 lektion kvar",
     "late": "Sviten i fara!",
     "last": "Rädda din svit!",
-    "due": 105,
-    "cards": "105 kort väntar",
+    "due": 95,
+    "cards": "95 kort väntar",
     "exam": "Prov om 8 dagar"
    },
    {
@@ -577,8 +1105,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 150,
-    "cards": "150 kort väntar",
+    "due": 130,
+    "cards": "130 kort väntar",
     "exam": "Prov om 7 dagar"
    },
    {
@@ -589,8 +1117,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 202,
-    "cards": "202 kort väntar",
+    "due": 166,
+    "cards": "166 kort väntar",
     "exam": "Prov om 6 dagar"
    },
    {
@@ -601,8 +1129,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 238,
-    "cards": "238 kort väntar",
+    "due": 204,
+    "cards": "204 kort väntar",
     "exam": "Prov om 5 dagar"
    },
    {
@@ -613,8 +1141,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 286,
-    "cards": "286 kort väntar",
+    "due": 240,
+    "cards": "240 kort väntar",
     "exam": "Prov om 4 dagar"
    },
    {
@@ -625,8 +1153,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 342,
-    "cards": "342 kort väntar",
+    "due": 280,
+    "cards": "280 kort väntar",
     "exam": "Prov om 3 dagar"
    },
    {
@@ -637,8 +1165,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 384,
-    "cards": "384 kort väntar",
+    "due": 315,
+    "cards": "315 kort väntar",
     "exam": "Prov om 2 dagar"
    },
    {
@@ -649,8 +1177,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 434,
-    "cards": "434 kort väntar",
+    "due": 353,
+    "cards": "353 kort väntar",
     "exam": "Prov i morgon"
    },
    {
@@ -661,8 +1189,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 479,
-    "cards": "479 kort väntar",
+    "due": 388,
+    "cards": "388 kort väntar",
     "exam": "Idag är ditt prov – lycka till!"
    },
    {
@@ -673,8 +1201,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 535,
-    "cards": "535 kort väntar",
+    "due": 436,
+    "cards": "436 kort väntar",
     "exam": ""
    },
    {
@@ -685,8 +1213,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 590,
-    "cards": "590 kort väntar",
+    "due": 469,
+    "cards": "469 kort väntar",
     "exam": ""
    },
    {
@@ -697,8 +1225,8 @@
     "calm": "Starta din svit i dag!",
     "late": "Starta din svit i dag!",
     "last": "Starta din svit i dag!",
-    "due": 643,
-    "cards": "643 kort väntar",
+    "due": 505,
+    "cards": "505 kort väntar",
     "exam": ""
    }
   ]
@@ -729,8 +1257,8 @@
     "calm": "1 leksjon igjen",
     "late": "Rekken i fare!",
     "last": "Redd rekken din!",
-    "due": 54,
-    "cards": "54 kort venter",
+    "due": 56,
+    "cards": "56 kort venter",
     "exam": "Eksamen om 9 dager"
    },
    {
@@ -741,8 +1269,8 @@
     "calm": "1 leksjon igjen",
     "late": "Rekken i fare!",
     "last": "Redd rekken din!",
-    "due": 105,
-    "cards": "105 kort venter",
+    "due": 95,
+    "cards": "95 kort venter",
     "exam": "Eksamen om 8 dager"
    },
    {
@@ -753,8 +1281,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 150,
-    "cards": "150 kort venter",
+    "due": 130,
+    "cards": "130 kort venter",
     "exam": "Eksamen om 7 dager"
    },
    {
@@ -765,8 +1293,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 202,
-    "cards": "202 kort venter",
+    "due": 166,
+    "cards": "166 kort venter",
     "exam": "Eksamen om 6 dager"
    },
    {
@@ -777,8 +1305,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 238,
-    "cards": "238 kort venter",
+    "due": 204,
+    "cards": "204 kort venter",
     "exam": "Eksamen om 5 dager"
    },
    {
@@ -789,8 +1317,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 286,
-    "cards": "286 kort venter",
+    "due": 240,
+    "cards": "240 kort venter",
     "exam": "Eksamen om 4 dager"
    },
    {
@@ -801,8 +1329,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 342,
-    "cards": "342 kort venter",
+    "due": 280,
+    "cards": "280 kort venter",
     "exam": "Eksamen om 3 dager"
    },
    {
@@ -813,8 +1341,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 384,
-    "cards": "384 kort venter",
+    "due": 315,
+    "cards": "315 kort venter",
     "exam": "Eksamen om 2 dager"
    },
    {
@@ -825,8 +1353,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 434,
-    "cards": "434 kort venter",
+    "due": 353,
+    "cards": "353 kort venter",
     "exam": "Eksamen i morgen"
    },
    {
@@ -837,8 +1365,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 479,
-    "cards": "479 kort venter",
+    "due": 388,
+    "cards": "388 kort venter",
     "exam": "I dag er eksamenen din – lykke til!"
    },
    {
@@ -849,8 +1377,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 535,
-    "cards": "535 kort venter",
+    "due": 436,
+    "cards": "436 kort venter",
     "exam": ""
    },
    {
@@ -861,8 +1389,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 590,
-    "cards": "590 kort venter",
+    "due": 469,
+    "cards": "469 kort venter",
     "exam": ""
    },
    {
@@ -873,8 +1401,8 @@
     "calm": "Start rekken din i dag!",
     "late": "Start rekken din i dag!",
     "last": "Start rekken din i dag!",
-    "due": 643,
-    "cards": "643 kort venter",
+    "due": 505,
+    "cards": "505 kort venter",
     "exam": ""
    }
   ]

@@ -18,11 +18,11 @@ Hand: auf GitHub unter **Actions → App-Store-Bilder → Run workflow**. Danach
 einem kleinen Webserver öffnen (`python3 -m http.server 8000`) und dann:
 
 ```
-node ios/bilder/frame.js http://127.0.0.1:8000/index.html fotos fertig iphone,ipad de,en,es,sv,nb
+node ios/bilder/frame.js http://127.0.0.1:8000/index.html fotos fertig iphone,ipad de,en,es,sv,nb,fr,it,pl
 python3 ios/bilder/jpeg.py fertig ios/App-Store-Bilder
 ```
 
-- `texts.json` – die Überschriften in allen fünf Sprachen.
+- `texts.json` – die Überschriften in allen acht Sprachen.
 - `looks.json` – Farbe und Avatar zu jedem Bild.
 - `frame.js` – setzt alles zusammen (braucht Node mit Playwright). `jpeg.py` prüft die Größe und speichert ohne
   Transparenz, wie Apple es verlangt (braucht Python mit Pillow).

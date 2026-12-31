@@ -162,6 +162,9 @@ struct WebAppView: UIViewRepresentable {
             case "de": return "Abbrechen"
             case "es": return "Cancelar"
             case "sv", "nb", "no", "nn": return "Avbryt"
+            case "fr": return "Annuler"
+            case "it": return "Annulla"
+            case "pl": return "Anuluj"
             default: return "Cancel"
             }
         }

@@ -31,6 +31,21 @@
           "description": "Til butikken i appen",
           "displayName": "200 mynter",
           "locale": "nb"
+        },
+        {
+          "description": "Pour la boutique de l'app",
+          "displayName": "200 pièces",
+          "locale": "fr"
+        },
+        {
+          "description": "Per il negozio dell'app",
+          "displayName": "200 monete",
+          "locale": "it"
+        },
+        {
+          "description": "Do sklepu w aplikacji",
+          "displayName": "200 monet",
+          "locale": "pl"
         }
       ],
       "productID": "anatomin.taler.200",
@@ -66,6 +81,21 @@
           "description": "Til butikken i appen",
           "displayName": "500 mynter",
           "locale": "nb"
+        },
+        {
+          "description": "Pour la boutique de l'app",
+          "displayName": "500 pièces",
+          "locale": "fr"
+        },
+        {
+          "description": "Per il negozio dell'app",
+          "displayName": "500 monete",
+          "locale": "it"
+        },
+        {
+          "description": "Do sklepu w aplikacji",
+          "displayName": "500 monet",
+          "locale": "pl"
         }
       ],
       "productID": "anatomin.taler.500",
@@ -101,6 +131,21 @@
           "description": "Til butikken i appen",
           "displayName": "1200 mynter",
           "locale": "nb"
+        },
+        {
+          "description": "Pour la boutique de l'app",
+          "displayName": "1200 pièces",
+          "locale": "fr"
+        },
+        {
+          "description": "Per il negozio dell'app",
+          "displayName": "1200 monete",
+          "locale": "it"
+        },
+        {
+          "description": "Do sklepu w aplikacji",
+          "displayName": "1200 monet",
+          "locale": "pl"
         }
       ],
       "productID": "anatomin.taler.1200",
@@ -136,6 +181,21 @@
           "description": "Til butikken i appen",
           "displayName": "3500 mynter",
           "locale": "nb"
+        },
+        {
+          "description": "Pour la boutique de l'app",
+          "displayName": "3500 pièces",
+          "locale": "fr"
+        },
+        {
+          "description": "Per il negozio dell'app",
+          "displayName": "3500 monete",
+          "locale": "it"
+        },
+        {
+          "description": "Do sklepu w aplikacji",
+          "displayName": "3500 monet",
+          "locale": "pl"
         }
       ],
       "productID": "anatomin.taler.3500",

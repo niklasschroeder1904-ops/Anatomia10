@@ -11,7 +11,7 @@ import http.server, json, os, plistlib, shutil, subprocess, sys, threading, time
 APP, KIND, LANGS, OUT = sys.argv[1], sys.argv[2], sys.argv[3].split(","), sys.argv[4]
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"iphone": ["iPhone 17 Pro Max", "iPhone 16 Pro Max"], "ipad": ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"]}[KIND]
-LOCALE = {"de": "de_DE", "en": "en_US", "es": "es_ES", "sv": "sv_SE", "nb": "nb_NO"}
+LOCALE = {"de": "de_DE", "en": "en_US", "es": "es_ES", "sv": "sv_SE", "nb": "nb_NO", "fr": "fr_FR", "it": "it_IT", "pl": "pl_PL"}
 BUNDLE = "de.anatomia.app"
 T0 = time.time()
 

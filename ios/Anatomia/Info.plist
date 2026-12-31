@@ -24,6 +24,9 @@
 		<string>es</string>
 		<string>sv</string>
 		<string>nb</string>
+		<string>fr</string>
+		<string>it</string>
+		<string>pl</string>
 	</array>
 	<!-- the folder that the app and its widget share (Signing.xcconfig, WidgetStore) -->
 	<key>AnatomiaAppGroup</key>

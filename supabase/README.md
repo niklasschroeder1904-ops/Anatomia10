@@ -94,6 +94,8 @@ Bestätigungs- und Passwort-Mails gehen über ein eigenes Gmail-Konto der App (S
 App-Passwort, in Supabase unter Authentication → Emails → SMTP eingetragen). Die Texte stehen
 in der Auth-Einstellung des Projekts, in fünf Sprachen: Die App gibt beim Registrieren die
 Sprache mit (`lang` in den Nutzerdaten), die Vorlagen wählen danach (`{{ if eq .Data.lang "en" }}`).
+Für Französisch, Italienisch und Polnisch gibt es noch keine Vorlagen: Dafür meldet die App `lang: "en"`, die Sprache der
+App steht daneben in `ui`.
 Neue Konten müssen ihre E-Mail-Adresse bestätigen. Ein Link aus der Mail öffnet die App:
 bestätigt → Konto-Seite mit Begrüßung; Passwort vergessen → Formular für ein neues Passwort;
 abgelaufen → Hinweis.
