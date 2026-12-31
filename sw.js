@@ -1,5 +1,5 @@
-const CACHE = "anatomia-v311";
-const CORE = ["./", "./index.html", "./supabase.js", "./i18n-en.js", "./i18n-es.js", "./i18n-sv.js", "./i18n-nb.js", "./names-en.js", "./names-es.js", "./names-sv.js", "./names-nb.js", "./manifest.webmanifest", "./icon-v2-180.png", "./icon-v2-512.png", "./reg-grundlagen.png", "./reg-koerper-v2.png", "./reg-kopf.png", "./reg-neuro.png", "./reg-ruecken.png", "./reg-thorax.png", "./reg-abdomen.png", "./reg-arm.png", "./reg-bein.png", "./sys-knochen.png", "./sys-muskeln.png", "./sys-gefaesse.png", "./sys-nerven.png", "./sys-organe.png", "./fig2-f-alle-v3.jpg", "./fig2-f-alle-v3-a.png"];
+const CACHE = "anatomia-v313";
+const CORE = ["./supabase.js", "./i18n-en.js", "./i18n-es.js", "./i18n-sv.js", "./i18n-nb.js", "./names-en.js", "./names-es.js", "./names-sv.js", "./names-nb.js", "./manifest.webmanifest", "./icon-v2-180.png", "./icon-v2-512.png", "./reg-grundlagen.png", "./reg-koerper-v2.png", "./reg-kopf.png", "./reg-neuro.png", "./reg-ruecken.png", "./reg-thorax.png", "./reg-abdomen.png", "./reg-arm.png", "./reg-bein.png", "./sys-knochen.png", "./sys-muskeln.png", "./sys-gefaesse.png", "./sys-nerven.png", "./sys-organe.png", "./fig2-f-alle-v3.jpg", "./fig2-f-alle-v3-a.png"];
 const EXTRA = ["./i18n-fr.js", "./i18n-it.js", "./i18n-pl.js", "./names-fr.js", "./names-it.js", "./names-pl.js", "./physikum-de.js", "./physikum-en.js", "./physikum-fr.js", "./physikum-es.js", "./physikum-it.js", "./physikum-pl.js", "./physikum-sv.js", "./physikum-nb.js", "./impressum.html", "./datenschutz.html", "./nutzung.html", "./lizenzen.html", "./hilfe.html", "./remind-mascot.jpg", "./mg-body.webp", "./mg-wave.webp", "./mg-think.webp", "./mg-thumb.webp", "./mg-idea.webp", "./mg-you.webp", "./mg-cool.webp", "./mg-search.webp", "./mg-strong.webp", "./mg-cup.webp", "./mg-flame.webp", "./mg-torch.webp", "./mg-five.webp", "./mg-hug.webp", "./mg-hero.webp", "./mg-rocket.webp", "./mg-crown.webp", "./an-taler.webp", "./an-crown.webp", "./an-gift-b.webp", "./an-gift-f.webp", "./an-gift-l.webp", "./an-heart.webp", "./an-hoop.webp", "./an-ice.webp", "./an-key.webp", "./an-lock-b.webp", "./an-lock-s.webp", "./an-medal.webp", "./an-plaster.webp", "./an-shard.webp", "./an-stamp.webp", "./an-star.webp", "./remind-worried.jpg", "./remind-cheer.jpg", "./fig2-f-organe-v3.jpg", "./fig2-f-organe-v3-a.png", "./fig2-b-alle-v3.jpg", "./fig2-b-alle-v3-a.png", "./fig2-f-knochen-v3.jpg", "./fig2-f-knochen-v3-a.png", "./fig2-f-muskeln-v3.jpg", "./fig2-f-muskeln-v3-a.png", "./fig2-f-gefaesse-v3.jpg", "./fig2-f-gefaesse-v3-a.png", "./fig2-f-nerven-v3.jpg", "./fig2-f-nerven-v3-a.png", "./fig2-b-organe-v3.jpg", "./fig2-b-organe-v3-a.png", "./fig2-b-knochen-v3.jpg", "./fig2-b-knochen-v3-a.png", "./fig2-b-muskeln-v3.jpg", "./fig2-b-muskeln-v3-a.png", "./fig2-b-gefaesse-v3.jpg", "./fig2-b-gefaesse-v3-a.png", "./fig2-b-nerven-v3.jpg", "./fig2-b-nerven-v3-a.png", "./fig4-f-alle-v3.jpg", "./fig4-f-alle-v3-a.png", "./fig4-b-alle-v3.jpg", "./fig4-b-alle-v3-a.png", "./fig4-f-organe-v3.jpg", "./fig4-f-organe-v3-a.png", "./fig4-f-knochen-v3.jpg", "./fig4-f-knochen-v3-a.png", "./fig4-f-muskeln-v3.jpg", "./fig4-f-muskeln-v3-a.png", "./fig4-f-gefaesse-v3.jpg", "./fig4-f-gefaesse-v3-a.png", "./fig4-f-nerven-v3.jpg", "./fig4-f-nerven-v3-a.png", "./fig4-b-organe-v3.jpg", "./fig4-b-organe-v3-a.png", "./fig4-b-knochen-v3.jpg", "./fig4-b-knochen-v3-a.png", "./fig4-b-muskeln-v3.jpg", "./fig4-b-muskeln-v3-a.png", "./fig4-b-gefaesse-v3.jpg", "./fig4-b-gefaesse-v3-a.png", "./fig4-b-nerven-v3.jpg", "./fig4-b-nerven-v3-a.png", "./1101_Biceps_Muscle.jpg", "./1105_Anterior_and_Posterior_Views_of_Muscles.jpg", "./1106_Front_and_Side_Views_of_the_Muscles_of_Facial_Expressions.jpg", "./1107_The_Extrinsic_Eye_Muscles.jpg", "./1108_Muscle_that_Move_the_Lower_Jaw.jpg", "./1109_Muscles_that_Move_the_Tongue.jpg", "./1110_Muscle_of_the_Anterior_Neck.jpg", "./1111_Posterior_and_Side_Views_of_the_Neck.jpg", "./1112_Muscles_of_the_Abdomen.jpg", "./1113_The_Diaphragm.jpg", "./1114_Thorax.jpg", "./1115_Muscles_of_the_Pelvic_Floor.jpg", "./1116_Muscle_of_the_Perineum.jpg", "./1117_Muscles_of_the_Neck_and_Back.jpg", "./1118_Muscles_that_Position_the_Pectoral_Girdle.jpg", "./1119_Muscles_that_Move_the_Humerus.jpg", "./1120_Muscles_that_Move_the_Forearm.jpg", "./1121_Intrinsic_Muscles_of_the_Hand.jpg", "./1122_Gluteal_Muscles_that_Move_the_Femur.jpg", "./1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes.jpg", "./1124_Intrinsic_Muscles_of_the_Foot.jpg", "./1204_Optic_Nerve_vs_Optic_Tract.jpg", "./1302_Brain_Vesicle_DevN.jpg", "./1305_CerebrumN.jpg", "./1306_Lobes_of_Cerebral_CortexN.jpg", "./1307_Brodmann_Areas.jpg", "./1308_Frontal_Section_Basal_Nuclei.jpg", "./1310_Diencephalon.jpg", "./1311_Brain_Stem.jpg", "./1312_CerebellumN.jpg", "./1313_Spinal_Cord_Cross_Section.jpg", "./1314_Circle_of_WillisN.jpg", "./1315_Brain_Sinuses.jpg", "./1316_Meningeal_LayersN.jpg", "./1317_CFS_Circulation.jpg", "./1319_Nerve_StructureN.jpg", "./1320_The_Cranial_Nerves.jpg", "./1321_Spinal_Nerve_Plexuses.jpg", "./1321b_Brachial_Plexus_Scheme.jpg", "./sp780_Neck_Nerves.jpg", "./sp326_Inguinal_Canal.jpg", "./sp373_Pelvic_Wall_Muscles.jpg", "./sp464_Celiac_Arteries.jpg", "./sp477_Gluteal_Arteries.jpg", "./sp348_Coracobrachialis.jpg", "./sp800_Palm_Nerves.jpg", "./sp380_Vastus_Intermedius.jpg", "./sp268_Foot_Ligaments_Plantar.jpg", "./sp509_Leg_Veins.jpg", "./fuss_Quergewoelbe.jpg", "./1403_Olfaction.jpg", "./1404_The_Structures_of_the_Ear.jpg", "./1406_Cochlea.jpg", "./1410_Equilibrium_and_Semicircular_Canals.jpg", "./1411_Eye_in_The_Orbit.jpg", "./1412_Extraocular_Muscles.jpg", "./1413_Structure_of_the_Eye.jpg", "./1417_Ascending_Pathways_of_Spinal_Cord.jpg", "./1420_Optical_Fields_v2.jpg", "./1426_Corticospinal_Pathway.jpg", "./1511_The_Limbic_Lobe.jpg", "./1604_Types_of_Cortical_Areas-02.jpg", "./1605_Brocas_and_Wernickes_Areas-02.jpg", "./1610_Muscles_Controlled_by_the_Accessory_Nerve-02.jpg", "./1611_Dermatomes-02.jpg", "./1612_Cerebellar_Peduncles-02.jpg", "./1613_Major_Regions_of_the_Cerebellum-02.jpg", "./1615_Locations_Spinal_Fiber_Tracts.jpg", "./1801_The_Endocrine_System_v2.jpg", "./1806_The_Hypothalamus-Pituitary_Complex.jpg", "./1811_The_Thyroid_Gland.jpg", "./1814_The_Parathyroid_Glands.jpg", "./1818_The_Adrenal_Glands.jpg", "./1820_The_Pancreas_v2.jpg", "./2001_Heart_Position_in_ThoraxN.jpg", "./2004_Heart_Wall.jpg", "./2005_Surface_Anatomy_of_the_Heart.jpg", "./2006_Heart_Musculature.jpg", "./2008_Internal_Anatomy_of_the_HeartN.jpg", "./2009_Congenital_Heart_Defects.jpg", "./2010_Chordae_Tendinae_Papillary_Muscles.jpg", "./2011_Heart_Valves.jpg", "./2014ab_Coronary_Blood_Vessels.jpg", "./2018_Conduction_System_of_Heart.jpg", "./2023_ECG_Tracing_with_Heart_ContractionN.jpg", "./2030_Stethoscope_Placement.jpg", "./2101_Blood_Flow_Through_the_Heart.jpg", "./2102_Comparison_of_Artery_and_Vein.jpg", "./2110_Pulse_Sites.jpg", "./2119_Pulmonary_Circuit.jpg", "./2120_Major_Systemic_Artery.jpg", "./2121_Aorta.jpg", "./2122_Common_Carotid_Artery_v2.jpg", "./2123_Arteries_of_the_Brain.jpg", "./2124_Thoracic_Abdominal_Arteries.jpg", "./2127_Thoracic_Upper_Limb_Arteries.jpg", "./2129ab_Lower_Limb_Arteries_Anterior_Posterior.jpg", "./2131_Major_Systematic_Veins.jpg", "./2132_Thoracic_Abdominal_Veins.jpg", "./2133_Head_and_Neck_Veins.jpg", "./2134_Thoracic_Upper_Limb_Veins.jpg", "./2136ab_Lower_Limb_Veins_Anterior_Posterior.jpg", "./2138_Hepatic_Portal_Vein_System.jpg", "./2139_Fetal_Circulation.jpg", "./2201_Anatomy_of_the_Lymphatic_System.jpg", "./2203_Lymphatic_Trunks_and_Ducts_System.jpg", "./2206_The_Location_Structure_and_Histology_of_the_Thymus.jpg", "./2207_Structure_and_Histology_of_a_Lymph_Node.jpg", "./2208_Spleen.jpg", "./2209_Location_and_History_of_Tonsils.jpg", "./2301_Major_Respiratory_Organs.jpg", "./2302_External_Nose.jpg", "./2303_Anatomy_of_Nose-Pharynx-Mouth-Larynx.jpg", "./2305_Divisions_of_the_Pharynx.jpg", "./2306_The_Larynx.jpg", "./2307_Cartilages_of_the_Larynx.jpg", "./2308_The_Trachea.jpg", "./2309_The_Respiratory_Zone.jpg", "./2312_Gross_Anatomy_of_the_Lungs.jpg", "./2313_The_Lung_Pleurea.jpg", "./2401_Components_of_the_Digestive_System.jpg", "./2402_Layers_of_the_Gastrointestinal_Tract.jpg", "./2403_The_PeritoneumN.jpg", "./2406_Structures_of_the_Mouth.jpg", "./2407_Tongue.jpg", "./2408_Salivary_Glands.jpg", "./2409_Tooth.jpg", "./2410_Permanent_and_Deciduous_TeethN.jpg", "./2411_Pharynx.jpg", "./2412_The_Esophagus.jpg", "./2414_Stomach.jpg", "./2417_Small_IntestineN.jpg", "./2420_Large_Intestine.jpg", "./2422_Accessory_Organs.jpg", "./2423_Microscopic_Anatomy_of_Liver.jpg", "./2424_Exocrine_and_Endocrine_Pancreas.jpg", "./2425_Gallbladder.jpg", "./2433_Teniae_Coli_Haustra_Epiploic_Appendage.jpg", "./2602_Female_Urethra.jpg", "./2603_Male_Urethra_N.jpg", "./2604_Nerves_Innervating_the_Urinary_SystemN.jpg", "./2605_The_Bladder.jpg", "./2608_Kidney_Position_in_Abdomen.jpg", "./2610_The_Kidney.jpg", "./2611_Blood_Flow_in_the_Nephron.jpg", "./2612_Blood_Flow_in_the_Kidneys.jpg", "./2806_Ovaries_Uterine_Tubes_and_Uterus.jpg", "./2809_Anatomy_of_the_Breast.jpg", "./602_Bone_Markings.jpg", "./603_Anatomy_of_a_Long_Bone.jpg", "./612_Types_of_Fractures.jpg", "./621_Anatomy_of_a_Flat_Bone.jpg", "./700_Lateral_View_of_Skull-01.jpg", "./701_Axial_Skeleton-01.jpg", "./702_Newborn_Skull-01.jpg", "./704_Skull-01.jpg", "./705_Lateral_View_of_Skull-01.jpg", "./706_Sagittal_Section_of_Skull-01.jpg", "./707_Superior-Inferior_View_of_Skull_Base-01.jpg", "./708_Temporal_Bone.jpg", "./709_Sphenoid_Bone.jpg", "./710_Ethmoid_Bone.jpg", "./711_Maxilla.jpg", "./712_Hyoid_Bone.jpg", "./713_Bones_Forming_Orbit.jpg", "./714_Bone_of_Nasal_Cavity.jpg", "./715_Vertebral_Column.jpg", "./716_Intervertebral_Disk.jpg", "./717_Abnormal_Curves_of_Vertebral_Column.jpg", "./718_Vertebra.jpg", "./719_Thoracic_Vertebra.jpg", "./720_Sacrum_and_Coccyx.jpg", "./721_Rib_Cage.jpg", "./723_Cervical_Vertebrae.jpg", "./724_Paranasal_Sinuses.jpg", "./725_Lumbar_Vertebrae.jpg", "./726_Mandible.jpg", "./727_Cranial_Fossae.jpg", "./728_Herniated_Disk.jpg", "./729_Ligaments_of_Vertebral_Column.jpg", "./730_Posterior_View_Skull.jpg", "./731_Nasal_Cavity.jpg", "./732_Thoracic_Vertebra_and_Rib.jpg", "./801_Appendicular_Skeleton.jpg", "./802_Pectoral_Girdle.jpg", "./803_The_Scapula.jpg", "./804_Humerus_and_Elbow.jpg", "./805_Ulna_and_Radius.jpg", "./806_Hand_and_Wrist.jpg", "./807_Pelvis.jpg", "./808_Hip_Bone.jpg", "./809_Male_Female_Pelvic_Girdle.jpg", "./810_Femur_and_Patella.jpg", "./811_Tibia_and_fibula.jpg", "./812_Bones_of_the_Foot.jpg", "./815_The_Carpal_Tunnel.jpg", "./817_Ligaments_of_Pelvis.jpg", "./901_Skull_Sutures.jpg", "./905_The_Newborn_Skull.jpg", "./907_Synovial_Joints.jpg", "./908_Bursa.jpg", "./909_Types_of_Synovial_Joints.jpg", "./912_Atlantoaxial_Joint.jpg", "./913_Tempomandibular_Joint.jpg", "./914_Shoulder_Joint.jpg", "./915_Elbow_Joint.jpg", "./916_Hip_Joint.jpg", "./917_Knee_Joint.jpg", "./918_Knee_Injury.jpg", "./919_Ankle_Feet_Joints.jpg", "./abdm2.glb", "./ankleb2.glb", "./armb2.glb", "./atem3d2.glb", "./auge3d3.glb", "./backm2.glb", "./bauch3d3.glb", "./calfm.glb", "./diaphragm2.glb", "./facem2.glb", "./footb2.glb", "./footm2.glb", "./forearmm2.glb", "./gefarm3.glb", "./gefbein3.glb", "./gefkopf2.glb", "./gefrumpf3.glb", "./gehirn3d2.glb", "./handb2.glb", "./handm2.glb", "./herz3d3.glb", "./herz-fein.glb", "./hipb2.glb", "./kneeb2.glb", "./legb2.glb", "./maennl3d2.glb", "./neckm2.glb", "./pelvicm2.glb", "./shoulderb2.glb", "./shoulderm2.glb", "./skull2.glb", "./spine2.glb", "./thighb.glb", "./thighf2.glb", "./thoraxb2.glb", "./upperarmm.glb", "./vertebra2.glb", "./gl-beuge.webp", "./gl-g-arm.webp", "./gl-g-aussen.webp", "./gl-g-bein.webp", "./gl-g-daumen2.webp", "./gl-g-hoch.webp", "./gl-g-vorarm.webp", "./gl-hoch.webp", "./gl-innen.webp", "./gl-oppo3.webp", "./gl-pron.webp", "./gl-schenkel.webp", "./gl-schnitt.webp", "./gl-schraeg.webp", "./gl-seite.webp", "./gl-sitz.webp", "./gl-supi.webp", "./gl-t-binde.webp", "./gl-t-breve.webp", "./gl-t-epithel.webp", "./gl-t-irregulare.webp", "./gl-t-longum.webp", "./gl-t-muskelgewebe.webp", "./gl-t-nervengewebe.webp", "./gl-t-planum.webp", "./gl-vorn.webp"];
 // the avatar's painted layers (av/, names with a hash of the content): all of them, and the ones loaded ahead (the figure in
 // its T-shirt in every pose, hairstyles and beards: the free looks work offline; clothes come into the cache when first shown)
@@ -22,8 +22,26 @@ const fillExtra = async () => {
     try { const r = await fetch(q.url, { cache: "no-cache" }); if (r.ok) await c.put(q, r); } catch (err) {}
   }
 };
+// The app's page. Its beginning, up to the line PART, is the loading screen (index.html). It is kept by itself (START), so that
+// it can be shown at once when the app is opened: until then the iPhone shows nothing but white
+const PAGE = "./index.html", START = "./start-of-the-page", PART = "<!-- /ana-splash -->", HTML = { headers: { "Content-Type": "text/html; charset=utf-8" } };
+// where the beginning of a page (bytes) ends; 0: this is not the app's page
+const cut = (b) => {
+  const i = new TextDecoder("latin1").decode(b.subarray(0, 4e5)).indexOf(PART);
+  return i < 0 ? 0 : i + PART.length;
+};
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    // asked for anew (no-cache): what the browser has kept by itself could be the version before. Right after a new version has gone
+    // online the site itself may still hand out the page before it: then this worker is not taken, the next start tries again
+    const r = await fetch(PAGE, { cache: "no-cache" }), b = new Uint8Array(await r.arrayBuffer()), n = cut(b);
+    if (!r.ok || !n || !new TextDecoder().decode(b).includes(`ANA_V = "${CACHE}"`)) throw new Error("not the page of " + CACHE);
+    const c = await caches.open(CACHE);
+    await c.addAll(CORE.map((u) => new Request(u, { cache: "no-cache" })));
+    await c.put(PAGE, new Response(b, HTML));
+    await c.put(START, new Response(b.slice(0, n), HTML));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -51,13 +69,48 @@ self.addEventListener("activate", (e) => {
     fillExtra();
   })());
 });
+// The app is opened: the loading screen comes from here at once, the rest of the page when that is on the screen (the page says so,
+// "drawn": its big scripts would keep the browser from drawing). The rest is the newest there is: this worker's own file says which
+// version is online, a small question, and the page of another version is fetched. Without an answer in time, or without a
+// connection, the page kept here follows, and this worker's update brings the new version for the next start
+const HOME = new URL("./", self.location).pathname, drawn = new Set();
+self.addEventListener("message", (e) => e.data === "drawn" && drawn.forEach((f) => f()));
+const get = async (u, ms) => {
+  const a = new AbortController(), t = setTimeout(() => a.abort(), ms);
+  try {
+    const r = await fetch(u, { cache: "no-store", signal: a.signal });
+    return r.ok ? new Uint8Array(await r.arrayBuffer()) : new Uint8Array();
+  } catch (err) { return new Uint8Array(); } finally { clearTimeout(t); }
+};
+const newer = async () => {
+  const v = /^const CACHE = "([^"]+)"/.exec(new TextDecoder().decode(await get("./sw.js", 2500)));
+  if (!v || v[1] === CACHE) return null;
+  const b = await get(PAGE, 5000);
+  return cut(b) ? b : null;
+};
+const openApp = async (e) => {
+  let q, done, on;
+  e.waitUntil(new Promise((f) => (done = f)));
+  const c = await caches.open(CACHE), first = await c.match(START);
+  if (!first) return done(), fetch(e.request, { cache: "no-store" });
+  const body = new ReadableStream({ start: (x) => void (q = x) }), seen = new Promise((f) => (drawn.add((on = f)), setTimeout(f, 800)));
+  (async () => {
+    const a = new Uint8Array(await first.arrayBuffer());
+    q.enqueue(a);
+    const kept = c.match(PAGE), [n] = await Promise.all([newer(), seen]), k = n ? 0 : await kept, b = n || (k ? new Uint8Array(await k.arrayBuffer()) : await get(PAGE, 6e4));
+    // in pieces, so that the browser can draw in between
+    for (let i = cut(b); i < b.length; i += 262144) q.enqueue(b.subarray(i, i + 262144));
+  })().catch(() => {}).finally(() => (drawn.delete(on), q.close(), done()));
+  return new Response(body, HTML);
+};
 const isPage = (req) => req.mode === "navigate" || /\/(index\.html)?$/.test(new URL(req.url).pathname) || /sw\.js$|manifest\.webmanifest$/.test(new URL(req.url).pathname);
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   // other sites (the account's server) answer themselves: never from the cache, never into it
   if (new URL(e.request.url).origin !== self.location.origin) return;
+  if (e.request.mode === "navigate" && [HOME, HOME + "index.html"].includes(new URL(e.request.url).pathname)) return e.respondWith(openApp(e));
   if (isPage(e.request)) {
-    // network first for the app itself so updates show up right away; cache when offline
+    // network first for the other pages (the legal ones), cache when offline
     e.respondWith(fetch(e.request, { cache: "no-store" }).then((res) => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
@@ -74,6 +127,6 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
     if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return res;
-  // (a recording that cannot be loaded is missing, not the page: the device's voice speaks then)
-  }).catch(() => (/\/stimme\//.test(e.request.url) ? Response.error() : caches.match("./index.html")))));
+  // (what cannot be loaded is missing; the page in its place would only be an error in a script)
+  }).catch(() => Response.error())));
 });

@@ -20,7 +20,7 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
   };
   const one = async ([name, width, height, dark, ui, words]) => {
     const bad = [], p = await open(width, height, dark, ui, true);
-    const pics = await p.evaluate(async () => { await document.fonts.load("700 40px Fredoka"); const O = []; for (const q of [".as-pic", ".as-iris", ".as-lid"]) { const im = new Image(); im.src = getComputedStyle(document.querySelector(q)).backgroundImage.slice(5, -2); await im.decode().catch(() => {}); O.push(im.naturalWidth); } return O; });
+    const pics = await p.evaluate(async () => { await Promise.all(["700 40px", "500 20px"].map((f) => document.fonts.load(f + " 'Fredoka Start'", "\u0141a"))); const O = []; for (const q of [".as-pic", ".as-iris", ".as-lid"]) { const im = new Image(); im.src = getComputedStyle(document.querySelector(q)).backgroundImage.slice(5, -2); await im.decode().catch(() => {}); O.push(im.naturalWidth); } return O; });
     pics.every((n) => n > 50) || bad.push("Bilder " + pics); const seen = {};
     for (const t of [0.05, 1.34, 2.5, 4.6]) {
       await p.evaluate((t) => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * 1000; }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); }, t);
