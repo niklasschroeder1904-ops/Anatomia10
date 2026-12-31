@@ -314,7 +314,8 @@ struct StreakBlock: View {
                     .frame(width: side, height: side)
                     .offset(x: side * (0.06 + entry.pose.shift))
                 VStack(alignment: .leading, spacing: 0) {
-                    head
+                    // (the line under the number ends at the mascot's head)
+                    head(line: box.size.width * (cards ? 0.55 : 0.49))
                     Spacer(minLength: 2)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.word)
@@ -340,7 +341,8 @@ struct StreakBlock: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var head: some View {
+    /// (line: the room for the line under the number; where a language needs more, its letters get smaller)
+    @ViewBuilder private func head(line: CGFloat) -> some View {
         if let day = entry.day, entry.mood == .last, let end = entry.end {
             Countdown22(entry: entry, end: end)
                 .font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
@@ -356,6 +358,7 @@ struct StreakBlock: View {
                 .frame(height: 42)
                 .widgetAccentable()
             unit("🔥 " + day.unit)
+                .frame(maxWidth: line, alignment: .leading)
         } else {
             // no streak yet, or no plan
             Text("🔥").font(.system(size: 34))
@@ -407,6 +410,8 @@ struct WidgetRow: View {
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    // (a link would centre it)
+                    .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
         }
