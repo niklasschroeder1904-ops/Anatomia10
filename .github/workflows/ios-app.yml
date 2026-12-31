@@ -590,8 +590,9 @@ jobs:
           xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
             SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
           tail -n 2 build.log
-          for f in body wave think thumb idea you cool search strong cup; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/mg-$f.webp" || { echo "mg-$f.webp fehlt in der App"; exit 1; }; done
-          for f in coin crown gift-b gift-f gift-l heart hoop ice key lock-b lock-s medal plaster shard stamp star; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/an-$f.webp" || { echo "an-$f.webp fehlt in der App"; exit 1; }; done
+          # the mascot's poses and the objects of the small films: every one that the page names for offline use (sw.js)
+          L=$(grep -oE '(mg|an)-[a-z-]+\.webp' sw.js | sort -u); test "$(echo "$L" | wc -l)" -ge 30 || { echo "zu wenige Bilder in sw.js: $L"; exit 1; }
+          for f in $L; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/$f" || { echo "$f fehlt in der App"; exit 1; }; done
 
       # (in the film a grey rectangle could lie over a card: a mistake of the simulator, not of the app. It came when the clock on
       # top changed its minute while something on the card moved, as the marks did up to version 292, and reached from the clock's
