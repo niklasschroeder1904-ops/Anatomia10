@@ -32,10 +32,14 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b | tail -n 1
       - name: Filmen
         run: |
-          mkdir -p filme
-          python3 .github/scripts/start/server.py "$UDID" filme alt=. > filme/server.txt 2>&1 &
-          TEST_RUNNER_SITES=alt xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > filme/test.txt 2>&1 || echo "Test: Ende $?"
-          grep -E "TAP|NOT THERE|error:|passed|failed" filme/test.txt | cut -c1-220 | tail -n 60 || true
+          mkdir -p filme neu
+          # today's version (alt) and the one of the branch with the change (neu): only its page and its service worker are others
+          git fetch -q --depth=1 origin claude/start-ohne-weiss
+          for f in *; do case "$f" in neu|filme|dd|index.html|sw.js) ;; *) ln -s "$PWD/$f" "neu/$f" ;; esac; done
+          git show FETCH_HEAD:index.html > neu/index.html; git show FETCH_HEAD:sw.js > neu/sw.js
+          python3 .github/scripts/start/server.py "$UDID" filme alt=. neu=neu > filme/server.txt 2>&1 &
+          TEST_RUNNER_SITES=alt,neu xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > filme/test.txt 2>&1 || echo "Test: Ende $?"
+          grep -E "TAP|NOT THERE|error:|passed|failed" filme/test.txt | cut -c1-220 | tail -n 90 || true
           D="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips"
           find "$D" -type f | sed "s|$D||" || true
           for p in "$D"/*/Info.plist; do plutil -p "$p" | cut -c1-200; done || true

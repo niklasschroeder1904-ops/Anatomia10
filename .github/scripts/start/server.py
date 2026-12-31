@@ -3,7 +3,7 @@
 # The pages are handed out as GitHub Pages does it (gzip, ETag, 304, max-age=600). The test tells it what to do (/_...).
 import gzip, hashlib, http.server, mimetypes, os, re, signal, subprocess, sys, threading, time, urllib.parse
 SIM, OUT = sys.argv[1], sys.argv[2]
-SITES = dict(a.split("=", 1) for a in sys.argv[3:])
+SITES = {k: os.path.abspath(v) for k, v in (a.split("=", 1) for a in sys.argv[3:])}
 mimetypes.add_type("application/manifest+json", ".webmanifest"); mimetypes.add_type("image/webp", ".webp"); mimetypes.add_type("model/gltf-binary", ".glb")
 line = {"wait": 0.0, "rate": 0.0, "off": 0}   # seconds until the first byte, bytes a second (0: as fast as it can), no connection
 t0 = time.time(); packed = {}; film = {}; lock = threading.Lock()

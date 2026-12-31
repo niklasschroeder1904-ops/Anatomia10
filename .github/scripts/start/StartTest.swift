@@ -17,55 +17,65 @@ final class StartTest: XCTestCase {
 
     func nap(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
-    /// taps the first thing on the screen that has one of these names (its label or its identifier)
-    func tap(_ names: [String], in app: XCUIApplication, wait: Double = 4) -> Bool {
+    /// the first thing on the screen that has one of these names (its label or its identifier)
+    func find(_ names: [String], in app: XCUIApplication, wait: Double = 4) -> XCUIElement? {
         let end = Date().addingTimeInterval(wait)
         repeat {
             for n in names {
                 let q = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", n, n))
                 for i in 0..<min(q.count, 6) {
                     let e = q.element(boundBy: i)
-                    if e.exists && e.isHittable { print("TAP", n, e.elementType.rawValue, e.frame); e.tap(); return true }
+                    if e.exists && e.frame.width > 1 && e.frame.minY >= 0 && e.frame.maxY < 874 { return e }
                 }
             }
-            nap(0.5)
+            nap(0.4)
         } while Date() < end
         print("NOT THERE", names)
-        return false
+        return nil
+    }
+
+    /// taps it in its middle (something lying over it gets the tap then: a hint, that goes with it)
+    func tap(_ names: [String], in app: XCUIApplication, wait: Double = 4) -> Bool {
+        guard let e = find(names, in: app, wait: wait) else { return false }
+        print("TAP", names[0], e.label, e.elementType.rawValue, e.frame)
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        return true
     }
 
     func tree(_ app: XCUIApplication, _ what: String) {
-        let l = app.debugDescription.split(separator: "\n").filter { $0.contains("label:") || $0.contains("identifier:") }.prefix(140)
-        print("TREE \(what)\n" + l.map { String($0.prefix(190)) }.joined(separator: "\n") + "\nTREE END")
+        let l = app.debugDescription.split(separator: "\n").filter { $0.contains("Button,") || $0.contains("Cell,") || $0.contains("StaticText,") || $0.contains("MenuItem,") || $0.contains("Switch,") || $0.contains("Icon,") || $0.contains("TextField,") }.prefix(90)
+        print("TREE \(what)\n" + l.map { String($0.trimmingCharacters(in: .whitespaces).prefix(170)) }.joined(separator: "\n") + "\nTREE END")
     }
 
     func add(_ site: String) {
         safari.launch()
         safari.open(URL(string: "http://localhost:8080/\(site)/")!)
-        nap(30)
-        order("photo?name=\(site)-safari")
+        nap(12)
+        order("photo?name=\(site)-1-safari")
+        // Safari's hint about its menu lies over it the first time
+        if find(["TipView"], in: safari, wait: 1) != nil { _ = tap(["xmark.circle.fill"], in: safari, wait: 1); nap(1) }
         // the share button: in the toolbar, or in the menu behind the three dots
-        if !tap(["ShareButton", "Share"], in: safari, wait: 3) {
-            tree(safari, "Safari")
-            _ = tap(["MoreMenuButton", "More", "MoreButton", "PageMenuButton", "Page Menu"], in: safari)
+        var share = tap(["ShareButton"], in: safari, wait: 1)
+        for _ in 0..<3 where !share {
+            _ = tap(["MoreMenuButton"], in: safari, wait: 2)
             nap(1.5)
-            order("photo?name=\(site)-menu")
-            if !tap(["ShareButton", "Share", "Share…"], in: safari) { tree(safari, "menu") }
+            share = tap(["Share", "Share…", "square.and.arrow.up"], in: safari, wait: 2)
         }
+        if !share { tree(safari, "menu"); order("photo?name=\(site)-2-menu") }
         nap(3)
-        order("photo?name=\(site)-share")
-        var there = tap(["Add to Home Screen"], in: safari, wait: 2)
-        for i in 0..<6 where !there {
-            if i == 1 { _ = tap(["View More", "More", "Show More", "Mehr"], in: safari, wait: 1) }
-            safari.swipeUp()
-            nap(1)
+        order("photo?name=\(site)-3-share")
+        tree(safari, "share sheet")
+        var there = tap(["Add to Home Screen"], in: safari, wait: 1)
+        for i in 0..<5 where !there {
+            if i == 0 { _ = tap(["View More", "Show More"], in: safari, wait: 1); nap(1) } else { safari.swipeUp(); nap(1) }
             there = tap(["Add to Home Screen"], in: safari, wait: 1)
         }
-        if !there { tree(safari, "share sheet"); order("photo?name=\(site)-no-button") }
+        if !there { tree(safari, "no button"); order("photo?name=\(site)-4-no-button") }
         nap(3)
-        order("photo?name=\(site)-add")
-        if !tap(["Add"], in: safari, wait: 6) { tree(safari, "add"); _ = tap(["Add"], in: home, wait: 2) }
+        order("photo?name=\(site)-5-add")
+        if !tap(["Add"], in: safari, wait: 5) { tree(safari, "add"); _ = tap(["Add"], in: home, wait: 2) }
         nap(4)
+        order("photo?name=\(site)-6-added")
     }
 
     func start(_ site: String, _ name: String, line: String, seconds: Double) {
@@ -74,7 +84,7 @@ final class StartTest: XCTestCase {
         order("kill")
         order("line?" + line)
         let icon = home.icons[site].firstMatch
-        for _ in 0..<4 where !(icon.exists && icon.isHittable) { home.swipeLeft(); nap(1) }
+        for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); nap(1) }
         if !icon.exists { tree(home, "home screen"); order("photo?name=\(site)-no-icon"); return XCTFail("no icon") }
         order("film?name=\(site)-\(name)")
         nap(2)
