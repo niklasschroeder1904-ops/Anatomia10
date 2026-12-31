@@ -104,12 +104,15 @@ An account is only needed to sync progress and for friends and leaderboards. Tes
 
 The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
 
-Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Countdown starten"), haptic patterns, share sheet.
+Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Start countdown"), haptic patterns, share sheet.
 
 Pictures and 3D models are used under free licences (OpenStax CC BY 4.0, BodyParts3D CC BY 4.0, Z-Anatomy CC BY-SA 4.0, W. Spalteholz 1903 public domain): Profile > Settings > Sources and licences.
 ```
 
 ## 7. Texte
+
+Apple zählt die Schlüsselwörter in Bytes (ä, é, ł zählen doppelt) und nimmt nur Wörter ab drei Buchstaben. Der Name der App
+gehört nicht hinein, „Anatomie“ schon: Danach suchen die meisten.
 
 ### Deutsch
 
@@ -119,10 +122,10 @@ Untertitel (30 von 30 Zeichen):
 Muskeln, Knochen & Nerven üben
 ```
 
-Schlüsselwörter (99 von 100 Zeichen):
+Schlüsselwörter (100 von 100 Bytes):
 
 ```
-medizin,studium,pflege,physiotherapie,latein,skelett,organe,herz,gehirn,quiz,atlas,3d,physikum,arzt
+anatomie,medizin,studium,pflege,physiotherapie,latein,skelett,organe,herz,gehirn,quiz,atlas,physikum
 ```
 
 Beschreibung:
@@ -147,7 +150,7 @@ SO BLEIBST DU DRAN
 • Mit Konto: Freunde, Duelle, gemeinsame Challenges, Gruppen und Ranglisten. Ob du mitmachst, entscheidest du.
 
 IN DEINER SPRACHE
-App und Begriffe auf Deutsch, Englisch, Spanisch, Schwedisch und Norwegisch, dazu die lateinischen Namen.
+App und Begriffe auf Deutsch, Englisch, Spanisch, Französisch, Italienisch, Polnisch, Schwedisch und Norwegisch, dazu die lateinischen Namen.
 
 SOFORT LOSLEGEN
 Du brauchst kein Konto, und nach dem Laden geht das Lernen auch ohne Internet. Keine Werbung, kein Tracking, keine Käufe.
@@ -165,10 +168,10 @@ Untertitel (29 von 30 Zeichen):
 Muscles, bones & nerves daily
 ```
 
-Schlüsselwörter (100 von 100 Zeichen):
+Schlüsselwörter (100 von 100 Bytes):
 
 ```
-medicine,student,nursing,physio,latin,skeleton,organs,heart,brain,quiz,atlas,3d,flashcards,body,exam
+anatomy,medicine,student,nursing,physio,latin,skeleton,organs,heart,brain,quiz,atlas,flashcards,body
 ```
 
 Beschreibung:
@@ -193,7 +196,7 @@ HOW YOU KEEP GOING
 • With an account: friends, duels, team challenges, groups and leaderboards. You decide whether to join.
 
 IN YOUR LANGUAGE
-App and terms in English, German, Spanish, Swedish and Norwegian, plus the Latin names.
+App and terms in English, German, Spanish, French, Italian, Polish, Swedish and Norwegian, plus the Latin names.
 
 START RIGHT AWAY
 You do not need an account, and once downloaded, learning also works without internet. No ads, no tracking, no purchases.
@@ -211,10 +214,10 @@ Untertitel (26 von 30 Zeichen):
 Músculos, huesos y nervios
 ```
 
-Schlüsselwörter (97 von 100 Zeichen):
+Schlüsselwörter (97 von 100 Bytes):
 
 ```
-medicina,estudiante,enfermería,fisioterapia,latín,esqueleto,órganos,corazón,cerebro,quiz,atlas,3d
+anatomía,medicina,enfermería,fisioterapia,latín,esqueleto,órganos,corazón,cerebro,quiz,atlas
 ```
 
 Beschreibung:
@@ -239,7 +242,7 @@ ASÍ NO TE RINDES
 • Con cuenta: amigos, duelos, retos en equipo, grupos y clasificaciones. Tú decides si participas.
 
 EN TU IDIOMA
-App y términos en español, alemán, inglés, sueco y noruego, además de los nombres en latín.
+App y términos en español, alemán, inglés, francés, italiano, polaco, sueco y noruego, además de los nombres en latín.
 
 EMPIEZA ENSEGUIDA
 No necesitas cuenta y, una vez descargada, también puedes aprender sin internet. Sin publicidad, sin seguimiento, sin compras.
@@ -247,6 +250,144 @@ No necesitas cuenta y, una vez descargada, también puedes aprender sin internet
 Para estudiantes y para todas las personas que quieren saber cómo está hecho el cuerpo.
 
 Anatomin sirve solo para aprender y no sustituye el consejo médico. Si tienes molestias, consulta siempre a un médico.
+```
+
+### Französisch
+
+Untertitel (30 von 30 Zeichen):
+
+```
+Muscles, os et nerfs à réviser
+```
+
+Schlüsselwörter (96 von 100 Bytes):
+
+```
+anatomie,médecine,infirmier,kiné,latin,squelette,organes,coeur,cerveau,quiz,atlas,fiches,corps
+```
+
+Beschreibung:
+
+```
+Anatomin t'aide à apprendre l'anatomie pas à pas : avec des images légendées, des modèles 3D et des questions courtes.
+
+CE QUI T'ATTEND
+• 491 leçons avec environ 2 500 structures : os, articulations, muscles, vaisseaux, nerfs, organes et cerveau
+• Plus de 200 illustrations dans l'atlas, avec recherche et auto-test
+• Des modèles 3D à tourner et à agrandir
+• Chaque nom à écouter
+• Plus de 300 cas cliniques fictifs pour t'exercer
+• Entraînement au Physikum : 200 questions maison dans le style de l'examen préclinique allemand, et un examen blanc chronométré
+• Des cartes mémoire qui reviennent avant que tu les oublies
+• Astuces mémo, mode examen et un carnet d'erreurs pour tout ce qui n'est pas encore acquis
+
+POUR GARDER LE RYTHME
+• Série, pièces et succès
+• Des rappels de la mascotte et un compte à rebours sur l'écran verrouillé
+• Ton propre avatar
+• Avec un compte : amis, duels, défis communs, groupes et classements. C'est toi qui décides si tu participes.
+
+DANS TA LANGUE
+L'app et les termes en français, allemand, anglais, espagnol, italien, polonais, suédois et norvégien, avec les noms latins.
+
+COMMENCE TOUT DE SUITE
+Pas besoin de compte, et une fois l'app téléchargée, tu peux apprendre même sans internet. Pas de publicité, pas de suivi, pas d'achats.
+
+Pour les études, la formation et toutes les personnes qui veulent savoir comment le corps est fait.
+
+Anatomin sert uniquement à apprendre et ne remplace pas un avis médical. En cas de symptômes, demande toujours l'avis d'un médecin.
+```
+
+### Italienisch
+
+Untertitel (29 von 30 Zeichen):
+
+```
+Ripassa muscoli, ossa e nervi
+```
+
+Schlüsselwörter (98 von 100 Bytes):
+
+```
+anatomia,medicina,infermieristica,fisioterapia,latino,scheletro,organi,cuore,cervello,quiz,atlante
+```
+
+Beschreibung:
+
+```
+Anatomin ti aiuta a imparare l'anatomia passo dopo passo: con figure etichettate, modelli 3D e domande brevi.
+
+COSA TI ASPETTA
+• 491 lezioni con circa 2.500 strutture: ossa, articolazioni, muscoli, vasi, nervi, organi e cervello
+• Più di 200 figure nell'atlante, con ricerca e autotest
+• Modelli 3D da ruotare e ingrandire
+• Ogni nome da ascoltare
+• Più di 300 casi clinici inventati per esercitarti
+• Allenamento al Physikum: 200 domande originali nello stile dell'esame preclinico tedesco e un esame di prova a tempo
+• Flashcard che tornano prima che tu le dimentichi
+• Trucchi di memoria, modalità esame e un quaderno degli errori per tutto ciò che non sai ancora bene
+
+COSÌ NON MOLLI
+• Serie, monete e obiettivi
+• I promemoria della mascotte e un conto alla rovescia sulla schermata di blocco
+• Il tuo avatar personale
+• Con un account: amici, duelli, sfide di squadra, gruppi e classifiche. Decidi tu se partecipare.
+
+NELLA TUA LINGUA
+App e termini in italiano, tedesco, inglese, spagnolo, francese, polacco, svedese e norvegese, più i nomi latini.
+
+INIZIA SUBITO
+Non ti serve un account e, una volta scaricata l'app, puoi imparare anche senza internet. Niente pubblicità, niente tracciamento, niente acquisti.
+
+Per lo studio, la formazione e tutte le persone che vogliono sapere com'è fatto il corpo.
+
+Anatomin serve solo per imparare e non sostituisce il parere medico. In caso di disturbi, chiedi sempre a un medico.
+```
+
+### Polnisch
+
+Untertitel (29 von 30 Zeichen):
+
+```
+Poznaj mięśnie, kości i nerwy
+```
+
+Schlüsselwörter (93 von 100 Bytes):
+
+```
+anatomia,medycyna,studia,fizjoterapia,łacina,szkielet,narządy,serce,mózg,quiz,atlas,fiszki
+```
+
+Beschreibung:
+
+```
+Anatomin pomaga uczyć się anatomii krok po kroku: z opisanymi ilustracjami, modelami 3D i krótkimi pytaniami.
+
+CO CIĘ CZEKA
+• 491 lekcji z około 2500 strukturami: kości, stawy, mięśnie, naczynia, nerwy, narządy i mózg
+• Ponad 200 ilustracji w atlasie, z wyszukiwarką i sprawdzianem
+• Modele 3D do obracania i powiększania
+• Każda nazwa do odsłuchania
+• Ponad 300 fikcyjnych przypadków klinicznych do ćwiczeń
+• Trening do Physikum: 200 własnych pytań w stylu niemieckiego egzaminu przedklinicznego i egzamin próbny na czas
+• Fiszki, które wracają, zanim je zapomnisz
+• Mnemotechniki, tryb egzaminu i zeszyt błędów na wszystko, co jeszcze sprawia trudność
+
+TAK UTRZYMASZ RYTM
+• Passa, monety i osiągnięcia
+• Przypomnienia od maskotki i odliczanie na ekranie blokady
+• Własny awatar
+• Z kontem: znajomi, pojedynki, wspólne wyzwania, grupy i rankingi. O udziale decydujesz ty.
+
+W TWOIM JĘZYKU
+Aplikacja i terminy po polsku, niemiecku, angielsku, hiszpańsku, francusku, włosku, szwedzku i norwesku, a do tego nazwy łacińskie.
+
+ZACZNIJ OD RAZU
+Nie potrzebujesz konta, a po pobraniu aplikacji można uczyć się także bez internetu. Bez reklam, bez śledzenia, bez zakupów.
+
+Na studia, do szkoły i dla każdego, kto chce wiedzieć, jak zbudowane jest ciało.
+
+Anatomin służy tylko do nauki i nie zastępuje porady lekarskiej. W razie dolegliwości zawsze skonsultuj się z lekarzem.
 ```
 
 ### Schwedisch
@@ -257,10 +398,10 @@ Untertitel (27 von 30 Zeichen):
 Muskler, skelett och nerver
 ```
 
-Schlüsselwörter (94 von 100 Zeichen):
+Schlüsselwörter (97 von 100 Bytes):
 
 ```
-medicin,läkarstudent,sjuksköterska,fysioterapi,latin,organ,hjärta,hjärna,quiz,atlas,3d,kroppen
+anatomi,medicin,läkare,sjuksköterska,fysioterapi,latin,organ,hjärta,hjärna,quiz,atlas,kroppen
 ```
 
 Beschreibung:
@@ -285,7 +426,7 @@ SÅ HÅLLER DU I GÅNG
 • Med konto: vänner, dueller, gemensamma utmaningar, grupper och topplistor. Du bestämmer om du är med.
 
 PÅ DITT SPRÅK
-App och begrepp på svenska, tyska, engelska, spanska och norska, plus de latinska namnen.
+App och begrepp på svenska, tyska, engelska, spanska, franska, italienska, polska och norska, plus de latinska namnen.
 
 BÖRJA DIREKT
 Du behöver inget konto, och när appen är nedladdad kan du lära dig även utan internet. Ingen reklam, ingen spårning, inga köp.
@@ -303,10 +444,10 @@ Untertitel (26 von 30 Zeichen):
 Muskler, knokler og nerver
 ```
 
-Schlüsselwörter (96 von 100 Zeichen):
+Schlüsselwörter (99 von 100 Bytes):
 
 ```
-medisin,student,sykepleie,fysioterapi,latin,skjelett,organer,hjerte,hjerne,quiz,atlas,3d,kroppen
+anatomi,medisin,student,sykepleie,fysioterapi,latin,skjelett,organer,hjerte,hjerne,quiz,atlas,kropp
 ```
 
 Beschreibung:
@@ -331,7 +472,7 @@ SLIK HOLDER DU DET GÅENDE
 • Med konto: venner, dueller, felles utfordringer, grupper og topplister. Du bestemmer om du blir med.
 
 PÅ DITT SPRÅK
-App og begreper på norsk, tysk, engelsk, spansk og svensk, i tillegg til de latinske navnene.
+App og begreper på norsk, tysk, engelsk, spansk, fransk, italiensk, polsk og svensk, i tillegg til de latinske navnene.
 
 BEGYNN MED EN GANG
 Du trenger ingen konto, og når appen er lastet ned, kan du lære også uten internett. Ingen reklame, ingen sporing, ingen kjøp.
@@ -382,6 +523,9 @@ Anzeigename und Beschreibung je Sprache (Zahl anpassen):
 | Deutsch | 200 Taler | Für den Shop in der App |
 | Englisch | 200 coins | For the shop in the app |
 | Spanisch | 200 monedas | Para la tienda de la app |
+| Französisch | 200 pièces | Pour la boutique de l'app |
+| Italienisch | 200 monete | Per il negozio dell'app |
+| Polnisch | 200 monet | Do sklepu w aplikacji |
 | Schwedisch | 200 mynt | För butiken i appen |
 | Norwegisch | 200 mynter | Til butikken i appen |
 
@@ -398,7 +542,7 @@ einschalten“).
 - **Anfragen zu Daten** (Auskunft, Löschung) innerhalb eines Monats beantworten.
 - **E-Mails mit Meldungen** im Postfach spätestens nach einem Jahr löschen.
 - Zieht die Anschrift um oder ändert sich die E-Mail: `impressum.html`, `datenschutz.html`, `nutzung.html` und
-  `hilfe.html` anpassen (je fünf Sprachen).
+  `hilfe.html` anpassen (je acht Sprachen).
 - Kommen Werbung, Käufe oder neue Dienste dazu: Datenschutzerklärung, Datenschutz-Fragebogen, Altersfreigabe und
   Händlerstatus neu prüfen.
 

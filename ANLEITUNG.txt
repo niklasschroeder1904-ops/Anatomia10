@@ -199,6 +199,14 @@ AUF IPHONE ODER IPAD INSTALLIEREN
 4. Danach laeuft alles im Flugmodus.
 Bei einem Update die App einmal im WLAN oeffnen und neu starten.
 
+SPRACHEN
+Deutsch, Englisch, Franzoesisch, Spanisch, Italienisch, Polnisch, Schwedisch
+und Norwegisch (Bokmal), in der App unter Profil -> Einstellungen. Jede
+Sprache ausser Deutsch steht in zwei Dateien: i18n-<Sprache>.js (alle Texte)
+und names-<Sprache>.js (die Namen der Strukturen); die Texte des
+Physikum-Trainings stehen in physikum-<Sprache>.js. Ob ueberall alles
+uebersetzt ist, prueft python3 tests/texts.py.
+
 FORTSCHRITT
 XP, Sterne, Wiederholungsplan und Fehlerbuch liegen lokal auf dem Geraet.
 Sie gehen verloren, wenn die App vom Home-Bildschirm geloescht oder die
@@ -207,7 +215,7 @@ Safari-Websitedaten geleert werden. Ein Cloud-Backup gibt es nicht.
 RECHTLICHES
 Impressum, Datenschutzerklaerung, Nutzungsbedingungen, Quellen und Lizenzen
 sowie Hilfe und Kontakt sind eigene Seiten (impressum.html, datenschutz.html,
-nutzung.html, lizenzen.html, hilfe.html), jede mit allen fuenf Sprachen. Die
+nutzung.html, lizenzen.html, hilfe.html), jede mit allen acht Sprachen. Die
 App zeigt sie unter Profil, in den Einstellungen und beim Anmelden. Aendert
 sich Name, Anschrift oder E-Mail, muss es in den ersten drei Seiten und in
 hilfe.html geaendert werden, in jeder Sprache.

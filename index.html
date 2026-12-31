@@ -15960,9 +15960,10 @@ const cloudLoad = () =>
                   : _T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
   },
   // grp: the group, or null; pub: joins the leaderboards
+  // lang: of the server's mails (supabase/README.md), which there are in five languages; ui: the app's
   cloudSignUp = async (email, pw, nick, grp, pub) => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
+      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: /fr|it|pl/.test(UI_LANG) ? "en" : UI_LANG, ui: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
     if (e) throw e;
     // an address that already has an account comes back without a session (the service does not tell more)
     if (!d.session && d.user && !(d.user.identities || []).length) throw { code: "user_already_exists" };
@@ -17544,7 +17545,50 @@ const av3Empty = (d) => {
     for (let i = 3; i < d.length; i += 4) if (d[i]) return !1;
     return !0;
   },
-  av3Lost = (im) => Object.assign(new Error("avatar layer left out " + im.av), { lost: im.av });
+  av3Lost = (im) => Object.assign(new Error("avatar layer left out " + im.av), { lost: im.av }),
+  // a canvas that does without the graphics card: what stands on one of the card's can be lost
+  av3Soft = (w, h) => {
+    const c = av3Canvas(w, h);
+    c.getContext("2d", { willReadFrequently: !0 });
+    return c;
+  },
+  // where a canvas has no hole: the place nearest to its middle that is solid all around (null: there is none, as with glasses or
+  // earrings). rects: only in there; k: the layer's name, what is found once is kept
+  av3Solids = new Map(),
+  av3Solid = (c, k, rects) => {
+    const key = k && k + "|" + (rects || ""),
+      w = c.width >> 3,
+      h = c.height >> 3;
+    if (key && av3Solids.has(key)) return av3Solids.get(key);
+    let best = null,
+      far = 1 / 0;
+    if (w > 2 && h > 2) {
+      const x = av3Soft(w, h).getContext("2d");
+      x.drawImage(c, 0, 0, w * 8, h * 8, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data,
+        full = (i) => d[i * 4 + 3] > 252;
+      for (let j = 1; j < h - 1; j++)
+        for (let i = 1; i < w - 1; i++) {
+          const X = i * 8 + 4,
+            Y = j * 8 + 4,
+            r = Math.hypot(X - c.width / 2, Y - c.height / 2);
+          if (r >= far || (rects && !rects.some(([a, b, q, s]) => X > a + 8 && X < a + q - 8 && Y > b + 8 && Y < b + s - 8))) continue;
+          if (![-w - 1, -w, 1 - w, -1, 0, 1, w - 1, w, w + 1].every((n) => full(j * w + i + n))) continue;
+          best = [X, Y];
+          far = r;
+        }
+    }
+    key && av3Solids.set(key, best);
+    return best;
+  },
+  // the colour around a place of a canvas, and how solid it is there: [red, green, blue, alpha] in the mean
+  av3Spot = (c, x, y) => {
+    const o = [0, 0, 0, 0];
+    c.getContext("2d")
+      .getImageData(Math.round(x) - 8, Math.round(y) - 8, 16, 16)
+      .data.forEach((v, i) => (o[i % 4] += v / 256));
+    return o;
+  };
 // one layer as a canvas in its own size, in the look's colours. hi: the map of the skin, lo: of the piece's own colour (lo2 below the
 // row by: the head's iris under the brows); hair: everything in the hair's colour but the bands. m: the shares
 function av3Paint(im, e, { hi, lo, lo2, by, hair } = {}, asIs) {
@@ -17610,7 +17654,7 @@ function av3Paint(im, e, { hi, lo, lo2, by, hair } = {}, asIs) {
 }
 // the shares' high part (0..15) as a mask to erase with
 const av3Mask = (m, w, h) => {
-  const c = av3Canvas(w, h),
+  const c = av3Soft(w, h),
     x = c.getContext("2d"),
     d = x.createImageData(w, h);
   for (let i = 3; i < m.length; i += 4) d.data[i] = (m[i] >> 4) * 17;
@@ -17755,9 +17799,25 @@ async function av3Compose(L, pose, flip, asIs) {
     hm = av3Map(AV3.src.hair, AV_HAIR_TO[L.hairColor]),
     im3 = av3Map(AV3.src.iris, AV_EYE_TO[L.eyes]),
     own = (g, p) => av3Map(P.col(g, p.n), p.hex),
-    paint = (k, o) => (im[k] ? Object.assign(av3Paint(im[k], en[k], o, asIs), { x: en[k][1], y: en[k][2], w: en[k][3], h: en[k][4] }) : null),
-    put = (x, l, dx = 0, dy = 0) => l && x.drawImage(l.c, l.x + dx, l.y + dy),
-    out = av3Canvas(W, H),
+    paint = (k, o) => (im[k] ? Object.assign(av3Paint(im[k], en[k], o, asIs), { k: im[k].av, x: en[k][1], y: en[k][2], w: en[k][3], h: en[k][4] }) : null),
+    // draws a canvas, and looks whether that was really done: it can be left out here as well (of a head with all that belongs to it
+    // only the hair behind it was there). At a place without a hole the figure must look as the canvas does; turned, or drawn
+    // behind what is there already: there must be something at least
+    draw = (x, c, dx, dy, k, rects) => {
+      x.drawImage(c, dx, dy);
+      const p = !asIs && x.globalAlpha === 1 && av3Solid(c, k, rects && rects.map(([a, b, w, h]) => [a - dx, b - dy, w, h]));
+      if (!p) return;
+      const m = x.getTransform(),
+        X = p[0] + dx,
+        Y = p[1] + dy,
+        a = av3Spot(c, ...p),
+        b = av3Spot(x.canvas, m.a * X + m.c * Y + m.e, m.b * X + m.d * Y + m.f),
+        same = !m.b && x.globalCompositeOperation === "source-over";
+      // (a hand's place may have been taken out of the sleeve since)
+      if (a[3] > 250 && (b[3] < 200 || (same && a.some((v, i) => Math.abs(v - b[i]) > 12)))) throw av3Lost({ av: "in the figure" });
+    },
+    put = (x, l, dx = 0, dy = 0, rects) => l && draw(x, l.c, l.x + dx, l.y + dy, l.k, rects),
+    out = av3Soft(W, H),
     ctx = out.getContext("2d"),
     // the head's place in the pose
     turn = (x) => {
@@ -17824,7 +17884,7 @@ async function av3Compose(L, pose, flip, asIs) {
   ctx.restore();
   // hair behind the body, behind it the back of a wide brim
   if (im.hairb || im.hatb) {
-    const c = av3Canvas(W, H),
+    const c = av3Soft(W, H),
       x = c.getContext("2d");
     put(x, paint("hairb", { hair: { map: hm } }));
     under(x, !0);
@@ -17832,7 +17892,7 @@ async function av3Compose(L, pose, flip, asIs) {
     put(x, paint("hatb", { lo: P.hat && own("hat", P.hat) }));
     ctx.save();
     turn(ctx);
-    ctx.drawImage(c, 0, 0);
+    draw(ctx, c, 0, 0);
     ctx.restore();
   }
   // legs and feet: bare legs (under long trousers only the ankles), the shoes, the cloth over them (rubber boots over the cloth)
@@ -17841,7 +17901,7 @@ async function av3Compose(L, pose, flip, asIs) {
       ctx.beginPath();
       rects.forEach((r) => ctx.rect(...r));
       ctx.clip();
-      put(ctx, l);
+      put(ctx, l, 0, 0, rects);
       ctx.restore();
     },
     // the lower edge of long trousers: above it neither the ankle nor the shoe's shaft shows
@@ -17877,7 +17937,7 @@ async function av3Compose(L, pose, flip, asIs) {
   const hd = paint("head", { hi, lo: hm, lo2: im3, by: F.by }),
     hr = paint("hair", { hair: { map: hm } }),
     // (only the part of the frame that the hair takes up)
-    hh = hr && av3Canvas(hr.w, hr.h);
+    hh = hr && av3Soft(hr.w, hr.h);
   if (hr) {
     const x = hh.getContext("2d"),
       e = en.front && en.front[2] < 300 && en.front,
@@ -17894,13 +17954,13 @@ async function av3Compose(L, pose, flip, asIs) {
       ctx.beginPath();
       ctx.rect(from, 0, to - from, H);
       ctx.clip();
-      ctx.drawImage(hh, hr.x, hr.y);
+      draw(ctx, hh, hr.x, hr.y, null, [[from, 0, to - from, H]]);
       ctx.restore();
-      const c = av3Canvas(hr.w, hr.h),
+      const c = av3Soft(hr.w, hr.h),
         y = c.getContext("2d");
       y.translate(-hr.x, -hr.y);
       // (two pixels more than the head, or its soft edge would show as a thin line in the hair)
-      for (let i = 0; i < 8; i++) put(y, hd, 2 * Math.cos((i * Math.PI) / 4), 2 * Math.sin((i * Math.PI) / 4));
+      for (let i = 0; i < 8; i++) y.drawImage(hd.c, hd.x + 2 * Math.cos((i * Math.PI) / 4), hd.y + 2 * Math.sin((i * Math.PI) / 4));
       y.fillRect(0, 0, from, H);
       y.fillRect(to, 0, W - to, H);
       x.globalCompositeOperation = "destination-in";
@@ -17913,7 +17973,7 @@ async function av3Compose(L, pose, flip, asIs) {
   if (thing && thing.m && top.m) {
     const c = av3Mask(thing.m, thing.w, thing.h),
       x = c.getContext("2d"),
-      t = av3Canvas(top.w, top.h),
+      t = av3Soft(top.w, top.h),
       y = t.getContext("2d"),
       z = thing.c.getContext("2d");
     y.drawImage(top.c, 0, 0);
@@ -17924,18 +17984,18 @@ async function av3Compose(L, pose, flip, asIs) {
   }
   // round the neck
   if (im.neck) {
-    const c = av3Canvas(W, H),
+    const c = av3Soft(W, H),
       x = c.getContext("2d");
     put(x, paint("neck", { hi, lo: own("neck", P.neck) }), q[3], q[4]);
-    ctx.drawImage(c, 0, 0);
+    draw(ctx, c, 0, 0);
   }
   // the head: bald, then hair, earrings, beard, glasses, hat
-  const hc = av3Canvas(W, H),
+  const hc = av3Soft(W, H),
     hx = hc.getContext("2d");
   put(hx, hd);
   hr && hr.m && wipe(hx, () => hx.drawImage(av3Mask(hr.m, hr.w, hr.h), hr.x, hr.y));
   under(hx);
-  hh && hx.drawImage(hh, hr.x, hr.y);
+  hh && draw(hx, hh, hr.x, hr.y);
   put(hx, paint("ear", { hi }));
   if (im.beard) {
     const b = paint("beard", { hair: { map: hm } });
@@ -17951,19 +18011,19 @@ async function av3Compose(L, pose, flip, asIs) {
   }
   put(hx, paint("face", { hi, lo: P.face && own("face", P.face) }));
   put(hx, paint("hat", { hi, lo: P.hat && own("hat", P.hat) }), 0, P.hat && F.hat[P.hat.n].up ? -((F.hair[P.hair] || {}).up || 0) : 0);
-  const tc = av3Canvas(W, H),
+  const tc = av3Soft(W, H),
     tx = tc.getContext("2d");
   tx.save();
   turn(tx);
-  tx.drawImage(hc, 0, 0);
+  draw(tx, hc, 0, 0);
   tx.restore();
-  ctx.drawImage(tc, 0, 0);
+  draw(ctx, tc, 0, 0);
   // hands and forearms that lie before all this once more
   if (front) {
     const x = top.c.getContext("2d");
     x.globalCompositeOperation = "destination-in";
     x.drawImage(front.c, front.x - top.x, front.y - top.y);
-    put(ctx, top);
+    draw(ctx, top.c, top.x, top.y);
   }
   put(ctx, thing, q[5] || 0, q[6] || 0);
   return out;
@@ -18023,6 +18083,7 @@ let av3Line = Promise.resolve();
 const av3Try = (L, pose, flip, n = 0) =>
     av3Compose(L, pose, flip, n > 3).catch((err) => {
       if (!err || !err.lost) throw err;
+      if (window.__anaTest) (window.__avLost = window.__avLost || []).push(err.lost);
       av3Img.delete(err.lost);
       return new Promise((ok) => setTimeout(ok, 200 << n)).then(() => av3Try(L, pose, flip, n + 1));
     }),
@@ -18097,7 +18158,7 @@ function AvatarArt({ look: lk, view = "full", size = 120, title, still, lazy }) 
       av3Get(L, pose).then(
         (c) => {
           if (!live) return;
-          const o = av3Canvas(W, H),
+          const o = av3Soft(W, H),
             x = o.getContext("2d"),
             [bx, by, bw, bh] = box,
             s = Math.min(W / bw, H / bh);
@@ -19739,7 +19800,7 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                     if (d.length >= 2 && !h.title.toLowerCase().includes(d)) {
                       const y = labelsFor(h.src),
                         b = y && y.labels.find((x) => (x.la || "").toLowerCase().includes(d) || (x.de || "").toLowerCase().includes(d));
-                      if (b) return _T("mit {0}{1}", b.la.replace(/:$/, ""), b.de && b.de !== b.la ? ` (${b.de.replace(/:$/, "")})` : "");
+                      if (b) return _T("mit {0}{1}", b.la.replace(/\s*:$/, ""), b.de && b.de !== b.la ? ` (${b.de.replace(/\s*:$/, "")})` : "");
                     }
                     return h.n ? structCount(h.n) : _T("\xDCbersichtsgrafik");
                   })(),
@@ -19926,7 +19987,7 @@ const ATLAS_FACTS = { mark: null, name: null },
     const ws = (t) => new RegExp("(^|[\\s\\-/(.,])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
       wr = ws(I),
       sc = (t) => {
-        const n = (t || "").toLowerCase().replace(/:$/, "");
+        const n = (t || "").toLowerCase().replace(/\s*:$/, "");
         return !n.includes(I) ? 0 : n === I || atlasNameKey(n) === I ? 4 : n.startsWith(I) ? 3 : wr.test(n) ? 2 : 1;
       },
       C = [];
@@ -19966,12 +20027,12 @@ const ATLAS_FACTS = { mark: null, name: null },
     // the picture named like it shows it whole ("Magen", "Siebbein"), without a label of its own there
     const nm = new Set([...own(w), ...[orLa(w.p), orDe(w.p)].map(atlasNameKey)]),
       T = figuresData().figures.find((f) => [f.title, f.titleDe].some((t) => t && nm.has(atlasNameKey(t))));
-    if (T && T.src !== w.f.src) return { src: T.src, title: T.title, la: w.p.la.replace(/:$/, ""), de: (w.p.de || "").replace(/:$/, ""), sel: null, idx: null, lab: null, fact: w.fact };
+    if (T && T.src !== w.f.src) return { src: T.src, title: T.title, la: w.p.la.replace(/\s*:$/, ""), de: (w.p.de || "").replace(/\s*:$/, ""), sel: null, idx: null, lab: null, fact: w.fact };
     return {
       src: w.f.src,
       title: w.f.title,
-      la: w.p.la.replace(/:$/, ""),
-      de: (w.p.de || "").replace(/:$/, ""),
+      la: w.p.la.replace(/\s*:$/, ""),
+      de: (w.p.de || "").replace(/\s*:$/, ""),
       sel: w.p.la,
       idx: w.idx,
       lab: w.p,
@@ -20172,12 +20233,12 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
               React.createElement(
                 "div",
                 { style: { flex: 1, minWidth: 0 } },
-                React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, S.la.replace(/:$/, "")),
+                React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, S.la.replace(/\s*:$/, "")),
                 S.de &&
                   S.de !== S.la &&
-                  React.createElement("div", { className: "ana-display", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, S.de.replace(/:$/, "")),
+                  React.createElement("div", { className: "ana-display", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, S.de.replace(/\s*:$/, "")),
               ),
-              React.createElement(SpeakBtn, { text: S.la.replace(/:$/, ""), color: ATLAS_COLOR, size: 32 }),
+              React.createElement(SpeakBtn, { text: S.la.replace(/\s*:$/, ""), color: ATLAS_COLOR, size: 32 }),
             ),
             fx && React.createElement("div", { className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, marginTop: 6 } }, fx),
           ),
@@ -20280,10 +20341,10 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
                       background: m === p.la ? C.blueBg : "transparent",
                     },
                   },
-                  React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: C.ink } }, p.la.replace(/:$/, "")),
+                  React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: C.ink } }, p.la.replace(/\s*:$/, "")),
                   p.de &&
                     p.de !== p.la &&
-                    React.createElement("span", { style: { fontSize: 13, color: C.inkSoft } }, " \xB7 ", p.de.replace(/:$/, "")),
+                    React.createElement("span", { style: { fontSize: 13, color: C.inkSoft } }, " \xB7 ", p.de.replace(/\s*:$/, "")),
                 ),
               ),
             ),
@@ -20316,7 +20377,7 @@ function buildFigureQuiz(s, r = 10) {
   return shuffle(t)
     .slice(0, Math.min(r, t.length))
     .map((n) => {
-      const l = (d) => (d || "").replace(/:$/, ""),
+      const l = (d) => (d || "").replace(/\s*:$/, ""),
         i = pickD(shuffle(t.filter((d) => d.la !== n.la && !samePlace(s, n.i, d.i))), n, (d) => l(d.la), 3, t);
       return {
         idx: n.i,
@@ -29481,8 +29542,8 @@ const LA_ABBR = [
       p && p.catch && p.catch(() => {});
     } catch {}
   },
-  // the app's own voices: the names as recordings (stimme/<voice>/), spoken by artificial voices in all languages of the app. They
-  // sound the same on every device, and an iPhone's browser plays them on silent, too: its own voice stays mute there, whatever
+  // the app's own voices: the names as recordings (stimme/<voice>/), spoken by artificial voices in the languages of REC_LANGS.
+  // They sound the same on every device, and an iPhone's browser plays them on silent, too: its own voice stays mute there, whatever
   // the page asks for, but an audio element is heard. One list for each language and kind of names ("la-de": Latin the German
   // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
   // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js and stimme/version.json)
