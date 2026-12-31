@@ -56,7 +56,7 @@ for l in LANGS:
     form = re.compile(r"\[[^\[\]]*\|[^\[\]]*\]")
     check(f"{l}: forms after a number", [[k, v] for k, v in t.items() for x in form.findall(v) if l != "pl" or x.count("|") != 2])
     if l == "fr":
-        check("fr: a space that does not break before : ; ! ? and in « »", [[k, v] for d in (t, f) for k, v in d.items() if re.search(r"[^\d] [:;!?»]|« ", v)])
+        check("fr: a space that does not break before : ; ! ? and in « »", [[k, v] for d in (t, f, n) for k, v in d.items() if re.search(r"[^\d] [:;!?»]|« |[^\s:;!?.…\d}/][:;!?»](?=\s|$)|«\S", v)])
     q, de = P[l], P["de"]
     check(f"{l}: the exam questions", [a[0] for a, b in zip(q, de) if a[0] != b[0] or a[3:4] + a[5:] != b[3:4] + b[5:] or len(a[2]) != 5 or len(set(a[2])) != 5 or not a[1].strip() or not a[4].strip()] + (["number"] if len(q) != len(de) else []))
 for f in ["impressum.html", "datenschutz.html", "nutzung.html", "lizenzen.html", "hilfe.html"]:

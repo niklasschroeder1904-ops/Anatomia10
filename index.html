@@ -19740,7 +19740,7 @@ function FigureAtlasScreen({ onExit: s, onOpen: r, initCat: o = null, initQ: e =
                     if (d.length >= 2 && !h.title.toLowerCase().includes(d)) {
                       const y = labelsFor(h.src),
                         b = y && y.labels.find((x) => (x.la || "").toLowerCase().includes(d) || (x.de || "").toLowerCase().includes(d));
-                      if (b) return _T("mit {0}{1}", b.la.replace(/:$/, ""), b.de && b.de !== b.la ? ` (${b.de.replace(/:$/, "")})` : "");
+                      if (b) return _T("mit {0}{1}", b.la.replace(/\s*:$/, ""), b.de && b.de !== b.la ? ` (${b.de.replace(/\s*:$/, "")})` : "");
                     }
                     return h.n ? structCount(h.n) : _T("\xDCbersichtsgrafik");
                   })(),
@@ -19927,7 +19927,7 @@ const ATLAS_FACTS = { mark: null, name: null },
     const ws = (t) => new RegExp("(^|[\\s\\-/(.,])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
       wr = ws(I),
       sc = (t) => {
-        const n = (t || "").toLowerCase().replace(/:$/, "");
+        const n = (t || "").toLowerCase().replace(/\s*:$/, "");
         return !n.includes(I) ? 0 : n === I || atlasNameKey(n) === I ? 4 : n.startsWith(I) ? 3 : wr.test(n) ? 2 : 1;
       },
       C = [];
@@ -19967,12 +19967,12 @@ const ATLAS_FACTS = { mark: null, name: null },
     // the picture named like it shows it whole ("Magen", "Siebbein"), without a label of its own there
     const nm = new Set([...own(w), ...[orLa(w.p), orDe(w.p)].map(atlasNameKey)]),
       T = figuresData().figures.find((f) => [f.title, f.titleDe].some((t) => t && nm.has(atlasNameKey(t))));
-    if (T && T.src !== w.f.src) return { src: T.src, title: T.title, la: w.p.la.replace(/:$/, ""), de: (w.p.de || "").replace(/:$/, ""), sel: null, idx: null, lab: null, fact: w.fact };
+    if (T && T.src !== w.f.src) return { src: T.src, title: T.title, la: w.p.la.replace(/\s*:$/, ""), de: (w.p.de || "").replace(/\s*:$/, ""), sel: null, idx: null, lab: null, fact: w.fact };
     return {
       src: w.f.src,
       title: w.f.title,
-      la: w.p.la.replace(/:$/, ""),
-      de: (w.p.de || "").replace(/:$/, ""),
+      la: w.p.la.replace(/\s*:$/, ""),
+      de: (w.p.de || "").replace(/\s*:$/, ""),
       sel: w.p.la,
       idx: w.idx,
       lab: w.p,
@@ -20173,12 +20173,12 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
               React.createElement(
                 "div",
                 { style: { flex: 1, minWidth: 0 } },
-                React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, S.la.replace(/:$/, "")),
+                React.createElement("div", { className: "ana-display", style: { fontSize: 17, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, S.la.replace(/\s*:$/, "")),
                 S.de &&
                   S.de !== S.la &&
-                  React.createElement("div", { className: "ana-display", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, S.de.replace(/:$/, "")),
+                  React.createElement("div", { className: "ana-display", style: { fontSize: 14, fontWeight: 600, color: C.inkSoft, marginTop: 2 } }, S.de.replace(/\s*:$/, "")),
               ),
-              React.createElement(SpeakBtn, { text: S.la.replace(/:$/, ""), color: ATLAS_COLOR, size: 32 }),
+              React.createElement(SpeakBtn, { text: S.la.replace(/\s*:$/, ""), color: ATLAS_COLOR, size: 32 }),
             ),
             fx && React.createElement("div", { className: "ana-body", style: { fontSize: 14.5, color: C.ink, lineHeight: 1.5, marginTop: 6 } }, fx),
           ),
@@ -20281,10 +20281,10 @@ function FigureScreen({ src: s, onExit: r, onQuiz: o, q: e = "", sel: sl = null 
                       background: m === p.la ? C.blueBg : "transparent",
                     },
                   },
-                  React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: C.ink } }, p.la.replace(/:$/, "")),
+                  React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: C.ink } }, p.la.replace(/\s*:$/, "")),
                   p.de &&
                     p.de !== p.la &&
-                    React.createElement("span", { style: { fontSize: 13, color: C.inkSoft } }, " \xB7 ", p.de.replace(/:$/, "")),
+                    React.createElement("span", { style: { fontSize: 13, color: C.inkSoft } }, " \xB7 ", p.de.replace(/\s*:$/, "")),
                 ),
               ),
             ),
@@ -20317,7 +20317,7 @@ function buildFigureQuiz(s, r = 10) {
   return shuffle(t)
     .slice(0, Math.min(r, t.length))
     .map((n) => {
-      const l = (d) => (d || "").replace(/:$/, ""),
+      const l = (d) => (d || "").replace(/\s*:$/, ""),
         i = pickD(shuffle(t.filter((d) => d.la !== n.la && !samePlace(s, n.i, d.i))), n, (d) => l(d.la), 3, t);
       return {
         idx: n.i,
