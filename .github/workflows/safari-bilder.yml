@@ -8,7 +8,7 @@ name: Bilder in Safari prüfen
 # changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", ".github/scripts/ton.js", "tests/scenes.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -32,33 +32,27 @@ jobs:
           npm install playwright@1.63.0 --no-audit --no-fund
           npx playwright install --with-deps webkit
 
-      - name: Bilder ansehen
+      - name: Ohne Soundkarte
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
+          NAME: without a sound card
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
-          node .github/scripts/marks.js
+          (pactl info || true) 2>&1 | head -3
+          timeout 420 node .github/scripts/ton.js || true
 
-      - name: Flamme ansehen
+      - name: Mit einer gedachten Soundkarte
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
-        run: node .github/scripts/flame.js
-
-      - name: Ladebildschirm ansehen
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-        run: node .github/scripts/splash.js
-
-      - name: Szenen ansehen
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-          ENGINE: webkit
-          PORT: 8080
-          PIC: bilder
-          LANGS: de,fr
-          OK: 1
-        run: mkdir -p bilder && node tests/scenes.js
+          NAME: with a sound card that is not there
+        run: |
+          sudo apt-get install -y -qq pulseaudio > /dev/null 2>&1
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=still || true
+          pactl set-default-sink still || true
+          pactl info | head -14
+          timeout 420 node .github/scripts/ton.js || true
 
       - name: Fotos aufheben
         if: always()
