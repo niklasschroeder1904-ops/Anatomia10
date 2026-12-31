@@ -57,6 +57,7 @@ jobs:
           PORT: 8080
           PIC: bilder
           LANGS: de,fr
+          OK: 1
         run: mkdir -p bilder && node tests/scenes.js
 
       - name: Fotos aufheben

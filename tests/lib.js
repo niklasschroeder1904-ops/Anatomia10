@@ -19,11 +19,18 @@ const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORT || 8817}`,
 let good = 0,
   bad = 0;
 const check = (name, ok, more) => {
-  ok ? good++ : (bad++, console.log("BAD", name, more === undefined ? "" : JSON.stringify(more).slice(0, 1800)));
+  ok ? (good++, process.env.OK && console.log("ok ", name)) : (bad++, console.log("BAD", name, more === undefined ? "" : JSON.stringify(more).slice(0, 1800)));
   return !!ok;
 };
 const start = () => engine.launch();
 // o: ui (language), term and name (language of the names), state (the progress), w, h, dpr, dark, still (less motion), sw
+// a browser that hangs must not hold the whole test up: the result of f, or "late" after ms
+const within = (ms, f) => {
+  let t;
+  return Promise.race([f, new Promise((r) => (t = setTimeout(r, ms, "late")))]).finally(() => clearTimeout(t));
+};
+// a page is put away
+const shut = async (p) => (await within(20000, p.ctx.close())) === "late" && console.log("(a page did not close within 20 seconds)");
 async function open(b, o = {}) {
   const ui = o.ui || "de",
     set = {
@@ -42,6 +49,9 @@ async function open(b, o = {}) {
   p.ctx = c;
   p.err = [];
   p.miss = [];
+  // what it was asked for last, in case it no longer answers
+  const ask = p.evaluate.bind(p);
+  p.evaluate = (f, ...a) => ((p.last = String(f).replace(/\s+/g, " ").slice(0, 160)), ask(f, ...a));
   p.on("pageerror", (e) => p.err.push(String((e && e.stack) || e).slice(0, 400)));
   p.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && p.err.push(m.text().slice(0, 400)));
   p.on("response", (r) => r.status() >= 400 && p.miss.push(r.status() + " " + r.url().replace(BASE, "")));
@@ -85,7 +95,7 @@ async function pool(list, n, f) {
   );
 }
 async function end(b) {
-  b && (await b.close());
+  b && (await within(20000, b.close()));
   console.log(`${good} ok, ${bad} failed`);
   process.exit(bad ? 1 : 0);
 }
@@ -255,4 +265,4 @@ async function answer(p, q, ok) {
   }
   await wait(140);
 }
-module.exports = { now, tap, press, answer, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };
+module.exports = { now, tap, press, answer, within, shut, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };

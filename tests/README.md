@@ -22,8 +22,8 @@ node tests/ios-plans.js                              # no test: makes the plans 
 ```
 
 `LANGS=fr,it` tests only these languages, `WORDS=ui` asks for the words of the language itself in place of the Latin ones,
-`PIC=folder` also saves pictures of the pages, `PORT` or `BASE` say where the app is served, `ENGINE=webkit` takes Safari's
-engine where Playwright has it (`.github/workflows/safari-bilder.yml` does).
+`PIC=folder` also saves pictures of the pages, `OK=1` also names what passed, `PORT` or `BASE` say where the app is served,
+`ENGINE=webkit` takes Safari's engine where Playwright has it (`.github/workflows/safari-bilder.yml` does).
 
 In the app `window.__anaTest` (set before it starts) opens the hooks the tests use: `__anaGo({ name })` shows a page,
 `__anaQuiz(lessonId)` starts a lesson's questions, right answers carry `data-ok`, and texts without a translation are collected in

@@ -1,12 +1,12 @@
 // the small films of the app: which come after a round and on the menu, in which order, and what follows them; that their words fit in
 // every language; what is left of them for people who want less motion; and the small ones (padlock, medal, crown, the mascot after a run
 // of right answers, the vertebra on the learning path)
-const { LANGS, GUEST, ymd, start, open, check, end, pool, look, lessonsOf, now, press, answer } = require("./lib.js");
+const { LANGS, GUEST, ymd, start, open, check, end, pool, look, lessonsOf, now, press, answer, within, shut } = require("./lib.js");
 // node tests/scenes.js [chain|pages|less|small]: only that part. PIC=folder: also photos of the moments in FILM
 const part = process.argv[2],
   PIC = process.env.PIC,
   FILM = { level: [0.6, 1.25, 1.6, 2.2], gift: [0.5, 1.25, 1.6, 2.4], iced: [0.6, 1.3, 1.6, 2.4], "three stars": [0.5, 1.1, 1.7], "one star": [1.1], exam: [0.5, 0.9, 1.3], heart: [0.7, 1.5, 2.6], lock: [0.3, 0.62, 0.9, 1.4, 1.75], medal: [0.3, 0.8, 1.4, 2.4] },
-  run = (n, L, k, f) => pool(!part || part === n ? L : [], k, f),
+  run = (n, L, k, f) => pool(!part || part === n ? L : [], k, async (x) => (await within(180000, f(x))) === "late" && check(`${n}, ${[].concat(x).filter((y) => typeof y != "function" && typeof y != "object").join(" ")}: comes to an end`, !1)),
   ON = () => (window.__anaFlame = 1),
   // which of the pages is on show
   at = () => {
@@ -87,7 +87,7 @@ const film = async (p, n, T) => {
     } catch (e) {
       check(`${name}: went through`, !1, String(e).slice(0, 300));
     }
-    await p.ctx.close();
+    await shut(p);
   });
   // ---- every page in every language: small and light, larger and dark; in German also sideways, on a tablet and a computer
   const PAGES = (i) => [
@@ -126,7 +126,7 @@ const film = async (p, n, T) => {
     } catch (e) {
       check(`${id}: is shown`, !1, String(e).slice(0, 300));
     }
-    await p.ctx.close();
+    await shut(p);
   });
   // ---- less motion: the end at once, one tap goes on; what is heard is heard once
   await run("less", [["level", { name: "levelup", n: 7 }], ["gift", { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }]], 3, async ([k, route]) => {
@@ -141,18 +141,18 @@ const film = async (p, n, T) => {
     await p.waitForTimeout(400);
     check(`${k}, less motion: one tap goes on`, (await p.evaluate(at)) === "home", await p.evaluate(at));
     check(`${k}, less motion: no errors`, !p.err.length, p.err);
-    await p.ctx.close();
+    await shut(p);
   });
   // ---- the small ones
   const small = async (name, o, f) => {
     const p = await open(b, { state: { ...GUEST, tokens: 9, ...(o.state || {}) }, init: ON, ...o.set });
     try {
-      await f(p);
+      if ((await within(120000, f(p))) === "late") throw new Error("no answer since: " + p.last);
       check(`${name}: no errors, no file is missing`, !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 4)]);
     } catch (e) {
       check(`${name}: went through`, !1, String(e).slice(0, 300));
     }
-    await p.ctx.close();
+    await shut(p);
   };
   const p0 = await open(b),
     L = await lessonsOf(p0);
