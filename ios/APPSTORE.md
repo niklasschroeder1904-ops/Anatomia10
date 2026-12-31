@@ -40,7 +40,7 @@ Apps → **+** → Neue App: iOS, Name **Anatomin**, Hauptsprache Deutsch, Bundl
 | Medizinprodukt | Nein, in keinem Land |
 | Copyright | Jahr und dein Name |
 
-**Bildschirmfotos:** liegen fertig in `ios/App-Store-Bilder/`, für jede der fünf Sprachen ein Ordner, darin `iphone`
+**Bildschirmfotos:** liegen fertig in `ios/App-Store-Bilder/`, für jede der acht Sprachen ein Ordner, darin `iphone`
 (6,9 Zoll, 1320 × 2868) und `ipad` (13 Zoll, 2064 × 2752) mit je zehn Bildern. In App Store Connect bei der Version unter
 **Vorschauen und Screenshots** oben rechts die Sprache wählen, dann das iPhone oder das iPad, und alle zehn Bilder auf
 einmal hineinziehen. Die Reihenfolge ist die der Nummern (01 bis 10); die ersten drei sieht man schon in der Suche. Für
