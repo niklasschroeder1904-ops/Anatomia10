@@ -13,6 +13,7 @@ node tests/lessons.js 5                              # plays five lessons in eve
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
 node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names
+node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
 OLD=../older-version node tests/offline.js           # without a connection, and the update from an older version
 node tests/ios-plans.js                              # no test: makes the plans of the iPhone app's tests anew
 ```
