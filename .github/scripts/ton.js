@@ -1,27 +1,42 @@
-// throw-away: how often does Playwright's WebKit stop answering while a sound plays? A page with nothing but an audio element does what the
-// app does (a moment of silence, then the name), other orders of it, and the app itself
-const { webkit } = require("playwright"), http = require("http");
-const OGG = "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";
+// throw-away: the app reads a card aloud and Playwright's WebKit stops answering about every second time. Where does it stand still, and
+// which part of the way to the sound does it?
+const { webkit } = require("playwright"), { execSync } = require("child_process");
 const within = (ms, f) => { let t; return Promise.race([f, new Promise((r) => (t = setTimeout(r, ms, "HANGS")))]).finally(() => clearTimeout(t)); };
 const G = { guest: { d: 1e5, off: 1e5, pop: 1e5 }, tut: 1, level: "alle", xp: 1234, coins: 5700, streak: 5, bestStreak: 9, tokens: 9, unlocked: { "gl-gewebe": 1 } };
-const LIB = `const wav = () => { const n = 400, b = new Uint8Array(44 + n), d = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }; w(0, "RIFF"); d.setUint32(4, 36 + n, !0); w(8, "WAVE"); w(12, "fmt "); d.setUint32(16, 16, !0); d.setUint16(20, 1, !0); d.setUint16(22, 1, !0); d.setUint32(24, 8e3, !0); d.setUint32(28, 8e3, !0); d.setUint16(32, 1, !0); d.setUint16(34, 8, !0); w(36, "data"); d.setUint32(40, n, !0); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: "audio/wav" })); };
-const ogg = () => URL.createObjectURL(new Blob([Uint8Array.from(atob(OGG), (c) => c.charCodeAt(0))], { type: "audio/ogg" }));`;
+const sh = (c) => { try { return execSync(c, { timeout: 60000, maxBuffer: 1e8 }).toString(); } catch (e) { return String(e.stdout || e).slice(0, 4000); } };
 (async () => {
-  const s = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html" }); r.end("<!doctype html><title>x</title><button id=b>x</button><script>const OGG='" + OGG + "';" + LIB + "</script>"); }).listen(8099);
   const alive = async (p, n) => { for (let i = 0; i < n; i++) { if ((await within(6000, p.evaluate(() => 1))) === "HANGS") return !1; await p.waitForTimeout(150); } return !0; };
+  const one = async (before, after) => {
+    const b = await webkit.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: !0 })).newPage();
+    await p.addInitScript((s) => { window.__anaTest = 1; localStorage.setItem("ana:lang", JSON.stringify({ ui: "de", term: "la", name: "de" })); localStorage.setItem("ana:anatomia-v1", JSON.stringify(s)); }, { ...G, autoSay: !0 });
+    before && (await p.addInitScript(before));
+    await p.goto("http://127.0.0.1:8080/index.html"); await p.waitForFunction(() => typeof window.__anaGo === "function", null, { timeout: 30000 });
+    after && (await p.evaluate(after));
+    await p.evaluate(() => { window.__anaGo({ name: "learn", lessonId: "gl-gewebe" }); });
+    return [b, p, await alive(p, 7)];
+  };
+  // where it stands still
+  for (let i = 0; i < 9; i++) {
+    const [b, p, ok] = await one();
+    if (!i && ok) console.log("RESULT has", JSON.stringify(await p.evaluate(() => [typeof navigator.audioSession, navigator.audioSession && navigator.audioSession.type, typeof window.speechSynthesis, window.speechSynthesis && speechSynthesis.getVoices().length, window.__rec])));
+    if (!ok) {
+      console.log("RESULT stands still at try", i + 1); console.log(sh("ps -eo pid,stat,pcpu,wchan:24,args | grep -i 'WPE\\|MiniBrowser' | grep -v grep | cut -c1-150"));
+      for (const id of sh("pgrep -f WPEWebProcess").trim().split("\n")) console.log("STACK", id, sh(`sudo gdb -p ${id} -batch -ex "thread apply all bt 34" 2>/dev/null | cut -c1-230`));
+      await within(4000, b.close()); break;
+    }
+    await within(4000, b.close());
+  }
   const V = {
-    "silence, then the name (as the app does)": (d) => { window.a = new Audio(); a.src = wav(); a.play().catch(() => {}); setTimeout(() => { a.src = ogg(); a.play().catch(() => {}); }, d); },
-    "only the name": () => { window.a = new Audio(); a.src = ogg(); a.play().catch(() => {}); },
-    "silence, pause, then the name": (d) => { window.a = new Audio(); a.src = wav(); a.play().catch(() => {}); setTimeout(() => { a.pause(); a.src = ogg(); a.play().catch(() => {}); }, d); },
+    "as it is": [],
+    "without navigator.audioSession": [() => { Object.defineProperty(Navigator.prototype, "audioSession", { get: () => undefined, configurable: !0 }); }],
+    "without speechSynthesis": [() => { Object.defineProperty(window, "speechSynthesis", { get: () => undefined, configurable: !0 }); try { delete window.speechSynthesis; } catch (e) {} }],
+    "no silence before the name": [null, () => { REC.free = !0; }],
+    "nothing taken out after the end": [() => { HTMLMediaElement.prototype.load = function () {}; const r = Element.prototype.removeAttribute; HTMLMediaElement.prototype.removeAttribute = function (n) { return n === "src" ? undefined : r.call(this, n); }; }],
   };
-  const count = async (name, n, f, o = {}) => {
-    let bad = 0, done = 0; const q = Array.from({ length: n }, (_, i) => i), t = Date.now();
-    await Promise.all([0, 1, 2].map(async () => { for (let i; (i = q.shift()) != null; ) { const b = await webkit.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: !0, ...o })).newPage(); let ok = !1; try { ok = await within(40000, f(p, i)); } catch (e) { console.log(String(e).slice(0, 160)); } ok === !0 || bad++; done++; await within(4000, b.close()); } }));
+  for (const [name, [x, y]] of Object.entries(V)) {
+    let bad = 0, done = 0; const q = Array.from({ length: 18 }, (_, i) => i), t = Date.now();
+    await Promise.all([0, 1, 2].map(async () => { while (q.shift() != null) { try { const [b, , ok] = await one(x, y); ok || bad++; await within(4000, b.close()); } catch (e) { console.log(String(e).slice(0, 200)); } done++; } }));
     console.log("RESULT |", name, "|", bad, "of", done, "stopped answering |", ((Date.now() - t) / 1000).toFixed(0) + " s");
-  };
-  const app = (say) => async (p) => { await p.addInitScript((s) => { window.__anaTest = 1; localStorage.setItem("ana:lang", JSON.stringify({ ui: "de", term: "la", name: "de" })); localStorage.setItem("ana:anatomia-v1", JSON.stringify(s)); }, { ...G, autoSay: say }); await p.goto("http://127.0.0.1:8080/index.html"); await p.waitForFunction(() => typeof window.__anaGo === "function", null, { timeout: 30000 }); await p.evaluate(() => { window.__anaGo({ name: "learn", lessonId: "gl-gewebe" }); }); return alive(p, 7); };
-  await count("the app, voice on", 24, app(!0));
-  await count("the app, voice off", 24, app(!1));
-  for (const [n, f] of Object.entries(V)) await count("a bare page: " + n, 30, async (p, i) => { await p.goto("http://127.0.0.1:8099/"); await p.evaluate(f, 20 + ((i * 37) % 160)); return alive(p, 7); });
-  s.close(); process.exit();
+  }
+  process.exit();
 })();

@@ -39,7 +39,7 @@ jobs:
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
-          (pactl info || true) 2>&1 | head -3
+          sudo apt-get install -y -qq gdb > /dev/null 2>&1; which gdb
           timeout 600 node .github/scripts/ton.js || true
 
       - name: Fotos aufheben
