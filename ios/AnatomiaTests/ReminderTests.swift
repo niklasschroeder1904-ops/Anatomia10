@@ -4,7 +4,7 @@ import XCTest
 @testable import Anatomia
 
 /// The notifications and the countdown planned for the next evenings, with plans from the page (plan.json: a streak of twelve
-/// days in five languages). GitHub runs it on a Mac together with WidgetTests, in Xcode it is Product > Test.
+/// days in every language of the app, made with tests/ios-plans.js). GitHub runs it on a Mac together with WidgetTests, in Xcode it is Product > Test.
 @MainActor
 final class ReminderTests: XCTestCase {
     private func plans() throws -> [String: ReminderMessage] {
@@ -14,7 +14,7 @@ final class ReminderTests: XCTestCase {
 
     func testEveryReminderHasItsPictureItsSoundAndItsTime() throws {
         let plans = try plans()
-        XCTAssertEqual(Set(plans.keys), ["de", "en", "es", "sv", "nb"])
+        XCTAssertEqual(Set(plans.keys), ["de", "en", "es", "sv", "nb", "fr", "it", "pl"])
         var pictures = Set<String>()
         for (language, plan) in plans {
             let items = try XCTUnwrap(plan.items)
@@ -86,7 +86,8 @@ final class ReminderTests: XCTestCase {
         XCTAssertTrue(soft.contains("tungs\u{AD}be") || soft.contains("\u{AD}"), soft)
         XCTAssertFalse(soft.hasPrefix("La\u{AD}"), "short words stay whole")
         print("Trennung:", soft.replacingOccurrences(of: "\u{AD}", with: "|"))
-        for (word, language) in [("temporomandibular", "en"), ("riktningsbeteckningar", "sv"), ("Biskjoldbruskkjertlene", "nb"), ("intertrocantéreas", "es")] {
+        for (word, language) in [("temporomandibular", "en"), ("riktningsbeteckningar", "sv"), ("Biskjoldbruskkjertlene", "nb"), ("intertrocantéreas", "es"),
+                                 ("intertrochantérienne", "fr"), ("sternocleidomastoideo", "it"), ("przedsionkowo-komorowy", "pl")] {
             let parts = StreakActivityController.soft(word, language: language) ?? ""
             XCTAssertEqual(parts.replacingOccurrences(of: "\u{AD}", with: ""), word)
             print("Trennung:", parts.replacingOccurrences(of: "\u{AD}", with: "|"))

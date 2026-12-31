@@ -298,6 +298,9 @@ enum SplashScene {
         case "es": return "Cargando …"
         case "sv": return "Laddar …"
         case "nb", "no", "nn": return "Laster inn …"
+        case "fr": return "Chargement…"
+        case "it": return "Caricamento…"
+        case "pl": return "Ładowanie…"
         default: return "Loading …"
         }
     }()

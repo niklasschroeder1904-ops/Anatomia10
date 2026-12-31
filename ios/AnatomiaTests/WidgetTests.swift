@@ -237,7 +237,7 @@ final class WidgetTests: XCTestCase {
         long.due = 999
         long.cards = "999 Karten fällig"
         try shoot(entry(.calm, long, german), "de-lang", only: ["klein-se", "mittel-se", "kreis", "rechteck", "zeile"])
-        for language in ["en", "es", "sv", "nb"] {
+        for language in ["en", "es", "sv", "nb", "fr", "it", "pl"] {
             let page = try XCTUnwrap(pages[language])
             try shoot(entry(.calm, page.days[1], page), "\(language)-calm", only: ["klein-se", "mittel-se", "rechteck"])
             try shoot(entry(.late, page.days[1], page), "\(language)-late", only: ["klein-se"])
@@ -329,7 +329,7 @@ final class WidgetTests: XCTestCase {
         try shoot(day, "de-langes-wort")
         day.next = "Lage- und Rich\u{AD}tungs\u{AD}be\u{AD}zeich\u{AD}nun\u{AD}gen"
         try shoot(day, "de-langes-wort-getrennt")
-        for language in ["en", "es", "sv", "nb"] {
+        for language in ["en", "es", "sv", "nb", "fr", "it", "pl"] {
             let plan = try XCTUnwrap(plans[language])
             for step in [0, 3, 8] { try shoot(plan.days[step], "\(language)-nacht-\(step)", width: 344, island: step == 0) }
             try shoot(plan.days[2], "\(language)-gerettet", left: -60, stale: true, width: 344)

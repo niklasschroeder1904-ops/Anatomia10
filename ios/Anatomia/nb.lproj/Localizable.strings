@@ -1,0 +1,3 @@
+/* the action for the Shortcuts app (CountdownIntent.swift); the page's settings name it (index.html) */
+"Countdown starten" = "Start nedtellingen";
+"Zeigt auf dem Sperrbildschirm, wie lange deine Serie heute noch Zeit hat – nur solange die Lektion des Tages fehlt." = "Viser på låst skjerm hvor mye tid rekken din har igjen i dag – bare så lenge dagens leksjon mangler.";

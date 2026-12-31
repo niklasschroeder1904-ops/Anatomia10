@@ -2,11 +2,11 @@ import AVFoundation
 import XCTest
 @testable import Anatomia
 
-/// The names read aloud (NameVoice): heard with the iPhone on silent, in the five languages of the app, with the voice chosen
+/// The names read aloud (NameVoice): heard with the iPhone on silent, in the eight languages of the app, with the voice chosen
 /// in the page's settings: one of the app's own (recordings) or the iPhone's.
 @MainActor
 final class VoiceTests: XCTestCase {
-    private let languages = ["de-DE", "en-US", "es-ES", "sv-SE", "nb-NO"]
+    private let languages = ["de-DE", "en-US", "es-ES", "sv-SE", "nb-NO", "fr-FR", "it-IT", "pl-PL"]
     private var session: AVAudioSession { .sharedInstance() }
 
     override func tearDown() async throws {

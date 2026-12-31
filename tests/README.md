@@ -14,6 +14,7 @@ node tests/reminders.js                              # the words of the reminder
 node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names
 OLD=../older-version node tests/offline.js           # without a connection, and the update from an older version
+node tests/ios-plans.js                              # no test: makes the plans of the iPhone app's tests anew
 ```
 
 `LANGS=fr,it` tests only these languages, `WORDS=ui` asks for the words of the language itself in place of the Latin ones,

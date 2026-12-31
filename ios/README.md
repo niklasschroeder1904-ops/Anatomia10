@@ -79,7 +79,7 @@ beim nächsten Mal auf.
 
 Solange die Lektion des Tages fehlt, erinnert das Maskottchen an die Serie: morgens freundlich,
 abends immer drängender, kurz vor Mitternacht alle paar Minuten (bis zu 11 Erinnerungen am Tag, über 160
-verschiedene Texte in allen fünf Sprachen). Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt
+verschiedene Texte in allen acht Sprachen). Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt
 ungefähr zu ihrer Zeit, tagsüber bis zu einer halben Stunde früher oder später, vor Mitternacht nur
 wenige Minuten – jeden Tag etwas anders. Lernst du meistens um dieselbe Zeit, kommt eine davon genau dann.
 Jeder Text hat sein eigenes Bild: das Maskottchen in einer passenden Haltung, vor Morgensonne, blauem Himmel,
@@ -155,7 +155,7 @@ Prüfungstermin; ein Tipp auf die fälligen Karten startet gleich das Wiederhole
 ## In den App Store
 
 Alles dafür steht in [APPSTORE.md](APPSTORE.md): die Schritte, die Antworten auf Apples Fragen und fertige Texte in allen
-fünf Sprachen. Die rechtlichen Seiten (Impressum, Datenschutz, Nutzungsbedingungen, Quellen, Hilfe) liegen im Hauptordner
+acht Sprachen. Die rechtlichen Seiten (Impressum, Datenschutz, Nutzungsbedingungen, Quellen, Hilfe) liegen im Hauptordner
 als eigene Dateien (`impressum.html` …). Die App zeigt sie selbst an, und unter der Adresse der Webversion sind sie öffentlich.
 
 ## Fortschritt aus Safari in die App holen
@@ -211,7 +211,7 @@ bekommen aus derselben Liste An- und Aus-Zeiten (`hapMs`).
 ## Prüfung bei GitHub
 
 Bei jeder Änderung im Ordner `ios/` baut GitHub die App auf einem Mac und startet sie
-fünfmal im iPhone-Simulator (Englisch, Deutsch, Schwedisch, Spanisch, Norwegisch): GitHub → **Actions** →
+im iPhone-Simulator in jeder ihrer acht Sprachen: GitHub → **Actions** →
 „iPhone-App prüfen“. Die Bildschirmfotos liegen dort unter „Artifacts“. Ein grüner Haken
 heißt: Der Swift-Code lässt sich bauen, und die App zeigt die Web-App. Vorher prüft sie
 `Aktualisieren.command` auf dem Mac: Ein Team und eine Bundle ID, die Xcode in die Projektdatei
@@ -242,13 +242,17 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
 - Build-Phase „Copy web app“: kopiert `*.html`, `*.js`, Bilder und `*.glb` aus dem Hauptordner.
 - `Anatomia/CountdownIntent.swift`: die Aktion „Countdown starten“ für die Kurzbefehle-App
   (`LiveActivityIntent`, ab iOS 17): startet den Countdown des Tages, wie ihn die Seite zuletzt geplant
-  hat (`StreakActivityController.startSaved`, die Tage speichert `Reminders` beim letzten Plan).
+  hat (`StreakActivityController.startSaved`, die Tage speichert `Reminders` beim letzten Plan). Ihr Name steht je Sprache in
+  `Anatomia/*.lproj/Localizable.strings`, was man zu Siri sagt, in `AppShortcuts.strings`. `python3 tests/texts.py` prüft, dass
+  die Einstellungen in der App sie genauso nennen.
+- `AnatomiaTests/plan.json` und `widgets.json`: Pläne, die die Seite selbst gemacht hat, in jeder Sprache. Ändern sich Texte
+  oder Felder, macht `node tests/ios-plans.js` sie neu (wie das geht: `tests/README.md`).
 - `Signing.xcconfig`: die Grundlage beider Targets (Team, Bundle ID `ANATOMIA_BUNDLE_ID`, bei
   AnatomiaWidgets mit `.widgets`). Sie liest `Local.xcconfig` ein, wenn es die Datei gibt.
 - `Aktualisieren.command`: schließt Xcode, schreibt beim ersten Mal `Local.xcconfig` (das Team aus
   der Projektdatei, aus Xcodes Konten oder aus dem Entwickler-Zertifikat; eine Kopie liegt in
   `~/Library/Application Support/Anatomia`), setzt die Projektdatei auf den Stand im Repo, holt mit
   `git pull --ff-only` die neueste Version und öffnet Xcode.
-- `Anatomia/Info.plist`: nennt die Sprachen der Web-App (Deutsch, Englisch, Spanisch,
-  Schwedisch, Norwegisch). Nur dann meldet die Web-Ansicht der App die Sprache des iPhones, und die App
+- `Anatomia/Info.plist`: nennt die Sprachen der Web-App (Deutsch, Englisch, Spanisch, Schwedisch,
+  Norwegisch, Französisch, Italienisch, Polnisch). Nur dann meldet die Web-Ansicht der App die Sprache des iPhones, und die App
   startet von selbst in dieser Sprache. Den Rest der Info.plist erzeugt Xcode.

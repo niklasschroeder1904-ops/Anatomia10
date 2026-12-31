@@ -65,6 +65,29 @@ for f in ["impressum.html", "datenschutz.html", "nutzung.html", "lizenzen.html",
         continue
     s = read(f)
     check(f"{f}: every language", [l for l in ["de"] + LANGS if not re.search(r'<section[^>]*\b(?:lang|id)="' + l + '"', s)])
+# the iPhone app: its few texts of its own, in the words of the page
+def strings(f):
+    p = os.path.join(HERE, "ios", f)
+    return dict(re.findall(r'^"((?:[^"\\]|\\.)+)" = "((?:[^"\\]|\\.)+)";$', open(p, encoding="utf-8").read(), re.M)) if os.path.exists(p) else {}
+
+
+for f in ["Anatomia/%s.lproj/Localizable.strings", "Anatomia/%s.lproj/AppShortcuts.strings", "AnatomiaWidgets/%s.lproj/Localizable.strings"]:
+    de = strings(f % "de")
+    check(f"ios {f}: German", [] if de and all(k == v for k, v in de.items()) else [de])
+    for l in LANGS:
+        x = strings(f % l)
+        check(f"ios {f % l}: every text", sorted(set(de) ^ set(x)) + [k for k in x if k.count("$") != x[k].count("$")])
+how = next(k for k in T["en"]["t"] if "„Countdown starten“" in k)
+for l in LANGS:
+    # the action's name as the settings give it, and the example in the widgets' gallery as the page writes it
+    n = strings(f"Anatomia/{l}.lproj/Localizable.strings").get("Countdown starten", "?")
+    check(f"{l}: the settings name the action as iOS shows it", [] if n in T[l]["t"][how] else [n, T[l]["t"][how]])
+    x = strings(f"AnatomiaWidgets/{l}.lproj/Localizable.strings")
+    check(f"{l}: the widget's example in the page's words", [[k, v, T[l]["t"][k]] for k, v in x.items() if k in T[l]["t"] and k != "Herzklappen" and v != T[l]["t"][k]])
+p = read("ios/Anatomia/Info.plist")
+check("ios Info.plist: every language", [l for l in ["de"] + LANGS if f"<string>{l}</string>" not in p])
+p = read("ios/Anatomia.xcodeproj/project.pbxproj")
+check("ios project: every language", [l for l in ["de"] + LANGS if p.count(f"path = {l}.lproj/") != 3 or not re.search(r"knownRegions = \([^)]*\b" + l + ",", p)])
 v = re.search(r'ANA_V = "([^"]+)"', page).group(1)
 check("the same version in index.html and sw.js", [] if f'CACHE = "{v}"' in read("sw.js") else [v])
 print(good, "ok,", bad, "failed")

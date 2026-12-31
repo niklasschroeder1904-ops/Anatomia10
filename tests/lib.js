@@ -30,6 +30,7 @@ async function open(b, o = {}) {
       hasTouch: o.touch !== 0,
       colorScheme: o.dark ? "dark" : "light",
       locale: LOC[ui],
+      timezoneId: o.tz,
       reducedMotion: o.still ? "reduce" : "no-preference",
       serviceWorkers: o.sw ? "allow" : "block",
     },
@@ -58,6 +59,8 @@ async function open(b, o = {}) {
     [o.lang === null ? null : { ui, term: o.term || "la", name: o.name || ui, ...(o.lang || {}) }, o.state === undefined ? GUEST : o.state, !!o.real],
   );
   if (o.init) await p.addInitScript(o.init, o.arg);
+  // another time than now (the clock of the page stands still then)
+  if (o.now) await p.clock.setFixedTime(new Date(o.now));
   p.home = async (q = "") => {
     await p.goto(`${BASE}/index.html${q}`);
     if (!o.real) await p.waitForFunction(() => typeof window.__anaGo === "function", null, { timeout: 60000 });
