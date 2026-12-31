@@ -19,7 +19,7 @@ const DAY = 864e5,
             // everything learnt up to the heart valves; the cards come back over the next days
             const L = levelUnits(UNITS, "alle").flatMap((u) => u.lessons),
               N = L.findIndex((l) => l.id === "herzklappen"),
-              s = { ...DEFAULT_STATE, level: "alle", tut: 1, xp: 7900, coins: 900, streak: 12, bestStreak: 12, freezes: 10, best: {}, srs: {}, log: {}, lastLesson: L[N - 1].id, remAt: [1030, 1033, 1040, 1033, 1030], remind: !1, remindLive: !1 },
+              s = { ...DEFAULT_STATE, level: "alle", tut: 1, xp: 7900, coins: 900, streak: 12, bestStreak: 12, freezes: 10, remindHint: 1, best: {}, srs: {}, log: {}, lastLesson: L[N - 1].id, remAt: [1030, 1033, 1040, 1033, 1030], remind: !1, remindLive: !1 },
               d0 = Math.floor(today / 864e5);
             let k = 0;
             L.slice(0, N).forEach((l) => {

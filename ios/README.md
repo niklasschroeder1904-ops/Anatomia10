@@ -92,7 +92,9 @@ sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinner
 
 Jeden dritten Tag gegen Mittag kommt eine **kleine Frage** („Stimmt das?“) aus den Lektionen, die du schon
 gemacht hast: Mitteilung gedrückt halten, „Stimmt“ oder „Stimmt nicht“ antippen, und die Auflösung kommt sofort.
-Richtig gibt 5 XP beim nächsten Öffnen der App. Die Serie braucht trotzdem eine Lektion.
+Richtig gibt 5 XP beim nächsten Öffnen der App. Die Serie braucht trotzdem eine Lektion. Mehr als eine Frage am Tag
+kommt nie, auch wenn du zwischendurch etwas umstellst. Wer keine möchte, schaltet unter Einstellungen → Erinnerungen die
+**„Fragen in den Mitteilungen“** aus: Dann kommen nur die normalen Erinnerungen, genauso viele wie sonst.
 
 Wer ohne Konto lernt, bekommt außerdem alle drei Tage am frühen Nachmittag den Hinweis, dass ein Konto
 den Fortschritt sichert. Er hat den Knopf „Konto anlegen“ und keinen roten Punkt; ein Tipp darauf öffnet
@@ -127,9 +129,12 @@ tut sie nichts. Wer will, wählt eine andere Uhrzeit: Ein Countdown, den die Aut
 bleibt bis Mitternacht.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, wie hartnäckig (sanft: 3 am Tag, normal: 6,
-hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), Countdown an/aus und **„Beispiel
-ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde). Nach der ersten
-geschafften Lektion fragt iOS, ob Anatomin Mitteilungen senden darf – „Erlauben“ wählen.
+hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), kleine Fragen an/aus, Countdown an/aus und **„Beispiel
+ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde).
+
+Nach der ersten geschafften Lektion zeigt eine Seite, was kommt: die Erinnerungen, die Warnung als Live-Aktivität und die
+kleinen Fragen. Erst nach ihrem Knopf „Weiter“ fragt iOS, ob Anatomin Mitteilungen senden darf – „Erlauben“ wählen. Die Seite
+kommt nur einmal, und nur, solange iOS noch nicht gefragt hat.
 
 Die Live-Aktivität steckt in einem zweiten Teil der App, **AnatomiaWidgets**. Team und Bundle ID
 bekommt sie aus `ios/Local.xcconfig`, wie die App (siehe oben): In Xcode ist dafür nichts einzustellen.
