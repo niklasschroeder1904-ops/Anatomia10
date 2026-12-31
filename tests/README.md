@@ -13,6 +13,7 @@ node tests/questions.js                              # the questions of all less
 node tests/lessons.js 5                              # plays five lessons in every language
 node tests/order.js                                  # the sequences: what stands there after a wrong and a right answer
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
+node tests/hint.js                                   # what comes before iOS asks about notifications; one question a day at most
 node tests/scenes.js                                 # the small films: a new level, a package, the results, the padlock ...
 node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names, also when they follow each other quickly
