@@ -208,7 +208,7 @@ html.as-wk #ana-splash .as-brain { opacity: 1; animation: as-throb 1s ease-in-ou
     if (gap > 0 && gap < 80) { sp.style.top = -gap + "px"; sp.style.setProperty("--k", Math.min(0.66 * innerWidth, 0.36 * H, 400) + "px"); }
   }
   // the line under the animation in the app's language, picked like the language loader below does
-  var W = { de: "Wird geladen", en: "Loading", es: "Cargando", sv: "Laddar", nb: "Laster inn" }, ui = null, ls, i, k;
+  var W = { de: "Wird geladen", en: "Loading", es: "Cargando", sv: "Laddar", nb: "Laster inn", fr: "Chargement", it: "Caricamento", pl: "Ładowanie" }, ui = null, ls, i, k;
   try { ui = (JSON.parse(localStorage.getItem("ana:lang") || "null") || {}).ui; } catch (e) {}
   if (!W[ui]) {
     ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
@@ -5267,7 +5267,7 @@ window.ANA_V = "anatomia-v299";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
-  var L = ["de", "en", "es", "sv", "nb"], s = {};
+  var L = ["de", "en", "fr", "es", "it", "pl", "sv", "nb"], s = {};
   try { s = JSON.parse(localStorage.getItem("ana:lang") || "null") || {}; } catch (e) {}
   var ui = L.indexOf(s.ui) >= 0 ? s.ui : null;
   if (!ui) {
@@ -5275,7 +5275,7 @@ window.ANA_V = "anatomia-v299";
     for (var i = 0; i < ls.length && !ui; i++) { var k = String(ls[i] || "").toLowerCase().slice(0, 2); if (k === "no" || k === "nn") k = "nb"; if (L.indexOf(k) >= 0) ui = k; }
     ui = ui || "en";
   }
-  // the two languages of the terms: chosen freely in the settings (name set: any two of Latin and the five), else as
+  // the two languages of the terms: chosen freely in the settings (name set: any two of Latin and the app's languages), else as
   // before the learning language with the app's language beside it
   var T = ["la"].concat(L), term, name;
   if (T.indexOf(s.name) >= 0) {
@@ -5299,7 +5299,7 @@ window.ANA_V = "anatomia-v299";
   }
   // the names in the other languages come a little later: a typed answer counts only in the two languages of the
   // terms, and they tell such a name from a typo
-  ["en", "es", "sv", "nb"].forEach(function (l) {
+  L.slice(1).forEach(function (l) {
     if (need.indexOf(l) >= 0) return;
     var e = document.createElement("script");
     e.src = "./names-" + l + q;
@@ -5309,11 +5309,12 @@ window.ANA_V = "anatomia-v299";
 })();
 </script>
 <script>
-// ---------- languages: the app in German, English, Spanish, Swedish or Norwegian (as the phone, or as chosen in the settings). The terms are
+// ---------- languages: the app in German, English, French, Spanish, Italian, Polish, Swedish or Norwegian (as the phone, or as
+// chosen in the settings). The terms are
 // learnt in two languages: the learning language (Latin, or one of the others) and a second one beside it - the app's
 // language, unless both were chosen freely in the settings (the app in Spanish, the terms in Latin and German). The
 // loader in the page head picked them and loaded the translation files (window.ANATOMIA_LANG, window.ANATOMIA_I18N) ----------
-const LANGS = ["de", "en", "es", "sv", "nb"],
+const LANGS = ["de", "en", "fr", "es", "it", "pl", "sv", "nb"],
   LANG_SET = (() => {
     let v = null;
     try {
@@ -5355,12 +5356,51 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
       r = s;
       typeof window < "u" && window.__anaTest && s && (window.__i18nMiss || (window.__i18nMiss = new Set())).add(s);
     }
-    return a.length ? String(r).replace(/\{(\d+)\}/g, (m, k) => (a[k] != null ? a[k] : m)) : r;
+    if (!a.length) return r;
+    r = String(r).replace(/\{(\d+)\}/g, (m, k) => (a[k] != null ? a[k] : m));
+    return UI_LANG === "pl" ? plForm(r) : r;
   },
+  // Polish has three forms after a number (1 karta, 2 karty, 5 kart). A translation writes them as "[karta|karty|kart]", and the
+  // number before them picks one (the number after them, if there is none before); after "z", "do", "od" and "/" it is always
+  // the third. b: the text before s
+  plForm = (s, b = "") =>
+    s.replace(/\[([^[\]|]*)\|([^[\]|]*)\|([^[\]|]*)\]/g, (m, one, few, many, at) => {
+      const v = b + s.slice(0, at),
+        before = [...v.matchAll(/\d+(?:[ \u00a0\u202f]\d{3})*/g)].pop(),
+        w = before || s.slice(at + m.length).match(/\d+(?:[ \u00a0\u202f]\d{3})*/);
+      if (!w) return m;
+      const n = +w[0].replace(/\D/g, ""),
+        d = n % 10,
+        h = n % 100;
+      if (before && /(^|[^a-ząćęłńóśźż])(z|ze|do|od|około)[ \u00a0]$|\/$/i.test(v.slice(0, w.index))) return many;
+      return n === 1 ? one : d > 1 && d < 5 && (h < 12 || h > 14) ? few : many;
+    }),
+  // the same for a number and its word standing side by side on a page ("5", " [karta|karty|kart]")
+  PL_PAGES =
+    UI_LANG === "pl" &&
+    typeof React !== "undefined" &&
+    (() => {
+      const make = React.createElement,
+        has = (x) => typeof x === "string" && x.includes("[") && x.includes("|");
+      React.createElement = (t, p, ...k) => {
+        let b = "";
+        k = k.map((x) => {
+          const y = has(x) ? plForm(x, b) : x,
+            c = x && x.props ? x.props.children : y;
+          if (typeof c === "string" || typeof c === "number") b += c;
+          return y;
+        });
+        if (p) for (const a of ["aria-label", "title", "alt", "placeholder"]) if (has(p[a])) p = { ...p, [a]: plForm(p[a]) };
+        return make(t, p, ...k);
+      };
+      return !0;
+    })(),
+  // the quotation marks of the app's language
+  QUO = { de: ["„", "“"], en: ["“", "”"], fr: ["«\u00a0", "\u00a0»"], es: ["«", "»"], it: ["«", "»"], pl: ["„", "”"], sv: ["”", "”"], nb: ["«", "»"] }[UI_LANG] || ["„", "“"],
   // a text whose translation depends on where it stands ("aus": labels off, a design off): key "where|text"
   _TC = (c, s, ...a) => (UI_LANG === "de" ? _T(s, ...a) : I18N_T[c + "|" + s] != null ? _T(c + "|" + s, ...a) : _T(s, ...a)),
   // numbers and dates as written in the app's language
-  UI_LOCALE = { de: "de-DE", en: "en-US", es: "es-ES", sv: "sv-SE", nb: "nb-NO" }[UI_LANG] || "de-DE",
+  UI_LOCALE = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", sv: "sv-SE", nb: "nb-NO" }[UI_LANG] || "de-DE",
   fmtDay = (d) => {
     if (UI_LANG === "de") return String(d || "").split("-").reverse().join(".");
     try {
@@ -5370,11 +5410,11 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
     }
   },
   // the names of the languages in the app's language
-  LANG_NAME_DE = { la: "Latein", de: "Deutsch", en: "Englisch", es: "Spanisch", sv: "Schwedisch", nb: "Norwegisch" },
+  LANG_NAME_DE = { la: "Latein", de: "Deutsch", en: "Englisch", fr: "Französisch", es: "Spanisch", it: "Italienisch", pl: "Polnisch", sv: "Schwedisch", nb: "Norwegisch" },
   langName = (l) => _T(LANG_NAME_DE[l] || l),
-  LANG_OWN = { de: "Deutsch", en: "English", es: "Espa\xF1ol", sv: "Svenska", nb: "Norsk" },
+  LANG_OWN = { de: "Deutsch", en: "English", fr: "Français", es: "Espa\xF1ol", it: "Italiano", pl: "Polski", sv: "Svenska", nb: "Norsk" },
   // what the voice reads: the term to learn (Latin is read in the app's language) and its name
-  VOICE_LANG = { de: "de-DE", en: "en-US", es: "es-ES", sv: "sv-SE", nb: "nb-NO" },
+  VOICE_LANG = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", sv: "sv-SE", nb: "nb-NO" },
   termVoice = () => VOICE_LANG[TERM_LANG] || VOICE_LANG[UI_LANG],
   // a new language: saved, and the app starts anew in it (back on the settings page, unless chosen on the first page: first)
   setLang = (o, first) => {
@@ -5426,8 +5466,8 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
   lowFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s),
   // the first letter large, unless a number stands before it ("3\u20135 m D\xFCnndarm")
   capFirst = (s) => String(s == null ? "" : s).replace(/^[^\p{L}\p{N}]*\p{L}/u, (c) => c.toUpperCase()),
-  // a percentage as written in the app's language ("80 %", in English "80%")
-  PCT = UI_LANG === "en" ? "%" : " %",
+  // a percentage as written in the app's language ("80 %"; in English, Italian and Polish "80%")
+  PCT = ["en", "it", "pl"].includes(UI_LANG) ? "%" : " %",
   // accents off, for comparing typed answers ("m\xFAsculo" as "musculo"; \xE4 as a, as before)
   foldAcc = (x) => {
     try {
@@ -5437,7 +5477,11 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
         .replace(/\xF8/g, "o")
         .replace(/\xD8/g, "O")
         .replace(/\xE6/g, "ae")
-        .replace(/\xC6/g, "AE");
+        .replace(/\xC6/g, "AE")
+        .replace(/\u0153/g, "oe")
+        .replace(/\u0152/g, "OE")
+        .replace(/\u0142/g, "l")
+        .replace(/\u0141/g, "L");
     } catch {
       return x;
     }
@@ -5445,14 +5489,14 @@ const LANGS = ["de", "en", "es", "sv", "nb"],
   // the app in German with Latin and German terms: the word rules below work exactly as they always did
   LANG_STD = UI_LANG === "de" && TERM_LANG === "la" && NAME_LANG === "de",
   // the letters of a word in names (in other languages accented ones too: "m\xFAsculo", "c\xEDstica")
-  WORD_RE = LANG_STD ? /[a-z\xE4\xF6\xFC\xDF]+/g : /[a-z\xDF-\xF6\xF8-\xFF]+/g,
+  WORD_RE = LANG_STD ? /[a-z\xE4\xF6\xFC\xDF]+/g : /[a-z\xDF-\xF6\xF8-\xFF\u0101-\u017F]+/g,
   // the Latin and the German a card or label came with (its shown names may be in other languages)
   orLa = (x) => (x ? (x.lat != null ? x.lat : x.la) || "" : ""),
   orDe = (x) => (x ? (x.deO != null ? x.deO : x.de) || "" : ""),
   // German wording in the Latin name: a concept without a Latin term ("Anatomische Grundstellung", "Trendelenburg-Zeichen")
   GERM_RE = /[\xE4\xF6\xFC\xDF]|\b(der|die|das|des|dem|den|zum|zur|vom|beim)\b|[a-z](ung|ungen|ische|ischer|isches|ischen|heit|keit|lich|liche|licher|chen|zeichen)\b/i,
   // "the Latin name" - in the learning language
-  LANG_NAME_WORD = { la: "lateinische Name", de: "deutsche Name", en: "englische Name", es: "spanische Name", sv: "schwedische Name", nb: "norwegische Name" },
+  LANG_NAME_WORD = { la: "lateinische Name", de: "deutsche Name", en: "englische Name", es: "spanische Name", sv: "schwedische Name", nb: "norwegische Name", fr: "französische Name", it: "italienische Name", pl: "polnische Name" },
   termNameWord = () => _T(LANG_NAME_WORD[TERM_LANG]),
   // the line under a question to type: the two term languages (the fixed text says Latin and the app's language)
   typeSub = () =>
@@ -11794,7 +11838,10 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         ? []
         : (
             "muscle muscles artery arteries veins nerve nerves bones ligament ligaments gland glands branch branches trunk trunks ducts right upper lower front anterior posterior superior inferior medial lateral superficial common internal external short great greater lesser small large major minor middle surface border process processes tubercle canal groove cartilage tendon joint layer " +
-            "m\xFAsculo m\xFAsculos arteria arterias venas nervio nervios hueso huesos ligamento ligamentos gl\xE1ndula gl\xE1ndulas ramas ramos tronco troncos conducto conductos derecho derecha izquierdo izquierda medial lateral profundo profunda superficial com\xFAn interno interna externo externa largo larga corto corta mayor menor medio media cabeza porci\xF3n parte cuerpo cuello borde ap\xF3fisis tub\xE9rculo agujero surco cart\xEDlago tend\xF3n articulaci\xF3n grande peque\xF1o peque\xF1a primer primera segunda tercera"
+            "m\xFAsculo m\xFAsculos arteria arterias venas nervio nervios hueso huesos ligamento ligamentos gl\xE1ndula gl\xE1ndulas ramas ramos tronco troncos conducto conductos derecho derecha izquierdo izquierda medial lateral profundo profunda superficial com\xFAn interno interna externo externa largo larga corto corta mayor menor medio media cabeza porci\xF3n parte cuerpo cuello borde ap\xF3fisis tub\xE9rculo agujero surco cart\xEDlago tend\xF3n articulaci\xF3n grande peque\xF1o peque\xF1a primer primera segunda tercera " +
+            "artère artères veine veines nerf nerfs glande glandes branche branches rameau rameaux tronc troncs conduit conduits droit droite droits gauche supérieur supérieure supérieurs supérieures inférieur inférieure inférieurs inférieures antérieur antérieure antérieurs antérieures postérieur postérieure postérieurs postérieures médial médiale médiaux médiales latéral latérale latéraux latérales moyen moyenne superficiel superficielle superficiels profond profonde profonds commun commune interne internes externe externes petit petite longue court courte corps bord tubercule fosse sillon cartilage articulation couche premier première deuxième troisième partie portion " +
+            "muscolo muscoli arterie nervo nervi osso legamento legamenti ghiandola ghiandole ramo tronchi dotto dotti destro destra sinistro sinistra superiore superiori inferiore inferiori anteriore anteriori posteriore posteriori mediale mediali laterale laterali media medio superficiale superficiali profondo profonda profondi comune comuni interno interni interne esterno esterna esterni esterne piccolo piccola lungo lunga breve brevi maggiore maggiori minore minori corpo collo margine faccia superficie processo processi tubercolo solco cartilagine tendine tendini articolazione strato primo prima secondo seconda terzo terza parte porzione " +
+            "mięsień mięśnia mięśnie mięśni tętnica tętnicy tętnice tętnic nerwu nerwy nerwów więzadło więzadła więzadeł gruczoł gruczołu gruczoły gałąź gałęzi gałęzie przewód przewodu prawy prawa prawe górny górna górne górnego górnej dolny dolna dolne dolnego dolnej przedni przednia przednie przedniego przedniej tylny tylna tylne tylnego tylnej przyśrodkowy przyśrodkowa przyśrodkowe przyśrodkowego przyśrodkowej boczny boczna boczne bocznego bocznej pośrodkowy pośrodkowa pośrodkowe środkowy środkowa środkowe powierzchowny powierzchowna powierzchowne powierzchownego głęboki głęboka głębokie głębokiego wspólny wspólna wspólne wewnętrzny wewnętrzna wewnętrzne wewnętrznego wewnętrznej zewnętrzny zewnętrzna zewnętrzne zewnętrznego zewnętrznej wielki wielka większy większa większe mniejszy mniejsza mniejsze długi długa długie krótki krótka krótkie trzon głowa szyjka brzeg powierzchnia wyrostek wyrostka guzek bruzda chrząstka ścięgno stawu warstwa część pierwszy pierwsza pierwsze druga drugie trzeci trzecia trzecie"
           ).split(" "),
     ),
   ),
@@ -11841,15 +11888,15 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     let r = s.fact || "";
     for (const o of [s.la, s.de]) !o || o.length < 4 || (r = r.replace(new RegExp(escRe(o), "gi"), "\u2026"));
     const t = [...stemsOf(s.la), ...(d ? stemsOf(s.de) : [])];
-    return t.length ? r.replace(/[A-Za-z\xC0-\xFF]+/g, (a) => (a.length >= 4 && t.some((n) => stemNorm(a).includes(n)) ? "\u2026" : a)) : r;
+    return t.length ? r.replace(/[A-Za-z\xC0-\u017F]+/g, (a) => (a.length >= 4 && t.some((n) => stemNorm(a).includes(n)) ? "\u2026" : a)) : r;
   },
-  // a text cut into its sentences: not after "z. B.", "e.g.", "p. ej.", "approx." or another short word, and in German not
+  // a text cut into its sentences: not after "z. B.", "e.g.", "p. ej.", "p. ex.", "approx." or another short word, and in German not
   // after an ordinal number ("des 5. Mittelhandknochens", "von der 3.\u20135. Rippe"; but "Zehen 2\u20135. Innervation"). (Without
   // a look back in the pattern: iPhones before iOS 16.4 cannot read such a pattern and would not start the app.)
-  QF_END = LANG_STD ? /[.!?]\s+(?=[A-Z\xC4\xD6\xDC0-9\xBB\u201E(])/g : /[.!?]\s+(?=[A-Z\xC0-\xDE0-9\xBB\xAB\u201C\u201E\xBF\xA1(])/g,
+  QF_END = LANG_STD ? /[.!?]\s+(?=[A-Z\xC4\xD6\xDC0-9\xBB\u201E(])/g : /[.!?]\s+(?=[\p{Lu}0-9\xBB\xAB\u201C\u201E\xBF\xA1(])/gu,
   QF_SHORT = LANG_STD
     ? /(?:^|[^A-Za-z\xC0-\xFF])(?:z\. ?B|d\. ?h|u\. ?a|bzw|ca|vgl|usw|evtl|etc|ggf|sog|[A-Za-z\xC0-\xFF]{1,4})\.$/
-    : /(?:^|\W)(?:z\. ?B|d\. ?h|u\. ?a|p\. ?ej|bzw|ca|vgl|usw|evtl|etc|ggf|sog|approx|aprox|[A-Za-z\xC0-\xFF]{1,4})\.$/,
+    : /(?:^|[^\p{L}\p{N}])(?:z\. ?B|d\. ?h|u\. ?a|p\. ?ej|p\. ?ex|p\. ?es|bzw|ca|vgl|usw|evtl|etc|ggf|sog|approx|aprox|m\. ?in|\p{L}{1,4})\.$/u,
   QF_ORDINAL = /(?:^|[\s(]|\.[\u2013-])\d{1,3}\.$/,
   sentencesOf = (s) => {
     const o = [];
@@ -11865,14 +11912,14 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     return [...o, s.slice(a)];
   },
   // an example to cut off, and the words of a rest that point back to what was left out ("Hier ...", "Its ...", "Aqu\xED ...")
-  QF_EXAMPLE = LANG_STD ? /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.)\s.*$/ : /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo),?\s.*$/,
+  QF_EXAMPLE = LANG_STD ? /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.)\s.*$/ : /,?\s*(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo|par exemple|p\. ?ex\.|(?:per|ad) esempio|ad es\.|p\. ?es\.|na przykład|np\.),?\s.*$/,
   // what is left is only an example ("P. ej., el coraz\xF3n ...": the part that said what it is named the answer)
-  QF_EXONLY = /^(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo|t\. ?ex\.|till exempel|f\. ?eks\.|for eksempel)/i,
+  QF_EXONLY = /^(?:z\. ?B\.|zum Beispiel|bspw\.|e\.g\.|for example|p\. ?ej\.|por ejemplo|t\. ?ex\.|till exempel|f\. ?eks\.|for eksempel|par exemple|p\. ?ex\.|(?:per|ad) esempio|ad es\.|p\. ?es\.|na przykład|np\.)/i,
   // or only the nerve ("Innervation: N. fibularis profundus.": that of many muscles)
-  QF_NERVE = /^(?:Innervation|Innervasjon|Inervaci\xF3n): [^.;]*(?:\bN\. [^.;]*)?\.?$/i,
+  QF_NERVE = /^(?:Innervation|Innervasjon|Inervaci\xF3n|Innervazione|Unerwienie)\s?: [^.;]*(?:\bN\. [^.;]*)?\.?$/i,
   QF_BACK = LANG_STD
     ? /^(?:Hier|Dort|Daher|Darüber|Darunter|Dabei|Deshalb|Dadurch|Davor|Dahinter|Daneben|Danach|Damit|Dazu|Daran|Darin|Darauf|Darum|Springt es|Sie|Er|Es|Ihre?|Seine?|Diese[mnrs]?|Aus dem|Aus der|Zusammen)\b/
-    : /^(?:Hier|Dort|Daher|Darüber|Darunter|Dabei|Deshalb|Dadurch|Sie|Er|Es|Ihre?|Seine?|Diese[mnrs]?|Aus dem|Aus der|Zusammen|Here|There|Hence|Therefore|That is why|This|These|It|Its|They|Their|Together|Aqu\xED|All\xED|Por eso|Por ello|De ah\xED|As\xED|Este|Esta|Esto|Estos|Estas|Su|Sus|\xC9l|Ella|Ellos|Ellas|Junto|Ambos|Ambas)(?![\p{L}\p{N}])/u,
+    : /^(?:Hier|Dort|Daher|Darüber|Darunter|Dabei|Deshalb|Dadurch|Sie|Er|Es|Ihre?|Seine?|Diese[mnrs]?|Aus dem|Aus der|Zusammen|Here|There|Hence|Therefore|That is why|This|These|It|Its|They|Their|Together|Aqu\xED|All\xED|Por eso|Por ello|De ah\xED|As\xED|Este|Esta|Esto|Estos|Estas|Su|Sus|\xC9l|Ella|Ellos|Ellas|Junto|Ambos|Ambas|Ici|L\xE0|Ainsi|C'est|Cela|Ceci|Ce|Cet|Cette|Ces|Il|Elle|Ils|Elles|Son|Sa|Ses|Leur|Leurs|Ensemble|Qui|L\xEC|Quindi|Perci\xF2|Cos\xEC|Per questo|Questo|Questa|Questi|Queste|Ci\xF2|Esso|Essa|Essi|Esse|Il suo|La sua|I suoi|Le sue|Il loro|La loro|Insieme|Entrambi|Entrambe|Tu|Tutaj|Tam|Dlatego|Stąd|Dzięki temu|To|Ten|Te|Ci|On|Ona|Ono|One|Oni|Jego|Jej|Ich|Razem|Oba|Obie)(?![\p{L}\p{N}])/u,
   // the definition as a question without blanks ("N\xE4her an der \u2026" is not understood): the parts that name the
   // answer are left out instead - a leading "Name:" label, brackets, a "z. B." example, a clause or a whole sentence.
   // d: the German name is asked too; lo: only the full Latin name counts (structures named after what they hold,
@@ -11882,7 +11929,7 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
       st = lo ? [] : [...stemsOf(s.la), ...(d ? stemsOf(s.de) : [])],
       bad = (t) =>
         N.some((n) => new RegExp(`(^|[^a-z\xE4\xF6\xFC\xDF])${escRe(n)}`, "i").test(t)) ||
-        (t.match(/[A-Za-z\xC0-\xFF]+/g) || []).some((a) => a.length >= 4 && st.some((n) => stemNorm(a).includes(n))),
+        (t.match(/[A-Za-z\xC0-\u017F]+/g) || []).some((a) => a.length >= 4 && st.some((n) => stemNorm(a).includes(n))),
       L = [s.la, s.de].map((n) => bareLabel(n || "")).filter(Boolean).map(escRe).join("|");
     let f = (QUIZ_FACTS[orLa(s)] ? factIn(UI_LANG, QUIZ_FACTS[orLa(s)]) : s.fact || "").trim();
     L && (f = f.replace(new RegExp(`^(?:${L})\\s*(?:\\([^()]*\\))?\\s*:\\s*`, "i"), ""));
@@ -11904,7 +11951,7 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     r = r.charAt(0).toUpperCase() + r.slice(1);
     // too little left, or the rest points back to what was left out ("Hier ...", "Ihre Funktion ...")
     return r.length >= 15 &&
-      (r.match(/[A-Za-z\xC0-\xFF0-9]+/g) || []).length >= 4 &&
+      (r.match(/[A-Za-z\xC0-\u017F0-9]+/g) || []).length >= 4 &&
       !QF_BACK.test(r) &&
       !QF_EXONLY.test(r) &&
       !QF_NERVE.test(r) &&
@@ -11942,7 +11989,7 @@ const bareLabel = (s) => (s || "").replace(/\s*\([^()]*\)/g, "").trim(),
     const t = (s || "").trim(),
       u = bareLabel(t),
       w = u.split(/[\s/]+/).filter(Boolean);
-    return { sl: u.includes("/"), br: t.includes("("), co: u.includes(","), un: / (und|et|and|y|e) /.test(u), n: w.length, h: (w[0] || "").toLowerCase(), l: u.length };
+    return { sl: u.includes("/"), br: t.includes("("), co: u.includes(","), un: / (und|et|and|y|e|i) /.test(u), n: w.length, h: (w[0] || "").toLowerCase(), l: u.length };
   },
   // German wording among Latin names ("Anatomische Grundstellung", "Kyphose und Lordose")
   GERMANISH = /[\xE4\xF6\xFC\xDF]|\b(der|die|das|des|dem|den|zum|zur|vom|beim)\b|[a-z](ung|ungen|ische|ischer|isches|ischen|heit|keit|lich|liche|licher|chen|zeichen)\b/i,
@@ -12716,7 +12763,7 @@ const ABBR_FULL = [
     let r = abbrBare(ABBR_FULL.reduce((r, [o, e]) => r.replace(o, e), foldAcc((s || "").toLowerCase())));
     f ||
       (r = r.replace(
-        /^\s*(musculi|musculus|muskel|arteriae|arteria|arterie|venae|vena|vene|nervi|nervus|nerv|ligamenta|ligamentum|band|processus|glandulae|glandula|rami|ramus|truncus|os|ossa|musculo|musculos|arterias|venas|nervio|nervios|ligamento|ligamentos|hueso|huesos|glandulas|ramo|ramos|tronco)\s+/,
+        /^\s*(musculi|musculus|muskel|arteriae|arteria|arterie|venae|vena|vene|nervi|nervus|nerv|ligamenta|ligamentum|band|processus|glandulae|glandula|rami|ramus|truncus|os|ossa|musculo|musculos|arterias|venas|nervio|nervios|ligamento|ligamentos|hueso|huesos|glandulas|ramo|ramos|tronco|muscles?|arteres?|veines?|nerfs?|glandes?|ligaments?|rameaux?|branches?|tronc|muscol[oi]|arterie|nerv[oi]|legament[oi]|oss[oa]|ghiandol[ae]|miesien|miesnie|tetnic[ae]|zyl[ay]|nerwy?|wiezadl[oa]|kosci?|gruczoly?|galaz|galezie)\s+/,
         "",
       ));
     r = r.replace(/[äÄ]/g, "a").replace(/[öÖ]/g, "o").replace(/[üÜ]/g, "u").replace(/ß/g, "ss");
@@ -14194,7 +14241,7 @@ function makeSwipe(L, n = 3) {
 // looked for in the language of the text, Latin ones too; the answers are of the same kind and not in the sentence
 const GAP = "\uFF3F\uFF3F\uFF3F\uFF3F",
   // names that are only a kind ("Knochen", "Begleitvenen"): nothing to ask for
-  GAP_PLAIN = /^(os|ossa|musculus|nervus|arteria|vena|articulatio|dens|cellula|textus|vas|vasa|glandula|membrana|knochen|muskel|muskeln|nerv|arterie|vene|gelenk|zahn|zelle|gewebe|gef\xE4\xDF|dr\xFCse|haut|cutis|begleitvenen|hirnstamm|blut|sanguis|bones?|muscles?|nerves?|arter(?:y|ies)|veins?|joints?|tooth|teeth|cells?|skin|blood|hueso|m\xFAsculo|nervio|diente|c\xE9lula|piel|sangre|ben|muskler|nerver|ledd|led|tand|tann|cell|celle|hud|blod)$/i,
+  GAP_PLAIN = /^(os|ossa|musculus|nervus|arteria|vena|articulatio|dens|cellula|textus|vas|vasa|glandula|membrana|knochen|muskel|muskeln|nerv|arterie|vene|gelenk|zahn|zelle|gewebe|gef\xE4\xDF|dr\xFCse|haut|cutis|begleitvenen|hirnstamm|blut|sanguis|bones?|muscles?|nerves?|arter(?:y|ies)|veins?|joints?|tooth|teeth|cells?|skin|blood|hueso|m\xFAsculo|nervio|diente|c\xE9lula|piel|sangre|ben|muskler|nerver|ledd|led|tand|tann|cell|celle|hud|blod|nerfs?|artères?|veines?|articulations?|dents?|cellules?|glandes?|tendons?|peau|sang|oss[oa]|muscol[oi]|nerv[oi]|arteri[ae]|ven[ae]|articolazion[ei]|dent[ei]|cellul[ae]|ghiandol[ae]|tendin[ei]|pelle|sangue|kości?|mięsień|mięśnie|nerwy?|tętnic[ae]|żył[ay]|stawy?|ząb|zęby|komórk[ai]|gruczoły?|ścięgn[oa]|naczyni[ea]|skóra|krew)$/i,
   // one or several (Mm. - M., Muskeln - Muskel, lobes - lobe); null where the word does not tell (Knochen)
   manyOf = (t) =>
     /^(Mm|Aa|Vv|Nn|Ligg|Rr|Gll|Procc)\.|^(Ossa|Nuclei|Nodi|Costae|Vertebrae|Phalanges|Musculi|Arteriae|Venae|Nervi|Ligamenta|Rami|Glandulae|Processus et)\b/i.test(t)
@@ -14205,19 +14252,27 @@ const GAP = "\uFF3F\uFF3F\uFF3F\uFF3F",
           es: /[^ui]s$/,
           sv: /(?:[^t]er|or|ar|erna|orna|arna)$/,
           nb: /(?:[^t]er|ene|erne)$/,
+          // (here the first word tells it)
+          fr: /^(?!corps\b|(?:pons|dens|frons|lens|glans|abcès|accès|repas)\b)\S*(?:[^uiaos\s]s|aux|eux)(?=\s|$)/i,
+          it: /^(?:\S+i|arterie|vene|ossa|vertebre|coste|cellule|ghiandole|fibre|valvole|labbra|dita|membrane|vie|anse|pieghe|borse|trabecole|vene|strutture|cavità)(?=\s|$)/i,
+          pl: /^(?:mięśnie|nerwy|tętnice|żyły|więzadła|kości|kręgi|żebra|zęby|gałęzie|komórki|gruczoły|węzły|włókna|stawy|wyrostki|zastawki|naczynia|paliczki|płuca|nerki|jajniki|jądra|zatoki|bruzdy|zakręty|kanały|przewody|splot\S*y|powięzie|torebki|kaletki|łąkotki|oskrzela|pęcherzyki|kosmki|fałdy|krypty|kępki|migdałki|trzony|jamy|komory|przedsionki|ścięgna|chrząstki|ślinianki|nadnercza|powieki|usta|wargi|zwoje|korzenie|rogi|sznury|drogi|szlaki|ciała|blaszki|warstwy|błony|opony|szwy|ciemiączka)(?=\s|$)/i,
         }[UI_LANG].test(t)
         ? !0
         : UI_LANG === "de" && /(knochen|lappen|knoten|wirbel|k\xF6rper|h\xF6cker|knorpel)$/.test(t)
           ? null
           : !1,
-  // feminine words: with a German or Spanish article in front of the gap the others would not fit ("vom ____": not Tibia)
-  GAP_ART = { de: /^(vom|zum|im|am|beim|dem|des|das|den|einem|eines|einen|der|die|zur|eine|einer)$/i, es: /^(el|la|los|las|del|al|un|una|unos|unas)$/i }[UI_LANG],
+  // feminine words: with a German, French, Spanish or Italian article in front of the gap the others would not fit ("vom ____": not Tibia)
+  GAP_ART = { de: /^(vom|zum|im|am|beim|dem|des|das|den|einem|eines|einen|der|die|zur|eine|einer)$/i, es: /^(el|la|los|las|del|al|un|una|unos|unas)$/i, fr: /^(le|la|les|du|des|au|aux|un|une|ce|cette|ces)$/i, it: /^(il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|dagli|dalle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|un|uno|una)$/i }[UI_LANG],
   femOf = (t) =>
     (/^(A|Aa|V|Vv|Gl|Gll)\.|^[A-Z][a-z]+a\b(?! et)|^(Facies|Tuberositas|Basis|Pars|Cartilago|Aorta)\b/.test(t) ||
       (UI_LANG === "de"
         ? /(arterie|vene|dr\xFCse|grube|sehne|klappe|furche|rinne|fl\xE4che|linie|h\xF6hle|kammer|scheidewand|rippe|leiste|haut|schlagader|elle|speiche|kniescheibe|windung|platte|falte|wurzel|spitze)$/.test(t)
-        : /^[^\s]+(a|as|i\xF3n|iones|dad)(\s|$)/.test(t))) &&
-    !/^(Foramen|Os|M|N|Lig)\b|^(Diafragma|Sistema)\b/.test(t),
+        : UI_LANG === "fr"
+          ? /^\S*(?:e|es|ions?|tés?|peau|main|dent|dents|foi)(?=\s|$)/i.test(t) && !/^(?:muscles?|lobes?|tubercules?|ventricules?|condyles?|membres?|angles?|organes?|systèmes?|pôles?|globes?|diaphragme|isthme|vestibule|cartilages?|hémisphères?|axes?|crâne|squelette|ongles?|lobules?|follicules?|nodules?|labyrinthe|triangles?|mésentère|uretères?|urètre|péritoine|coude|genre|centres?|ventre|cercles?|orifices?|utricule|saccule|tarse|carpe|métatarse|métacarpe|pouce|cubitus|pédoncules?|épiderme|derme|périoste|épicarde|myocarde|endocarde|péricarde|foie|pancréas|iléon|côlon|hile|calice|cycle|disques?|ménisques?|acromion|ganglions?|limbe|thalame|cortex|groupe)(?=\s|$)/i.test(t)
+          : UI_LANG === "it"
+            ? /^\S*(?:a|ione|ioni|ità)(?=\s|$)|^(?:arterie|vene|valvole|fibre|cellule|ghiandole|vertebre|coste|radic[ei]|cartilagin[ei]|part[ei]|cut[ei]|pelle|falang[ei]|appendice|cervice|pelvi|parotide|carotide|epidermide|laringe|faringe|iride|base|mano|valvole)(?=\s|$)/i.test(t)
+            : /^[^\s]+(a|as|i\xF3n|iones|dad)(\s|$)/.test(t))) &&
+    !/^(Foramen|Os|M|N|Lig)\b|^(Diafragma|Sistema|Diaframma)\b/.test(t),
   gapVocab = () => {
     if (!gapVocab.v) {
       const m = new Map();
@@ -14278,8 +14333,10 @@ function makeGapQuestion(i, L) {
       fem = femOf(full),
       many = manyOf(full);
     if (at0 < 0) continue;
+    // (an article cut short tells how the answer begins: "l'____", "dell'____")
+    if (/\p{L}['\u2019]$/u.test(pre)) continue;
     if (namesTerm(rest, v.h.la) || namesDe(rest, v.h.de)) continue;
-    if (/-\s+(und|oder|bzw\.|and|or|y|o|och|og|eller)\s$/.test(pre) || /-$/.test(pre) || /^(-|\s*(?:(?:und|oder|et|\/|bzw\.|and|or|y|o|och|og|eller),?)?\s+(superior|inferior|anterior|posterior|medialis|lateralis|interna|externa|internus|externus|dextr|sinistr|dexter|sinister|major|minor|longus|brevis|profund|superficialis|I|V|X))/.test(rest.slice(at0 + GAP.length))) continue;
+    if (/-\s+(und|oder|bzw\.|and|or|y|o|och|og|eller|et|ou|e|i|oraz|lub)\s$/.test(pre) || /-$/.test(pre) || /^(-|\s*(?:(?:und|oder|et|\/|bzw\.|and|or|y|o|och|og|eller|ou|e|i|oraz|lub),?)?\s+(superior|inferior|anterior|posterior|medialis|lateralis|interna|externa|internus|externus|dextr|sinistr|dexter|sinister|major|minor|longus|brevis|profund|superficialis|I|V|X|supérieur|inférieur|antérieur|postérieur|médial|latéral|interne|externe|droite?\b|gauche|superficiel|profonde?\b|commune?\b|mediale|laterale|intern[oa]|estern[oa]|destr|maggiore|minore|superficiale|profond|comune|górn|doln|przedn|tyln|przyśrodkow|boczn|wewnętrzn|zewnętrzn|praw|lew|większ|mniejsz|długi|krótki|głębok|powierzchown|wspóln))/.test(rest.slice(at0 + GAP.length))) continue;
     const okD = (h) =>
         nm(h) &&
         !GAP_PLAIN.test(bareLabel(nm(h))) &&
@@ -19488,7 +19545,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
             { onClick: () => d(!l), className: "ana-body", style: { background: "none", border: "none", color: inkOf("#1C7ED6"), fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "4px 2px" } },
             l ? _T("weniger anzeigen") : _T("alle {0} in {1} {2} anzeigen", F.length, GR.length, GR.length === 1 ? _T("Thema") : _T("Themen")),
           ),
-        D && e("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, padding: "4px 2px 2px" } }, tl ? _T("Rechts siehst du alle Lektionen der Region „") : _T("Unten siehst du alle Lektionen der Region „"), D, "“."),
+        D && e("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, padding: "4px 2px 2px" } }, tl ? _T("Rechts siehst du alle Lektionen der Region „") : _T("Unten siehst du alle Lektionen der Region „"), D, QUO[1] + "."),
       ),
   );
 }
@@ -19736,59 +19793,59 @@ const ATLAS_FACTS = { mark: null, name: null },
   // the labels lit up there (Latin; with a bracket: just that label), what it is; nl: not found by its Latin name ("Dens" is also the dens of the axis);
   // x: everyday names in the other languages of the app ("knee" for the knee joint)
   ATLAS_WHAT = [
-    { l: "Cor", d: "Herz", a: [], f: "2005_Surface_Anatomy_of_the_Heart.jpg", h: [], t: "Muskuläres Hohlorgan im Brustkorb zwischen den Lungen. Als Doppelpumpe treibt es das Blut durch den Lungen- und den Körperkreislauf." },
+    { l: "Cor", d: "Herz", a: [], f: "2005_Surface_Anatomy_of_the_Heart.jpg", h: [], t: "Muskuläres Hohlorgan im Brustkorb zwischen den Lungen. Als Doppelpumpe treibt es das Blut durch den Lungen- und den Körperkreislauf.", x: { fr: ["coeur"] } },
     { l: "Pulmo", d: "Lunge", a: ["Lungen", "Pulmones"], f: "2301_Major_Respiratory_Organs.jpg", h: ["Pulmo dexter", "Pulmo sinister"], t: "Paariges Atmungsorgan im Brustkorb, rechts mit drei, links mit zwei Lappen. In den Lungenbläschen (Alveolen) tritt Sauerstoff ins Blut über und Kohlendioxid aus ihm heraus." },
     { l: "Hepar", d: "Leber", a: [], f: "2401_Components_of_the_Digestive_System.jpg", h: ["Hepar"], t: "Größte Drüse des Körpers, im rechten Oberbauch unter dem Zwerchfell. Sie verarbeitet die Nährstoffe aus dem Darm, baut Gifte und Medikamente ab, bildet die Galle und speichert Glykogen." },
     { l: "Gaster", d: "Magen", a: [], f: "2401_Components_of_the_Digestive_System.jpg", h: ["Gaster"], t: "Sackförmiger Abschnitt des Verdauungskanals im linken Oberbauch, zwischen Speiseröhre und Zwölffingerdarm. Er speichert die Nahrung und beginnt mit Magensäure und Pepsin ihre Verdauung." },
-    { l: "Intestinum", d: "Darm", a: [], f: "2401_Components_of_the_Digestive_System.jpg", h: ["Intestinum tenue", "Intestinum crassum"], t: "Längster Teil des Verdauungskanals, vom Magen bis zum After: Im Dünndarm wird die Nahrung verdaut und aufgenommen, im Dickdarm wird ihr Wasser entzogen.", x: { en: ["gut", "bowel"] } },
+    { l: "Intestinum", d: "Darm", a: [], f: "2401_Components_of_the_Digestive_System.jpg", h: ["Intestinum tenue", "Intestinum crassum"], t: "Längster Teil des Verdauungskanals, vom Magen bis zum After: Im Dünndarm wird die Nahrung verdaut und aufgenommen, im Dickdarm wird ihr Wasser entzogen.", x: { en: ["gut", "bowel"], fr: ["intestins"], it: ["intestini"], pl: ["jelita"] } },
     { l: "Intestinum crassum", d: "Dickdarm", a: [], f: "2401_Components_of_the_Digestive_System.jpg", h: ["Intestinum crassum"], t: "Letzter, etwa 1,5 m langer Abschnitt des Darms vom Blinddarm bis zum After. Er entzieht dem Darminhalt Wasser und Salze und formt so den Stuhl." },
     { l: "Pancreas", d: "Bauchspeicheldrüse", a: ["Pankreas"], f: "1820_The_Pancreas_v2.jpg", h: ["Pancreas"], t: "Drüse quer im Oberbauch hinter dem Magen. Sie gibt Verdauungsenzyme in den Zwölffingerdarm ab und bildet in den Langerhans-Inseln die Hormone Insulin und Glukagon." },
-    { l: "Ren", d: "Niere", a: ["Nieren", "Renes"], f: "2608_Kidney_Position_in_Abdomen.jpg", h: ["Ren"], t: "Paariges, bohnenförmiges Organ hinter dem Bauchfell beiderseits der Wirbelsäule. Die Nieren filtern das Blut, bilden den Harn und regeln Wasser- und Salzhaushalt sowie den Blutdruck." },
-    { l: "Encephalon", d: "Gehirn", a: ["Hirn"], f: "1306_Lobes_of_Cerebral_CortexN.jpg", h: [], t: "Steuerzentrale des Nervensystems in der Schädelhöhle, aus Großhirn, Zwischenhirn, Hirnstamm und Kleinhirn. Es verarbeitet Sinneseindrücke und steuert Bewegung, Denken, Sprache und Gefühle." },
-    { l: "Truncus encephali", d: "Hirnstamm", a: [], f: "1311_Brain_Stem.jpg", h: ["Mesencephalon", "Pons", "Medulla oblongata"], t: "Unterster Teil des Gehirns aus Mittelhirn, Brücke und verlängertem Mark; er verbindet Großhirn und Rückenmark. In ihm liegen die Zentren für Atmung und Kreislauf und die meisten Hirnnervenkerne." },
+    { l: "Ren", d: "Niere", a: ["Nieren", "Renes"], f: "2608_Kidney_Position_in_Abdomen.jpg", h: ["Ren"], t: "Paariges, bohnenförmiges Organ hinter dem Bauchfell beiderseits der Wirbelsäule. Die Nieren filtern das Blut, bilden den Harn und regeln Wasser- und Salzhaushalt sowie den Blutdruck.", x: { fr: ["reins"], it: ["reni"], pl: ["nerki"] } },
+    { l: "Encephalon", d: "Gehirn", a: ["Hirn"], f: "1306_Lobes_of_Cerebral_CortexN.jpg", h: [], t: "Steuerzentrale des Nervensystems in der Schädelhöhle, aus Großhirn, Zwischenhirn, Hirnstamm und Kleinhirn. Es verarbeitet Sinneseindrücke und steuert Bewegung, Denken, Sprache und Gefühle.", x: { fr: ["encéphale", "cerveau"], it: ["encefalo", "cervello"], pl: ["mózg", "mózgowie"] } },
+    { l: "Truncus encephali", d: "Hirnstamm", a: [], f: "1311_Brain_Stem.jpg", h: ["Mesencephalon", "Pons", "Medulla oblongata"], t: "Unterster Teil des Gehirns aus Mittelhirn, Brücke und verlängertem Mark; er verbindet Großhirn und Rückenmark. In ihm liegen die Zentren für Atmung und Kreislauf und die meisten Hirnnervenkerne.", x: { pl: ["pień mózgu"] } },
     { l: "Mesencephalon", d: "Mittelhirn", a: [], f: "1311_Brain_Stem.jpg", h: ["Mesencephalon"], t: "Oberster Abschnitt des Hirnstamms zwischen Zwischenhirn und Brücke. Er enthält Zentren für Augenbewegungen und Pupillenreflex sowie die Substantia nigra für die Steuerung der Motorik." },
     { l: "Medulla spinalis", d: "Rückenmark", a: [], f: "1313_Spinal_Cord_Cross_Section.jpg", h: [], t: "Strang aus Nervengewebe im Wirbelkanal, vom Hirnstamm bis etwa zum 1.–2. Lendenwirbel. Es leitet Signale zwischen Gehirn und Körper und schaltet Reflexe." },
-    { l: "Hypophysis", d: "Hypophyse", a: ["Hirnanhangdrüse"], f: "1806_The_Hypothalamus-Pituitary_Complex.jpg", h: ["Adenohypophysis", "Neurohypophysis"], t: "Erbsengroße Hormondrüse in einer Knochenmulde der Schädelbasis (Sella turcica) unter dem Hypothalamus. Mit ihren Hormonen steuert sie viele andere Hormondrüsen, etwa Schilddrüse, Nebennieren und Keimdrüsen." },
-    { l: "Oculus", d: "Auge", a: ["Augen", "Augapfel"], f: "1413_Structure_of_the_Eye.jpg", h: [], t: "Sinnesorgan des Sehens in der Augenhöhle. Hornhaut und Linse bündeln das Licht auf die Netzhaut, deren Sinneszellen es in Nervensignale für den Sehnerv umwandeln." },
-    { l: "Auris", d: "Ohr", a: ["Ohren"], f: "1404_The_Structures_of_the_Ear.jpg", h: [], t: "Sinnesorgan für Hören und Gleichgewicht, aus Außen-, Mittel- und Innenohr. Der Schall bringt Trommelfell und Gehörknöchelchen zum Schwingen; im Innenohr wird er in Nervensignale umgewandelt." },
+    { l: "Hypophysis", d: "Hypophyse", a: ["Hirnanhangdrüse"], f: "1806_The_Hypothalamus-Pituitary_Complex.jpg", h: ["Adenohypophysis", "Neurohypophysis"], t: "Erbsengroße Hormondrüse in einer Knochenmulde der Schädelbasis (Sella turcica) unter dem Hypothalamus. Mit ihren Hormonen steuert sie viele andere Hormondrüsen, etwa Schilddrüse, Nebennieren und Keimdrüsen.", x: { pl: ["przysadka"] } },
+    { l: "Oculus", d: "Auge", a: ["Augen", "Augapfel"], f: "1413_Structure_of_the_Eye.jpg", h: [], t: "Sinnesorgan des Sehens in der Augenhöhle. Hornhaut und Linse bündeln das Licht auf die Netzhaut, deren Sinneszellen es in Nervensignale für den Sehnerv umwandeln.", x: { fr: ["yeux", "oeil"], it: ["occhi"], pl: ["oczy", "gałka oczna"] } },
+    { l: "Auris", d: "Ohr", a: ["Ohren"], f: "1404_The_Structures_of_the_Ear.jpg", h: [], t: "Sinnesorgan für Hören und Gleichgewicht, aus Außen-, Mittel- und Innenohr. Der Schall bringt Trommelfell und Gehörknöchelchen zum Schwingen; im Innenohr wird er in Nervensignale umgewandelt.", x: { fr: ["oreilles"], it: ["orecchie", "orecchi"], pl: ["uszy"] } },
     { l: "Nasus", d: "Nase", a: [], f: "2302_External_Nose.jpg", h: [], t: "Eingang der Atemwege und Sitz des Geruchssinns. Die Nasenhöhle wärmt, befeuchtet und reinigt die Atemluft; in ihrem Dach liegt die Riechschleimhaut." },
     { l: "Gl. thyroidea", d: "Schilddrüse", a: [], f: "1811_The_Thyroid_Gland.jpg", h: [], t: "Schmetterlingsförmige Hormondrüse vorn am Hals unter dem Kehlkopf. Ihre Hormone T3 und T4 regeln den Stoffwechsel, das Calcitonin senkt den Calciumspiegel im Blut." },
     { l: "Uterus", d: "Gebärmutter", a: [], f: "2806_Ovaries_Uterine_Tubes_and_Uterus.jpg", h: [], t: "Muskuläres Hohlorgan im kleinen Becken zwischen Harnblase und Mastdarm. In ihm nistet sich die befruchtete Eizelle ein, und das Kind wächst bis zur Geburt heran." },
-    { l: "Ovarium", d: "Eierstock", a: ["Eierstöcke", "Ovar"], f: "2806_Ovaries_Uterine_Tubes_and_Uterus.jpg", h: [], t: "Paarige weibliche Keimdrüse seitlich im kleinen Becken. Hier reifen die Eizellen heran, und es werden die Hormone Östrogen und Progesteron gebildet." },
-    { l: "Columna vertebralis", d: "Wirbelsäule", a: [], f: "715_Vertebral_Column.jpg", h: [], t: "Bewegliche Achse des Rumpfes aus 24 freien Wirbeln, Kreuzbein und Steißbein, mit Bandscheiben zwischen den Wirbelkörpern. Sie trägt Kopf und Rumpf und schützt im Wirbelkanal das Rückenmark.", x: { en: ["spine", "backbone"], es: ["columna"], sv: ["ryggrad"], nb: ["ryggrad"] } },
+    { l: "Ovarium", d: "Eierstock", a: ["Eierstöcke", "Ovar"], f: "2806_Ovaries_Uterine_Tubes_and_Uterus.jpg", h: [], t: "Paarige weibliche Keimdrüse seitlich im kleinen Becken. Hier reifen die Eizellen heran, und es werden die Hormone Östrogen und Progesteron gebildet.", x: { fr: ["ovaires"], it: ["ovaie"], pl: ["jajniki"] } },
+    { l: "Columna vertebralis", d: "Wirbelsäule", a: [], f: "715_Vertebral_Column.jpg", h: [], t: "Bewegliche Achse des Rumpfes aus 24 freien Wirbeln, Kreuzbein und Steißbein, mit Bandscheiben zwischen den Wirbelkörpern. Sie trägt Kopf und Rumpf und schützt im Wirbelkanal das Rückenmark.", x: { en: ["spine", "backbone"], es: ["columna"], sv: ["ryggrad"], nb: ["ryggrad"], fr: ["colonne", "rachis"], it: ["colonna", "rachide", "spina dorsale"], pl: ["kręgosłup"] } },
     { l: "Humerus", d: "Oberarmknochen", a: [], f: "804_Humerus_and_Elbow.jpg", h: ["Humerus"], t: "Langer Röhrenknochen des Oberarms zwischen Schulter- und Ellenbogengelenk. Sein Kopf bildet mit dem Schulterblatt das Schultergelenk, sein unteres Ende mit Elle und Speiche das Ellenbogengelenk." },
-    { l: "Os", d: "Knochen", a: [], f: "603_Anatomy_of_a_Long_Bone.jpg", h: [], t: "Hartes, lebendes Stützgewebe aus Zellen und mineralisierter Grundsubstanz. Knochen bilden das Skelett, speichern Calcium und enthalten das blutbildende Knochenmark." },
+    { l: "Os", d: "Knochen", a: [], f: "603_Anatomy_of_a_Long_Bone.jpg", h: [], t: "Hartes, lebendes Stützgewebe aus Zellen und mineralisierter Grundsubstanz. Knochen bilden das Skelett, speichern Calcium und enthalten das blutbildende Knochenmark.", x: { it: ["ossa"], pl: ["kości"] } },
     { l: "Skeleton", d: "Skelett", a: [], f: "701_Axial_Skeleton-01.jpg", h: [], t: "Gerüst des Körpers aus rund 206 Knochen, gegliedert in Achsen- und Extremitätenskelett. Es stützt den Körper, schützt die inneren Organe und ermöglicht mit den Muskeln die Bewegung." },
-    { l: "Vertebra", d: "Wirbel", a: [], f: "718_Vertebra.jpg", h: [], t: "Knochen der Wirbelsäule aus Wirbelkörper und Wirbelbogen mit Fortsätzen für Muskeln und Gelenke. Die übereinanderliegenden Wirbellöcher bilden den Wirbelkanal für das Rückenmark." },
-    { l: "Articulatio", d: "Gelenk", a: ["Gelenke"], f: "907_Synovial_Joints.jpg", h: [], t: "Verbindung zwischen Knochen. Ein echtes Gelenk hat einen Gelenkspalt mit Gelenkflüssigkeit, knorpelüberzogene Gelenkflächen und eine Gelenkkapsel." },
-    { l: "Dens", d: "Zahn", a: ["Zähne"], f: "2409_Tooth.jpg", h: [], t: "Harter Teil des Kauapparats, mit seiner Wurzel im Kieferknochen verankert. Er besteht aus Zahnschmelz, Zahnbein (Dentin) und der Pulpa mit Nerven und Gefäßen.", nl: 1 },
+    { l: "Vertebra", d: "Wirbel", a: [], f: "718_Vertebra.jpg", h: [], t: "Knochen der Wirbelsäule aus Wirbelkörper und Wirbelbogen mit Fortsätzen für Muskeln und Gelenke. Die übereinanderliegenden Wirbellöcher bilden den Wirbelkanal für das Rückenmark.", x: { fr: ["vertèbres"], it: ["vertebre"], pl: ["kręgi"] } },
+    { l: "Articulatio", d: "Gelenk", a: ["Gelenke"], f: "907_Synovial_Joints.jpg", h: [], t: "Verbindung zwischen Knochen. Ein echtes Gelenk hat einen Gelenkspalt mit Gelenkflüssigkeit, knorpelüberzogene Gelenkflächen und eine Gelenkkapsel.", x: { fr: ["articulations"], it: ["articolazioni"], pl: ["stawy"] } },
+    { l: "Dens", d: "Zahn", a: ["Zähne"], f: "2409_Tooth.jpg", h: [], t: "Harter Teil des Kauapparats, mit seiner Wurzel im Kieferknochen verankert. Er besteht aus Zahnschmelz, Zahnbein (Dentin) und der Pulpa mit Nerven und Gefäßen.", nl: 1, x: { fr: ["dents"], it: ["denti"], pl: ["zęby"] } },
     { l: "Mamma", d: "Brustdrüse", a: [], f: "2809_Anatomy_of_the_Breast.jpg", h: [], t: "Milchdrüse in der weiblichen Brust. Ihre Drüsenläppchen bilden nach einer Geburt Milch, die über die Milchgänge zur Brustwarze fließt." },
-    { l: "Musculus", d: "Muskel", a: ["Muskeln", "Muskulatur"], f: "1105_Anterior_and_Posterior_Views_of_Muscles.jpg", h: [], t: "Organ aus Muskelfasern, die sich zusammenziehen können. Skelettmuskeln setzen über Sehnen an Knochen an und bewegen so den Körper." },
+    { l: "Musculus", d: "Muskel", a: ["Muskeln", "Muskulatur"], f: "1105_Anterior_and_Posterior_Views_of_Muscles.jpg", h: [], t: "Organ aus Muskelfasern, die sich zusammenziehen können. Skelettmuskeln setzen über Sehnen an Knochen an und bewegen so den Körper.", x: { fr: ["muscles"], it: ["muscoli"], pl: ["mięśnie"] } },
     { l: "Diaphragma", d: "Zwerchfell", a: [], f: "1113_The_Diaphragm.jpg", h: ["Diaphragma"], t: "Kuppelförmige Muskelplatte zwischen Brust- und Bauchhöhle und wichtigster Atemmuskel: Zieht es sich zusammen, flacht es ab, und die Lunge saugt Luft ein." },
     { l: "Vesica urinaria", d: "Harnblase", a: ["Blase"], f: "2605_The_Bladder.jpg", h: [], t: "Muskulöses Hohlorgan im kleinen Becken, das den Harn aus den Harnleitern sammelt – meist 300–500 ml – und über die Harnröhre entleert." },
     { l: "Aorta", d: "Hauptschlagader", a: [], f: "2121_Aorta.jpg", h: ["Aorta ascendens", "Arcus aortae", "Aorta descendens", "Aorta thoracica", "Aorta abdominalis"], t: "Größte Arterie des Körpers. Sie entspringt der linken Herzkammer, zieht im Aortenbogen nach hinten und unten und verteilt das sauerstoffreiche Blut über ihre Äste im ganzen Körper." },
-    { l: "Oesophagus", d: "Speiseröhre", a: [], f: "2412_The_Esophagus.jpg", h: ["Oesophagus"], t: "Etwa 25 cm langer Muskelschlauch, der die Nahrung vom Rachen durch den Brustkorb und das Zwerchfell zum Magen befördert." },
-    { l: "Articulatio genus", d: "Kniegelenk", a: ["Knie"], f: "917_Knee_Joint.jpg", h: [], t: "Größtes Gelenk des Körpers, zwischen Oberschenkelknochen, Schienbein und Kniescheibe. Menisken gleichen die Gelenkflächen aus, Kreuz- und Seitenbänder sichern es bei Beugung und Streckung.", x: { en: ["knee"], es: ["rodilla"], sv: ["knä", "knät"], nb: ["kne", "kneet"] } },
-    { l: "Articulatio humeri", d: "Schultergelenk", a: ["Schulter"], f: "914_Shoulder_Joint.jpg", h: [], t: "Kugelgelenk zwischen Oberarmkopf und Gelenkpfanne des Schulterblatts – das beweglichste Gelenk des Körpers. Es wird vor allem von den Muskeln der Rotatorenmanschette gesichert.", x: { en: ["shoulder"], es: ["hombro"], sv: ["axel", "axeln"], nb: ["skulder", "skulderen"] } },
-    { l: "Articulatio coxae", d: "Hüftgelenk", a: ["Hüfte"], f: "916_Hip_Joint.jpg", h: [], t: "Kugelgelenk zwischen Oberschenkelkopf und Hüftpfanne des Beckens. Die tiefe Pfanne und kräftige Bänder machen es sehr stabil; es überträgt das Gewicht des Rumpfes auf die Beine.", x: { en: ["hip"], es: ["cadera"], sv: ["höft", "höften"], nb: ["hofte", "hoften"] } },
-    { l: "Articulatio cubiti", d: "Ellenbogengelenk", a: ["Ellenbogen", "Ellbogen", "Ellbogengelenk"], f: "915_Elbow_Joint.jpg", h: [], t: "Zusammengesetztes Gelenk zwischen Oberarmknochen, Elle und Speiche. Es beugt und streckt den Unterarm und ermöglicht mit dem Speichenkopf das Drehen der Hand.", x: { en: ["elbow"], es: ["codo"], sv: ["armbåge", "armbågen"], nb: ["albue", "albuen"] } },
-    { l: "Articulatio temporomandibularis", d: "Kiefergelenk", a: [], f: "913_Tempomandibular_Joint.jpg", h: [], t: "Gelenk zwischen Unterkieferköpfchen und Schläfenbein, mit einer Knorpelscheibe (Discus) dazwischen. Beide Seiten arbeiten beim Öffnen, Schließen und Mahlen zusammen.", x: { en: ["jaw joint", "tmj"], es: ["atm"] } },
-    { l: "Manus", d: "Hand", a: ["Hände"], f: "806_Hand_and_Wrist.jpg", h: [], t: "Endabschnitt des Arms aus Handwurzel, Mittelhand und Fingern – insgesamt 27 Knochen. Der gegenüberstellbare Daumen macht kraftvolles wie feines Greifen möglich." },
-    { l: "Pes", d: "Fuß", a: ["Fuss", "Füße"], f: "812_Bones_of_the_Foot.jpg", h: [], t: "Endabschnitt des Beins aus Fußwurzel, Mittelfuß und Zehen – insgesamt 26 Knochen. Seine Gewölbe federn das Körpergewicht beim Stehen und Gehen ab." },
-    { l: "M. biceps brachii", d: "Zweiköpfiger Armmuskel", a: ["Bizeps", "Biceps", "Bizepsmuskel"], f: "1101_Biceps_Muscle.jpg", h: ["M. biceps brachii (Agonist)"], t: "Zweiköpfiger Muskel an der Vorderseite des Oberarms. Er beugt den Ellenbogen und dreht den Unterarm nach außen (Supination); die Sehne seines langen Kopfes zieht durch das Schultergelenk.", x: { es: ["bíceps"] } },
-    { l: "M. triceps brachii", d: "Dreiköpfiger Armmuskel", a: ["Trizeps", "Triceps", "Trizepsmuskel"], f: "1120_Muscles_that_Move_the_Forearm.jpg", h: ["M. triceps brachii", "M. triceps brachii, Caput laterale", "M. triceps brachii, Caput longum"], t: "Dreiköpfiger Muskel an der Rückseite des Oberarms und wichtigster Strecker des Ellenbogens. Seine gemeinsame Sehne setzt am Olecranon der Elle an.", x: { es: ["tríceps"] } },
-    { l: "M. quadriceps femoris", d: "Vierköpfiger Oberschenkelmuskel", a: ["Quadrizeps", "Quadriceps", "Quadrizepsmuskel"], f: "1122_Gluteal_Muscles_that_Move_the_Femur.jpg", h: ["M. rectus femoris", "M. vastus medialis", "M. vastus lateralis", "Tendo m. quadricipitis femoris"], t: "Großer Muskel an der Vorderseite des Oberschenkels aus vier Köpfen (Rectus femoris und drei Vasti). Er ist der einzige Strecker des Kniegelenks; seine Sehne umfasst die Kniescheibe.", x: { es: ["cuádriceps"] } },
+    { l: "Oesophagus", d: "Speiseröhre", a: [], f: "2412_The_Esophagus.jpg", h: ["Oesophagus"], t: "Etwa 25 cm langer Muskelschlauch, der die Nahrung vom Rachen durch den Brustkorb und das Zwerchfell zum Magen befördert.", x: { fr: ["oesophage"] } },
+    { l: "Articulatio genus", d: "Kniegelenk", a: ["Knie"], f: "917_Knee_Joint.jpg", h: [], t: "Größtes Gelenk des Körpers, zwischen Oberschenkelknochen, Schienbein und Kniescheibe. Menisken gleichen die Gelenkflächen aus, Kreuz- und Seitenbänder sichern es bei Beugung und Streckung.", x: { en: ["knee"], es: ["rodilla"], sv: ["knä", "knät"], nb: ["kne", "kneet"], fr: ["genou"], it: ["ginocchio"], pl: ["kolano"] } },
+    { l: "Articulatio humeri", d: "Schultergelenk", a: ["Schulter"], f: "914_Shoulder_Joint.jpg", h: [], t: "Kugelgelenk zwischen Oberarmkopf und Gelenkpfanne des Schulterblatts – das beweglichste Gelenk des Körpers. Es wird vor allem von den Muskeln der Rotatorenmanschette gesichert.", x: { en: ["shoulder"], es: ["hombro"], sv: ["axel", "axeln"], nb: ["skulder", "skulderen"], fr: ["épaule"], it: ["spalla"], pl: ["bark", "ramię"] } },
+    { l: "Articulatio coxae", d: "Hüftgelenk", a: ["Hüfte"], f: "916_Hip_Joint.jpg", h: [], t: "Kugelgelenk zwischen Oberschenkelkopf und Hüftpfanne des Beckens. Die tiefe Pfanne und kräftige Bänder machen es sehr stabil; es überträgt das Gewicht des Rumpfes auf die Beine.", x: { en: ["hip"], es: ["cadera"], sv: ["höft", "höften"], nb: ["hofte", "hoften"], fr: ["hanche"], it: ["anca"], pl: ["biodro"] } },
+    { l: "Articulatio cubiti", d: "Ellenbogengelenk", a: ["Ellenbogen", "Ellbogen", "Ellbogengelenk"], f: "915_Elbow_Joint.jpg", h: [], t: "Zusammengesetztes Gelenk zwischen Oberarmknochen, Elle und Speiche. Es beugt und streckt den Unterarm und ermöglicht mit dem Speichenkopf das Drehen der Hand.", x: { en: ["elbow"], es: ["codo"], sv: ["armbåge", "armbågen"], nb: ["albue", "albuen"], fr: ["coude"], it: ["gomito"], pl: ["łokieć"] } },
+    { l: "Articulatio temporomandibularis", d: "Kiefergelenk", a: [], f: "913_Tempomandibular_Joint.jpg", h: [], t: "Gelenk zwischen Unterkieferköpfchen und Schläfenbein, mit einer Knorpelscheibe (Discus) dazwischen. Beide Seiten arbeiten beim Öffnen, Schließen und Mahlen zusammen.", x: { en: ["jaw joint", "tmj"], es: ["atm"], fr: ["atm"], it: ["atm"], pl: ["staw żuchwowy"] } },
+    { l: "Manus", d: "Hand", a: ["Hände"], f: "806_Hand_and_Wrist.jpg", h: [], t: "Endabschnitt des Arms aus Handwurzel, Mittelhand und Fingern – insgesamt 27 Knochen. Der gegenüberstellbare Daumen macht kraftvolles wie feines Greifen möglich.", x: { fr: ["mains"], it: ["mani"], pl: ["ręce", "dłoń"] } },
+    { l: "Pes", d: "Fuß", a: ["Fuss", "Füße"], f: "812_Bones_of_the_Foot.jpg", h: [], t: "Endabschnitt des Beins aus Fußwurzel, Mittelfuß und Zehen – insgesamt 26 Knochen. Seine Gewölbe federn das Körpergewicht beim Stehen und Gehen ab.", x: { fr: ["pieds"], it: ["piedi"], pl: ["stopy"] } },
+    { l: "M. biceps brachii", d: "Zweiköpfiger Armmuskel", a: ["Bizeps", "Biceps", "Bizepsmuskel"], f: "1101_Biceps_Muscle.jpg", h: ["M. biceps brachii (Agonist)"], t: "Zweiköpfiger Muskel an der Vorderseite des Oberarms. Er beugt den Ellenbogen und dreht den Unterarm nach außen (Supination); die Sehne seines langen Kopfes zieht durch das Schultergelenk.", x: { es: ["bíceps"], fr: ["biceps"], it: ["bicipite"], pl: ["biceps"] } },
+    { l: "M. triceps brachii", d: "Dreiköpfiger Armmuskel", a: ["Trizeps", "Triceps", "Trizepsmuskel"], f: "1120_Muscles_that_Move_the_Forearm.jpg", h: ["M. triceps brachii", "M. triceps brachii, Caput laterale", "M. triceps brachii, Caput longum"], t: "Dreiköpfiger Muskel an der Rückseite des Oberarms und wichtigster Strecker des Ellenbogens. Seine gemeinsame Sehne setzt am Olecranon der Elle an.", x: { es: ["tríceps"], fr: ["triceps"], it: ["tricipite"], pl: ["triceps"] } },
+    { l: "M. quadriceps femoris", d: "Vierköpfiger Oberschenkelmuskel", a: ["Quadrizeps", "Quadriceps", "Quadrizepsmuskel"], f: "1122_Gluteal_Muscles_that_Move_the_Femur.jpg", h: ["M. rectus femoris", "M. vastus medialis", "M. vastus lateralis", "Tendo m. quadricipitis femoris"], t: "Großer Muskel an der Vorderseite des Oberschenkels aus vier Köpfen (Rectus femoris und drei Vasti). Er ist der einzige Strecker des Kniegelenks; seine Sehne umfasst die Kniescheibe.", x: { es: ["cuádriceps"], fr: ["quadriceps"], it: ["quadricipite"], pl: ["czworogłowy uda"] } },
     { l: "Cranium", d: "Schädel", a: ["Schaedel"], f: "704_Skull-01.jpg", h: [], t: "Knöcherne Kapsel des Kopfes aus Hirnschädel (Neurocranium) und Gesichtsschädel (Viscerocranium). Er schützt Gehirn und Sinnesorgane; bis auf den Unterkiefer sind seine Knochen fest miteinander verbunden." },
-    { l: "Mandibula", d: "Unterkiefer", a: ["Kiefer"], f: "726_Mandible.jpg", h: [], t: "Hufeisenförmiger Knochen, der die unteren Zähne trägt. Als einziger frei beweglicher Schädelknochen ist er über die beiden Kiefergelenke mit den Schläfenbeinen verbunden.", x: { en: ["jaw", "lower jaw"], sv: ["käke", "käken"], nb: ["kjeve", "kjeven"] } },
-    { l: "Articulatio radiocarpalis", d: "Handgelenk", a: ["Handgelenke"], f: "806_Hand_and_Wrist.jpg", h: ["Radius", "Ossa carpi"], t: "Verbindung zwischen Unterarm und Hand: proximal zwischen Speiche und der ersten Reihe der Handwurzelknochen, distal zwischen den beiden Reihen der Handwurzelknochen. Es beugt und streckt die Hand und neigt sie zur Daumen- und zur Kleinfingerseite.", x: { en: ["wrist"], es: ["muñeca"], sv: ["handled", "handlov", "handloven"], nb: ["håndledd"] } },
-    { l: "Articulatio talocruralis", d: "Sprunggelenk", a: ["Sprunggelenke", "Oberes Sprunggelenk"], f: "919_Ankle_Feet_Joints.jpg", h: [], t: "Das obere Sprunggelenk verbindet Schienbein und Wadenbein mit dem Sprungbein (Talus) und hebt und senkt den Fuß. Das untere Sprunggelenk unter dem Sprungbein kantet den Fuß nach innen und außen.", x: { en: ["ankle"], es: ["tobillo"], sv: ["fotled", "vrist"], nb: ["ankel", "ankelen"] } },
-    { l: "Nervus", d: "Nerv", a: ["Nerven"], f: "1319_Nerve_StructureN.jpg", h: [], t: "Strang aus vielen Nervenfasern (Axonen), die von Bindegewebshüllen zu Bündeln zusammengefasst sind. Nerven leiten Signale zwischen Gehirn und Rückenmark und dem übrigen Körper – zu den Muskeln hin und von den Sinnesorganen her." },
-    { l: "Tendo", d: "Sehne", a: ["Sehnen"], f: "1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes.jpg", h: ["Tendo calcaneus"], t: "Strang aus straffem, kollagenem Bindegewebe, der einen Muskel am Knochen befestigt und seine Zugkraft auf ihn überträgt. Die kräftigste Sehne des Körpers ist die Achillessehne an der Ferse." },
-    { l: "Valvae cordis", d: "Herzklappen", a: ["Herzklappe"], f: "2011_Heart_Valves.jpg", h: ["Valva tricuspidalis", "Valva mitralis", "Valva aortae", "Valva trunci pulmonalis"], t: "Die vier Ventile des Herzens: Trikuspidal- und Mitralklappe zwischen Vorhöfen und Kammern (Segelklappen), Pulmonal- und Aortenklappe am Ausgang der Kammern (Taschenklappen). Sie lassen das Blut nur in eine Richtung strömen.", x: { en: ["heart valve"], es: ["válvula cardíaca"], sv: ["hjärtklaff", "hjärtklaffar"], nb: ["hjerteklaff", "hjerteklaffer"] } },
-    { l: "Tonsillae", d: "Mandeln", a: ["Mandel", "Tonsillen", "Tonsille"], f: "2209_Location_and_History_of_Tonsils.jpg", h: ["Tonsilla palatina", "Tonsilla pharyngea", "Tonsilla lingualis"], t: "Ansammlungen von lymphatischem Gewebe am Übergang von Mund und Nase in den Rachen: Gaumen-, Rachen- und Zungenmandel. Als lymphatischer Rachenring wehren sie Krankheitserreger früh ab.", x: { en: ["tonsil"], es: ["amígdala"], sv: ["mandel", "mandlar", "halsmandel", "halsmandlar", "tonsill", "tonsiller"], nb: ["mandel", "mandler"] } },
-    { l: "Costae", d: "Rippen", a: ["Rippe"], f: "721_Rib_Cage.jpg", h: [], t: "Gebogene, flache Knochen, die den Brustkorb bilden. Die 12 Rippenpaare sind hinten gelenkig mit der Brustwirbelsäule verbunden, vorn meist über Knorpel mit dem Brustbein; sie schützen die Brustorgane und heben sich beim Einatmen." },
-    { l: "Digiti manus", d: "Finger", a: [], f: "806_Hand_and_Wrist.jpg", h: ["Pollex", "Index", "Digitus medius", "Digitus anularis", "Digitus minimus"], t: "Jeder Finger besteht aus drei Gliedern (Grund-, Mittel- und Endglied), nur der Daumen aus zwei. Bewegt werden sie von langen Unterarmmuskeln über Sehnen und von den kurzen Handmuskeln.", x: { en: ["finger"], es: ["dedo", "dedos"], sv: ["finger", "fingrar"], nb: ["finger", "fingre"] } },
-    { l: "Digiti pedis", d: "Zehen", a: ["Zehe"], f: "812_Bones_of_the_Foot.jpg", h: ["Phalanges"], t: "Jede Zehe besteht aus drei Gliedern, nur die Großzehe aus zwei. Beim Gehen drücken sie den Fuß vom Boden ab und helfen, das Gleichgewicht zu halten.", x: { en: ["toe"], es: ["dedo del pie", "dedos del pie"], sv: ["tå", "tår"], nb: ["tå", "tær"] } },
+    { l: "Mandibula", d: "Unterkiefer", a: ["Kiefer"], f: "726_Mandible.jpg", h: [], t: "Hufeisenförmiger Knochen, der die unteren Zähne trägt. Als einziger frei beweglicher Schädelknochen ist er über die beiden Kiefergelenke mit den Schläfenbeinen verbunden.", x: { en: ["jaw", "lower jaw"], sv: ["käke", "käken"], nb: ["kjeve", "kjeven"], fr: ["mâchoire"], it: ["mascella"], pl: ["szczęka dolna"] } },
+    { l: "Articulatio radiocarpalis", d: "Handgelenk", a: ["Handgelenke"], f: "806_Hand_and_Wrist.jpg", h: ["Radius", "Ossa carpi"], t: "Verbindung zwischen Unterarm und Hand: proximal zwischen Speiche und der ersten Reihe der Handwurzelknochen, distal zwischen den beiden Reihen der Handwurzelknochen. Es beugt und streckt die Hand und neigt sie zur Daumen- und zur Kleinfingerseite.", x: { en: ["wrist"], es: ["muñeca"], sv: ["handled", "handlov", "handloven"], nb: ["håndledd"], fr: ["poignet"], it: ["polso"], pl: ["nadgarstek"] } },
+    { l: "Articulatio talocruralis", d: "Sprunggelenk", a: ["Sprunggelenke", "Oberes Sprunggelenk"], f: "919_Ankle_Feet_Joints.jpg", h: [], t: "Das obere Sprunggelenk verbindet Schienbein und Wadenbein mit dem Sprungbein (Talus) und hebt und senkt den Fuß. Das untere Sprunggelenk unter dem Sprungbein kantet den Fuß nach innen und außen.", x: { en: ["ankle"], es: ["tobillo"], sv: ["fotled", "vrist"], nb: ["ankel", "ankelen"], fr: ["cheville"], it: ["caviglia"], pl: ["kostka"] } },
+    { l: "Nervus", d: "Nerv", a: ["Nerven"], f: "1319_Nerve_StructureN.jpg", h: [], t: "Strang aus vielen Nervenfasern (Axonen), die von Bindegewebshüllen zu Bündeln zusammengefasst sind. Nerven leiten Signale zwischen Gehirn und Rückenmark und dem übrigen Körper – zu den Muskeln hin und von den Sinnesorganen her.", x: { fr: ["nerfs"], it: ["nervi"], pl: ["nerwy"] } },
+    { l: "Tendo", d: "Sehne", a: ["Sehnen"], f: "1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes.jpg", h: ["Tendo calcaneus"], t: "Strang aus straffem, kollagenem Bindegewebe, der einen Muskel am Knochen befestigt und seine Zugkraft auf ihn überträgt. Die kräftigste Sehne des Körpers ist die Achillessehne an der Ferse.", x: { fr: ["tendons"], it: ["tendini"], pl: ["ścięgna"] } },
+    { l: "Valvae cordis", d: "Herzklappen", a: ["Herzklappe"], f: "2011_Heart_Valves.jpg", h: ["Valva tricuspidalis", "Valva mitralis", "Valva aortae", "Valva trunci pulmonalis"], t: "Die vier Ventile des Herzens: Trikuspidal- und Mitralklappe zwischen Vorhöfen und Kammern (Segelklappen), Pulmonal- und Aortenklappe am Ausgang der Kammern (Taschenklappen). Sie lassen das Blut nur in eine Richtung strömen.", x: { en: ["heart valve"], es: ["válvula cardíaca"], sv: ["hjärtklaff", "hjärtklaffar"], nb: ["hjerteklaff", "hjerteklaffer"], fr: ["valve cardiaque"], it: ["valvola cardiaca"], pl: ["zastawka serca"] } },
+    { l: "Tonsillae", d: "Mandeln", a: ["Mandel", "Tonsillen", "Tonsille"], f: "2209_Location_and_History_of_Tonsils.jpg", h: ["Tonsilla palatina", "Tonsilla pharyngea", "Tonsilla lingualis"], t: "Ansammlungen von lymphatischem Gewebe am Übergang von Mund und Nase in den Rachen: Gaumen-, Rachen- und Zungenmandel. Als lymphatischer Rachenring wehren sie Krankheitserreger früh ab.", x: { en: ["tonsil"], es: ["amígdala"], sv: ["mandel", "mandlar", "halsmandel", "halsmandlar", "tonsill", "tonsiller"], nb: ["mandel", "mandler"], fr: ["amygdale", "amygdales"], it: ["tonsilla"], pl: ["migdałek"] } },
+    { l: "Costae", d: "Rippen", a: ["Rippe"], f: "721_Rib_Cage.jpg", h: [], t: "Gebogene, flache Knochen, die den Brustkorb bilden. Die 12 Rippenpaare sind hinten gelenkig mit der Brustwirbelsäule verbunden, vorn meist über Knorpel mit dem Brustbein; sie schützen die Brustorgane und heben sich beim Einatmen.", x: { fr: ["côte"], it: ["costa", "costola", "costole"], pl: ["żebro"] } },
+    { l: "Digiti manus", d: "Finger", a: [], f: "806_Hand_and_Wrist.jpg", h: ["Pollex", "Index", "Digitus medius", "Digitus anularis", "Digitus minimus"], t: "Jeder Finger besteht aus drei Gliedern (Grund-, Mittel- und Endglied), nur der Daumen aus zwei. Bewegt werden sie von langen Unterarmmuskeln über Sehnen und von den kurzen Handmuskeln.", x: { en: ["finger"], es: ["dedo", "dedos"], sv: ["finger", "fingrar"], nb: ["finger", "fingre"], fr: ["doigt", "doigts"], it: ["dito", "dita"], pl: ["palec", "palce"] } },
+    { l: "Digiti pedis", d: "Zehen", a: ["Zehe"], f: "812_Bones_of_the_Foot.jpg", h: ["Phalanges"], t: "Jede Zehe besteht aus drei Gliedern, nur die Großzehe aus zwei. Beim Gehen drücken sie den Fuß vom Boden ab und helfen, das Gleichgewicht zu halten.", x: { en: ["toe"], es: ["dedo del pie", "dedos del pie"], sv: ["tå", "tår"], nb: ["tå", "tær"], fr: ["orteil", "orteils"], it: ["dito del piede", "dita del piede"], pl: ["palec stopy", "palce stopy"] } },
   ],
   // the main structure a search means (its name whole, a plural, or a name not yet typed to the end: one letter missing,
   // two from four letters on) -> as atlasHit
@@ -21327,7 +21384,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
       } catch {}
     };
   }, []);
-  const vLang = { "de-DE": "de", "en-US": "en", "es-ES": "es", "sv-SE": "sv", "nb-NO": "nb" }[termVoice()] || "de",
+  const vLang = LANGS.find((l) => VOICE_LANG[l] === termVoice()) || "de",
     ap = appleTouch(),
     pad = ap && (/iPad/.test(navigator.userAgent) || navigator.platform === "MacIntel"),
     cur = findVoice(vl, s.voiceUri) || vl[0] || null,
@@ -21344,7 +21401,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
     own = VOICES.length > 1 && TERM_LANG !== "nb",
     now = rec ? (own ? recVoice() : VOICES[0]) : !1,
     opts = [...(own ? VOICES.map((k) => [k, { klar: _T("Frau, klar"), sanft: _T("Frau, sanft"), mann: _T("Mann") }[k]]) : [[VOICES[0], _T("App-Stimme")]]), [!1, devName]],
-    probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren" }[TERM_LANG] || "Musculus sternocleidomastoideus"),
+    probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren", la: "Musculus sternocleidomastoideus" }[TERM_LANG] || nameIn(TERM_LANG, "M. sternocleidomastoideus", "Kopfwender")),
     hint = rec
       ? _T("Die Stimmen der App sind künstlich.") +
         (!appVoice()
@@ -21753,7 +21810,7 @@ function Switch({ on: s, onChange: r, label: o }) {
 // in Spanish, the terms in Latin and German). A change starts the app anew in it
 function LangCard() {
   const cur = LANGS.includes(LANG_SET.ui) ? LANG_SET.ui : null,
-    ex = { la: "Os coxae", de: "H\xFCftbein", en: "Hip bone", es: "Hueso coxal", sv: "H\xF6ftbenet", nb: "Hoftebeinet" },
+    ex = { la: "Os coxae", de: "H\xFCftbein", en: "Hip bone", es: "Hueso coxal", sv: "H\xF6ftbenet", nb: "Hoftebeinet", fr: "Os coxal", it: "Osso dell'anca", pl: "Kość miedniczna" },
     row = (k, on, title, sub, go) =>
       React.createElement(
         "button",
@@ -29144,12 +29201,14 @@ const LA_ABBR = [
     [/\bNucl\./g, "Nucleus"], [/\bGll\./g, "Glandulae"], [/\bGl\./g, "Glandula"], [/\bRr\./g, "Rami"], [/\bR\./g, "Ramus"], [/\bTr\./g, "Truncus"], [/\bFor\./g, "Foramen"],
   ],
   // numbers inside a name as they are said: "1. Rippe" (erste), "1:a revbenet" (f\xF6rsta), "1.\xAA costilla" (primera),
-  // "Costa I" (prima), "Os metacarpi V" (quintum)
+  // "1re c\xF4te" (premi\xE8re), "5\xB0 metatarsale" (quinto), "Costa I" (prima), "Os metacarpi V" (quintum)
   ORD = {
     de: "erst zweit dritt viert f\xFCnft sechst siebt acht neunt zehnt elft zw\xF6lft",
     sv: "f\xF6rsta andra tredje fj\xE4rde femte sj\xE4tte sjunde \xE5ttonde nionde tionde elfte tolfte",
     nb: "f\xF8rste andre tredje fjerde femte sjette sjuende \xE5ttende niende tiende ellevte tolvte",
     es: "primer segund tercer cuart quint sext s\xE9ptim octav noven d\xE9cim und\xE9cim duod\xE9cim",
+    fr: "premier deuxième troisième quatrième cinquième sixième septième huitième neuvième dixième onzième douzième",
+    it: "prim second terz quart quint sest settim ottav non decim undicesim dodicesim",
     la: "prim secund terti quart quint sext septim octav non decim undecim duodecim",
   },
   sayNumber = (s) => {
@@ -29162,6 +29221,8 @@ const LA_ABBR = [
     if (l === "sv") return s.replace(/\b(\d+):[ae]\b/g, (m, n) => put(n, m));
     if (l === "nb") return s.replace(/\b(\d+)\.(?= [a-z\xE6\xF8\xE5])/g, (m, n) => put(n, m));
     if (l === "es") return s.replace(/\b(\d+)\.(\xAA|\xBA|as|os)(?= )/g, (m, n, e) => put(n, m, { "\xAA": "a", "\xBA": "o" }[e] || e));
+    if (l === "fr") return s.replace(/\b(\d+)(er|re|es?)(?= )/g, (m, n, e) => (e === "re" ? "première" : put(n, m, e === "es" ? "s" : "")));
+    if (l === "it") return s.replace(/\b(\d+)(\xAA|\xB0|e|i)(?= )/g, (m, n, e) => put(n, m, { "\xAA": "a", "\xB0": "o" }[e] || e));
     return s;
   },
   LA_SMALL = { m: ["musculus", "musculi"], n: ["nervus", "nervi"], a: ["arteria", "arteriae"], v: ["vena", "venae"], nucl: ["nucleus", "nuclei"] },
@@ -29223,7 +29284,24 @@ const LA_ABBR = [
     sv: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF6"], [/qu/g, "kv"], [/z/g, "s"]],
     nb: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF8"], [/qu/g, "kv"], [/z/g, "s"], [/x/g, "ks"]],
     es: [[/sch(?=[eiy]|ae|oe)/g, "squ"], [/ch(?=[eiy]|ae|oe)/g, "qu"], [/ch/g, "c"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1ci"], [/ll/g, "l"], [/ss/g, "s"], [/tt/g, "t"], [/mm/g, "m"], [/nn/g, "n"], [/pp/g, "p"], [/y/g, "i"], [/j/g, "y"], [/^ps/, "s"], [/^pt/, "t"], [/k/g, "c"]],
+    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/k(?=[ei])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
+    // (Polish: ci is another sound, so cy; an s between two vowels is voiced)
+    pl: [
+      [/y/g, "i"], [/ae|oe/g, "e"], [/([aeiou])s(?=[aeiou])/g, "$1z"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
+      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/ci(?=[aeou])/g, "cj"], [/ci/g, "cy"], [/x/g, "ks"], [/v/g, "w"], [/\u0001/g, "ch"],
+    ],
+    // French: what is heard at the end is written ("musculusse", "foram\xE8ne", "ligamintomme"), an open e gets its accent, en and
+    // un before a consonant are said in and on. \u0001: eu as one sound ("neuron")
+    fr: [
+      [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
+      [/cti(?=[aeou\xE9])/g, "xi"], [/([^stx])ti(?=[aeou\xE9])/g, "$1ci"], [/quu/g, "ku"], [/qu(?=[ao])/g, "kou"], [/qu/g, "ku"], [/ngu(?=[ao])/g, "ngou"], [/ngu(?=[ei])/g, "ng\xFC"],
+      [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
+      [/en$/, "\xE8ne"], [/on$/, "onne"], [/([ai])n$/, "$1ne"], [/um$/, "omme"], [/([aei])m$/, "$1mme"], [/er$/, "\xE8re"], [/es$/, "\xE8sse"], [/([rp])s$/, "$1se"], [/([^es])s$/, "$1sse"], [/([tdc])$/, "$1e"],
+      [/ux$/, "ukse"], [/\u0001/g, "eu"],
+    ],
   },
+  // words French says in its own way
+  LA_FR = { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9" },
   latinAs = (w0, l) => {
     let w = w0.toLowerCase();
     // German voices make one sound of -eus and -eum ("glutois"): the stressed one as German writes it ("Glut\xE4us",
@@ -29244,6 +29322,15 @@ const LA_ABBR = [
       }
       w = w.replace(/ae|oe/g, "e");
     }
+    if (l === "it") {
+      // Italian says the last syllable but one louder unless an accent tells otherwise
+      const N = laVowels(w), k = laStress(w, N), s = N[k];
+      N.length > 2 && k < N.length - 2 && s[1] - s[0] === 1 && (w = w.slice(0, s[0]) + { a: "\xE0", e: "\xE8", i: "\xEC", o: "\xF2", u: "\xF9", y: "\xEC" }[w[s[0]]] + w.slice(s[1]));
+      // (the rules look at the letter itself)
+      w = w.replace(/c(?=[\xE8\xEC])/g, "c").replace(/ch(?=[\xE8\xEC])/g, "\u0001").replace(/([^stx])ti(?=[\xE0\xE8\xF2\xF9])/g, "$1zi");
+      return LA_SAY.it.reduce((r, [a, b]) => r.replace(a, b), w).replace(/\u0001/g, "ch");
+    }
+    if (l === "fr" && LA_FR[w]) return LA_FR[w];
     return (LA_SAY[l] || []).reduce((r, [a, b]) => r.replace(a, b), w);
   },
   // the names that are not Latin although Latin is learnt: concepts without a Latin term ("Anatomical position")
@@ -29391,7 +29478,7 @@ const LA_ABBR = [
       p && p.catch && p.catch(() => {});
     } catch {}
   },
-  // the app's own voices: the names as recordings (stimme/<voice>/), spoken by artificial voices in all five languages. They
+  // the app's own voices: the names as recordings (stimme/<voice>/), spoken by artificial voices in all languages of the app. They
   // sound the same on every device, and an iPhone's browser plays them on silent, too: its own voice stays mute there, whatever
   // the page asks for, but an audio element is heard. One list for each language and kind of names ("la-de": Latin the German
   // way) says in which pack a name is and how long; packs hold the names of neighbouring lessons. For Norwegian words there is
@@ -32213,7 +32300,7 @@ const TOPICS = [
   EXAM_REGIONS = [{ id: "alle", label: _T("Allgemein"), icon: "\u{1F9CD}" }, ...REGIONS.filter((s) => s.id !== "alle")],
   EXAM_COLOR = "#1864AB",
   gradeFor = (s) => (s >= 0.9 ? 1 : s >= 0.8 ? 2 : s >= 0.7 ? 3 : s >= 0.6 ? 4 : 5),
-  GRADE_TEXT = { 1: _T("sehr gut"), 2: "gut", 3: "befriedigend", 4: "ausreichend", 5: _T("nicht bestanden") },
+  GRADE_TEXT = { 1: _T("sehr gut"), 2: _TC("Note", "gut"), 3: _TC("Note", "befriedigend"), 4: _TC("Note", "ausreichend"), 5: _T("nicht bestanden") },
   fmtTime = (s) => {
     const r = Math.max(0, Math.round(s));
     return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
@@ -33632,7 +33719,7 @@ function MnemonicCard({ m: s, color: r = "#F59F00", open: o = !1 }) {
       React.createElement(
         "div",
         { className: "ana-body" },
-        React.createElement("div", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700, color: inkOf(r), margin: "8px 0 6px", lineHeight: 1.3 } }, "„", s.text, "“"),
+        React.createElement("div", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700, color: inkOf(r), margin: "8px 0 6px", lineHeight: 1.3 } }, QUO[0], s.text, QUO[1]),
         React.createElement("div", { style: { fontSize: 14, color: C.ink, lineHeight: 1.5 } }, s.explain),
       ),
   );
