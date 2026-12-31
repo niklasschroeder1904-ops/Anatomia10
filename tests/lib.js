@@ -1,6 +1,8 @@
 // helper of the browser tests (Playwright). The app has to be served: python3 -m http.server 8817 --bind 127.0.0.1 (in the
 // folder of the repository). PORT or BASE: where; LANGS: which languages, e.g. LANGS=fr,it; PIC: a folder for screenshots
-const { chromium } = require("playwright"),
+const pw = require("playwright"),
+  // ENGINE=webkit: in Safari's engine, where Playwright has it
+  engine = pw[process.env.ENGINE || "chromium"],
   fs = require("fs"),
   path = require("path");
 const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORT || 8817}`,
@@ -20,7 +22,7 @@ const check = (name, ok, more) => {
   ok ? good++ : (bad++, console.log("BAD", name, more === undefined ? "" : JSON.stringify(more).slice(0, 1800)));
   return !!ok;
 };
-const start = () => chromium.launch();
+const start = () => engine.launch();
 // o: ui (language), term and name (language of the names), state (the progress), w, h, dpr, dark, still (less motion), sw
 async function open(b, o = {}) {
   const ui = o.ui || "de",
@@ -35,7 +37,7 @@ async function open(b, o = {}) {
       serviceWorkers: o.sw ? "allow" : "block",
     },
     // dir: a browser of its own that keeps its files there (in the others the memory is all there is for them)
-    c = o.dir ? await chromium.launchPersistentContext(o.dir, set) : await b.newContext(set),
+    c = o.dir ? await engine.launchPersistentContext(o.dir, set) : await b.newContext(set),
     p = await c.newPage();
   p.ctx = c;
   p.err = [];
@@ -135,4 +137,122 @@ const look = () => {
   });
   return { forms: T.filter((t) => /\[[^\]]*\|[^\]]*\]|\{\d\}|undefined|NaN|\[object/.test(t)).slice(0, 5), over: document.documentElement.scrollWidth - innerWidth, cut, len: T.join("").length };
 };
-module.exports = { BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };
+// the question on show, out of React's own tree
+const now = () => {
+  const el = document.getElementById("ana-screen"),
+    key = Object.keys(el).find((k) => k.startsWith("__reactFiber"));
+  let f = el[key];
+  while (f.return) f = f.return;
+  f = f.stateNode.current;
+  let hit = null;
+  const walk = (x) => {
+    for (; x && !hit; x = x.sibling) {
+      if (x.type && x.type.name === "QuizScreen") return void (hit = x);
+      walk(x.child);
+    }
+  };
+  walk(f);
+  if (!hit) return null;
+  const H = [];
+  for (let h = hit.memoizedState; h; h = h.next) H.push(h.memoizedState);
+  const qs = H.find((x) => Array.isArray(x) && x.length && x[0] && x[0].prompt),
+    q = qs[H[0]];
+  return { m: H[0], n: qs.length, kind: q.kind || "choice", retry: !!q.retry, la: q.item && q.item.la, de: q.item && q.item.de, id: q.item && q.item.id, prompt: q.prompt, pairs: q.pairs && q.pairs.length, steps: q.steps && q.steps.length, cards: q.cards && q.cards.length, a: q.mark && (q.mark.a || [q.mark.b[0] + q.mark.b[2] / 2, q.mark.b[1] + q.mark.b[3] / 2]), explain: q.explain };
+};
+const tap = (p, sel, k = 0) =>
+  p.evaluate(
+    ([sel, k]) => {
+      const e = document.querySelectorAll(sel)[k];
+      return e ? (e.scrollIntoView({ block: "center" }), e.click(), !0) : !1;
+    },
+    [sel, k],
+  );
+const press = (p, ...T) =>
+  p.evaluate((T) => {
+    const b = [...document.querySelectorAll("button")].reverse().find((b) => T.some((t) => b.textContent.trim() === _T(t)) && !b.disabled);
+    return b ? (b.click(), !0) : !1;
+  }, T);
+async function answer(p, q, ok) {
+  const wait = (ms) => p.waitForTimeout(ms);
+  if (q.kind === "type") {
+    await p.fill("[data-type-input]", ok ? (Math.random() < 0.5 ? q.la : q.de) : "xyzxyz");
+    await press(p, "Antwort prüfen");
+  } else if (q.kind === "multi") {
+    const n = await p.evaluate(() => document.querySelectorAll('[data-mok="1"]').length);
+    for (let k = 0; k < (ok ? n : 1); k++) await tap(p, '[data-mok="1"]', k);
+    if (!ok) await tap(p, "[data-multi]:not([data-mok])");
+    await wait(60);
+    await press(p, "Antwort prüfen");
+  } else if (q.kind === "pairs") {
+    if (!ok) for (let k = 0; k < 2; k++) (await tap(p, `[data-pair="l${k}"]`), await wait(40), await tap(p, `[data-pair="r${(k + 1) % q.pairs}"]`), await wait(60));
+    for (let k = 0; k < q.pairs; k++) (await tap(p, `[data-pair="l${k}"]`), await wait(40), await tap(p, `[data-pair="r${k}"]`), await wait(60));
+  } else if (q.kind === "swipe") {
+    for (let k = 0; k < q.cards; k++) {
+      await tap(p, ok ? '[data-swipe][data-ok="1"]' : "button[data-swipe]:not([data-ok])");
+      await wait(720);
+    }
+  } else if (q.kind === "order") {
+    // (one tap picks a row up, the next puts it there; a wrong answer: the last one on top)
+    const want = ok ? [...Array(q.steps).keys()] : [q.steps - 1, ...Array(q.steps - 1).keys()],
+      at = (k) =>
+        p.evaluate((k) => {
+          const e = [...document.querySelectorAll("[data-step]")].find((x) => x.dataset.step === String(k));
+          e.scrollIntoView({ block: "center" });
+          const r = e.getBoundingClientRect();
+          return [[...document.querySelectorAll("[data-step]")].indexOf(e), r.left + 40, r.top + r.height / 2];
+        }, k),
+      nth = (i) => p.evaluate((i) => +document.querySelectorAll("[data-step]")[i].dataset.step, i);
+    for (let i = 0; i < want.length; i++) {
+      let [j, x, y] = await at(want[i]);
+      if (j === i) continue;
+      await p.mouse.click(x, y);
+      await wait(50);
+      [j, x, y] = await at(await nth(i));
+      await p.mouse.click(x, y);
+      await wait(50);
+    }
+    await press(p, "Antwort prüfen");
+  } else if (q.kind === "point") {
+    const r = await p.evaluate(() => {
+      const im = [...document.querySelectorAll("#ana-screen img")].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+      im.closest('[style*="overflow"]').scrollIntoView({ block: "center" });
+      const a = im.getBoundingClientRect(),
+        // what of the picture is on show
+        f = [a.left, a.top, a.right, a.bottom];
+      for (let e = im.parentElement; e && e !== document.body; e = e.parentElement)
+        if (getComputedStyle(e).overflow !== "visible") {
+          const b = e.getBoundingClientRect();
+          f[0] = Math.max(f[0], b.left);
+          f[1] = Math.max(f[1], b.top);
+          f[2] = Math.min(f[2], b.right);
+          f[3] = Math.min(f[3], b.bottom);
+        }
+      return { l: a.left, t: a.top, w: a.width, h: a.height, f };
+    });
+    // (a wrong one: the corner of what is on show that is furthest away)
+    const T = [r.l + q.a[0] * r.w, r.t + q.a[1] * r.h],
+      far = [r.f[0] + 12, r.f[2] - 12].flatMap((x) => [r.f[1] + 12, r.f[3] - 12].map((y) => [x, y])).sort((a, b) => Math.hypot(b[0] - T[0], b[1] - T[1]) - Math.hypot(a[0] - T[0], a[1] - T[1]))[0],
+      pt = ok ? T : far;
+    await p.mouse.click(...pt);
+    // (a double tap would zoom: one tap counts a moment later)
+    await wait(420);
+  } else if (q.kind === "error") {
+    // (the picture takes the tap: the name nearest to it counts)
+    const c = await p.evaluate((sel) => {
+      const e = document.querySelector(sel);
+      e.scrollIntoView({ block: "center" });
+      const r = e.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    }, ok ? '[data-chip-bad="1"]' : "[data-chip]:not([data-chip-bad])");
+    await p.mouse.click(...c);
+    await wait(420);
+  } else {
+    await p.evaluate((ok) => {
+      const o = document.querySelector('[data-ok="1"]'),
+        e = ok ? o : o && [...o.parentElement.children].find((x) => x !== o && !x.disabled);
+      e && (e.scrollIntoView({ block: "center" }), e.click());
+    }, ok);
+  }
+  await wait(140);
+}
+module.exports = { now, tap, press, answer, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };

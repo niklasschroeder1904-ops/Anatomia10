@@ -1,0 +1,263 @@
+// the small films of the app: which come after a round and on the menu, in which order, and what follows them; that their words fit in
+// every language; what is left of them for people who want less motion; and the small ones (padlock, medal, crown, the mascot after a run
+// of right answers, the vertebra on the learning path)
+const { LANGS, GUEST, ymd, start, open, check, end, pool, look, lessonsOf, now, press, answer } = require("./lib.js");
+// node tests/scenes.js [chain|pages|less|small]: only that part. PIC=folder: also photos of the moments in FILM
+const part = process.argv[2],
+  PIC = process.env.PIC,
+  FILM = { level: [0.6, 1.25, 1.6, 2.2], gift: [0.5, 1.25, 1.6, 2.4], iced: [0.6, 1.3, 1.6, 2.4], "three stars": [0.5, 1.1, 1.7], "one star": [1.1], exam: [0.5, 0.9, 1.3], heart: [0.7, 1.5, 2.6], lock: [0.3, 0.62, 0.9, 1.4, 1.75], medal: [0.3, 0.8, 1.4, 2.4] },
+  run = (n, L, k, f) => pool(!part || part === n ? L : [], k, f),
+  ON = () => (window.__anaFlame = 1),
+  // which of the pages is on show
+  at = () => {
+    const a = document.querySelector("[data-scene]"),
+      f = document.querySelector("[data-flame-page]");
+    return a ? a.dataset.scene : f ? "flame" : document.querySelector('[data-tabbar]:not([data-tabbar="off"])') ? "home" : REPORT.route || "?";
+  },
+  // more in the progress of the running app
+  put = (x) => {
+    const el = document.getElementById("ana-screen"),
+      find = (y) => {
+        for (; y; y = y.sibling) {
+          if (y.type && y.type.name === "AnatomiaApp") return y;
+          const z = find(y.child);
+          if (z) return z;
+        }
+        return null;
+      };
+    let f = el[Object.keys(el).find((k) => k.startsWith("__reactFiber"))];
+    while (f.return) f = f.return;
+    find(f.stateNode.current).memoizedState.queue.dispatch((s) => ({ ...s, ...x }));
+  },
+  saved = () => JSON.parse(localStorage.getItem("ana:anatomia-v1") || "{}"),
+  RES = { name: "result", kind: "quiz", lessonId: "oberarmmuskeln", pct: 1, xpGain: 100, color: "#C92A2A", dark: "#A61E1E", wrong: [], bonus: 10 },
+  FAIL = { name: "fail", lessonId: "oberarmmuskeln", xpGain: 12, right: 3, total: 8 },
+  EXAM = { name: "examresult", result: { correct: 18, total: 20, answers: [], seconds: 400 }, cfg: {}, xpGain: 120, coins: 40 },
+  PHYS = { name: "physresult", result: { L: [1, 1, 1, 0].map((ok, i) => ({ ok: !!ok, a: ok ? 0 : 1, q: { id: "t" + i, t: "herz", q: "?", o: ["a", "b", "c", "d", "e"], r: 0, x: "x" } })), s: 200, timed: 0 }, xpGain: 40, coins: 10 },
+  today = ymd(0);
+// photos of some moments; then its clock goes on
+const film = async (p, n, T) => {
+  if (!PIC || !T) return;
+  for (const t of T) {
+    await p.evaluate((t) => ((window.__scT = t), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), t);
+    await p.shot(`${n}-${String(t).replace(".", "_")}`);
+  }
+  await p.evaluate(() => (window.__scT = null));
+};
+(async () => {
+  const b = await start();
+  console.log(b.browserType().name(), b.version());
+  // ---- the pages after a round, and on the menu
+  const CHAIN = [
+    ["a round with everything", { streak: 10, lastDay: today, xp: 13000, coins: 900 }, RES, { streakNote: { days: 10, daily: 30, pack: 100, packDay: 10 }, levelNote: 7 }, "flame gift level home"],
+    ["a round with nothing", { streak: 10, lastDay: today }, RES, null, "home"],
+    ["hearts used up, a new level", { streak: 3, lastDay: ymd(1) }, FAIL, { levelNote: 5 }, "level home"],
+    ["the menu after a missed day", { streak: 12, lastDay: ymd(2), freezes: 2 }, null, null, "iced home"],
+    ["the menu after two missed days", { streak: 12, lastDay: ymd(3), freezes: 2 }, null, null, "iced home"],
+    ["the menu, an old flame and a level", { streak: 12, lastDay: ymd(1), streakNote: { days: 12, daily: 30, pack: 0 }, levelNote: 4 }, null, null, "level home"],
+    ["the menu, the flame of today", { streak: 5, lastDay: today, streakNote: { days: 5, daily: 20, pack: 50, packDay: 5 } }, null, null, "flame gift home"],
+  ];
+  await run("chain", CHAIN, 3, async ([name, state, route, late, want]) => {
+    const p = await open(b, { state: { ...GUEST, ...state }, init: ON }),
+      seen = [];
+    try {
+      if (route) {
+        await p.go(route, 700);
+        late && (await p.evaluate(put, late));
+        await p.waitForTimeout(200);
+        await press(p, "Zur Übersicht");
+      }
+      for (let i = 0; i < 6; i++) {
+        await p.waitForTimeout(500);
+        const k = await p.evaluate(at);
+        seen.push(k);
+        if (k === "home" || !/^(flame|gift|level|iced)$/.test(k)) break;
+        await p.waitForTimeout(1900);
+        // (a tap opens the package or jumps to the end, the next one goes on)
+        for (let j = 0; j < 5 && (await p.evaluate(at)) === k; j++) {
+          await p.evaluate(() => (document.querySelector("[data-scene-go],[data-flame-go]") || document.body).click());
+          await p.waitForTimeout(350);
+        }
+      }
+      check(`${name}: ${want}`, seen.join(" ") === want, seen);
+      const s = await p.evaluate(saved);
+      check(`${name}: nothing is left to show`, !s.streakNote && !s.levelNote && !s.iceNote, [s.streakNote, s.levelNote, s.iceNote]);
+      if (/missed/.test(name)) check(`${name}: the streak is kept`, s.streak === 12 && s.freezes === (/two/.test(name) ? 0 : 1), [s.streak, s.freezes]);
+      check(`${name}: no errors`, !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 3)]);
+    } catch (e) {
+      check(`${name}: went through`, !1, String(e).slice(0, 300));
+    }
+    await p.ctx.close();
+  });
+  // ---- every page in every language: small and light, larger and dark; in German also sideways, on a tablet and a computer
+  const PAGES = (i) => [
+      ["level", { name: "levelup", n: 2 + (i % 9) }, [5]],
+      ["gift", { name: "gift", note: { days: 10 * (1 + (i % 9)), pack: 150, packDay: 10 * (1 + (i % 9)) } }, [1.25, 5.4]],
+      ["iced", { name: "iced", note: { days: 112, miss: 1 + (i % 3), left: i % 3 } }, [0.6, 5]],
+      ["three stars", RES, [3]],
+      ["one star", { ...RES, pct: 0.4, wrong: [{ lessonId: "oberarmmuskeln", itemId: "biceps" }] }, [3]],
+      ["a test", { ...RES, kind: "test", passed: !0, unitId: "oe-muskeln" }, [3]],
+      ["exam", { ...EXAM, result: { ...EXAM.result, correct: [18, 16, 14, 12, 7][i % 5] } }, [3]],
+      ["physikum", PHYS, [3]],
+      ["heart", FAIL, [1.8, 4.6]],
+    ],
+    SIZES = [[320, 568, 0], [390, 844, 1], [844, 390, 0], [820, 1180, 1], [1280, 800, 0]],
+    jobs = LANGS.flatMap((ui, u) => SIZES.slice(0, ui === "de" ? 5 : 2).flatMap(([w, h, dark], z) => PAGES(u * 2 + z).map((x) => [ui, w, h, dark, ...x])));
+  await run("pages", jobs, 4, async ([ui, w, h, dark, name, route, times]) => {
+    const p = await open(b, { state: GUEST, ui, w, h, dark, init: ON }),
+      id = `${ui} ${w}x${h} ${name}`;
+    try {
+      await p.evaluate(() => (window.__scT = 0));
+      await p.go(route, 200);
+      await p.waitForFunction(() => { const c = document.querySelector("[data-scene] canvas,[data-hero] canvas"); return c && c.width !== 300; }, null, { timeout: 9000 });
+      for (const t of times) {
+        await p.evaluate((t) => ((window.__scT = t), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), t);
+        const l = await p.evaluate(look);
+        check(`${id} ${t} s: fits`, l.over <= 0 && !l.cut.length && !l.forms.length, l);
+        // something is drawn
+        const n = await p.evaluate(() => { const c = document.querySelector("[data-scene] canvas:last-of-type,[data-hero] canvas"), L = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")]; return Math.max(...L.map((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 404) d[i] > 60 && n++; return n; })); });
+        check(`${id} ${t} s: its picture is there`, n > 60, n);
+      }
+      await p.shot(`scene-${ui}-${w}-${name.replace(/ /g, "")}`);
+      await film(p, `scene-${ui}-${w}-${name.replace(/ /g, "")}`, ui === "de" && w < 400 ? FILM[name] : 0);
+      const miss = (await p.evaluate(() => [...(window.__i18nMiss || [])])).filter((x) => /\p{L}/u.test(x));
+      check(`${id}: every text has a translation`, !miss.length, miss.slice(0, 9));
+      check(`${id}: no errors, no file is missing`, !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 4)]);
+    } catch (e) {
+      check(`${id}: is shown`, !1, String(e).slice(0, 300));
+    }
+    await p.ctx.close();
+  });
+  // ---- less motion: the end at once, one tap goes on; what is heard is heard once
+  await run("less", [["level", { name: "levelup", n: 7 }], ["gift", { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }]], 3, async ([k, route]) => {
+    const p = await open(b, { state: GUEST, still: 1, init: ON });
+    await p.go(route, 200);
+    // (a tap in its first half second still belongs to the page before)
+    await p.waitForFunction(() => { const c = document.querySelector("[data-scene] canvas"); return c && c.width !== 300; }, null, { timeout: 9000 });
+    await p.waitForTimeout(700);
+    const o = await p.evaluate(() => [...document.querySelectorAll('[data-scene] [data-sc="title"],[data-scene] [data-sc="card"],[data-scene] [data-sc="go"]')].map((e) => +getComputedStyle(e).opacity));
+    check(`${k}, less motion: all of it is there at once`, o.length > 1 && o.every((x) => x === 1), o);
+    await p.evaluate(() => document.querySelector("[data-scene-go]").click());
+    await p.waitForTimeout(400);
+    check(`${k}, less motion: one tap goes on`, (await p.evaluate(at)) === "home", await p.evaluate(at));
+    check(`${k}, less motion: no errors`, !p.err.length, p.err);
+    await p.ctx.close();
+  });
+  // ---- the small ones
+  const small = async (name, o, f) => {
+    const p = await open(b, { state: { ...GUEST, tokens: 9, ...(o.state || {}) }, init: ON, ...o.set });
+    try {
+      await f(p);
+      check(`${name}: no errors, no file is missing`, !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 4)]);
+    } catch (e) {
+      check(`${name}: went through`, !1, String(e).slice(0, 300));
+    }
+    await p.ctx.close();
+  };
+  const p0 = await open(b),
+    L = await lessonsOf(p0);
+  await p0.ctx.close();
+  // the first locked lesson the search finds: a tap on it brings the sheet with the tokens
+  const locked = async (p) => {
+      await p.locator("[data-search], input[type=search], input").first().fill("nerv");
+      await p.waitForTimeout(400);
+      const t = await p.evaluate(() => { const x = [...document.querySelectorAll("button[aria-label]")].find((x) => /gesperrt/i.test(x.getAttribute("aria-label"))); x.click(); return x.getAttribute("aria-label"); });
+      await p.waitForTimeout(250);
+      return p.evaluate((t) => ALL_LESSONS.filter((x) => t.includes(x.title)).sort((x, y) => y.title.length - x.title.length)[0].id, t);
+    },
+    unlock = (p) => p.evaluate(() => { const s = document.querySelector("[data-unlock-sheet]"); [...s.querySelectorAll("button")].find((x) => x.textContent.includes("\u{1F511}")).click(); });
+  await run(
+    "small",
+    [
+      ...[0, 1].map((still) => () => small(`padlock${still ? ", less motion" : ""}`, { set: { still } }, async (p) => {
+        await p.go({ name: "home", tab: "learn" }, 500);
+        const id = await locked(p);
+        PIC && !still && (await p.evaluate(() => (window.__scT = 0)));
+        await unlock(p);
+        if (still) await p.waitForTimeout(300);
+        else {
+          await p.waitForTimeout(250);
+          check("padlock: over the page", (await p.evaluate(() => (document.querySelector("[data-over]") || { dataset: {} }).dataset.over)) === "lock");
+          await film(p, "scene-lock", FILM.lock);
+          await p.waitForFunction(() => !document.querySelector("[data-over]"), null, { timeout: 8000 });
+          await p.waitForTimeout(200);
+          check("padlock: heard", (await p.evaluate(() => (window.__sfx || []).map(String).join())).includes("key"));
+        }
+        const s = await p.evaluate(saved);
+        check(`padlock${still ? ", less motion" : ""}: a token less, the lesson is open and begins`, s.tokens === 8 && JSON.stringify(s.unlocked || {}).includes(`"${id}"`) && (await p.evaluate(at)) === "learn", [id, s.tokens, s.unlocked, await p.evaluate(at)]);
+      })),
+      // no WebGL, or it is taken away in the middle: the plain picture of the mascot stands there
+      ...[["no WebGL", 1], ["WebGL taken away", 0]].flatMap(([n, no]) => [["level", { name: "levelup", n: 7 }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }], ["heart", FAIL]].map(([k, route]) => () => small(`${k}, ${n}`, {}, async (p) => {
+        no && (await p.evaluate(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : f.call(this, k, ...a); }; }));
+        await p.go(route, 1500);
+        no || (await p.evaluate(() => { const g = PUP.g || {}; g.getExtension && g.getExtension("WEBGL_lose_context").loseContext(); }));
+        await p.waitForTimeout(3600);
+        await p.shot(`scene-${k}-${no ? "nogl" : "lost"}`);
+        const m = await p.evaluate(() => { const c = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].pop(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 164) d[i + 3] > 200 && d[i] > 215 && d[i + 1] > 130 && d[i + 1] < 205 && d[i + 2] > 95 && d[i + 2] < 185 && n++; return n; });
+        check(`${k}, ${n}: the mascot is there`, m > 60, m);
+      }))),
+      () => small("medal", {}, async (p) => {
+        await p.go({ name: "shop", tab: "Erfolge" }, 500);
+        const c = (await p.evaluate(saved)).coins;
+        await p.evaluate(() => [...document.querySelectorAll("button")].find((x) => /^\+[\d.]+ abholen$/.test(x.textContent.trim())).click());
+        await p.waitForTimeout(300);
+        const t = await p.evaluate(() => { const e = document.querySelector('[data-over="medal"]'); return e && e.innerText; });
+        check("medal: names what was reached and the Taler", /\S+[\s\S]*\+\d+/.test(t || ""), t);
+        await film(p, "scene-medal", FILM.medal);
+        // a tap puts it away
+        await p.evaluate(() => document.querySelector("[data-over]").click());
+        await p.waitForTimeout(400);
+        check("medal: a tap puts it away", !(await p.evaluate(() => !!document.querySelector("[data-over]"))));
+        check("medal: the Taler are there", (await p.evaluate(saved)).coins > c);
+      }),
+      () => small("crown", {}, async (p) => {
+        const D = (r) => ({ p: r * 90, r, s: Array.from({ length: 10 }, (_, i) => (i < r ? 90 : 0)) });
+        await p.go({ name: "result", kind: "duel", duel: { id: 1, name: "Mika", ends: new Date(Date.now() + 864e5).toISOString(), me: D(9), they: D(6) }, xpGain: 40, pct: 0.9, color: "#C92A2A", dark: "#A61E1E", wrong: [] }, 1500);
+        check("crown: on the head of who won, once", await p.evaluate(() => { const c = [...document.querySelectorAll('img[src*="an-crown"]')]; return c.length === 1 && c[0].naturalWidth > 0 && c[0].getBoundingClientRect().width > 30; }));
+        await p.shot("scene-crown");
+      }),
+      () => small("a run of right answers, then the learning path", { state: { autoSay: !1 }, set: { h: 844 } }, async (p) => {
+        const l = L.find((x) => x.id === "oberarmmuskeln");
+        // the list of the topic is open, the lesson is started from it
+        const tapOn = (w) => p.evaluate((w) => [...document.querySelectorAll("button")].find((x) => x.textContent.includes(w) && !x.dataset.goon && !x.dataset.topicTest).click(), w);
+        await p.go({ name: "home", tab: "learn" }, 500);
+        await tapOn("Arm & Hand");
+        await p.waitForTimeout(250);
+        await tapOn("Muskeln von Schulter");
+        await p.waitForTimeout(250);
+        await tapOn("Oberarmmuskeln");
+        await p.waitForTimeout(400);
+        for (let k = 0; k < l.items.length + 4; k++) {
+          if (await press(p, "Quiz starten")) break;
+          if (!(await press(p, "Weiter", "Alle zeigen", "Überspringen"))) break;
+          await p.waitForTimeout(60);
+        }
+        await p.waitForTimeout(250);
+        let peek = 0;
+        for (let n = 0; n < 60; n++) {
+          const q = await p.evaluate(now);
+          if (!q) break;
+          await answer(p, q, !0);
+          if (await p.evaluate(() => !!document.querySelector("[data-combo]"))) {
+            peek++;
+            PIC && (await p.waitForTimeout(700), await p.shot("scene-peek-" + peek));
+            check("a run of right answers: the mascot is there, and no button is under it", await p.evaluate(() => { const c = document.querySelector('[data-hero="peek"]'); return !!c && getComputedStyle(c).pointerEvents === "none"; }));
+          }
+          await press(p, "Weiter");
+          await p.waitForTimeout(90);
+        }
+        check("a run of right answers: it came", peek > 0, peek);
+        await p.waitForTimeout(500);
+        for (let k = 0; k < 24 && (await p.evaluate(at)) !== "home"; k++) {
+          (await press(p, "Zur Übersicht")) || (await p.evaluate(() => { const x = document.querySelector("[data-scene-go],[data-flame-go]"); x && x.click(); }));
+          await p.waitForTimeout(250);
+        }
+        const a = await p.evaluate(() => document.getAnimations().filter((x) => x.effect && x.effect.target && x.effect.target.dataset && x.effect.target.dataset.bone).length);
+        check("the learning path: the vertebra falls into place", a === 1, [a, await p.evaluate(() => [PATH_NEW.id, document.querySelectorAll("[data-spine]").length])]);
+      }),
+    ],
+    2,
+    (f) => f(),
+  );
+  await end(b);
+})();
