@@ -22,10 +22,9 @@ const check = (name, ok, more) => {
 };
 const start = () => chromium.launch();
 // o: ui (language), term and name (language of the names), state (the progress), w, h, dpr, dark, still (less motion), sw
-// (service worker on), real (without the test hooks), init (a function run before the app)
 async function open(b, o = {}) {
   const ui = o.ui || "de",
-    c = await b.newContext({
+    set = {
       viewport: { width: o.w || 390, height: o.h || 844 },
       deviceScaleFactor: o.dpr || 1,
       hasTouch: o.touch !== 0,
@@ -33,7 +32,9 @@ async function open(b, o = {}) {
       locale: LOC[ui],
       reducedMotion: o.still ? "reduce" : "no-preference",
       serviceWorkers: o.sw ? "allow" : "block",
-    }),
+    },
+    // dir: a browser of its own that keeps its files there (in the others the memory is all there is for them)
+    c = o.dir ? await chromium.launchPersistentContext(o.dir, set) : await b.newContext(set),
     p = await c.newPage();
   p.ctx = c;
   p.err = [];
