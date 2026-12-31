@@ -20857,6 +20857,7 @@ gl_FragColor=vec4(min(o,vec3(c.a)),c.a);}`,
     g.bindTexture(g.TEXTURE_2D, g.createTexture());
     (g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, !0), g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0));
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+    if (g.getError()) return null;
     [
       [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
       [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
@@ -21123,8 +21124,9 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
         still || (raf = requestAnimationFrame(go));
       },
       later = [],
-      img = Object.assign(new Image(), { src: "./mg-flame.webp" }),
-      // the flame is moved by the graphics chip, once its picture is wholly there (scThere); until then, and without WebGL, the picture itself
+      got = scLoad(["mg-flame"]),
+      img = scImg("mg-flame"),
+      // the flame is moved by the graphics chip, once its picture is there; until then, and without WebGL, the picture itself
       glow = () => {
         if (dead || gl) return;
         try {
@@ -21134,7 +21136,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       },
       begin = () => {
         if (dead || t0) return;
-        (fit(), glow(), scThere(img) || img.addEventListener("load", glow));
+        (fit(), glow(), scThere(img) || got.then(glow));
         t0 = performance.now();
         // (the second one of a double tap on the page before does nothing)
         R.skip = () => {
@@ -21156,7 +21158,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), still && go());
-    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    Promise.all([got, ...[P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))]).then(() => (hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), later.forEach(clearTimeout), window.removeEventListener("resize", re), gl && gl.end());
@@ -21256,18 +21258,20 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
 // so a tap can jump to its end, and tests can look at any moment (window.__scT). Its objects (an-*.webp) were modelled and rendered
 // for this app, lit like the mascot; the mascot is its pictures, moved by a shader (puppet)
 const SC_IMG = {},
-  scImg = (n) => SC_IMG[n] || (SC_IMG[n] = Object.assign(new Image(), { src: `./${n}.webp` })),
-  // whether a picture is wholly there: on a slow line a scene begins before all of them are. Of half a one the graphics chip would make
-  // a black box, and it keeps what it was given
-  scThere = (i) => i.complete !== !1 && (i.naturalWidth || i.width) > 0,
-  // the pictures of a scene, decoded before it begins
-  scLoad = (L) =>
-    Promise.all(
-      L.map((n) => {
-        const i = scImg(n);
-        return i.decode ? i.decode().catch(() => {}) : 0;
-      }),
-    ),
+  // a picture by its name. got: it has come and is decoded (at the latest a second after it has come), or it will not come
+  scImg = (n) => {
+    if (SC_IMG[n]) return SC_IMG[n];
+    const i = (SC_IMG[n] = new Image()),
+      all = new Promise((f) => (i.onload = i.onerror = f));
+    i.src = `./${n}.webp`;
+    i.got = Promise.race([i.decode ? i.decode().catch(() => all) : all, all.then(() => new Promise((f) => setTimeout(f, 1e3)))]).then(() => (i.there = i.naturalWidth > 0));
+    return i;
+  },
+  // whether a picture (or a canvas) can be drawn: on a slow line a scene begins before all of them have come. Of half a one, in Safari
+  // also of one that is just being decoded, the graphics chip would make a black box, and it keeps what it was given
+  scThere = (i) => (i.got ? !!i.there : (i.naturalWidth || i.width) > 0),
+  // the pictures of a scene, decoded before it begins (one that did not come the last time is asked for again)
+  scLoad = (L) => Promise.all(L.map((n) => (SC_IMG[n] && SC_IMG[n].there === !1 && delete SC_IMG[n], scImg(n).got))),
   // by chance, but the same every time: from the number of a part
   scRnd = (i, k = 0) => {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -21436,8 +21440,9 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
   scPup = (x, n, X, Y, w, k, o = {}) => {
     const i = scImg("mg-" + n),
       P = PUPS[n] || { n: [0.5, 0.7] },
-      g = scThere(i) && !(o.o <= 0) && pupGL();
-    if (!g) return scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o });
+      flat = () => scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o }),
+      g = scThere(i) && PUP.tex[n] !== 0 && !(o.o <= 0) && pupGL();
+    if (!g) return flat();
     const cv = PUP.cv,
       m = PUP_M,
       // (no finer than the picture itself is)
@@ -21450,6 +21455,8 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
     (cv.width < W && (cv.width = W), cv.height < Q && (cv.height = Q));
     if (!PUP.tex[n]) {
       (g.bindTexture(g.TEXTURE_2D, (PUP.tex[n] = g.createTexture())), g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i));
+      // (it has not taken the picture: in this scene the picture itself, then)
+      if (g.getError()) return ((PUP.tex[n] = 0), flat());
       [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.CLAMP_TO_EDGE));
       [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.LINEAR));
     } else g.bindTexture(g.TEXTURE_2D, PUP.tex[n]);

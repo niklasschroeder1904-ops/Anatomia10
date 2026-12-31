@@ -147,6 +147,8 @@ const film = async (p, n, T) => {
   // ---- the small ones
   // how much of the mascot's skin is to be seen, and how much black
   const mascot = () => { const c = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].pop(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0, z = 0; for (let i = 0; i < d.length; i += 164) if (d[i + 3] > 200) d[i] > 215 && d[i + 1] > 130 && d[i + 1] < 205 && d[i + 2] > 95 && d[i + 2] < 185 ? n++ : d[i] + d[i + 1] + d[i + 2] < 24 && z++; return [n, z]; };
+  // the streak's page: whether the flame that moves is on show, and whether its picture is
+  const flame = () => ["flame", "still"].map((w) => document.querySelector(`[data-fl="${w}"]`).style.visibility).join();
   // the pictures of a page from a slow line: a good half at once, the rest when what this returns is called
   const halves = [],
     line = http.createServer((q, r) => {
@@ -232,13 +234,24 @@ const film = async (p, n, T) => {
       }))),
       () => small("the streak, a slow line", {}, async (p) => {
         const rest = await slowly(p);
-        const on = () => p.evaluate(() => ["flame", "still"].map((w) => document.querySelector(`[data-fl="${w}"]`).style.visibility).join());
         await p.go({ name: "flame" }, 1900);
-        const a = await on();
+        const a = await p.evaluate(flame);
         rest();
         await p.waitForTimeout(1500);
-        const z = await on();
+        const z = await p.evaluate(flame);
         check("the streak, a slow line: the flame's picture at first, then the one that moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
+      }),
+      // a picture that did not come is asked for again the next time
+      () => small("the streak, first without its picture", {}, async (p) => {
+        const F = /mg-flame\.webp/;
+        await p.route(F, (r) => r.abort());
+        await p.go({ name: "flame" }, 1900);
+        const a = await p.evaluate(flame);
+        await p.unroute(F);
+        await p.go({ name: "settings" }, 200);
+        await p.go({ name: "flame" }, 1900);
+        const z = await p.evaluate(flame);
+        check("the streak, first without its picture: the next time the flame moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
       }),
       // left again before its pictures are there
       () => small("left at once", {}, async (p) => {
