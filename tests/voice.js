@@ -55,20 +55,31 @@ const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessons
           return !0;
         },
         next = (ms) => p.evaluate((ms) => { const f = () => [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Weiter").click(); ms == null ? f() : setTimeout(f, ms); }, ms),
-        said = () => p.evaluate(() => (window.__rec || []).map((x) => x[1]));
+        // the names said so far, as soon as x is the last of them (opening the first sound takes its time); else how things stand
+        said = async (x) => {
+          let r;
+          for (let k = 0; k < 40; k++) {
+            r = await p.evaluate(() => [(window.__rec || []).map((y) => y[1]), window.__said, REC.free, REC.el && [REC.el.readyState, REC.el.networkState, REC.el.error && REC.el.error.code, REC.el.getAttribute("src")]]);
+            if (r[0][r[0].length - 1] === x) break;
+            await p.waitForTimeout(200);
+          }
+          return r;
+        };
       await p.go({ name: "learn", lessonId: "gl-gewebe" }, 0);
       const one = await goes(8);
       check(`${id}: goes on with the first name`, one);
       if (one) {
         const N = await p.evaluate(() => ALL_LESSONS.find((l) => l.id === "gl-gewebe").items.map((x) => speakText(x.la)));
-        check(`${id}: the first name is said`, (await said()).join() === N[0], await said());
+        let r = await said(N[0]);
+        check(`${id}: the first name is said`, r[0].join() === N[0], r);
         // three cards in a row
         await next();
         await next(i * 9);
         await next(40 + i * 17);
         const two = await goes(10);
         check(`${id}: goes on when names follow each other`, two);
-        two && check(`${id}: the last one is said`, (await said()).pop() === N[3], [await said(), N.slice(0, 5)]);
+        r = two && (await said(N[3]));
+        two && check(`${id}: the last one is said`, r[0][r[0].length - 1] === N[3], [r, N.slice(0, 5)]);
         check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
       }
       await shut(p);
