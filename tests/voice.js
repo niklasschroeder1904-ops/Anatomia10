@@ -1,5 +1,6 @@
 // who says the names: the app's own recordings where there are any for the language, else the device's voice right away, without
-// asking for files that are not there; the choice of the voice in the settings; and names that follow each other quickly. node voice.js
+// asking for files that are not there; the choice of the voice in the settings; what the iPhone app has with it; and names that follow
+// each other quickly. node voice.js
 const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessonsOf, fs, path } = require("./lib.js");
 (async () => {
   const b = await start(),
@@ -36,6 +37,63 @@ const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessons
       await p.go({ name: "settings" }, 500);
       const s = await p.evaluate(() => ({ opts: [...document.querySelectorAll("[data-voicesrc-opt]")].map((e) => e.dataset.voicesrcOpt), auto: !!document.querySelector("[data-autosay]") }));
       check(`${id}: the voices to choose from`, s.auto && (has ? s.opts.length === (term === "nb" ? 2 : REC[1].length + 1) : !s.opts.length), s);
+      check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
+      await p.ctx.close();
+    },
+  );
+  // the iPhone app: it has the first voice with it in most languages (all but those that the Xcode project's step "Copy web app" leaves
+  // out). Where it has not, a name comes from the website and is kept; without the network the iPhone's voice speaks what is not there yet
+  const out = [...fs.readFileSync(path.resolve(__dirname, "../ios/Anatomia.xcodeproj/project.pbxproj"), "utf8").matchAll(/--exclude='\/stimme\/klar\/\*(\w+)\[-\.\]\*'/g)].map((m) => m[1]);
+  await pool(
+    LANGS.filter((ui) => REC[0].includes(ui)).flatMap((ui) => ["la", ui].map((term) => [ui, term])),
+    4,
+    async ([ui, term]) => {
+      let net = !0;
+      const id = `${ui} with ${term}, iPhone app`,
+        away = out.includes(ui),
+        site = [],
+        own = [],
+        p = await open(b, {
+          ui,
+          term,
+          name: term === ui ? (ui === "en" ? "de" : "en") : ui,
+          state: rich(L),
+          init: () => {
+            window.__anaVoice = 2;
+            window.__app = [];
+            window.webkit = { messageHandlers: { voice: { postMessage: (m) => window.__app.push([!!m.play && m.play.length > 2000, m.say]) } } };
+          },
+          net: (r) => {
+            const f = /\/Anatomia10\/stimme\/([\w./-]+)/.exec(r.request().url());
+            f && net && site.push(f[1]);
+            return f && net ? r.fulfill({ path: path.resolve(__dirname, "../stimme", f[1]), headers: { "access-control-allow-origin": "*" } }) : r.abort();
+          },
+        }),
+        // what the app is asked to say when a lesson opens: [a recording?, the name]
+        first = async (lessonId) => {
+          await p.evaluate(() => (window.__app = []));
+          await p.go({ name: "learn", lessonId }, 0);
+          await p.waitForFunction(() => window.__app.length, null, { timeout: 9000 }).catch(() => {});
+          return p.evaluate(() => window.__app[0]);
+        };
+      p.on("request", (r) => /\/stimme\//.test(r.url()) && !/Anatomia10/.test(r.url()) && own.push(r.url()));
+      check(`${id}: with it or not, as in the Xcode project`, (await p.evaluate(() => recAway(recSet(termVoice().slice(0, 2), VOICES[0])))) === away, out);
+      let r = await first("oberarmmuskeln");
+      check(`${id}: the recording is played`, r && r[0], r);
+      check(`${id}: it comes from the right place`, away ? site.length > 1 && !own.length : own.length > 1 && !site.length, [site.slice(0, 3), own.slice(0, 3)]);
+      net = !1;
+      await p.home();
+      r = await first("oberarmmuskeln");
+      check(`${id}: again without the network`, r && r[0], r);
+      r = await first(L[L.length - 1].id);
+      check(`${id}: another name without the network`, r && r[0] === !away && r[1], r);
+      await p.go({ name: "settings" }, 500);
+      await p.evaluate(() => document.querySelector("[data-info='voice']").click());
+      await p.waitForTimeout(200);
+      check(
+        `${id}: what the settings say about it`,
+        term === "nb" || (await p.evaluate((x) => document.querySelector("[data-info-text='voice']").textContent.includes(_T(x, _T("Frau, klar"))), away ? "Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts." : "„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, springt „{0}“ ein.")),
+      );
       check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
       await p.ctx.close();
     },

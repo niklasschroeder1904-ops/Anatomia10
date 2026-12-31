@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v304";
+window.ANA_V = "anatomia-v305";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -23079,7 +23079,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
     probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren", la: "Musculus sternocleidomastoideus" }[TERM_LANG] || nameIn(TERM_LANG, "M. sternocleidomastoideus", "Kopfwender")),
     hint = rec
       ? _T("Die Stimmen der App sind künstlich.") +
-        (!appVoice()
+        (!appVoice() || recAway(recSet(termVoice().slice(0, 2), VOICES[0]))
           ? " " + _T("Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
           : own
             ? " " + _T("„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, springt „{0}“ ein.", _T("Frau, klar"))
@@ -30951,26 +30951,32 @@ const LA_ABBR = [
     sv: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF6"], [/qu/g, "kv"], [/z/g, "s"]],
     nb: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF8"], [/qu/g, "kv"], [/z/g, "s"], [/x/g, "ks"]],
     es: [[/sch(?=[eiy]|ae|oe)/g, "squ"], [/ch(?=[eiy]|ae|oe)/g, "qu"], [/ch/g, "c"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1ci"], [/ll/g, "l"], [/ss/g, "s"], [/tt/g, "t"], [/mm/g, "m"], [/nn/g, "n"], [/pp/g, "p"], [/y/g, "i"], [/j/g, "y"], [/^ps/, "s"], [/^pt/, "t"], [/k/g, "c"]],
-    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/k(?=[ei])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
-    // (Polish: ci is another sound, so cy; an s between two vowels is voiced)
+    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/(^|[^cg])h/g, "$1"], [/k(?=[ei\xE8\xEC])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
+    // (Polish: ci is another sound, so cy; si and zi before a vowel, too, so sj, zj; an s between two vowels is voiced)
     pl: [
-      [/y/g, "i"], [/ae|oe/g, "e"], [/([aeiou])s(?=[aeiou])/g, "$1z"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
-      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/ci(?=[aeou])/g, "cj"], [/ci/g, "cy"], [/x/g, "ks"], [/v/g, "w"], [/\u0001/g, "ch"],
+      [/(^|[^szntdr])y/g, "$1i"], [/ae|oe/g, "e"], [/([aeiouy])s(?=[aeiouy])/g, "$1z"], [/x/g, "ks"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
+      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/([csz])i(?=[aeou])/g, "$1j"], [/ci/g, "cy"], [/v/g, "w"], [/\u0001/g, "ch"],
     ],
     // French: what is heard at the end is written ("musculusse", "foram\xE8ne", "ligamintomme"), an open e gets its accent, en and
     // un before a consonant are said in and on. \u0001: eu as one sound ("neuron")
     fr: [
-      [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
+      [/o(?=[ou](?!s$|m$))/g, "o-"], [/um(?=[cdfglqrstv])/g, "on"], [/cc(?=[eiy])/g, "cs"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
       [/cti(?=[aeou\xE9])/g, "xi"], [/([^stx])ti(?=[aeou\xE9])/g, "$1ci"], [/quu/g, "ku"], [/qu(?=[ao])/g, "kou"], [/qu/g, "ku"], [/ngu(?=[ao])/g, "ngou"], [/ngu(?=[ei])/g, "ng\xFC"],
-      [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
+      [/e(?=mn)/g, "\xE8"], [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF\xE9]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
       [/en$/, "\xE8ne"], [/on$/, "onne"], [/([ai])n$/, "$1ne"], [/um$/, "omme"], [/([aei])m$/, "$1mme"], [/er$/, "\xE8re"], [/es$/, "\xE8sse"], [/([rp])s$/, "$1se"], [/([^es])s$/, "$1sse"], [/([tdc])$/, "$1e"],
       [/ux$/, "ukse"], [/\u0001/g, "eu"],
     ],
   },
-  // words French says in its own way
-  LA_FR = { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9" },
+  // words that are said in another way than the rules have it ("Diploe": no \xF6, its o and e are apart)
+  LA_OWN = {
+    fr: { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9", wernicke: "vernique" },
+    de: { diploe: "diplo-e" }, sv: { diploe: "diplo-e" }, nb: { diploe: "diplo-e" }, pl: { diploe: "diplo-e", wernicke: "wernike" }, es: { diploe: "d\xEDploe", wernicke: "v\xE9rnique" }, it: { diploe: "d\xECploe", wernicke: "v\xE8rniche" },
+  },
   latinAs = (w0, l) => {
     let w = w0.toLowerCase();
+    // (a word with an accent is no Latin: "Tabati\xE8re")
+    if (/[\xE0-\xFF]/.test(w)) return w0;
+    if (LA_OWN[l] && LA_OWN[l][w]) return LA_OWN[l][w];
     // German voices make one sound of -eus and -eum ("glutois"): the stressed one as German writes it ("Glut\xE4us",
     // "Periton\xE4um"), the other one apart ("deltoide-us")
     l === "de" && (w = w.replace(/e(us|um)$/, (m, z) => (LA_2.includes(` ${w} `) ? "\xE4" : "e-") + z));
@@ -30997,7 +31003,6 @@ const LA_ABBR = [
       w = w.replace(/c(?=[\xE8\xEC])/g, "c").replace(/ch(?=[\xE8\xEC])/g, "\u0001").replace(/([^stx])ti(?=[\xE0\xE8\xF2\xF9])/g, "$1zi");
       return LA_SAY.it.reduce((r, [a, b]) => r.replace(a, b), w).replace(/\u0001/g, "ch");
     }
-    if (l === "fr" && LA_FR[w]) return LA_FR[w];
     return (LA_SAY[l] || []).reduce((r, [a, b]) => r.replace(a, b), w);
   },
   // the names that are not Latin although Latin is learnt: concepts without a Latin term ("Anatomical position")
@@ -31007,7 +31012,8 @@ const LA_ABBR = [
     if (UI_LANG === "de") return !0;
     if (!LIVE.s) {
       LIVE.s = new Set();
-      const add = (x) => x && x.lat != null && x.la !== x.lat && LIVE.s.add(speakText(x.la));
+      // (a bracket in the language does not count, it is not spoken: "Costae (cut)")
+      const add = (x) => x && x.lat != null && x.la !== x.lat && speakText(x.la) !== speakText(x.lat) && LIVE.s.add(speakText(x.la));
       ALL_LESSONS.forEach((l) => (l.items || []).forEach(add));
       Object.values(window.ANATOMIA_LABELS || {}).forEach((P) => ((P && P.labels) || []).forEach(add));
     }
@@ -31153,7 +31159,7 @@ const LA_ABBR = [
   VOICES = ["klar", "sanft", "mann"],
   REC_V = "4",
   // the languages they speak: the words of the language, and Latin as it is read there. In the others the device's voice speaks
-  REC_LANGS = ["de", "en", "es", "sv", "nb"],
+  REC_LANGS = ["de", "en", "es", "sv", "nb", "fr", "it", "pl"],
   recHere = () => REC_LANGS.includes(termVoice().slice(0, 2)),
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
@@ -31224,9 +31230,12 @@ const LA_ABBR = [
     recHere() &&
     (appVoice() ? window.__anaVoice > 1 : typeof Audio < "u") &&
     (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
-  // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
-  // database of the page's (a service worker, which does that on the website, it does not have)
-  recAway = (u) => !!appVoice() && !/^(klar|norsk)\//.test(u),
+  // the iPhone app has the first voice with it, in these languages (the same as in the Xcode project's step "Copy web app": with all
+  // of them it would be larger than the 200 MB from which the App Store asks before it loads an app over the mobile network). The
+  // others come from the website, each pack once: the app keeps them in a small database of the page's (a service worker, which
+  // does that on the website, it does not have)
+  REC_APP = /^(klar\/(la-)?(de|en|es|sv|nb)|norsk\/nb)(?![a-z])/,
+  recAway = (u) => !!appVoice() && !REC_APP.test(u),
   // the number in the files' names. The website may have recorded its voices anew since the app was made: then its own number
   // counts, which the app asks for when a file is gone (recNewer)
   recNr = (k) => {
@@ -31404,7 +31413,7 @@ const LA_ABBR = [
     typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
   },
   // a name said: as a recording, or, where there is none, by the device's voice. A name of another of the app's voices that
-  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it
+  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it in most languages
   speakVoice = (o, r) => {
     if (!o) return;
     if (!recOn()) return void sayDevice(o, r);

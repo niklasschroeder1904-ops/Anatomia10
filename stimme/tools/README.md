@@ -10,7 +10,8 @@ with steps 1 to 7; only what is missing is made.
 ## What is in `stimme/`
 
 - `klar/`, `sanft/`, `mann/`: one folder for each voice; `norsk/`: the Norwegian words, for which there is only one voice. The
-  iPhone app has `klar` and `norsk` with it and gets the others from the website when they are chosen.
+  iPhone app has `klar` (but not its French, Italian and Polish sets, `REC_APP` in `index.html`) and `norsk` with it and gets
+  the others from the website when they are chosen.
 - `<set>.<version>.json`: `{"p": [[name, packets, name, packets, …], …]}`, one list per pack, in the order of the lessons.
 - `<set>-<pack>.<version>.bin`: the names of a pack one after the other, as bare Opus packets (mono, 20 ms, 40 bytes each,
   16 kbit/s). `oggOf` and `cafOf` in `index.html` put a file around them.
@@ -30,9 +31,14 @@ with steps 1 to 7; only what is missing is made.
 
 ## Steps
 
-1. `node namen.js` with the page on port 8813: every text the app can say, and how Latin is respelled for a voice (`sayAs`).
+1. `PORT=8813 node namen.js` with the page on that port: every text the app can say, and how Latin is respelled for a voice
+   (`sayAs`). `zielprobe.py <language>` lists the Latin words that eSpeak reads in this spelling otherwise than the rules of
+   `laut.py` want them (French, Italian, Polish): one of the two is wrong then.
 2. `REC=<store> aufnehmen.py <set> <voice>`: speaks each name, lets a second program (a recogniser that writes down sounds)
-   listen and compares with how the name should sound (`ziel.py`); up to six takes, the best one stays in the store.
+   listen and compares with how the name should sound (`ziel.py`); up to six takes, the best one stays in the store. For many
+   sets: `alles.sh <any name>` with a line "<set> <voice>" for each in `plan.txt` (and "<set> <voice> nach" for `nachlese.py`);
+   it goes on where it was stopped, and two of them can work side by side on two voices.
+   `neu_messen.py <store> <set>` shows the names furthest off, by the rules as they are now.
 3. `REC=<store> zweite.py <set> <voice>`: a second round for names the voice reads wrongly however often it speaks them (the
    *ch* of "trachea" in English, the *qu* of "Querfortsatz" in German, the *sk* of "skelettet" in Swedish): written another
    way, or read by a neighbouring language. `worte.py <store> <set>` lists the words, `laute_falsch.py <store> <set>` the sounds
@@ -43,12 +49,24 @@ with steps 1 to 7; only what is missing is made.
 5. `vergleich.py <set> <from> <to>`: the three voices against each other, as they sound after packing. What the second listener
    understands from one voice but not from another is spoken anew by that other one (done for all sets). What stays unclear was
    written by hand in several ways: `hand.py hand.txt`.
-6. `REC=<store> fertig.py <folder of the voice> <version> <set> …`: cuts, packs, writes the lists.
+   In French, Italian and Polish `REC=<store> nachlese.py <set> <voice>` takes the place of steps 3 to 5: all names the
+   recogniser is not sure of are heard by the second listener, and those neither understands are spoken a dozen times more.
+   A word that goes wrong again and again needs another spelling: `probier.py <set> <list>` tries several and says which one
+   the voice reads right ("nerre" for "nerf", "euye" for "œil"). The last few names: `einzeln.py <voice> <list>`.
+6. `REC=<store> fertig.py <folder of the voice> <version> <set> …`: cuts, packs, writes the lists. `pack_hoeren.py` listens to
+   what is in the packs then, `zahlen.py` counts how many names of each set are right.
 7. The test: every name of the lessons and pictures is in the lists; `.github/workflows/stimme.yml` plays some in Safari.
-8. For names added later: steps 1 to 5, then `REC=<store> nachtrag.py <folder of the voice> <version> <set> …` in place of 6. All
-   other packs stay as they are, and nobody loads them again.
+8. For names added later: steps 1 to 5, then `REC=<store> nachtrag.py <folder of the voice> <version> <set> …` in place of 6
+   (with `=<name>` for one that was read wrongly and is there once more). All other packs stay as they are, and nobody loads
+   them again.
 
-How a name should sound: Latin by rules for each language (`laut.py`, stress in `betonung.py`); German words from Wiktionary,
-compounds put together from their parts (`wort_de.py`, own list `hand_de.txt`); Swedish and Norwegian from the NST
-dictionaries (CC0); English from the CMU dictionary; the rest and Spanish by eSpeak NG. The dictionaries and models are not in
-the repository.
+How a name should sound: Latin by rules for each language (`laut.py`, stress in `betonung.py`); German words from
+Wiktionary, compounds put together from their parts (`wort_de.py`, own list `hand_de.txt`); Swedish and Norwegian from the
+NST dictionaries (CC0); English from the CMU dictionary; the rest, Spanish, French, Italian and Polish by eSpeak NG. What
+eSpeak reads wrongly in French is written another way in `wort_fr.py` ("plexusse", "brakial", the bone "osse" and the
+bones "os"), and so is what only the voice reads wrongly; names of persons in Italian and Polish are in `wort_it.py`. The
+voices put the stress on the wrong vowel of many an Italian word ("amigdàla"), so there every longer word gets an accent
+for the voice, where eSpeak or the dictionary (Treccani) have it; `abstand.py` notices a long vowel in the wrong place,
+`ton_neu.py` takes such names out of the store, `ton_alle.py` counts them. In Polish Latin an apostrophe keeps "si" from
+becoming "shi" (`latein_pl.py` lists where it still does). After a change in these files `neu_auf.py` takes the names it touches out of the store, so that step 2
+speaks them anew. The dictionaries and models are not in the repository.
