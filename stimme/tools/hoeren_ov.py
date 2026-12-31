@@ -17,7 +17,7 @@ def req():
     if _r is None:
         import openvino as ov
         if not os.path.exists('modelle/laute_ov.xml'): bauen()
-        c=ov.Core(); c.set_property({'CACHE_DIR':'st3/ovcache'}); _r=c.compile_model('modelle/laute_ov.xml','CPU',{'PERFORMANCE_HINT':'LATENCY','INFERENCE_NUM_THREADS':int(os.environ.get('FADEN','4')),'INFERENCE_PRECISION_HINT':os.environ.get('GENAU','bf16')}).create_infer_request()
+        c=ov.Core(); c.set_property({'CACHE_DIR':'st3/ovcache'}); _r=c.compile_model('modelle/laute_ov.xml','CPU',{'PERFORMANCE_HINT':'LATENCY','ENABLE_CPU_PINNING':False,'INFERENCE_NUM_THREADS':int(os.environ.get('FADEN','4')),'INFERENCE_PRECISION_HINT':os.environ.get('GENAU','bf16')}).create_infer_request()
     return _r
 def flen(n):
     for k,s in((10,5),(3,2),(3,2),(3,2),(3,2),(2,2),(2,2)): n=(n-k)//s+1

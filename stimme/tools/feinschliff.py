@@ -1,11 +1,11 @@
 # short names that the first listener was not sure of are heard by a second one (Whisper, which knows the language); where he does not
 # understand them either, the voice speaks them a dozen times more and both choose: REC=<store> feinschliff.py <set> <voice> [from]
 import os,sys,re,time,sqlite3,numpy as np
-import st3ov,ziel,zweite,fluester
+import st3ov,ziel,zweite,fluester,abstand
 from hoeren_ov import hear; from sprich import trim,loud; from abstand import err
 import importlib.util
 sp=importlib.util.spec_from_file_location('auf',os.path.join(os.path.dirname(os.path.abspath(__file__)),'aufnehmen.py')); auf=importlib.util.module_from_spec(sp); sp.loader.exec_module(auf)
-k,v=sys.argv[1:3]; ab=float(sys.argv[3]) if len(sys.argv)>3 else .11; l=k[-2:]; tag={'nb':'na'}.get(l,l); t0=time.time()
+k,v=sys.argv[1:3]; ab=float(sys.argv[3]) if len(sys.argv)>3 else .11; l=abstand.lang=k[-2:]; tag={'nb':'na'}.get(l,l); t0=time.time()
 db=sqlite3.connect(os.environ.get('REC','rec.db'),timeout=60); R={r[0]:r for r in ziel.items(k)}
 Q=[(t,e+zweite.slip(k,t,h),p) for t,e,h,p in db.execute('select t,e,heard,pcm from c where k=? and e>? order by e desc',(k,ab)) if t in R and len(t.split())<3 and not re.search(r'\d',t)]
 pcm=lambda b: np.frombuffer(b,'<i2').astype(np.float32)/32767; n=m=0; out=[]

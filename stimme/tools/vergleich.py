@@ -2,11 +2,11 @@
 # spoken anew by that other one: vergleich.py <set> <from> <to> [<name> …] ; names in the order of the lessons, as they sound
 # after packing (further names can be given). The stores: rec.db (F3), rec-F5.db, rec-M1.db
 import os,sys,re,time,sqlite3,numpy as np
-import st3ov,ziel,zweite,fluester,opus,fertig
+import st3ov,ziel,zweite,fluester,opus,fertig,abstand
 from hoeren_ov import hear; from sprich import trim,loud; from abstand import err
 import importlib.util
 sp=importlib.util.spec_from_file_location('auf',os.path.join(os.path.dirname(os.path.abspath(__file__)),'aufnehmen.py')); auf=importlib.util.module_from_spec(sp); sp.loader.exec_module(auf)
-k,a,b=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); l=k[-2:]; tag={'nb':'na'}.get(l,l); t0=time.time(); D={'F3':'rec.db','F5':'rec-F5.db','M1':'rec-M1.db'}
+k,a,b=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); l=abstand.lang=k[-2:]; tag={'nb':'na'}.get(l,l); t0=time.time(); D={'F3':'rec.db','F5':'rec-F5.db','M1':'rec-M1.db'}
 R=[r for r in ziel.items(k)[a:b]]+[r for r in ziel.items(k) if r[0] in sys.argv[4:]]; DB={v:sqlite3.connect(d,timeout=60) for v,d in D.items()}
 pack=lambda x: opus.decode(opus.encode(fertig.lead(x)))
 heard=lambda A: fluester.write_many([pack(x) for x in A],l)

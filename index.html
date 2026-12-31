@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v305";
+window.ANA_V = "anatomia-v312";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -14949,9 +14949,10 @@ const STORAGE_KEY = "anatomia-v1",
     // light or dark: "auto" (like the phone), "light", "dark"; schemeOver: switched with the moon button for now
     scheme: "auto",
     schemeOver: null,
-    // the reminders (iPhone app): the notifications and the countdown on the lock screen
+    // the reminders (iPhone app): the notifications, the countdown on the lock screen and the small questions among them
     remind: !0,
     remindLive: !0,
+    remindQuiz: !0,
     pathSkin: "knochen",
     title: null,
     avatar: null,
@@ -16300,7 +16301,7 @@ SYS_SCHEME.dark = sysDarkNow();
 // What belongs to the device stays on it; numbers that count up and down (XP, Taler, jokers) add the changes of both
 // sides, best marks keep the better one, lists (bought things, days) keep what either side added and lose what
 // either side removed, a card's review keeps the one due sooner, the streak goes with the side that learnt last.
-const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindK", "remindTone", "remAt", "mini", "autoSay", "sayQuiet", "voiceRec", "streakNote", "levelNote", "iceNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew", "buyOk"],
+const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", "schemeOver", "remind", "remindLive", "remindQuiz", "remindHint", "remindK", "remindTone", "remAt", "mini", "autoSay", "sayQuiet", "voiceRec", "streakNote", "levelNote", "iceNote", "titleRefund", "needAccount", "guest", "paid", "paidTx", "paidNew", "buyOk"],
   isObj = (v) => !!v && typeof v == "object" && !Array.isArray(v),
   syEq = (a, b) => {
     if (a === b || (a == null && b == null)) return !0;
@@ -20858,6 +20859,7 @@ gl_FragColor=vec4(min(o,vec3(c.a)),c.a);}`,
     g.bindTexture(g.TEXTURE_2D, g.createTexture());
     (g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, !0), g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0));
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+    if (g.getError()) return null;
     [
       [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
       [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
@@ -21124,15 +21126,19 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
         still || (raf = requestAnimationFrame(go));
       },
       later = [],
-      img = Object.assign(new Image(), { src: "./mg-flame.webp" }),
+      got = scLoad(["mg-flame"]),
+      img = scImg("mg-flame"),
+      // the flame is moved by the graphics chip, once its picture is there; until then, and without WebGL, the picture itself
+      glow = () => {
+        if (dead || gl) return;
+        try {
+          gl = still || !scThere(img) ? null : flameGL(P.flame, img);
+        } catch {}
+        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+      },
       begin = () => {
         if (dead || t0) return;
-        fit();
-        try {
-          gl = still || !img.naturalWidth ? null : flameGL(P.flame, img);
-        } catch {}
-        // (without WebGL the picture itself)
-        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+        (fit(), glow(), scThere(img) || got.then(glow));
         t0 = performance.now();
         // (the second one of a double tap on the page before does nothing)
         R.skip = () => {
@@ -21154,7 +21160,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), still && go());
-    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    Promise.all([got, ...[P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))]).then(() => (hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), later.forEach(clearTimeout), window.removeEventListener("resize", re), gl && gl.end());
@@ -21254,15 +21260,20 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
 // so a tap can jump to its end, and tests can look at any moment (window.__scT). Its objects (an-*.webp) were modelled and rendered
 // for this app, lit like the mascot; the mascot is its pictures, moved by a shader (puppet)
 const SC_IMG = {},
-  scImg = (n) => SC_IMG[n] || (SC_IMG[n] = Object.assign(new Image(), { src: `./${n}.webp` })),
-  // the pictures of a scene, decoded before it begins
-  scLoad = (L) =>
-    Promise.all(
-      L.map((n) => {
-        const i = scImg(n);
-        return i.decode ? i.decode().catch(() => {}) : 0;
-      }),
-    ),
+  // a picture by its name. got: it has come and is decoded (at the latest a second after it has come), or it will not come
+  scImg = (n) => {
+    if (SC_IMG[n]) return SC_IMG[n];
+    const i = (SC_IMG[n] = new Image()),
+      all = new Promise((f) => (i.onload = i.onerror = f));
+    i.src = `./${n}.webp`;
+    i.got = Promise.race([i.decode ? i.decode().catch(() => all) : all, all.then(() => new Promise((f) => setTimeout(f, 1e3)))]).then(() => (i.there = i.naturalWidth > 0));
+    return i;
+  },
+  // whether a picture (or a canvas) can be drawn: on a slow line a scene begins before all of them have come. Of half a one, in Safari
+  // also of one that is just being decoded, the graphics chip would make a black box, and it keeps what it was given
+  scThere = (i) => (i.got ? !!i.there : (i.naturalWidth || i.width) > 0),
+  // the pictures of a scene, decoded before it begins (one that did not come the last time is asked for again)
+  scLoad = (L) => Promise.all(L.map((n) => (SC_IMG[n] && SC_IMG[n].there === !1 && delete SC_IMG[n], scImg(n).got))),
   // by chance, but the same every time: from the number of a part
   scRnd = (i, k = 0) => {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -21283,7 +21294,7 @@ const SC_IMG = {},
   },
   // a picture: w wide, its point (ax, ay: parts of it) at (X, Y), turned (a), stretched (sx, sy), see-through (o)
   scPic = (x, i, X, Y, w, o = {}) => {
-    const q = i && (i.naturalWidth || i.width);
+    const q = i && scThere(i) && (i.naturalWidth || i.width);
     if (!q || (o.o != null && o.o <= 0)) return;
     const h = (w * (i.naturalHeight || i.height)) / q;
     (x.save(), x.translate(X, Y), o.a && x.rotate(o.a), x.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy));
@@ -21431,8 +21442,9 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
   scPup = (x, n, X, Y, w, k, o = {}) => {
     const i = scImg("mg-" + n),
       P = PUPS[n] || { n: [0.5, 0.7] },
-      g = i.naturalWidth && !(o.o <= 0) && pupGL();
-    if (!g) return scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o });
+      flat = () => scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o }),
+      g = scThere(i) && PUP.tex[n] !== 0 && !(o.o <= 0) && pupGL();
+    if (!g) return flat();
     const cv = PUP.cv,
       m = PUP_M,
       // (no finer than the picture itself is)
@@ -21445,6 +21457,8 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
     (cv.width < W && (cv.width = W), cv.height < Q && (cv.height = Q));
     if (!PUP.tex[n]) {
       (g.bindTexture(g.TEXTURE_2D, (PUP.tex[n] = g.createTexture())), g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i));
+      // (it has not taken the picture: in this scene the picture itself, then)
+      if (g.getError()) return ((PUP.tex[n] = 0), flat());
       [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.CLAMP_TO_EDGE));
       [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.LINEAR));
     } else g.bindTexture(g.TEXTURE_2D, PUP.tex[n]);
@@ -21579,7 +21593,8 @@ function ScenePage({ id, sc, look: k, label, title, say, hint, card, wait, data,
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), sc.make && sc.make(R), still && go());
-    scLoad(sc.pics).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    // (when it has begun without all of them, it is worked out again now that they are there)
+    scLoad(sc.pics).then(() => (t0 ? dead || re() : hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), window.removeEventListener("resize", re), sc.end && sc.end(R), pupEnd());
@@ -22043,12 +22058,14 @@ const SC_ICE = {
       [[[150, 196], [172, 214], [168, 244]], 1.16, 0.14],
       [[[100, 112], [72, 120], [52, 104]], 1.16, 0.14],
     ],
+    // the flame is moved by the graphics chip, once its picture is there
     make(R) {
-      if (R.fl) return;
+      const i = scImg("mg-flame");
+      if (R.flc || PATH_STILL || !scThere(i)) return;
       const c = document.createElement("canvas");
       ((c.width = 540), (c.height = 600), (R.flc = c));
       try {
-        R.fl = PATH_STILL ? null : flameGL(c, scImg("mg-flame"));
+        R.fl = flameGL(c, i);
       } catch {}
     },
     end: (R) => R.fl && R.fl.end(),
@@ -22244,7 +22261,8 @@ function SceneBox({ id, sc, w, h, m: mm = [60, 60, 30], data, style, u = 1, late
         (sc.make && sc.make(R), still ? sc.calm && sc.calm(R) : pupWarm(pics), (t0 = performance.now() + (late || 0) * 1e3), go());
       },
       f = setTimeout(begin, 1200);
-    scLoad(pics).then(begin);
+    // (when it has begun without all of them, it is worked out again now that they are there, and drawn even if it had come to rest)
+    scLoad(pics).then(() => (t0 && !dead ? (sc.make && sc.make(R), cancelAnimationFrame(raf), go()) : begin()));
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(f), sc.end_ && sc.end_(R), pupEnd());
     };
@@ -23080,7 +23098,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
     probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren", la: "Musculus sternocleidomastoideus" }[TERM_LANG] || nameIn(TERM_LANG, "M. sternocleidomastoideus", "Kopfwender")),
     hint = rec
       ? _T("Die Stimmen der App sind künstlich.") +
-        (!appVoice()
+        (!appVoice() || recAway(recSet(termVoice().slice(0, 2), VOICES[0]))
           ? " " + _T("Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
           : own
             ? " " + _T("„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, springt „{0}“ ein.", _T("Frau, klar"))
@@ -26356,15 +26374,19 @@ function SchemeCard({ progress: s, onScheme: os }) {
       ),
   );
 }
-// the reminders in the settings (iPhone app only): on or off, how insistent, their sound, the countdown on the lock screen, what
-// iOS allows, examples to see
-function RemindCard({ progress: s, onSet: o }) {
+// the reminders in the settings (iPhone app only): on or off, how insistent, their sound, the small questions, the countdown on the
+// lock screen, what iOS allows, examples to see. onHint: the page before iOS's question about notifications; back from it (ex) the
+// example comes that was asked for
+function RemindCard({ progress: s, onSet: o, onHint, ex }) {
   const [, setN] = useState(0),
     // the examples shown so far: each tap brings another one
-    [sent, setSent] = useState(0);
+    [sent, setSent] = useState(0),
+    try1 = () => (remAsk("test", sent), setSent(sent + 1));
   useEffect(() => {
-    const f = () => setN((n) => n + 1);
+    const f = () => setN((n) => n + 1),
+      c = ex && document.querySelector("[data-remind-card]");
     window.addEventListener("ana-remind", f);
+    c && (c.scrollIntoView({ block: "center" }), (REM.status || {}).auth === "on" && try1());
     remAsk("status");
     return () => window.removeEventListener("ana-remind", f);
   }, []);
@@ -26487,10 +26509,23 @@ function RemindCard({ progress: s, onSet: o }) {
               "tone",
             ),
           hab != null && note(_T("Du lernst meistens gegen {0} Uhr. Dann melde ich mich auch.", String(Math.floor(hab / 60)).padStart(2, "0") + ":" + String(Math.floor((hab % 60) / 15) * 15).padStart(2, "0")), "habit"),
-          btn(sent ? _T("N\xE4chstes Beispiel") : _T("Beispiel ansehen"), () => (remAsk("test", sent), setSent(sent + 1)), "test"),
+          // (the first example makes iOS ask, too: then the page about it goes before)
+          btn(sent ? _T("N\xE4chstes Beispiel") : _T("Beispiel ansehen"), () => (st.auth === "ask" && !s.remindHint ? onHint() : try1()), "test"),
           sent > 0 && note(_T("Gleich kommt eine Beispiel-Erinnerung. Sperr dein iPhone, um auch den Countdown zu sehen."), "sent"),
         ),
     ),
+    on &&
+      st.auth !== "denied" &&
+      remVer() > 1 &&
+      React.createElement(
+        "div",
+        { "data-remind-quiz": "1", style: { ...box, display: "flex", alignItems: "center", gap: 12 } },
+        head(
+          _T("Fragen in den Mitteilungen"),
+          remQuiz(s) ? _T("Ab und zu kommt eine kleine Frage, höchstens eine am Tag. Antworte direkt in der Mitteilung: Richtig gibt {0} XP.", MINI_XP) : _T("Ausgeschaltet. Du bekommst nur die normalen Erinnerungen."),
+        ),
+        React.createElement(Switch, { on: remQuiz(s), onChange: (n) => o({ remindQuiz: n }), label: _T("Fragen in den Mitteilungen") }),
+      ),
     on &&
       React.createElement(
         "div",
@@ -26514,6 +26549,79 @@ function RemindCard({ progress: s, onSet: o }) {
       note(_T("Home-Bildschirm: Finger auf eine freie Stelle halten, oben links auf \u201EBearbeiten\u201C und \u201EWidget hinzuf\xFCgen\u201C tippen, dann nach Anatomin suchen."), "widget"),
       note(_T("Sperrbildschirm: Finger darauf halten, \u201EAnpassen\u201C und dann \u201EWidgets hinzuf\xFCgen\u201C tippen."), "widget-lock"),
     ),
+  );
+}
+// before iOS asks whether the app may send notifications: what comes then, each in its own look - the reminders, the warning (a Live
+// Activity), the small questions. As Apple wants such a page: one button and no promise for a yes, and iOS's question follows on it
+// (onAsk). The page stays under that until it is answered; a second tap leads on in any case
+function RemindHint({ progress: s, onAsk, onDone }) {
+  const h = React.createElement,
+    // (without Live Activities, or with them switched off, the warnings are notifications, too)
+    live = (REM.status || {}).live !== !1 && s.remindLive !== !1,
+    // the countdown of the warning runs
+    [left, setLeft] = useState(7188),
+    [asked, setAsked] = useState(!1),
+    done = useRef(onDone),
+    // a small phone: closer together, and a smaller mascot, so that its eyes are still over the cards
+    low = window.innerHeight < 700,
+    big = "min(290px, 74vw, (100vh - 440px) * 1.3)",
+    two = (n) => String(n).padStart(2, "0"),
+    face = (k, ground) =>
+      h(
+        "span",
+        { "aria-hidden": "true", style: { flex: "none", width: low ? 48 : 54, height: low ? 48 : 54, borderRadius: 14, overflow: "hidden", background: ground } },
+        h("img", { src: tutPic(k), alt: "", style: { display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" } }),
+      ),
+    card = (k, i, pic, title, text, clock) =>
+      h(
+        "div",
+        {
+          key: k,
+          "data-hint": k,
+          className: "ana-tut-in",
+          style: { position: "relative", zIndex: 1, flex: "none", display: "flex", alignItems: clock ? "flex-end" : "center", gap: 11, width: "100%", maxWidth: 400, boxSizing: "border-box", marginBottom: low ? 7 : 9, padding: clock ? "0 12px 0 4px" : low ? "7px 12px 7px 8px" : "9px 14px 9px 10px", borderRadius: 20, textAlign: "left", color: clock ? "#fff" : C.ink, background: clock ? "linear-gradient(115deg, #231A4E, #6A1E55 55%, #CF3F30)" : C.dim ? "#2D3A50" : C.card, boxShadow: "0 8px 18px -10px rgba(16,24,40,.5)", animationDelay: 0.15 + i * 0.13 + "s" },
+        },
+        pic,
+        h(
+          "div",
+          { style: { flex: 1, minWidth: 0, padding: clock ? (low ? "8px 0 9px" : "10px 0 11px") : 0 } },
+          h("div", { className: "ana-display", style: { fontSize: low ? 15 : 16, fontWeight: 700, lineHeight: 1.2 } }, title),
+          clock && h("div", { "aria-hidden": "true", className: "ana-display", style: { fontSize: low ? 23 : 27, fontWeight: 700, lineHeight: 1.1, margin: "2px 0 1px", fontVariantNumeric: "tabular-nums" } }, clock),
+          h("div", { className: "ana-body", style: { fontSize: low ? 13 : 13.5, lineHeight: low ? 1.3 : 1.35, color: clock ? "rgba(255,255,255,.92)" : C.inkSoft, marginTop: 1 } }, text),
+        ),
+      );
+  done.current = onDone;
+  useEffect(() => {
+    const t = setInterval(() => setLeft((n) => (n > 0 ? n - 1 : 0)), 1e3);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!asked) return;
+    const f = () => (REM.status || {}).auth !== "ask" && done.current();
+    window.addEventListener("ana-remind", f);
+    return () => window.removeEventListener("ana-remind", f);
+  }, [asked]);
+  return h(
+    TutPoster,
+    {
+      mark: { "data-remind-hint": "1" },
+      stage: h(
+        React.Fragment,
+        null,
+        // the mascot looks over the cards, as far as there is room
+        h("div", { "aria-hidden": "true", style: { flex: "1 1 0", minHeight: 0, maxHeight: big, overflow: "hidden", marginBottom: -10 } }, h("img", { src: tutPic("you"), alt: "", className: "ana-tut-bob", style: { display: "block", width: big, height: "auto" } })),
+        card("remind", 0, face("wave", "linear-gradient(#FF9B63, #FEE19F)"), _T("Erinnerungen"), _T("Jeden Tag, bis deine Lektion geschafft ist.")),
+        live
+          ? card("live", 1, h("img", { src: tutPic("torch"), alt: "", style: { display: "block", flex: "none", width: low ? 66 : 84, height: low ? 66 : 84 } }), _T("Warnung als Live-Aktivität"), _T("Ist deine Serie am Abend in Gefahr, läuft auf dem Sperrbildschirm ein Countdown."), Math.floor(left / 3600) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60))
+          : card("warn", 1, face("torch", "linear-gradient(#C5131F, #F24E45)"), _T("Warnungen"), _T("Ist deine Serie am Abend in Gefahr, melde ich mich öfter.")),
+        remQuiz(s) && card("quiz", 2, face("think", "linear-gradient(#0C7B75, #4DCEB2)"), _T("Kleine Fragen"), _T("Höchstens eine am Tag. Du antwortest direkt in der Mitteilung.")),
+        // (the rounded edge of the text lies over the foot of the stage)
+        h("div", { style: { flex: "none", height: 26 } }),
+      ),
+    },
+    h("div", { className: "ana-display", style: { fontSize: low ? 21 : 23, fontWeight: 700, lineHeight: 1.2, color: C.ink } }, _T("So melde ich mich bei dir")),
+    h("div", { className: "ana-body", style: { fontSize: low ? 14 : 15, lineHeight: low ? 1.35 : 1.45, color: C.inkSoft, maxWidth: 360, margin: low ? "3px auto 11px" : "5px auto 14px" } }, _T("Gleich wirst du gefragt, ob Anatomin dir Mitteilungen schicken darf. In den Einstellungen kannst du später alles anpassen.")),
+    h(Btn, { onClick: () => (asked ? onDone() : (setAsked(!0), onAsk())), "data-hint-go": "1" }, _T("Weiter")),
   );
 }
 // can this device vibrate in patterns? The iPhone app (it says so for an iPad, which has nothing to vibrate with), a phone
@@ -26614,7 +26722,7 @@ function VibeCard({ progress: s, onSet: o }) {
       ),
   );
 }
-function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa, onTour: ot }) {
+function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme: os, onReset: t, onAccount: oa, onTour: ot, onHint, ex }) {
   const cl = useCloud();
   const a = (n, i, l) =>
     React.createElement(
@@ -26637,7 +26745,7 @@ function SettingsScreen({ progress: s, onExit: r, onSet: o, onDark: e, onScheme:
     React.createElement(LangCard, null),
     React.createElement(SectionLabel, null, _T("DARSTELLUNG")),
     React.createElement(SchemeCard, { progress: s, onScheme: os }),
-    React.createElement(RemindCard, { progress: s, onSet: o }),
+    React.createElement(RemindCard, { progress: s, onSet: o, onHint, ex }),
     React.createElement(SectionLabel, null, _T("T\xD6NE & VIBRATION")),
     a(
       _T("T\xF6ne beim Lernen"),
@@ -30972,26 +31080,32 @@ const LA_ABBR = [
     sv: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF6"], [/qu/g, "kv"], [/z/g, "s"]],
     nb: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF8"], [/qu/g, "kv"], [/z/g, "s"], [/x/g, "ks"]],
     es: [[/sch(?=[eiy]|ae|oe)/g, "squ"], [/ch(?=[eiy]|ae|oe)/g, "qu"], [/ch/g, "c"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1ci"], [/ll/g, "l"], [/ss/g, "s"], [/tt/g, "t"], [/mm/g, "m"], [/nn/g, "n"], [/pp/g, "p"], [/y/g, "i"], [/j/g, "y"], [/^ps/, "s"], [/^pt/, "t"], [/k/g, "c"]],
-    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/k(?=[ei])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
-    // (Polish: ci is another sound, so cy; an s between two vowels is voiced)
+    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/(^|[^cg])h/g, "$1"], [/k(?=[ei\xE8\xEC])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
+    // (Polish: ci is another sound, so cy; si and zi before a vowel, too, so sj, zj; an s between two vowels is voiced)
     pl: [
-      [/y/g, "i"], [/ae|oe/g, "e"], [/([aeiou])s(?=[aeiou])/g, "$1z"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
-      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/ci(?=[aeou])/g, "cj"], [/ci/g, "cy"], [/x/g, "ks"], [/v/g, "w"], [/\u0001/g, "ch"],
+      [/(^|[^szntdr])y/g, "$1i"], [/ae|oe/g, "e"], [/([aeiouy])s(?=[aeiouy])/g, "$1z"], [/x/g, "ks"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
+      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/([csz])i(?=[aeou])/g, "$1j"], [/ci/g, "cy"], [/v/g, "w"], [/\u0001/g, "ch"],
     ],
     // French: what is heard at the end is written ("musculusse", "foram\xE8ne", "ligamintomme"), an open e gets its accent, en and
     // un before a consonant are said in and on. \u0001: eu as one sound ("neuron")
     fr: [
-      [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
+      [/o(?=[ou](?!s$|m$))/g, "o-"], [/um(?=[cdfglqrstv])/g, "on"], [/cc(?=[eiy])/g, "cs"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
       [/cti(?=[aeou\xE9])/g, "xi"], [/([^stx])ti(?=[aeou\xE9])/g, "$1ci"], [/quu/g, "ku"], [/qu(?=[ao])/g, "kou"], [/qu/g, "ku"], [/ngu(?=[ao])/g, "ngou"], [/ngu(?=[ei])/g, "ng\xFC"],
-      [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
+      [/e(?=mn)/g, "\xE8"], [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF\xE9]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
       [/en$/, "\xE8ne"], [/on$/, "onne"], [/([ai])n$/, "$1ne"], [/um$/, "omme"], [/([aei])m$/, "$1mme"], [/er$/, "\xE8re"], [/es$/, "\xE8sse"], [/([rp])s$/, "$1se"], [/([^es])s$/, "$1sse"], [/([tdc])$/, "$1e"],
       [/ux$/, "ukse"], [/\u0001/g, "eu"],
     ],
   },
-  // words French says in its own way
-  LA_FR = { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9" },
+  // words that are said in another way than the rules have it ("Diploe": no \xF6, its o and e are apart)
+  LA_OWN = {
+    fr: { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9", wernicke: "vernique" },
+    de: { diploe: "diplo-e" }, sv: { diploe: "diplo-e" }, nb: { diploe: "diplo-e" }, pl: { diploe: "diplo-e", wernicke: "wernike" }, es: { diploe: "d\xEDploe", wernicke: "v\xE9rnique" }, it: { diploe: "d\xECploe", wernicke: "v\xE8rniche" },
+  },
   latinAs = (w0, l) => {
     let w = w0.toLowerCase();
+    // (a word with an accent is no Latin: "Tabati\xE8re")
+    if (/[\xE0-\xFF]/.test(w)) return w0;
+    if (LA_OWN[l] && LA_OWN[l][w]) return LA_OWN[l][w];
     // German voices make one sound of -eus and -eum ("glutois"): the stressed one as German writes it ("Glut\xE4us",
     // "Periton\xE4um"), the other one apart ("deltoide-us")
     l === "de" && (w = w.replace(/e(us|um)$/, (m, z) => (LA_2.includes(` ${w} `) ? "\xE4" : "e-") + z));
@@ -31018,7 +31132,6 @@ const LA_ABBR = [
       w = w.replace(/c(?=[\xE8\xEC])/g, "c").replace(/ch(?=[\xE8\xEC])/g, "\u0001").replace(/([^stx])ti(?=[\xE0\xE8\xF2\xF9])/g, "$1zi");
       return LA_SAY.it.reduce((r, [a, b]) => r.replace(a, b), w).replace(/\u0001/g, "ch");
     }
-    if (l === "fr" && LA_FR[w]) return LA_FR[w];
     return (LA_SAY[l] || []).reduce((r, [a, b]) => r.replace(a, b), w);
   },
   // the names that are not Latin although Latin is learnt: concepts without a Latin term ("Anatomical position")
@@ -31028,7 +31141,8 @@ const LA_ABBR = [
     if (UI_LANG === "de") return !0;
     if (!LIVE.s) {
       LIVE.s = new Set();
-      const add = (x) => x && x.lat != null && x.la !== x.lat && LIVE.s.add(speakText(x.la));
+      // (a bracket in the language does not count, it is not spoken: "Costae (cut)")
+      const add = (x) => x && x.lat != null && x.la !== x.lat && speakText(x.la) !== speakText(x.lat) && LIVE.s.add(speakText(x.la));
       ALL_LESSONS.forEach((l) => (l.items || []).forEach(add));
       Object.values(window.ANATOMIA_LABELS || {}).forEach((P) => ((P && P.labels) || []).forEach(add));
     }
@@ -31174,7 +31288,7 @@ const LA_ABBR = [
   VOICES = ["klar", "sanft", "mann"],
   REC_V = "4",
   // the languages they speak: the words of the language, and Latin as it is read there. In the others the device's voice speaks
-  REC_LANGS = ["de", "en", "es", "sv", "nb"],
+  REC_LANGS = ["de", "en", "es", "sv", "nb", "fr", "it", "pl"],
   recHere = () => REC_LANGS.includes(termVoice().slice(0, 2)),
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
@@ -31245,9 +31359,12 @@ const LA_ABBR = [
     recHere() &&
     (appVoice() ? window.__anaVoice > 1 : typeof Audio < "u") &&
     (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
-  // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
-  // database of the page's (a service worker, which does that on the website, it does not have)
-  recAway = (u) => !!appVoice() && !/^(klar|norsk)\//.test(u),
+  // the iPhone app has the first voice with it, in these languages (the same as in the Xcode project's step "Copy web app": with all
+  // of them it would be larger than the 200 MB from which the App Store asks before it loads an app over the mobile network). The
+  // others come from the website, each pack once: the app keeps them in a small database of the page's (a service worker, which
+  // does that on the website, it does not have)
+  REC_APP = /^(klar\/(la-)?(de|en|es|sv|nb)|norsk\/nb)(?![a-z])/,
+  recAway = (u) => !!appVoice() && !REC_APP.test(u),
   // the number in the files' names. The website may have recorded its voices anew since the app was made: then its own number
   // counts, which the app asks for when a file is gone (recNewer)
   recNr = (k) => {
@@ -31425,7 +31542,7 @@ const LA_ABBR = [
     typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
   },
   // a name said: as a recording, or, where there is none, by the device's voice. A name of another of the app's voices that
-  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it
+  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it in most languages
   speakVoice = (o, r) => {
     if (!o) return;
     if (!recOn()) return void sayDevice(o, r);
@@ -32816,7 +32933,7 @@ function SwipeCards({ q: s, color: r, done: e, onResult: o }) {
 }
 // a sequence: the names are dragged into their order - or moved with a tap on one and a tap on its new place, with the arrow
 // keys, or with two buttons only a screen reader finds. Right when all of them stand in order. Then the right order stands
-// there, with the place where a misplaced one was
+// there: after a wrong answer under a heading that says so, with the place where a misplaced one was
 const READ_ONLY = { position: "absolute", width: 1, height: 1, margin: -1, padding: 0, border: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 function OrderAnswer({ q: s, color: r, dark: dk, done: e, onResult: o }) {
   const n = s.steps.length,
@@ -32894,12 +33011,14 @@ function OrderAnswer({ q: s, color: r, dark: dk, done: e, onResult: o }) {
     const el = foc.current != null && box.current && box.current.querySelector(`[data-step="${foc.current}"]`);
     ((foc.current = null), el && el.focus());
   }, [ord]);
+  const wrong = e && res && res.line.size < n;
   return React.createElement(
     "div",
     { "data-order": s.set },
+    wrong && React.createElement("div", { className: "ana-display", "data-right-order": "1", style: { fontSize: 15.5, fontWeight: 700, color: C.okText, lineHeight: 1.3, margin: "12px 2px 0" } }, _T("Richtige Reihenfolge:")),
     React.createElement(
       "div",
-      { ref: box, role: "list", "aria-label": s.prompt, style: { display: "grid", gridAutoRows: "1fr", gap: 8, marginTop: 12 } },
+      { ref: box, role: "list", "aria-label": s.prompt, style: { display: "grid", gridAutoRows: "1fr", gap: 8, marginTop: wrong ? 7 : 12 } },
       (e && res ? [...ord].sort((a, b) => a - b) : ord).map((k, i) => {
         const x = s.steps[k],
           on = dg ? dg.i === i : sel === i,
@@ -35641,7 +35760,7 @@ const   REM_TX = {
       ["Ein H\xE4ppchen Anatomie \u{1F34E}", "Heute auf der Karte: \u201E{5}\u201C. Guten Appetit, Gehirn!", "mug"],
       ["Ich hab was f\xFCr dich \u{1F381}", "Deine n\xE4chste Lektion: \u201E{5}\u201C. Packen wir sie aus?", "idea"],
     ],
-    // something to wonder about
+    // something to wonder about (those that ask something stay away with the small questions, remQuiz)
     fact: [
       ["Wusstest du das? \u{1F9B4}", "Dein kleinster Knochen sitzt im Ohr und ist nur etwa 3 mm gro\xDF. Wei\xDFt du, wie er hei\xDFt?", "idea"],
       ["Flei\xDFiges Herz \u2764\uFE0F", "Dein Herz pumpt in Ruhe rund 5 Liter Blut pro Minute. Das ist fast dein ganzes Blut!", "heart"],
@@ -35717,6 +35836,8 @@ const   REM_TX = {
   // what the iPhone app understands: from 2 on it has the pictures, the sounds, the small question with its two buttons and the
   // way straight into the next lesson
   remVer = () => (typeof window < "u" && window.__anaRemind) || 1,
+  // the small questions: unless switched off in the settings
+  remQuiz = (s) => remVer() > 1 && s.remindQuiz !== !1,
   // the words of the countdown on the lock screen, each with the mascot's pose; they take turns from day to day. on: a streak to
   // save, none: no streak yet, done: learnt; once midnight has passed: saved (by a Serien-Schutz), lost, or fresh (there was none)
   LIVE_TX = {
@@ -35855,6 +35976,18 @@ const   REM_TX = {
   },
   // the latest progress, the page on show, the waiting plan, what the app reported ({ auth: "on" | "denied" | "ask", live })
   REM = { s: null, at: "", t: 0, status: null },
+  // the days with a small question in the plan that the app has, and when it comes (kept on the device, remPost): one a day at most.
+  // Once today's has come, today gets no other one, whatever is changed in the settings after it
+  REM_DAYS = "ana:remquiz",
+  remDaysQ = () => {
+    try {
+      return JSON.parse(localStorage.getItem(REM_DAYS)) || {};
+    } catch {
+      return {};
+    }
+  },
+  // is it time for the page that says what comes (RemindHint)? Once something is learnt, before iOS has asked
+  remHintDue = (s) => !!remBridge() && (REM.status || {}).auth === "ask" && !!s && s.remind !== !1 && !s.remindHint && (!!s.lastDay || Object.keys(s.log || {}).length > 0),
   // a tap on the widget does not lead away from these pages
   REM_STAY = ["tut", "learn", "quiz", "test", "exam", "mix", "deck", "flash", "cases", "figquiz", "pictest", "duel", "physquiz", "physexam"],
   remBridge = () => {
@@ -35882,12 +36015,14 @@ const   REM_TX = {
       done = s.lastDay === todayStr(),
       ever = !!s.lastDay || Object.keys(s.log || {}).length > 0,
       settled = settleStreak(s) || {},
+      quiz = remQuiz(s),
+      asked = remDaysQ()[calStr(now)] <= now.getTime(),
       // a reminder about h:m on day d (moved by its jitter j = [slot, early, late], about another time t when it has one); the
       // texts' values from its time. x: what to say instead of one of the texts (the small question)
       push = (d, h, m, k, seed, args, j, t = null, x = null) => {
         const ms = (t == null ? at(d, h, m) : at(d, 0, t)) + (j ? remJitter(Math.floor(at(d, 12, 0) / 864e5), j[0], j[1], j[2]) * 6e4 : 0);
         if (ms < now.getTime() + 6e4 || items.length >= 60) return;
-        const p = REM_TX[k],
+        const p = k === "fact" && !quiz ? REM_TX.fact.filter((v) => !v[1].includes("?")) : REM_TX[k],
           [ti, bo, po] = p ? p[seed % p.length] : [],
           a = typeof args == "function" ? args(ms) : args;
         items.push({
@@ -35974,7 +36109,7 @@ const   REM_TX = {
         // topic nearly reached; about the usual time a word on that
         const mid = at(d + 1, 0, 0),
           du = dues[d] || 0,
-          mini = remVer() > 1 && dn % 3 === 0 ? miniOf(s, dn) : null,
+          mini = quiz && dn % 3 === 0 && !(d === 0 && asked) ? miniOf(s, dn) : null,
           ga = how.includes(2) ? 2 : 3;
         REM_SERIES.forEach(([h, m, k, e, l], i) => {
           if (!how.includes(i)) return;
@@ -35992,7 +36127,8 @@ const   REM_TX = {
             h,
             m,
             kk,
-            dn * 7 + i * 3,
+            // (the facts come every third day: one after the other)
+            kk === "fact" ? Math.floor(dn / 3) : dn * 7 + i * 3,
             (ms) => [n, remDays(n), remLeft(mid - ms), du, n + 1, next, lvl.left, lvl.next ? lvl.next.title : "", lessonsN(left), (nx && nx.topic) || ""],
             own ? [i, 10, 10] : [i, e, l],
             own ? hab : null,
@@ -36098,8 +36234,9 @@ const   REM_TX = {
       type: "plan",
       on: s.remind !== !1,
       live: s.remindLive !== !1,
-      // iOS's question whether the app may send notifications comes after the first lesson, not at the first start
-      ask: ever,
+      // iOS's question whether the app may send notifications: only after the page that says what comes then (RemindHint, after the
+      // first lesson)
+      ask: !!s.remindHint,
       done,
       items,
       days,
@@ -36125,7 +36262,7 @@ const   REM_TX = {
   // milestone
   remExample = (s, k) => {
     const n = Math.max(1, liveStreak(s)),
-      q = remVer() > 1 ? miniOf(s, Math.floor(Date.now() / 864e5) + k) : null,
+      q = remQuiz(s) ? miniOf(s, Math.floor(Date.now() / 864e5) + k) : null,
       L = [
         { k: "m", p: "wave", t: [_T("So erinnere ich dich \u{1F44B}"), _T("Abends werde ich immer hartn\xE4ckiger, bis deine Serie f\xFCr heute gesichert ist. \u{1F525}")] },
         { k: "l", i: 1 },
@@ -36155,7 +36292,13 @@ const   REM_TX = {
     clearTimeout(REM.t);
     const go = () => {
       try {
-        b.postMessage(JSON.stringify(remindPlan(REM.s)));
+        const P = remindPlan(REM.s),
+          d = todayStr(),
+          t = remDaysQ()[d],
+          Q = t <= Date.now() ? { [d]: t } : {};
+        b.postMessage(JSON.stringify(P));
+        P.on && P.items.forEach((x) => x.quiz && (Q[x.quiz.id] = x.at));
+        localStorage.setItem(REM_DAYS, JSON.stringify(Q));
       } catch {}
     };
     now ? go() : (REM.t = setTimeout(go, 400));
@@ -37390,9 +37533,10 @@ function TourSpots({ at, fresh, onStep: go, onEnd: end, onStart }) {
 const RESULTS = ["result", "examresult", "physresult", "fail"],
   TEST_NO_FLAME = () => typeof window < "u" && !!window.__anaTest && !window.__anaFlame,
   // what waits to be shown, one after the other, then the page u: a streak saved by a Serien-Schutz, the day's flame (only on its own
-  // day), its package of Taler, a new level
+  // day), its package of Taler, a new level, and once what comes as a notification
   notePages = (s, u) => {
     const k = s.streakNote && s.lastDay === todayStr() ? s.streakNote : null;
+    if (remHintDue(s)) u = { name: "remind", next: u };
     if (s.levelNote) u = { name: "levelup", n: s.levelNote, next: u };
     if (k && k.pack > 0) u = { name: "gift", note: k, next: u };
     if (k) u = { name: "flame", next: u };
@@ -37416,6 +37560,8 @@ function AnatomiaApp() {
     [tab, setTab] = useState(() => (o.name === "settings" ? "profile" : "learn")),
     // the XP of a small question answered in a notification, said once ({ xp, t })
     [miniN, setMiniN] = useState(null),
+    // whether iOS has asked about notifications (the iPhone app tells it: REM.status.auth)
+    [remAuth, setRemAuth] = useState(""),
     // a scene over the page (SceneOver), then what follows it; without scenes only that (plain: what is felt then)
     [over, setOver] = useState(null),
     showOver = (v, then, plain) => (PATH_STILL || TEST_NO_FLAME() ? (plain(), then && then()) : setOver({ ...v, then, id: Date.now() })),
@@ -37629,7 +37775,7 @@ function AnatomiaApp() {
     }),
     useEffect(() => {
       s && remPost(s);
-    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.remindK, s && s.remindTone, s && s.plan, s && s.level, !!cl.user, cl.vs]),
+    }, [s && s.lastDay, s && s.streak, s && s.freezes, s && s.xp, s && s.remind, s && s.remindLive, s && s.remindQuiz, s && s.remindHint, s && s.remindK, s && s.remindTone, s && s.plan, s && s.level, !!cl.user, cl.vs]),
     // the iPhone app calls this: a tap on a guest's notification opens the form of a new account, one on a word from the friends the
     // duels and challenges, one on the widget the cards due or "Lernen" (not in the middle of a lesson or a round)
     useEffect(() => {
@@ -37669,9 +37815,11 @@ function AnatomiaApp() {
     }, []),
     useEffect(() => {
       if (!remBridge()) return;
-      const v = () => REM.s && remPost(REM.s, document.visibilityState === "hidden");
+      const v = () => REM.s && remPost(REM.s, document.visibilityState === "hidden"),
+        a = () => setRemAuth((REM.status || {}).auth || "");
       document.addEventListener("visibilitychange", v);
-      return () => document.removeEventListener("visibilitychange", v);
+      window.addEventListener("ana-remind", a);
+      return () => (document.removeEventListener("visibilitychange", v), window.removeEventListener("ana-remind", a));
     }, []),
     // a switch made with the moon button ends once the phone has switched since (also while the app was closed), at
     // the latest after 12 hours
@@ -37822,6 +37970,18 @@ function AnatomiaApp() {
     const u = notePages(s, o);
     u !== o && e({ ...u, wait: !pg.current.from });
   }, [notes, o]);
+  // what comes as a notification, before iOS asks about it: for someone who has learnt on another device, or closed the app on the
+  // result, in place of the menu. A dialog that is open there goes first, then it comes the next time
+  const hint = remAuth === "ask" && remHintDue(s) && !notes && !over && o.name === "home" && o.spot == null && !(s.needAccount && !cl.user);
+  useEffect(() => {
+    if (!hint) return;
+    const id = setInterval(() => {
+      if (document.getElementById("ana-splash")) return;
+      clearInterval(id);
+      document.querySelector('[aria-modal="true"]') || e({ name: "remind", next: o });
+    }, 500);
+    return () => clearInterval(id);
+  }, [hint, o]);
   // the sounds follow their switch in the settings
   SND.on = !!s && s.sound !== !1;
   HAP.on = !!s && s.vibration !== !1;
@@ -38348,9 +38508,14 @@ function AnatomiaApp() {
       onExit: () => e({ name: "versus", from: o.from }),
       onDone: (R, wr, bo) => duelDone(o.duel, R, wr, bo, o.from),
     });
+  else if (o.name === "remind")
+    // (seen: from now on the plan lets iOS ask)
+    A = React.createElement(RemindHint, { progress: s, onAsk: () => setVoice({ remindHint: 1 }), onDone: () => e(o.next || { name: "home" }) });
   else if (o.name === "settings")
     A = React.createElement(SettingsScreen, {
       progress: s,
+      ex: o.ex,
+      onHint: () => e({ name: "remind", next: { name: "settings", ex: 1 } }),
       onTour: () => e({ name: "tut", step: 0, again: 1 }),
       onAccount: () => e({ name: "account" }),
       onExit: () => e({ name: "home" }),

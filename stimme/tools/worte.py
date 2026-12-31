@@ -1,6 +1,7 @@
 # words that are read wrongly again and again: worte.py <store> <set> [how many]
-import sys, sqlite3, re, collections, ziel
+import sys, sqlite3, re, collections, ziel, abstand
 from abstand import rough
+abstand.lang = sys.argv[2][-2:]
 d = sqlite3.connect(f'file:{sys.argv[1]}?mode=ro', uri=True); k = sys.argv[2]; n = int(sys.argv[3]) if len(sys.argv) > 3 else 45
 R = {r[0]: r for r in ziel.items(k)}; W = collections.defaultdict(list)
 for t, e, h in d.execute('select t,e,heard from c where k=?', (k,)):

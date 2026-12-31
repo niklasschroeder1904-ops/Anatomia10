@@ -84,8 +84,9 @@ FRUEHERE NEUERUNGEN
 - iPhone-App: Erinnerungen vom Maskottchen (der Figur von "Alle"), solange
   die Lektion des Tages fehlt - morgens freundlich, abends immer draengender
   bis kurz vor Mitternacht. Ab etwa 22 Uhr zaehlt eine Live-Aktivitaet auf dem
-  Sperrbildschirm die Zeit bis Mitternacht herunter. Einstellungen >
-  Erinnerungen: an/aus, Countdown an/aus, "Beispiel ansehen".
+  Sperrbildschirm die Zeit bis Mitternacht herunter. Ab und zu kommt eine
+  kleine Frage, hoechstens eine am Tag. Einstellungen > Erinnerungen:
+  an/aus, kleine Fragen an/aus, Countdown an/aus, "Beispiel ansehen".
 - Updates erscheinen sofort beim naechsten Oeffnen mit Internet.
 - 381 neue Bildatlas-Lektionen in 22 Einheiten: Jede beschriftete Struktur
   auf jeder Abbildung hat jetzt eine eigene Lernkarte mit
