@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v300";
+window.ANA_V = "anatomia-v301";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -18122,7 +18122,20 @@ const av3Try = (L, pose, flip, n = 0) =>
     }
     return F.v[view] || F.v.top;
   };
-const av3Small = new Map();
+const av3Small = new Map(),
+  // a finished picture into its place on the page, this too without the graphics card. Is it not there, once more after a moment (as
+  // long as it is still wanted)
+  av3Show = (el, o, live, n = 0) => {
+    const x = el.getContext("2d", { willReadFrequently: !0 }),
+      p = av3Solid(o);
+    el.width = o.width;
+    el.height = o.height;
+    x.drawImage(o, 0, 0);
+    if (p && n < 5 && av3Spot(el, ...p)[3] < 200) {
+      if (window.__anaTest) (window.__avLost = window.__avLost || []).push("on the page");
+      setTimeout(() => live() && av3Show(el, o, live, n + 1), 200 << n);
+    } else el.setAttribute("data-av-ready", "1");
+  };
 // the pictures of earlier avatars, kept on the device
 try {
   localStorage.removeItem("ana:av3pics:4");
@@ -18144,15 +18157,7 @@ function AvatarArt({ look: lk, view = "full", size = 120, title, still, lazy }) 
       W = Math.round(w * dpr),
       H = Math.round(size * dpr),
       small = size <= 130,
-      show = (c) => {
-        const el = cv.current;
-        if (!live || !el) return;
-        const x = el.getContext("2d");
-        el.width = W;
-        el.height = H;
-        x.drawImage(c, 0, 0);
-        el.setAttribute("data-av-ready", "1");
-      },
+      show = (c) => live && cv.current && av3Show(cv.current, c, () => live),
       had = small && av3Small.get(k);
     const draw = () =>
       av3Get(L, pose).then(
@@ -18240,7 +18245,7 @@ const AV_DUO = [
       t = Math.max(av3Tall(La, P.pa), av3Tall(Lb, P.pb)),
       y0 = AV3.full[1] - t,
       H = AV3.full[3] + t,
-      c = av3Canvas(P.w, H),
+      c = av3Soft(P.w, H),
       x = c.getContext("2d");
     x.translate(-P.x0, -y0);
     if (P.mirror) {
@@ -18273,17 +18278,14 @@ function AvatarPair({ me, friend, kind = "arm", size = 260, title }) {
         const el = cv.current;
         if (!live || !el) return;
         const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)),
-          W = Math.round(w * dpr),
-          H = Math.round(size * dpr),
-          x = el.getContext("2d");
-        el.width = W;
-        el.height = H;
+          o = av3Soft(Math.round(w * dpr), Math.round(size * dpr)),
+          x = o.getContext("2d");
         x.imageSmoothingQuality = "high";
-        x.drawImage(c, 0, 0, W, H);
+        x.drawImage(c, 0, 0, o.width, o.height);
         // the new width shows together with the new picture (the old one is not stretched meanwhile)
         el.style.width = w + "px";
         setShown(w);
-        el.setAttribute("data-av-ready", "1");
+        av3Show(el, o, () => live);
       },
       () => {},
     );
