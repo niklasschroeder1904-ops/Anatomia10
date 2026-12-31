@@ -591,6 +591,7 @@ jobs:
             SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
           tail -n 2 build.log
           for f in body wave think thumb idea you cool search strong cup; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/mg-$f.webp" || { echo "mg-$f.webp fehlt in der App"; exit 1; }; done
+          for f in coin crown gift-b gift-f gift-l heart hoop ice key lock-b lock-s medal plaster shard stamp star; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/an-$f.webp" || { echo "an-$f.webp fehlt in der App"; exit 1; }; done
 
       # (in the film a grey rectangle could lie over a card: a mistake of the simulator, not of the app. It came when the clock on
       # top changed its minute while something on the card moved, as the marks did up to version 292, and reached from the clock's
@@ -681,9 +682,9 @@ jobs:
           [ "$R" = FERTIG ] || { echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1; }
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      # the streak's page after the day's first round, as the app shows it: twelve days, written into its storage before the page
-      # starts (only here, in the simulator's copy of the app). A film and a photo to look at, nothing fails: whether the page works
-      # is checked in Safari's engine (safari-bilder.yml)
+      # the pages that come after a round, as the app shows them: a streak saved by a Streak Freeze, the day's flame, its package of
+      # Taler, a new level - twelve days, written into its storage before the page starts (only here, in the simulator's copy of the
+      # app). A film and a photo to look at, nothing fails: whether the pages work is checked in Safari's engine (safari-bilder.yml)
       - name: Flamme filmen
         timeout-minutes: 10
         continue-on-error: true
@@ -702,8 +703,17 @@ jobs:
               s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
               s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
               // (without reminders, else iOS's question whether they may come lies over the page)
-              s.remind = s.remindLive = false; s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 0, packDay: 12 };
+              s.remind = s.remindLive = false; s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 100, packDay: 10 };
+              s.iceNote = { days: 12, miss: 1, left: 1 }; s.levelNote = 7; s.xp = Math.max(s.xp || 0, 12400);
               localStorage.setItem(k, JSON.stringify(s));
+              // from one page to the next, a moment after its button has come
+              var b0 = null, n = 0;
+              setInterval(function () {
+                var b = document.querySelector("[data-scene-go],[data-flame-go]");
+                if (!b || +getComputedStyle(b).opacity < 0.98) return;
+                n = b === b0 ? n + 1 : 0; b0 = b;
+                if (n === 3) b.click();
+              }, 500);
             } catch (e) {}
           })();
           </script>"""
@@ -714,7 +724,7 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force tour/flamme.mp4 > /dev/null 2>&1 & VID=$!
           sleep 2
           lim 120 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE
-          sleep 75
+          sleep 100
           kill -INT $VID 2>/dev/null || true
           for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $VID 2>/dev/null || break; sleep 1; done
           kill -9 $VID 2>/dev/null || true

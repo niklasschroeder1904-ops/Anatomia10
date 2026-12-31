@@ -3,11 +3,12 @@ name: Bilder in Safari prüfen
 # whole picture, the whole area of a marked structure pulses in its own colour, without a line around it, its name has the colour
 # that goes with it; in a picture made larger it rests (.github/scripts/marks.js). The iPhone app and Safari draw the lessons with
 # this engine, the other tests use Chrome's. The same for the streak's page after the
-# day's first round, the burning flame (.github/scripts/flame.js), and for the loading screen (.github/scripts/splash.js). Runs
-# when a pull request changes the page; the photos are kept with the run ("safari-bilder").
+# day's first round, the burning flame (.github/scripts/flame.js), for the loading screen (.github/scripts/splash.js) and for the
+# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js). Runs when a pull request
+# changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +49,16 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node .github/scripts/splash.js
+
+      - name: Szenen ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+          ENGINE: webkit
+          PORT: 8080
+          PIC: bilder
+          LANGS: de,fr
+          OK: 1
+        run: mkdir -p bilder && node tests/scenes.js
 
       - name: Fotos aufheben
         if: always()

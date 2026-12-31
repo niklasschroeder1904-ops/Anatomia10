@@ -34,6 +34,11 @@ for m in re.finditer(r'\b_T\(\s*("(?:[^"\\]|\\.)*")', page):
     s = re.sub(r"\\x([0-9a-fA-F]{2})", r"\\u00\1", m.group(1))
     s = re.sub(r"\\u\{([0-9a-fA-F]+)\}", lambda x: chr(int(x.group(1), 16)), s)
     keys.add(json.loads(s))
+# the lists a text is chosen from
+for m in re.finditer(r"^(?:const )? *(?:SC_SAY|FLAME_TX|FLAME_MILES) = [{\[](.*?)[}\]][;,]$", page, re.S | re.M):
+    for x in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)):
+        x = re.sub(r"\\x([0-9a-fA-F]{2})", r"\\u00\1", x)
+        keys.add(json.loads('"' + re.sub(r"\\u\{([0-9a-fA-F]+)\}", lambda y: chr(int(y.group(1), 16)), x) + '"'))
 keys = {k for k in keys if re.search(r"[A-Za-zÄÖÜäöü]{2}", k)}
 print(len(keys), "texts in the page")
 

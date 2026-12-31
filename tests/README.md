@@ -12,6 +12,7 @@ node tests/chips.js                                  # narrow labels on the smal
 node tests/questions.js                              # the questions of all lessons, topics, pictures and cases
 node tests/lessons.js 5                              # plays five lessons in every language
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
+node tests/scenes.js                                 # the small films: a new level, a package, the results, the padlock ...
 node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names
 node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
@@ -21,6 +22,9 @@ node tests/ios-plans.js                              # no test: makes the plans 
 ```
 
 `LANGS=fr,it` tests only these languages, `WORDS=ui` asks for the words of the language itself in place of the Latin ones,
-`PIC=folder` also saves pictures of the pages, `PORT` or `BASE` say where the app is served. In the app `window.__anaTest` (set before it starts) opens the hooks the tests use: `__anaGo({ name })` shows a page,
+`PIC=folder` also saves pictures of the pages, `OK=1` also names what passed, `PORT` or `BASE` say where the app is served,
+`ENGINE=webkit` takes Safari's engine where Playwright has it (`.github/workflows/safari-bilder.yml` does).
+
+In the app `window.__anaTest` (set before it starts) opens the hooks the tests use: `__anaGo({ name })` shows a page,
 `__anaQuiz(lessonId)` starts a lesson's questions, right answers carry `data-ok`, and texts without a translation are collected in
-`__i18nMiss`.
+`__i18nMiss`. The small films only run with `__anaFlame` set too; `__scT` stops their clock at that second.
