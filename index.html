@@ -15960,9 +15960,10 @@ const cloudLoad = () =>
                   : _T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
   },
   // grp: the group, or null; pub: joins the leaderboards
+  // lang: of the server's mails (supabase/README.md), which there are in five languages; ui: the app's
   cloudSignUp = async (email, pw, nick, grp, pub) => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
+      { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: /fr|it|pl/.test(UI_LANG) ? "en" : UI_LANG, ui: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
     if (e) throw e;
     // an address that already has an account comes back without a session (the service does not tell more)
     if (!d.session && d.user && !(d.user.identities || []).length) throw { code: "user_already_exists" };
