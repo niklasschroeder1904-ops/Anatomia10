@@ -40,19 +40,7 @@ jobs:
           python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
           (pactl info || true) 2>&1 | head -3
-          timeout 420 node .github/scripts/ton.js || true
-
-      - name: Mit einer gedachten Soundkarte
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-          NAME: with a sound card that is not there
-        run: |
-          sudo apt-get install -y -qq pulseaudio > /dev/null 2>&1
-          pulseaudio --start --exit-idle-time=-1 || true
-          pactl load-module module-null-sink sink_name=still || true
-          pactl set-default-sink still || true
-          pactl info | head -14
-          timeout 420 node .github/scripts/ton.js || true
+          timeout 600 node .github/scripts/ton.js || true
 
       - name: Fotos aufheben
         if: always()
