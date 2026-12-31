@@ -8,10 +8,13 @@ const AV_FILES = "b-anzug-arm.c02e36.webp b-anzug-cheer.730045.webp b-anzug-cros
 // (as REC_V in index.html and stimme/version.json)
 const REC_V = "4";
 const AV_AHEAD = AV_FILES.filter((f) => /^[bg]-(head|hairb?-[a-z]+|front-[a-z]+|tshirt-[a-z]+|beard-[a-z]+|leg-(jeans|bare)|shoe-white)\./.test(f)).map((f) => "./av/" + f);
+let opening;
 const fillExtra = async () => {
   const c = await caches.open(CACHE);
   const all = EXTRA.concat(AV_AHEAD);
   for (let i = 0; i < all.length; i += 8) {
+    // (not while the app is being opened: the line is for that then)
+    await opening;
     const batch = all.slice(i, i + 8);
     const missing = [];
     for (const u of batch) if (!(await c.match(u))) missing.push(u);
@@ -94,13 +97,14 @@ const openApp = async (e) => {
   const c = await caches.open(CACHE), first = await c.match(START);
   if (!first) return done(), fetch(e.request, { cache: "no-store" });
   const body = new ReadableStream({ start: (x) => void (q = x) }), seen = new Promise((f) => (drawn.add((on = f)), setTimeout(f, 800)));
-  (async () => {
+  opening = (async () => {
     const a = new Uint8Array(await first.arrayBuffer());
     q.enqueue(a);
-    const kept = c.match(PAGE), [n] = await Promise.all([newer(), seen]), k = n ? 0 : await kept, b = n || (k ? new Uint8Array(await k.arrayBuffer()) : await get(PAGE, 6e4));
+    const [n, k] = await Promise.all([newer(), c.match(PAGE).then((r) => r && r.arrayBuffer()), seen]), b = n || (k ? new Uint8Array(k) : await get(PAGE, 6e4));
     // in pieces, so that the browser can draw in between
     for (let i = cut(b); i < b.length; i += 262144) q.enqueue(b.subarray(i, i + 262144));
-  })().catch(() => {}).finally(() => (drawn.delete(on), q.close(), done()));
+    q.close();
+  })().catch((err) => q.error(err)).then(() => (drawn.delete(on), done()));
   return new Response(body, HTML);
 };
 const isPage = (req) => req.mode === "navigate" || /\/(index\.html)?$/.test(new URL(req.url).pathname) || /sw\.js$|manifest\.webmanifest$/.test(new URL(req.url).pathname);

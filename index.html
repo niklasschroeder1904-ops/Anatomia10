@@ -64,8 +64,8 @@ img { -webkit-user-select: none; user-select: none; }
    opacity), which the browser runs on its own while the page's scripts are still busy. Its pictures and letters are in here: nothing
    else has to be loaded for it, and it needs nothing of what follows it. That is how the service worker can hand it out at
    once, before the rest of the page is there (sw.js, openApp): everything up to the line "/ana-splash". All sizes hang on the head's width (--k), 1em is a tenth of 243 px of it */
-html.as-boot { background: #2C5BE7; }
-html.as-boot.as-dk { background: #142768; }
+html.as-boot, html.as-boot body { background: #2C5BE7; }
+html.as-boot.as-dk, html.as-boot.as-dk body { background: #142768; }
 #ana-splash { --k: min(66vw, 36vh, 400px); position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; overflow: hidden;
   background: linear-gradient(#3D78FF, #1C3FD0); display: flex; align-items: center; justify-content: center; color: #fff;
   -webkit-user-select: none; user-select: none; transition: opacity .45s ease, visibility 0s linear .45s; }
