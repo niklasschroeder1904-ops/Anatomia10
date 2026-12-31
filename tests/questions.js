@@ -1,9 +1,9 @@
 // makes the questions of all lessons, topics, pictures and cases in every language and looks at them without showing them: each
 // needs one right answer among different ones, must not give it away, and must not have a form or a placeholder left over.
-// node questions.js [rounds]   TERM=ui: the terms to learn are not Latin but words of the language itself
+// node questions.js [rounds]   WORDS=ui: the terms to learn are not Latin but words of the language itself
 const { LANGS, open, start, check, end, pool } = require("./lib.js");
 const N = +(process.argv[2] || 1),
-  TERM = process.env.TERM || "la";
+  TERM = process.env.WORDS || "la";
 const run = async ([lo, hi, N]) => {
   const out = {},
     n = {},

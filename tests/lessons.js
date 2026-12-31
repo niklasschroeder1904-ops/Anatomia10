@@ -1,9 +1,9 @@
 // plays lessons as a person would: every card, then every question, most of them answered right and some wrong, to the
-// result page. node lessons.js [how many for each language] [the first one]   TERM=ui: terms in the language itself
+// result page. node lessons.js [how many for each language] [the first one]   WORDS=ui: terms in the language itself
 const { LANGS, open, start, check, end, pool, rich, lessonsOf } = require("./lib.js");
 const HOW = +(process.argv[2] || 5),
   FROM = +(process.argv[3] || 0),
-  TERM = process.env.TERM || "la";
+  TERM = process.env.WORDS || "la";
 // the question on show, out of React's own tree
 const now = () => {
   const el = document.getElementById("ana-screen"),

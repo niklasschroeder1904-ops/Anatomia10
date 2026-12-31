@@ -1,7 +1,7 @@
 // walks through the pages of the app in every language and looks for: errors, texts without a translation, forms or
 // placeholders left over, files that are not there, pages wider than the screen, texts that are cut off or run out of their box.
 // node pages.js [small|dark|pad]   PIC=folder: also a picture of every page
-const { LANGS: L0, open, start, check, end, pool, rich, lessonsOf } = require("./lib.js"),
+const { LANGS: L0, open, start, check, end, pool, rich, lessonsOf, look } = require("./lib.js"),
   // German is what the others are compared with
   LANGS = L0.includes("de") ? L0 : ["de", ...L0];
 const MODE = process.argv[2] || "small",
@@ -39,42 +39,6 @@ const V = [
   ["reset", { name: "reset" }],
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ["tut" + i, { name: "tut", step: i }]),
 ];
-// what is wrong on the page as it stands
-const look = () => {
-  const T = [],
-    w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let x;
-  while ((x = w.nextNode())) if (x.parentElement && !/^(SCRIPT|STYLE|TITLE)$/.test(x.parentElement.tagName)) T.push(x.nodeValue);
-  document.querySelectorAll("[aria-label],[title],[placeholder],[alt]").forEach((e) => ["aria-label", "title", "placeholder", "alt"].forEach((a) => e.getAttribute(a) && T.push(e.getAttribute(a))));
-  const cut = [],
-    seen = new Set();
-  document.querySelectorAll("body *").forEach((e) => {
-    if (/^(SCRIPT|STYLE|SVG|PATH|TEXT|TSPAN|OPTION)$/i.test(e.tagName) || e.closest("svg")) return;
-    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return;
-    const cs = getComputedStyle(e);
-    if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) return;
-    const r = document.createRange();
-    r.selectNodeContents(e);
-    const t = r.getBoundingClientRect();
-    if (!t.width || !t.height) return;
-    for (let a = e, d = 0; a && a !== document.body && d < 9; a = a.parentElement, d++) {
-      const c = getComputedStyle(a);
-      if (/(auto|scroll)/.test(c.overflowX) || c.position === "fixed") return;
-      if (/(hidden|clip)/.test(c.overflowX) || /(hidden|clip)/.test(c.overflowY)) {
-        const b = a.getBoundingClientRect(),
-          k = (e.textContent || "").trim().slice(0, 60);
-        // (a screen reader's text is one pixel large)
-        if (b.width > 3 && (t.right > b.right + 2 || t.left < b.left - 2 || (t.bottom > b.bottom + 3 && !/(auto|scroll)/.test(c.overflowY))) && !seen.has(k)) {
-          seen.add(k);
-          cut.push(k);
-        }
-        return;
-      }
-    }
-    if (t.right > innerWidth + 2 || t.left < -2) cut.push("out: " + (e.textContent || "").trim().slice(0, 60));
-  });
-  return { forms: T.filter((t) => /\[[^\]]*\|[^\]]*\]|\{\d\}|undefined|NaN|\[object/.test(t)).slice(0, 5), over: document.documentElement.scrollWidth - innerWidth, cut, len: T.join("").length };
-};
 (async () => {
   const b = await start(),
     p0 = await open(b),

@@ -19283,7 +19283,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
               },
             },
             e(SysPic, { id: x.id, icon: x.icon, size: 28 }),
-            e("span", { style: { fontSize: x.label.length > 7 ? "min(10.5px, 2.45vw)" : "min(10.5px, 2.75vw)", letterSpacing: x.label.length > 7 ? -0.2 : 0, fontWeight: 700, lineHeight: 1.25, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.label),
+            e("span", { style: { fontSize: x.label.length > 7 ? "min(9.7px, 2.45vw)" : "min(10.5px, 2.75vw)", letterSpacing: x.label.length > 7 ? -0.2 : 0, fontWeight: 700, lineHeight: 1.25, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.label),
           );
         }),
       ),
@@ -22291,6 +22291,7 @@ function WelcomeScreen({ been, onAccount: ac, onGuest: gu }) {
   );
 }
 // the language of the app, to be changed on the first page already (later in the settings): a small button, under it the languages
+// (in two columns: all of them have room on a small phone too)
 function LangPick() {
   const h = React.createElement,
     [on, setOn] = useState(!1);
@@ -22306,7 +22307,7 @@ function LangPick() {
     on &&
       h(
         "div",
-        { role: "group", "aria-label": _T("Sprache der App"), className: "ana-tut-dim", style: { marginTop: 6, minWidth: 150, padding: 5, borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, boxShadow: "0 12px 28px -10px rgba(16,24,40,.45)", textAlign: "left" } },
+        { role: "group", "aria-label": _T("Sprache der App"), className: "ana-tut-dim", style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, marginTop: 6, minWidth: 268, padding: 5, borderRadius: 16, border: `1.5px solid ${C.line}`, background: C.card, boxShadow: "0 12px 28px -10px rgba(16,24,40,.45)", textAlign: "left" } },
         LANGS.map((l) =>
           h(
             "button",

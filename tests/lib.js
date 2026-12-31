@@ -96,4 +96,40 @@ const rich = (L, more = {}) => {
   return { ...s, ...more };
 };
 const lessonsOf = (p) => p.evaluate(() => ALL_LESSONS.map((l) => ({ id: l.id, unit: l.unitId, items: l.items.map((i) => i.id) })));
-module.exports = { BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, fs, path };
+// what is wrong on the page as it stands: forms or placeholders left over, wider than the screen, cut off (in the page: p.evaluate(look))
+const look = () => {
+  const T = [],
+    w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let x;
+  while ((x = w.nextNode())) if (x.parentElement && !/^(SCRIPT|STYLE|TITLE)$/.test(x.parentElement.tagName)) T.push(x.nodeValue);
+  document.querySelectorAll("[aria-label],[title],[placeholder],[alt]").forEach((e) => ["aria-label", "title", "placeholder", "alt"].forEach((a) => e.getAttribute(a) && T.push(e.getAttribute(a))));
+  const cut = [],
+    seen = new Set();
+  document.querySelectorAll("body *").forEach((e) => {
+    if (/^(SCRIPT|STYLE|SVG|PATH|TEXT|TSPAN|OPTION)$/i.test(e.tagName) || e.closest("svg")) return;
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return;
+    const cs = getComputedStyle(e);
+    if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) return;
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const t = r.getBoundingClientRect();
+    if (!t.width || !t.height) return;
+    for (let a = e, d = 0; a && a !== document.body && d < 9; a = a.parentElement, d++) {
+      const c = getComputedStyle(a);
+      if (/(auto|scroll)/.test(c.overflowX) || c.position === "fixed") return;
+      if (/(hidden|clip)/.test(c.overflowX) || /(hidden|clip)/.test(c.overflowY)) {
+        const b = a.getBoundingClientRect(),
+          k = (e.textContent || "").trim().slice(0, 60);
+        // (a screen reader's text is one pixel large)
+        if (b.width > 3 && (t.right > b.right + 2 || t.left < b.left - 2 || (t.bottom > b.bottom + 3 && !/(auto|scroll)/.test(c.overflowY))) && !seen.has(k)) {
+          seen.add(k);
+          cut.push(k);
+        }
+        return;
+      }
+    }
+    if (t.right > innerWidth + 2 || t.left < -2) cut.push("out: " + (e.textContent || "").trim().slice(0, 60));
+  });
+  return { forms: T.filter((t) => /\[[^\]]*\|[^\]]*\]|\{\d\}|undefined|NaN|\[object/.test(t)).slice(0, 5), over: document.documentElement.scrollWidth - innerWidth, cut, len: T.join("").length };
+};
+module.exports = { BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };

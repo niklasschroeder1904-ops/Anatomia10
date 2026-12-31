@@ -11,11 +11,12 @@ node tests/chips.js                                  # narrow labels on the smal
 node tests/questions.js                              # the questions of all lessons, topics, pictures and cases
 node tests/lessons.js 5                              # plays five lessons in every language
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
+node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names
 OLD=../older-version node tests/offline.js           # without a connection, and the update from an older version
 ```
 
-`LANGS=fr,it` tests only these languages, `PIC=folder` also saves pictures of the pages, `PORT` or `BASE` say where the app is
-served. In the app `window.__anaTest` (set before it starts) opens the hooks the tests use: `__anaGo({ name })` shows a page,
+`LANGS=fr,it` tests only these languages, `WORDS=ui` asks for the words of the language itself in place of the Latin ones,
+`PIC=folder` also saves pictures of the pages, `PORT` or `BASE` say where the app is served. In the app `window.__anaTest` (set before it starts) opens the hooks the tests use: `__anaGo({ name })` shows a page,
 `__anaQuiz(lessonId)` starts a lesson's questions, right answers carry `data-ok`, and texts without a translation are collected in
 `__i18nMiss`.
