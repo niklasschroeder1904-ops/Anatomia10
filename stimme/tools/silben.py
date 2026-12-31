@@ -17,7 +17,7 @@ def nuclei(w):
                 if not w.startswith('inguin',max(0,i-3)): i+=1; continue
             two=w[i:i+2]
             if two in('ae','oe') and not re.search(r'(aer$|aeris|aero|coer|dioec)',w): N.append((i,i+2)); i+=2; continue
-            if two=='au': N.append((i,i+2)); i+=2; continue
+            if two=='au' and not w.startswith('aumb',i): N.append((i,i+2)); i+=2; continue
             if two=='eu' and i in eu: N.append((i,i+2)); i+=2; continue
             if two=='ei' and i in ei: N.append((i,i+2)); i+=2; continue
             N.append((i,i+1)); i+=1; continue

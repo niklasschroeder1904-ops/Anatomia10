@@ -1,4 +1,4 @@
-# medical Latin as it is spoken in German, Swedish, Norwegian, Spanish and English, in the sounds the voices have learnt
+# medical Latin as it is spoken in German, Swedish, Norwegian, Spanish, English, French, Italian and Polish, in the sounds the voices have learnt
 import re
 from betonung import stress
 V='aeiouy'
@@ -291,8 +291,120 @@ def en_core(w,s0,inner=False):
         else: x=c
         r+=x
     return r
+# ---------------------------------------------------------------- Italian, Polish and French
+IT_V={'a':'a','e':'e','i':'i','o':'o','u':'u','y':'i','ae':'e','oe':'e','au':'aʊ','eu':'eʊ','ei':'eɪ'}
+IT_X={'calcitonin':'kaltʃitonˈin','kiesselbachi':'kˈiselbaki','wernicke':'vˈernike','tabatière':'tabatjˈɛr','et':'et','diploe':'dˈiploe'}
+def it(w):
+    """Italian: c and g soft before e and i, sc one sound, gn one sound, h silent, double consonants"""
+    if w in IT_X: return IT_X[w]
+    U,s,n=split(w); M=marks(s,n); r=''
+    for j,u in enumerate(U):
+        p=U[j-1][1] if j else ''; nx=U[j+1][1] if j+1<len(U) else ''
+        if u[0]=='V': r+=M.get(u[2],'')+IT_V[u[1]]; continue
+        c=u[1]; f=front(U,j+1); i0=j==0
+        if c=='c': x='' if p=='s' and f else 'tʃ' if f else 'k'
+        elif c=='cc': x='tʃ' if f else 'k'
+        elif c=='s' and nx=='c' and front(U,j+2): x='ʃ'
+        elif c=='sch': x='sk'
+        elif c in('ch','ck','k'): x='k'
+        elif c in('ph','ff'): x='f'
+        elif c in('th','tt'): x='t'
+        elif c=='t' and nx=='i' and vow(U,j+2) and U[j+1][2]!=s and p not in('s','t','x'): x='ts'
+        elif c=='g' and nx=='n': x='ɲ'
+        elif c=='n' and p=='g': x=''
+        elif c in('g','gg'): x='dʒ' if f else 'ɡ'
+        elif c=='n' and (nx in('k','qu') or nx in('c','g') and not front(U,j+2) or nx=='ch'): x='ŋ'
+        elif c in('qu',): x='kw'
+        elif c=='u': x='w'
+        elif c=='x': x='ks'
+        elif c in('z','zz'): x='dz'
+        elif c=='j': x='j'
+        elif c=='h': x=''
+        elif c in('r','rr','rh'): x='r'
+        elif c=='s': x='z' if vow(U,j-1) and vow(U,j+1) else 's'
+        elif c in('v','w'): x='v'
+        elif len(c)==2 and c[0]==c[1]: x=c[0]
+        else: x=c
+        r+=x
+    return r
+PL_V={'a':'a','e':'ɛ','i':'i','o':'ɔ','u':'u','y':'i','ae':'ɛ','oe':'ɛ','au':'aw','eu':'ɛw','ei':'ɛj'}
+PL_X={'calcitonin':'kaltsitˈɔɲin','kiesselbachi':'kiselbˈaxi','wernicke':'vɛrɲˈikɛ','tabatière':'tabatjˈɛr','et':'ɛt','diploe':'diplˈɔɛ'}
+def pl(w):
+    """Polish: c is ts before e and i, ch and h one sound, qu kf, an s between vowels voiced, -tio- tsjo"""
+    if w in PL_X: return PL_X[w]
+    U,s,n=split(w); M=marks(s,n); r=''
+    for j,u in enumerate(U):
+        last=j==len(U)-1; p=U[j-1][1] if j else ''; nx=U[j+1][1] if not last else ''
+        if u[0]=='V':
+            v,k=u[1],u[2]
+            if v=='i' and vow(U,j+1) and k!=s and r.endswith('ts') and p in('t','c'): r+='j'; continue
+            r+=M.get(k,'')+PL_V[v]; continue
+        c=u[1]; b4=vow(U,j+1); f=front(U,j+1); i0=j==0
+        if c=='c': x='ts' if f else 'k'
+        elif c=='cc': x='kts' if f else 'k'
+        elif c=='sch': x='sx'
+        elif c in('ch','h'): x='x'
+        elif c in('ck','k'): x='k'
+        elif c in('ph','ff'): x='f'
+        elif c in('th','tt'): x='t'
+        elif c=='t' and nx=='i' and vow(U,j+2) and U[j+1][2]!=s and p not in('s','t','x'): x='ts'
+        elif c in('g','gg'): x='ɡ'
+        elif c=='n' and (nx in('k','qu','g') or nx=='c' and not front(U,j+2)): x='ŋ'
+        elif c=='qu': x='kf'
+        elif c=='u': x='v'
+        elif c=='x': x='ks'
+        elif c in('z','zz'): x='z'
+        elif c in('v','w'): x='v'
+        elif c=='j': x='j'
+        elif c in('r','rr','rh'): x='r'
+        elif c=='s': x='z' if vow(U,j-1) and b4 or nx=='m' else 's'
+        elif c in('d','dd') and last: x='t'
+        elif c in('b','bb') and (last or nx[:1] in('s','t','c')): x='p'
+        elif len(c)==2 and c[0]==c[1]: x=c[0]
+        else: x=c
+        r+=x
+    return r
+FR_V={'a':'a','e':'ɛ','i':'i','o':'ɔ','u':'y','y':'i','ae':'e','oe':'e','au':'o','eu':'ø','ei':'ɛi'}
+FR_X={'calcitonin':'kalsitɔnˈin','kiesselbachi':'kisɛlbakˈi','wernicke':'vɛʁnˈik','tabatière':'tabatjˈɛʁ','et':'ˈɛt','diploe':'diplɔˈe','lien':'liˈɛn'}
+def fr(w):
+    """French: u is y, -um is om, vowels before n and m at the end of a syllable are nasal, g and j soft, an s between vowels voiced"""
+    if w in FR_X: return FR_X[w]
+    U,s,n=split(w); r=''; skip=False
+    for j,u in enumerate(U):
+        if skip: skip=False; continue
+        last=j==len(U)-1; p=U[j-1][1] if j else ''; nx=U[j+1][1] if not last else ''; tail=''.join(x[1] for x in U[j+1:])
+        if u[0]=='V':
+            v=u[1]
+            # a nasal vowel: before n or m and another consonant (not at the end of the word, not before h or a second n)
+            if nx in('n','m') and j+2<len(U) and U[j+2][0]=='C' and U[j+2][1] not in('h','n','m') and v in FR_N: r+=FR_N[v]; skip=True; continue
+            if tail=='m' and v=='u': r+='ɔ'; continue
+            if v=='i' and vow(U,j+1) and r[-1:] in('s','ʃ') and p=='t': r+='j'; continue
+            r+='e' if v=='e' and is_open(U,j) and not tail=='' else 'e' if v=='e' and tail=='' else FR_V[v]; continue
+        c=u[1]; b4=vow(U,j+1); f=front(U,j+1); i0=j==0
+        if c=='c': x='' if p=='s' and f else 's' if f else 'k'
+        elif c=='cc': x='ks' if f else 'k'
+        elif c=='sch': x='sk'
+        elif c in('ch','ck','k'): x='k'
+        elif c in('ph','ff'): x='f'
+        elif c in('th','tt'): x='t'
+        elif c=='t' and nx=='i' and vow(U,j+2) and U[j+1][2]!=s and p not in('s','t','x'): x='s'
+        elif c in('g','gg'): x='ʒ' if f else 'ɡ'
+        elif c=='qu': x='kɥ' if f else 'kw' if nx!='u' else 'k'
+        elif c=='u': x='ɥ' if f else 'w'
+        elif c=='x': x='ks'
+        elif c in('z','zz'): x='z'
+        elif c in('v','w'): x='v'
+        elif c=='j': x='ʒ'
+        elif c=='h': x=''
+        elif c in('r','rr','rh'): x='ʁ'
+        elif c=='s': x='z' if vow(U,j-1) and b4 else 's'
+        elif len(c)==2 and c[0]==c[1]: x=c[0]
+        else: x=c
+        r+=x
+    return r
+FR_N={'a':'ɑ̃','e':'ɛ̃','i':'ɛ̃','o':'ɔ̃','u':'ɔ̃','y':'ɛ̃','ae':'ɛ̃'}
 if __name__=='__main__':
     import sys
     for t in sys.argv[1:]:
         W=t.lower().split(); print(t); 
-        for n,f in(('de',de),('sv',sv),('nb',nb),('es',es),('en',en)): print('   ',n,' '.join(f(w) for w in W))
+        for n,f in(('de',de),('sv',sv),('nb',nb),('es',es),('en',en),('fr',fr),('it',it),('pl',pl)): print('   ',n,' '.join(f(w) for w in W))

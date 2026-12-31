@@ -22,7 +22,7 @@ def write_many(A,l,batch=8):
         e=ctranslate2.StorageView.from_array(np.ascontiguousarray(np.stack(F).astype(np.float32)))
         for i,q in zip(I,m.model.generate(e,[P]*len(I),beam_size=1,max_length=60,suppress_blank=True,suppress_tokens=[-1])): O[i]=tk.decode(q.sequences_ids[0]).strip()
     return O
-norm=lambda s: re.sub(r'[^a-zäöüßåøæñáéíóú0-9]','',s.lower()).replace('ß','ss')
+norm=lambda s: re.sub(r'[\W_]','',s.lower()).replace('ß','ss').replace('œ','oe').replace('æ','ae')
 def lev(a,b):
     D=list(range(len(b)+1))
     for i,x in enumerate(a,1):

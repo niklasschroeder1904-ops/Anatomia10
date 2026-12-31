@@ -6,7 +6,9 @@ niemand, der die App benutzt, und so bleiben Fortschritt und Einstellungen beim 
 Das Xcode-Projekt verpackt die Web-App in eine echte iPhone/iPad-App. Beim Bauen werden
 `index.html`, die Übersetzungen, alle Bilder und 3D-Modelle und die Aufnahmen der ersten Stimme aus dem
 Hauptordner des Repos in die App kopiert – die App läuft danach komplett offline. Nur wer in den Einstellungen eine
-der anderen Stimmen wählt, lädt deren Aufnahmen beim ersten Anhören von der Webseite; sie bleiben dann in der App.
+der anderen Stimmen wählt oder auf Französisch, Italienisch oder Polnisch lernt, lädt die Aufnahmen beim ersten Anhören
+von der Webseite; sie bleiben dann in der App. (Mit allen Sprachen wäre die App größer als 200 MB. Ab da fragt der App
+Store nach, bevor er sie über das Mobilfunknetz lädt. Die Prüfung bei GitHub zeigt, wie groß sie gepackt ist.)
 
 Was die App kann, was Safari nicht kann:
 

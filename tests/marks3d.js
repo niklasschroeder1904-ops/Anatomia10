@@ -100,7 +100,8 @@ const inPage = () => {
       let at = 0, bad = [];
       for (const i of which) {
         for (; at < i; at++) await p.evaluate(() => { const x = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Weiter"); x && x.click(); }), await p.waitForTimeout(30);
-        await p.evaluate(() => { const x = [...document.querySelectorAll("button")].find((x) => /3D echt/.test(x.textContent)); x && x.getAttribute("aria-pressed") !== "true" && x.click(); });
+        // (on a busy machine the page is not there at once)
+        await p.waitForFunction(() => { const x = [...document.querySelectorAll("button")].find((x) => /3D echt/.test(x.textContent)); return x && (x.getAttribute("aria-pressed") === "true" || (x.click(), !0)); }, null, { timeout: 20000 }).catch(() => {});
         const ok = await p.waitForFunction(() => window.__ana3d && window.__ana3d.root && window.__ana3d.lit && document.querySelector("canvas"), null, { timeout: 40000 }).then(() => 1, () => 0);
         await p.waitForTimeout(60);
         const r = ok && (await p.evaluate((s) => window.__look(s), SIDES));

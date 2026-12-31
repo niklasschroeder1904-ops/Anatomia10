@@ -2,7 +2,7 @@
 # the like of Latin and Greek words as an English reader would write their sound; German: a few words) or read as another language reads it (Latin in
 # the Nordic languages and in Spanish). The listening program decides again: REC=<store> zweite.py <set> <voice>
 import os,sys,re,time,sqlite3,numpy as np
-import st3ov,ziel,ensay
+import st3ov,ziel,ensay,abstand
 from hoeren_ov import hear; from sprich import trim,loud; from abstand import err
 EN={'aorta':'Ayorta|Ay-orta','aortae':'Ayortee','aorticus':'Ayorticus','aortic':'Ayortic|Ay-ortic','brachii':'Braykee-eye|Braykiai','brachial':'Braykial|Braykeeal','brachialis':'Braykialis|Braykiaylis','brachium':'Braykium','antebrachium':'Anti-braykium','antebrachii':'Anti-braykee-eye|Anti-braykiai','antebrachial':'Anti-braykial','intercostobrachial':'Intercosto-braykial','coracobrachialis':'Coraco-braykialis|Coraco-braykiaylis','brachioradialis':'Braykio-raydialis|Braykio-radialis','brachiocephalic':'Braykio-cephalic|Braykiosefalic','brachiocephalicus':'Braykio-cephalicus',
 'bronchus':'Bronkus','bronchi':'Bronkai|Bronk-eye','bronchial':'Bronkial','bronchiole':'Bronkiole','bronchomediastinal':'Bronko-mediastinal','bronchopulmonary':'Bronko-pulmonary','trachea':'Traykia|Traykeea','tracheal':'Traykial','cricotracheal':'Cricotraykial|Crico-traykial','trochlea':'Trocklia|Troklia','trochlear':'Trocklear|Troklear','supratrochlear':'Supra-trocklear|Supratroklear','arachnoid':'Araknoid','subarachnoid':'Sub-araknoid|Subaraknoid',
@@ -45,6 +45,7 @@ def ways(k,r):
     A=[a for i,a in enumerate(A) if a[0]!=x and a not in A[:i] or a[1] not in (l,'na')]; return [(*a,8,.95) for a in A]
 AB={'de':.06,'la-de':.08,'en':.05,'la-en':.12,'la-nb':.13,'la-sv':.14,'la-es':.18,'sv':.17,'es':.2}
 def run(k,v):
+    abstand.lang=k[-2:]
     if k not in AB: return
     db=sqlite3.connect(os.environ.get('REC','rec.db'),timeout=60); t0=time.time(); E={t:(n,e+slip(k,t,h)) for t,n,e,h in db.execute('select t,takes,e,heard from c where k=?',(k,))}
     J=[(r,w) for r in ziel.items(k) if r[0] in E and E[r[0]][1]>AB[k] and re.search(os.environ.get('NUR',''),r[0]) for w in ways(k,r)]; J.sort(key=lambda j:(j[1][1],j[1][2],j[1][3],len(j[1][0]))); alt=np.mean([e for _,e in E.values()]); now={t:e for t,(_,e) in E.items()}; new={}

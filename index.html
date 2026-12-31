@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v309";
+window.ANA_V = "anatomia-v311";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -20858,6 +20858,7 @@ gl_FragColor=vec4(min(o,vec3(c.a)),c.a);}`,
     g.bindTexture(g.TEXTURE_2D, g.createTexture());
     (g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, !0), g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0));
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+    if (g.getError()) return null;
     [
       [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE],
       [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE],
@@ -21124,15 +21125,19 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
         still || (raf = requestAnimationFrame(go));
       },
       later = [],
-      img = Object.assign(new Image(), { src: "./mg-flame.webp" }),
+      got = scLoad(["mg-flame"]),
+      img = scImg("mg-flame"),
+      // the flame is moved by the graphics chip, once its picture is there; until then, and without WebGL, the picture itself
+      glow = () => {
+        if (dead || gl) return;
+        try {
+          gl = still || !scThere(img) ? null : flameGL(P.flame, img);
+        } catch {}
+        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+      },
       begin = () => {
         if (dead || t0) return;
-        fit();
-        try {
-          gl = still || !img.naturalWidth ? null : flameGL(P.flame, img);
-        } catch {}
-        // (without WebGL the picture itself)
-        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+        (fit(), glow(), scThere(img) || got.then(glow));
         t0 = performance.now();
         // (the second one of a double tap on the page before does nothing)
         R.skip = () => {
@@ -21154,7 +21159,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), still && go());
-    Promise.all([img, P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    Promise.all([got, ...[P.run, P.joy].map((i) => (i.decode ? i.decode().catch(() => {}) : 0))]).then(() => (hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), later.forEach(clearTimeout), window.removeEventListener("resize", re), gl && gl.end());
@@ -21254,15 +21259,20 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
 // so a tap can jump to its end, and tests can look at any moment (window.__scT). Its objects (an-*.webp) were modelled and rendered
 // for this app, lit like the mascot; the mascot is its pictures, moved by a shader (puppet)
 const SC_IMG = {},
-  scImg = (n) => SC_IMG[n] || (SC_IMG[n] = Object.assign(new Image(), { src: `./${n}.webp` })),
-  // the pictures of a scene, decoded before it begins
-  scLoad = (L) =>
-    Promise.all(
-      L.map((n) => {
-        const i = scImg(n);
-        return i.decode ? i.decode().catch(() => {}) : 0;
-      }),
-    ),
+  // a picture by its name. got: it has come and is decoded (at the latest a second after it has come), or it will not come
+  scImg = (n) => {
+    if (SC_IMG[n]) return SC_IMG[n];
+    const i = (SC_IMG[n] = new Image()),
+      all = new Promise((f) => (i.onload = i.onerror = f));
+    i.src = `./${n}.webp`;
+    i.got = Promise.race([i.decode ? i.decode().catch(() => all) : all, all.then(() => new Promise((f) => setTimeout(f, 1e3)))]).then(() => (i.there = i.naturalWidth > 0));
+    return i;
+  },
+  // whether a picture (or a canvas) can be drawn: on a slow line a scene begins before all of them have come. Of half a one, in Safari
+  // also of one that is just being decoded, the graphics chip would make a black box, and it keeps what it was given
+  scThere = (i) => (i.got ? !!i.there : (i.naturalWidth || i.width) > 0),
+  // the pictures of a scene, decoded before it begins (one that did not come the last time is asked for again)
+  scLoad = (L) => Promise.all(L.map((n) => (SC_IMG[n] && SC_IMG[n].there === !1 && delete SC_IMG[n], scImg(n).got))),
   // by chance, but the same every time: from the number of a part
   scRnd = (i, k = 0) => {
     const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -21283,7 +21293,7 @@ const SC_IMG = {},
   },
   // a picture: w wide, its point (ax, ay: parts of it) at (X, Y), turned (a), stretched (sx, sy), see-through (o)
   scPic = (x, i, X, Y, w, o = {}) => {
-    const q = i && (i.naturalWidth || i.width);
+    const q = i && scThere(i) && (i.naturalWidth || i.width);
     if (!q || (o.o != null && o.o <= 0)) return;
     const h = (w * (i.naturalHeight || i.height)) / q;
     (x.save(), x.translate(X, Y), o.a && x.rotate(o.a), x.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy));
@@ -21431,8 +21441,9 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
   scPup = (x, n, X, Y, w, k, o = {}) => {
     const i = scImg("mg-" + n),
       P = PUPS[n] || { n: [0.5, 0.7] },
-      g = i.naturalWidth && !(o.o <= 0) && pupGL();
-    if (!g) return scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o });
+      flat = () => scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o }),
+      g = scThere(i) && PUP.tex[n] !== 0 && !(o.o <= 0) && pupGL();
+    if (!g) return flat();
     const cv = PUP.cv,
       m = PUP_M,
       // (no finer than the picture itself is)
@@ -21445,6 +21456,8 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
     (cv.width < W && (cv.width = W), cv.height < Q && (cv.height = Q));
     if (!PUP.tex[n]) {
       (g.bindTexture(g.TEXTURE_2D, (PUP.tex[n] = g.createTexture())), g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, i));
+      // (it has not taken the picture: in this scene the picture itself, then)
+      if (g.getError()) return ((PUP.tex[n] = 0), flat());
       [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.CLAMP_TO_EDGE));
       [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach((q) => g.texParameteri(g.TEXTURE_2D, q, g.LINEAR));
     } else g.bindTexture(g.TEXTURE_2D, PUP.tex[n]);
@@ -21579,7 +21592,8 @@ function ScenePage({ id, sc, look: k, label, title, say, hint, card, wait, data,
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), sc.make && sc.make(R), still && go());
-    scLoad(sc.pics).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    // (when it has begun without all of them, it is worked out again now that they are there)
+    scLoad(sc.pics).then(() => (t0 ? dead || re() : hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), window.removeEventListener("resize", re), sc.end && sc.end(R), pupEnd());
@@ -22043,12 +22057,14 @@ const SC_ICE = {
       [[[150, 196], [172, 214], [168, 244]], 1.16, 0.14],
       [[[100, 112], [72, 120], [52, 104]], 1.16, 0.14],
     ],
+    // the flame is moved by the graphics chip, once its picture is there
     make(R) {
-      if (R.fl) return;
+      const i = scImg("mg-flame");
+      if (R.flc || PATH_STILL || !scThere(i)) return;
       const c = document.createElement("canvas");
       ((c.width = 540), (c.height = 600), (R.flc = c));
       try {
-        R.fl = PATH_STILL ? null : flameGL(c, scImg("mg-flame"));
+        R.fl = flameGL(c, i);
       } catch {}
     },
     end: (R) => R.fl && R.fl.end(),
@@ -22244,7 +22260,8 @@ function SceneBox({ id, sc, w, h, m: mm = [60, 60, 30], data, style, u = 1, late
         (sc.make && sc.make(R), still ? sc.calm && sc.calm(R) : pupWarm(pics), (t0 = performance.now() + (late || 0) * 1e3), go());
       },
       f = setTimeout(begin, 1200);
-    scLoad(pics).then(begin);
+    // (when it has begun without all of them, it is worked out again now that they are there, and drawn even if it had come to rest)
+    scLoad(pics).then(() => (t0 && !dead ? (sc.make && sc.make(R), cancelAnimationFrame(raf), go()) : begin()));
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(f), sc.end_ && sc.end_(R), pupEnd());
     };
@@ -23080,7 +23097,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
     probe = () => speakTerm({ de: "Kopfwender", en: "Sternocleidomastoid", es: "M\xFAsculo esternocleidomastoideo", sv: "Nickmuskeln", nb: "Kopfnikkeren", la: "Musculus sternocleidomastoideus" }[TERM_LANG] || nameIn(TERM_LANG, "M. sternocleidomastoideus", "Kopfwender")),
     hint = rec
       ? _T("Die Stimmen der App sind künstlich.") +
-        (!appVoice()
+        (!appVoice() || recAway(recSet(termVoice().slice(0, 2), VOICES[0]))
           ? " " + _T("Jeder Name wird beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, spricht die Stimme deines Geräts.")
           : own
             ? " " + _T("„{0}“ ist in der App dabei. Bei den anderen wird jeder Name beim ersten Mal geladen und geht danach auch offline. Lässt er sich nicht laden, springt „{0}“ ein.", _T("Frau, klar"))
@@ -31042,26 +31059,32 @@ const LA_ABBR = [
     sv: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF6"], [/qu/g, "kv"], [/z/g, "s"]],
     nb: [[/cc(?=[eiy]|ae|oe)/g, "ks"], [/sc(?=[eiy]|ae|oe)/g, "ss"], [/c(?=[eiy]|ae|oe)/g, "s"], [/ch/g, "k"], [/c(?!k)/g, "k"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1tsi"], [/ae/g, "e"], [/oe/g, "\xF8"], [/qu/g, "kv"], [/z/g, "s"], [/x/g, "ks"]],
     es: [[/sch(?=[eiy]|ae|oe)/g, "squ"], [/ch(?=[eiy]|ae|oe)/g, "qu"], [/ch/g, "c"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/([^stx])ti(?=[aeou])/g, "$1ci"], [/ll/g, "l"], [/ss/g, "s"], [/tt/g, "t"], [/mm/g, "m"], [/nn/g, "n"], [/pp/g, "p"], [/y/g, "i"], [/j/g, "y"], [/^ps/, "s"], [/^pt/, "t"], [/k/g, "c"]],
-    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/k(?=[ei])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
-    // (Polish: ci is another sound, so cy; an s between two vowels is voiced)
+    it: [[/ae|oe/g, "e"], [/y/g, "i"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ch(?![ei])/g, "c"], [/(^|[^cg])h/g, "$1"], [/k(?=[ei\xE8\xEC])/g, "ch"], [/k/g, "c"], [/([^stx])ti(?=[aeou])/g, "$1zi"], [/j/g, "i"]],
+    // (Polish: ci is another sound, so cy; si and zi before a vowel, too, so sj, zj; an s between two vowels is voiced)
     pl: [
-      [/y/g, "i"], [/ae|oe/g, "e"], [/([aeiou])s(?=[aeiou])/g, "$1z"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
-      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/ci(?=[aeou])/g, "cj"], [/ci/g, "cy"], [/x/g, "ks"], [/v/g, "w"], [/\u0001/g, "ch"],
+      [/(^|[^szntdr])y/g, "$1i"], [/ae|oe/g, "e"], [/([aeiouy])s(?=[aeiouy])/g, "$1z"], [/x/g, "ks"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/ngu(?=[aeio])/g, "ngw"], [/qu/g, "kw"], [/ch/g, "\u0001"], [/cc(?=[ei])/g, "kc"], [/c(?![ei])/g, "k"],
+      [/([^stx])ti(?=[aeou])/g, "$1cj"], [/([csz])i(?=[aeou])/g, "$1j"], [/ci/g, "cy"], [/v/g, "w"], [/\u0001/g, "ch"],
     ],
     // French: what is heard at the end is written ("musculusse", "foram\xE8ne", "ligamintomme"), an open e gets its accent, en and
     // un before a consonant are said in and on. \u0001: eu as one sound ("neuron")
     fr: [
-      [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
+      [/o(?=[ou](?!s$|m$))/g, "o-"], [/um(?=[cdfglqrstv])/g, "on"], [/cc(?=[eiy])/g, "cs"], [/ph/g, "f"], [/th/g, "t"], [/rh/g, "r"], [/sch|ch/g, (m) => (m === "ch" ? "k" : "sk")], [/y/g, "i"], [/ll/g, "l"], [/(^|pl|ps|[nlrzt])eu(?=[rckgtd]|m(?!$))/g, "$1\u0001"], [/ae|oe/g, "\xE9"],
       [/cti(?=[aeou\xE9])/g, "xi"], [/([^stx])ti(?=[aeou\xE9])/g, "$1ci"], [/quu/g, "ku"], [/qu(?=[ao])/g, "kou"], [/qu/g, "ku"], [/ngu(?=[ao])/g, "ngou"], [/ngu(?=[ei])/g, "ng\xFC"],
-      [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
+      [/e(?=mn)/g, "\xE8"], [/e(?=[nm][^aeiouhnm\xE9\u0001])/g, "i"], [/u(?=[nm][^aeiouhnm\xE9\u0001])/g, "o"], [/([oa])i/g, "$1\xEF"], [/e(?=[aiou\u0001\xEF\xE9]|$|([bcdfgjklmnprstvz]|[bcdfgkptv][lr])[aeiou\xE9\xEF\u0001])/g, "\xE9"],
       [/en$/, "\xE8ne"], [/on$/, "onne"], [/([ai])n$/, "$1ne"], [/um$/, "omme"], [/([aei])m$/, "$1mme"], [/er$/, "\xE8re"], [/es$/, "\xE8sse"], [/([rp])s$/, "$1se"], [/([^es])s$/, "$1sse"], [/([tdc])$/, "$1e"],
       [/ux$/, "ukse"], [/\u0001/g, "eu"],
     ],
   },
-  // words French says in its own way
-  LA_FR = { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9" },
+  // words that are said in another way than the rules have it ("Diploe": no \xF6, its o and e are apart)
+  LA_OWN = {
+    fr: { et: "\xE8te", os: "osse", diploe: "diplo\xE9", raphe: "raf\xE9", wernicke: "vernique" },
+    de: { diploe: "diplo-e" }, sv: { diploe: "diplo-e" }, nb: { diploe: "diplo-e" }, pl: { diploe: "diplo-e", wernicke: "wernike" }, es: { diploe: "d\xEDploe", wernicke: "v\xE9rnique" }, it: { diploe: "d\xECploe", wernicke: "v\xE8rniche" },
+  },
   latinAs = (w0, l) => {
     let w = w0.toLowerCase();
+    // (a word with an accent is no Latin: "Tabati\xE8re")
+    if (/[\xE0-\xFF]/.test(w)) return w0;
+    if (LA_OWN[l] && LA_OWN[l][w]) return LA_OWN[l][w];
     // German voices make one sound of -eus and -eum ("glutois"): the stressed one as German writes it ("Glut\xE4us",
     // "Periton\xE4um"), the other one apart ("deltoide-us")
     l === "de" && (w = w.replace(/e(us|um)$/, (m, z) => (LA_2.includes(` ${w} `) ? "\xE4" : "e-") + z));
@@ -31088,7 +31111,6 @@ const LA_ABBR = [
       w = w.replace(/c(?=[\xE8\xEC])/g, "c").replace(/ch(?=[\xE8\xEC])/g, "\u0001").replace(/([^stx])ti(?=[\xE0\xE8\xF2\xF9])/g, "$1zi");
       return LA_SAY.it.reduce((r, [a, b]) => r.replace(a, b), w).replace(/\u0001/g, "ch");
     }
-    if (l === "fr" && LA_FR[w]) return LA_FR[w];
     return (LA_SAY[l] || []).reduce((r, [a, b]) => r.replace(a, b), w);
   },
   // the names that are not Latin although Latin is learnt: concepts without a Latin term ("Anatomical position")
@@ -31098,7 +31120,8 @@ const LA_ABBR = [
     if (UI_LANG === "de") return !0;
     if (!LIVE.s) {
       LIVE.s = new Set();
-      const add = (x) => x && x.lat != null && x.la !== x.lat && LIVE.s.add(speakText(x.la));
+      // (a bracket in the language does not count, it is not spoken: "Costae (cut)")
+      const add = (x) => x && x.lat != null && x.la !== x.lat && speakText(x.la) !== speakText(x.lat) && LIVE.s.add(speakText(x.la));
       ALL_LESSONS.forEach((l) => (l.items || []).forEach(add));
       Object.values(window.ANATOMIA_LABELS || {}).forEach((P) => ((P && P.labels) || []).forEach(add));
     }
@@ -31244,7 +31267,7 @@ const LA_ABBR = [
   VOICES = ["klar", "sanft", "mann"],
   REC_V = "4",
   // the languages they speak: the words of the language, and Latin as it is read there. In the others the device's voice speaks
-  REC_LANGS = ["de", "en", "es", "sv", "nb"],
+  REC_LANGS = ["de", "en", "es", "sv", "nb", "fr", "it", "pl"],
   recHere = () => REC_LANGS.includes(termVoice().slice(0, 2)),
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
@@ -31315,9 +31338,12 @@ const LA_ABBR = [
     recHere() &&
     (appVoice() ? window.__anaVoice > 1 : typeof Audio < "u") &&
     (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
-  // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
-  // database of the page's (a service worker, which does that on the website, it does not have)
-  recAway = (u) => !!appVoice() && !/^(klar|norsk)\//.test(u),
+  // the iPhone app has the first voice with it, in these languages (the same as in the Xcode project's step "Copy web app": with all
+  // of them it would be larger than the 200 MB from which the App Store asks before it loads an app over the mobile network). The
+  // others come from the website, each pack once: the app keeps them in a small database of the page's (a service worker, which
+  // does that on the website, it does not have)
+  REC_APP = /^(klar\/(la-)?(de|en|es|sv|nb)|norsk\/nb)(?![a-z])/,
+  recAway = (u) => !!appVoice() && !REC_APP.test(u),
   // the number in the files' names. The website may have recorded its voices anew since the app was made: then its own number
   // counts, which the app asks for when a file is gone (recNewer)
   recNr = (k) => {
@@ -31495,7 +31521,7 @@ const LA_ABBR = [
     typeof window < "u" && window.__anaTest && (window.__rec = [...(window.__rec || []), [k, o]]);
   },
   // a name said: as a recording, or, where there is none, by the device's voice. A name of another of the app's voices that
-  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it
+  // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it in most languages
   speakVoice = (o, r) => {
     if (!o) return;
     if (!recOn()) return void sayDevice(o, r);

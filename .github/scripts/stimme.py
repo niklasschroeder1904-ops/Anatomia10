@@ -4,8 +4,8 @@
 # next one. Fails when a name does not begin and come to its end.
 import http.server, json, os, subprocess, sys, threading, urllib.parse
 
-LANG = {"de": "de-DE", "en": "en-US", "es": "es-ES", "sv": "sv-SE", "nb": "nb-NO"}
-OWN = {"de": "Oberarmknochen", "en": "Clavicle", "es": "Clavícula", "sv": "Nyckelbenet", "nb": "Kragebeinet"}
+LANG = {"de": "de-DE", "en": "en-US", "es": "es-ES", "sv": "sv-SE", "nb": "nb-NO", "fr": "fr-FR", "it": "it-IT", "pl": "pl-PL"}
+OWN = {"de": "Oberarmknochen", "en": "Clavicle", "es": "Clavícula", "sv": "Nyckelbenet", "nb": "Kragebeinet", "fr": "Clavicule", "it": "Clavicola", "pl": "Obojczyk"}
 # (language, kind of name, name, kind of file or "" for the one Safari chooses, voice)
 CASES = [(ui, "la", "Musculus biceps brachii", "", "klar") for ui in LANG] + [(ui, ui, OWN[ui], "", "klar") for ui in LANG]
 # the same as files of each kind: Apple's, which Safari before 18.4 needs, and Ogg

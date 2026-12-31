@@ -179,6 +179,15 @@ jobs:
           V=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Info.plist"); W=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/PlugIns/AnatomiaWidgets.appex/Info.plist")
           test "$V" = "$W" || { echo "App $V und Live-Aktivität $W haben verschiedene Versionen"; exit 1; }
           du -sh "$APP" | cut -f1
+          # the app's first own voice is in the app in these languages; in the others it comes from the website (REC_APP in index.html)
+          K="$APP/Web/stimme/klar"
+          for l in de en es sv la-de la-en la-es la-sv la-nb; do test -f "$(ls "$K/$l".*.json | head -n 1)" || { echo "In der App fehlt eine Stimme: $l"; exit 1; }; done
+          ls "$K" > stimmen.txt
+          ! grep -E "^(la-)?(fr|it|pl)[-.]" stimmen.txt | head -n 3 | grep . || { echo "Diese Aufnahmen sollen nicht in der App sein"; exit 1; }
+          # packed: from 200 MB on the App Store asks before it loads an app over the mobile network
+          ditto -c -k --keepParent "$APP" build-release/app.zip
+          Z=$(($(stat -f %z build-release/app.zip) / 1000000)); echo "gepackt: $Z MB"
+          test $Z -lt 200 || echo "::warning::Die App ist gepackt $Z MB groß. Ab 200 MB fragt der App Store nach, bevor er sie über das Mobilfunknetz lädt."
 
       # the action "Countdown starten" for the Shortcuts app (StartCountdownIntent): Xcode writes the app's actions into
       # Metadata.appintents, where the Shortcuts app finds them

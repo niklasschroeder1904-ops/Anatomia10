@@ -5,7 +5,7 @@ import st3
 C=st3.C; _t=None; _q={}
 class Sess:
     def __init__(s,n,prec):
-        c=core(); s.m=c.compile_model(c.read_model(f'st3/onnx/{n}.onnx'),'CPU',{'PERFORMANCE_HINT':'LATENCY','INFERENCE_NUM_THREADS':int(os.environ.get('FADEN','4')),'INFERENCE_PRECISION_HINT':prec}); s.r=s.m.create_infer_request()
+        c=core(); s.m=c.compile_model(c.read_model(f'st3/onnx/{n}.onnx'),'CPU',{'PERFORMANCE_HINT':'LATENCY','ENABLE_CPU_PINNING':False,'INFERENCE_NUM_THREADS':int(os.environ.get('FADEN','4')),'INFERENCE_PRECISION_HINT':prec}); s.r=s.m.create_infer_request()
     def run(s,_,d): s.r.infer(d); return [s.r.get_output_tensor(0).data.copy()]
 _c=None
 def core():

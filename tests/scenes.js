@@ -1,7 +1,8 @@
 // the small films of the app: which come after a round and on the menu, in which order, and what follows them; that their words fit in
 // every language; what is left of them for people who want less motion; and the small ones (padlock, medal, crown, the mascot after a run
 // of right answers, the vertebra on the learning path)
-const { LANGS, GUEST, ymd, start, open, check, end, pool, look, lessonsOf, now, press, answer, within, shut } = require("./lib.js");
+const { LANGS, GUEST, ymd, start, open, check, end, pool, look, lessonsOf, now, press, answer, within, shut, fs, path } = require("./lib.js");
+const http = require("http");
 // node tests/scenes.js [chain|pages|less|small]: only that part. PIC=folder: also photos of the moments in FILM
 const part = process.argv[2],
   PIC = process.env.PIC,
@@ -144,6 +145,30 @@ const film = async (p, n, T) => {
     await shut(p);
   });
   // ---- the small ones
+  // how much of the mascot's skin is to be seen, and how much black
+  const mascot = () => { const c = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].pop(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0, z = 0; for (let i = 0; i < d.length; i += 164) if (d[i + 3] > 200) d[i] > 215 && d[i + 1] > 130 && d[i + 1] < 205 && d[i + 2] > 95 && d[i + 2] < 185 ? n++ : d[i] + d[i + 1] + d[i + 2] < 24 && z++; return [n, z]; };
+  // the streak's page: whether the flame that moves is on show, and whether its picture is
+  const flame = () => ["flame", "still"].map((w) => document.querySelector(`[data-fl="${w}"]`).style.visibility).join();
+  // the pictures of a page from a slow line: a good half at once, the rest when what this returns is called
+  const halves = [],
+    line = http.createServer((q, r) => {
+      const [k, name] = q.url.split("?")[0].slice(1).split("/"),
+        d = fs.readFileSync(path.join(__dirname, "..", path.basename(name))),
+        n = Math.floor(d.length * 0.6);
+      (r.writeHead(200, { "content-type": "image/webp", "content-length": d.length }), r.write(d.subarray(0, n)));
+      const rest = () => r.end(d.subarray(n));
+      halves[k] ? halves[k].push(rest) : rest();
+    }),
+    up = new Promise((f) => line.listen(0, "127.0.0.1", f)),
+    slowly = async (p) => {
+      await up;
+      const k = halves.push([]) - 1;
+      await p.route(/\/(mg|an)-[a-z-]+\.webp/, (r) => r.continue({ url: `http://127.0.0.1:${line.address().port}/${k}/${r.request().url().split("/").pop()}` }));
+      return () => {
+        const L = halves[k];
+        ((halves[k] = null), L.forEach((f) => f()));
+      };
+    };
   const small = async (name, o, f) => {
     const p = await open(b, { state: { ...GUEST, tokens: 9, ...(o.state || {}) }, init: ON, ...o.set });
     try {
@@ -193,9 +218,41 @@ const film = async (p, n, T) => {
         no || (await p.evaluate(() => { const g = PUP.g || {}; g.getExtension && g.getExtension("WEBGL_lose_context").loseContext(); }));
         await p.waitForTimeout(3600);
         await p.shot(`scene-${k}-${no ? "nogl" : "lost"}`);
-        const m = await p.evaluate(() => { const c = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].pop(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 164) d[i + 3] > 200 && d[i] > 215 && d[i + 1] > 130 && d[i + 1] < 205 && d[i + 2] > 95 && d[i + 2] < 185 && n++; return n; });
+        const [m] = await p.evaluate(mascot);
         check(`${k}, ${n}: the mascot is there`, m > 60, m);
       }))),
+      // a slow line: of each picture only a part has come as the film begins. No black box where one of them belongs, also not later
+      ...[["level", { name: "levelup", n: 7 }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }], ["heart", FAIL], ["stars", RES]].flatMap(([k, route]) => [0, 1].map((still) => () => small(`${k}, a slow line${still ? ", less motion" : ""}`, { set: { still } }, async (p) => {
+        const rest = await slowly(p);
+        await p.go(route, 1900);
+        const [, z0] = await p.evaluate(mascot);
+        rest();
+        await p.waitForTimeout(3600);
+        await p.shot(`scene-${k}-slow${still}`);
+        const [m, z] = await p.evaluate(mascot);
+        check(`${k}, a slow line${still ? ", less motion" : ""}: the mascot is there, and no black box`, m > 60 && z < m / 4 && z0 < m / 4, [m, z, z0]);
+      }))),
+      () => small("the streak, a slow line", {}, async (p) => {
+        const rest = await slowly(p);
+        await p.go({ name: "flame" }, 1900);
+        const a = await p.evaluate(flame);
+        rest();
+        await p.waitForTimeout(1500);
+        const z = await p.evaluate(flame);
+        check("the streak, a slow line: the flame's picture at first, then the one that moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
+      }),
+      // a picture that did not come is asked for again the next time
+      () => small("the streak, first without its picture", {}, async (p) => {
+        const F = /mg-flame\.webp/;
+        await p.route(F, (r) => r.abort());
+        await p.go({ name: "flame" }, 1900);
+        const a = await p.evaluate(flame);
+        await p.unroute(F);
+        await p.go({ name: "settings" }, 200);
+        await p.go({ name: "flame" }, 1900);
+        const z = await p.evaluate(flame);
+        check("the streak, first without its picture: the next time the flame moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
+      }),
       // left again before its pictures are there
       () => small("left at once", {}, async (p) => {
         const L = [FAIL, EXAM, RES, { name: "levelup", n: 7 }, { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }, { name: "iced", note: { days: 12, miss: 1, left: 2 } }];
@@ -214,8 +271,7 @@ const film = async (p, n, T) => {
         await film(p, "scene-medal", FILM.medal);
         // a tap puts it away
         await p.evaluate(() => document.querySelector("[data-over]").click());
-        await p.waitForTimeout(400);
-        check("medal: a tap puts it away", !(await p.evaluate(() => !!document.querySelector("[data-over]"))));
+        check("medal: a tap puts it away", await p.waitForFunction(() => !document.querySelector("[data-over]"), null, { timeout: 2000 }).then(() => !0, () => !1));
         check("medal: the Taler are there", (await p.evaluate(saved)).coins > c);
       }),
       () => small("crown", {}, async (p) => {
@@ -267,5 +323,6 @@ const film = async (p, n, T) => {
     2,
     (f) => f(),
   );
+  line.close();
   await end(b);
 })();

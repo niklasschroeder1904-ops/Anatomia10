@@ -1,14 +1,14 @@
 # names that no new take made better, written by hand in several ways: hand.py <list> ; a line: voice|set|name|spelling;spelling;…[|language …]
 # many takes of each, heard by both listeners as they sound after packing; the best stays if it is better than what is there
 import os,sys,re,time,sqlite3,numpy as np
-import st3ov,ziel,zweite,fluester,opus,fertig
+import st3ov,ziel,zweite,fluester,opus,fertig,abstand
 from hoeren_ov import hear; from sprich import trim,loud; from abstand import err
 D={'F3':'rec.db','F5':'rec-F5.db','M1':'rec-M1.db'}; pack=lambda x: opus.decode(opus.encode(fertig.lead(x))); I={}
 def off(t,w): W=w.split(); return min([fluester.off(t,' '.join(W[:n])) for n in range(1,len(W)+1)] or [1.])
 for z in open(sys.argv[1],encoding='utf-8'):
     z=z.strip()
     if not z or z[0]=='#': continue
-    v,k,t,W,*L=z.split('|'); l=k[-2:]; L=(L[0].split() if L else [{'nb':'na'}.get(l,l)]); W=W.split(';'); I[k]=I.get(k) or {x[0]:x for x in ziel.items(k)}; r=I[k][t]; t0=time.time()
+    v,k,t,W,*L=z.split('|'); l=abstand.lang=k[-2:]; L=(L[0].split() if L else [{'nb':'na'}.get(l,l)]); W=W.split(';'); I[k]=I.get(k) or {x[0]:x for x in ziel.items(k)}; r=I[k][t]; t0=time.time()
     heard=lambda A: fluester.write_many([pack(x) for x in A],l)
     c=sqlite3.connect(D[v],timeout=120); e,how,h,p=c.execute('select e,how,heard,pcm from c where k=? and t=?',(k,t)).fetchone(); w=heard([np.frombuffer(p,'<i2').astype(np.float32)/32767])[0]; now=e+zweite.slip(k,t,h)+.5*off(t,w); C=[]
     for seed in range(3):
