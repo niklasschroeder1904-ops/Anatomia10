@@ -6,6 +6,7 @@ They look at the app in a real browser (Playwright's Chromium), in all its langu
 python3 -m http.server 8817 --bind 127.0.0.1 &       # in the folder of the repository
 export NODE_PATH=$(npm root -g)                      # where Playwright is installed
 python3 tests/texts.py                               # the translation files, without a browser
+python3 tests/models.py                              # the 3D models, without a browser: the colours of the vessels, the files
 node tests/pages.js small                            # 38 pages on a small phone; also: dark, pad
 node tests/chips.js                                  # narrow labels on the smallest phones
 node tests/questions.js                              # the questions of all lessons, topics, pictures and cases
@@ -14,6 +15,7 @@ node tests/reminders.js                              # the words of the reminder
 node tests/first.js                                  # the very first start: language, account, introduction
 node tests/voice.js                                  # who says the names
 node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
+node tests/marks3d.js                                # what is marked on the 3D models; ALL=1: on every card
 OLD=../older-version node tests/offline.js           # without a connection, and the update from an older version
 node tests/ios-plans.js                              # no test: makes the plans of the iPhone app's tests anew
 ```
