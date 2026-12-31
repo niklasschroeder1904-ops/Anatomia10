@@ -19283,7 +19283,7 @@ function BodyMap({ progress: s, selected: r, onSelect: o, onOpenLesson: lo, isOp
               },
             },
             e(SysPic, { id: x.id, icon: x.icon, size: 28 }),
-            e("span", { style: { fontSize: 10.5, fontWeight: 700, lineHeight: 1.2, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.label),
+            e("span", { style: { fontSize: x.label.length > 7 ? "min(10.5px, 2.45vw)" : "min(10.5px, 2.75vw)", letterSpacing: x.label.length > 7 ? -0.2 : 0, fontWeight: 700, lineHeight: 1.25, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, x.label),
           );
         }),
       ),
@@ -21411,7 +21411,7 @@ function VoiceCard({ progress: s, onVoice: sv }) {
             : "")
       : ap
       ? _T("Die Stimme deines {0}: Sie ist auf dem Gerät gespeichert und funktioniert offline. Schönere Stimmen lädst du in den Einstellungen unter Bedienungshilfen › Gesprochene Inhalte › Stimmen › {1}.", pad ? _T("iPads") : _T("iPhones"), capFirst(langName(vLang))) +
-        (appVoice() ? "" : " " + _T("Bei „lautlos“ bleibt sie stumm, dann hilft eine Stimme der App."))
+        (appVoice() ? "" : " " + (recHere() ? _T("Bei „lautlos“ bleibt sie stumm, dann hilft eine Stimme der App.") : _T("Bei „lautlos“ bleibt sie stumm.")))
       : _T("Die Stimme deines Ger\xE4ts. Ob sie offline funktioniert, h\xE4ngt vom Ger\xE4t ab.");
   return React.createElement(
     React.Fragment,
@@ -21453,8 +21453,9 @@ function VoiceCard({ progress: s, onVoice: sv }) {
           ),
           React.createElement(Switch, { on: !s.sayQuiet, onChange: (v) => set({ sayQuiet: !v }), label: _T("Auch bei „lautlos“ zu hören") }),
         ),
-      // who speaks; a tap says a name with that voice
-      (!appVoice() || window.__anaVoice > 1) &&
+      // who speaks; a tap says a name with that voice (not where there is only the device's)
+      recHere() &&
+        (!appVoice() || window.__anaVoice > 1) &&
         React.createElement(
           "div",
           { "data-voicesrc": now || "dev" },
@@ -26080,7 +26081,8 @@ function HomeScreen({
             padding: "10px min(6px, 1.2vw)",
             borderRadius: 12,
             cursor: "pointer",
-            fontSize: "min(13.5px, 3.8vw)",
+            // (smaller on a small phone where the words are long, as in Polish)
+            fontSize: `min(13.5px, ${(106 / Math.max(28, LEVELS.reduce((a, x) => a + x.label.length, 0))).toFixed(2)}vw)`,
             fontWeight: 700,
             border: `1.5px solid ${lv === v.id ? C.ink : C.line}`,
             background: lv === v.id ? C.ink : C.card,
@@ -29485,6 +29487,9 @@ const LA_ABBR = [
   // only one voice (norsk). REC_V changes when they are recorded anew (also in sw.js and stimme/version.json)
   VOICES = ["klar", "sanft", "mann"],
   REC_V = "4",
+  // the languages they speak: the words of the language, and Latin as it is read there. In the others the device's voice speaks
+  REC_LANGS = ["de", "en", "es", "sv", "nb"],
+  recHere = () => REC_LANGS.includes(termVoice().slice(0, 2)),
   // (wait: how long a name may take to load before the device's voice speaks it, in ms)
   REC = { el: null, idx: {}, packs: new Map(), n: 0, url: "", free: !1, kind: "", wait: 4e3 },
   REC_NR = "anatomia-stimme",
@@ -29551,6 +29556,7 @@ const LA_ABBR = [
   // the app's voices speak unless the device's was chosen; also by picking one of its voices, before the app had its own (not in
   // an iPhone's browser, where it is mute on silent)
   recOn = () =>
+    recHere() &&
     (appVoice() ? window.__anaVoice > 1 : typeof Audio < "u") &&
     (VOICE.rec == null ? !VOICE.uri || (appleTouch() && !appVoice()) || !voicesFor(termVoice()).length : VOICE.rec !== !1),
   // the iPhone app has the first voice with it. The others come from the website, each pack once: the app keeps them in a small
@@ -33778,8 +33784,15 @@ const calStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
   CAL_MONTHS = [_T("Januar"), _T("Februar"), _T("M\xE4rz"), _T("April"), _T("Mai"), _T("Juni"), _T("Juli"), _T("August"), _T("September"), _T("Oktober"), _T("November"), _T("Dezember")],
   CAL_MON = [_T("Jan."), _T("Feb."), _T("M\xE4rz"), _T("Apr."), _T("Mai"), _T("Juni"), _T("Juli"), _T("Aug."), _T("Sept."), _T("Okt."), _T("Nov."), _T("Dez.")],
   calLong = (s) => {
-    const d = calDate(s);
-    return `${CAL_WD[d.getDay()]}, ${d.getDate()}. ${CAL_MON[d.getMonth()]}`;
+    const d = calDate(s),
+      w = CAL_WD[d.getDay()],
+      n = d.getDate(),
+      m = CAL_MON[d.getMonth()],
+      u = UI_LANG;
+    // Thu, Dec 24 · Do, 24. Dez. · To, 24. des. · Ju, 24 dic. · Cz, 24 gru · Je 1er janv. · Gi 24 dic · To 24 dec
+    if (u === "en") return `${w}, ${m} ${n}`;
+    if (u === "de") return `${w}, ${n}. ${m}`;
+    return `${w}${/nb|es|pl/.test(u) ? "," : ""} ${u === "fr" && n === 1 ? "1er" : n}${u === "nb" ? "." : ""} ${m.toLowerCase()}`;
   },
   // the bars of the XP page: one dark gold that reads on the light and the dark card (checked for both)
   XP_BAR = "#B08300",
