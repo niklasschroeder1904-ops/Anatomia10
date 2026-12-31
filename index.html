@@ -5263,7 +5263,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v304";
+window.ANA_V = "anatomia-v305";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5736,6 +5736,8 @@ const { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = R
       React.createElement("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }),
     ),
   ),
+  // the Taler as a sign in a text: the coin of the small films from the front, with a fine edge, so that it stands out on gold, too
+  TALER_PIC = "data:image/webp;base64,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",
   FONT_CSS = `
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; }
@@ -5813,10 +5815,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @keyframes ana-claim-glow { 0% { box-shadow: 0 0 0 0 rgba(242,183,5,0.65); } 70%, 100% { box-shadow: 0 0 0 9px rgba(242,183,5,0); } }
 .ana-claim { animation: ana-claim 1.4s ease-in-out infinite, ana-claim-glow 1.4s ease-out infinite; }
 .ana-claim-glow { animation: ana-claim-glow 1.6s ease-out infinite; }
+.ana-taler { display: inline-block; width: 1.46em; height: 1.46em; margin: -0.2em 0.05em -0.2em -0.05em; vertical-align: -0.18em; background: url(${TALER_PIC}) center / 100% 100% no-repeat; }
+.ana-taler-3d { display: inline-block; flex: none; background: url("./an-taler.webp") 0 0 / 1200% 100% repeat-x; }
+@keyframes ana-taler-turn { ${Array.from({ length: 37 }, (_, k) => `${(100 - 100 * (1 - k / 36) ** 0.45).toFixed(1)}% { background-position: ${(((k % 12) / 11) * 100).toFixed(2)}% 0; }`).join(" ")} }
+.ana-taler-turn { animation: ana-taler-turn 1.2s step-end both; }
 @media (prefers-reduced-motion: reduce) {
   .ana-fall { display: none; }
   .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-area-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait, .ana-beat, .ana-heart-out, .ana-over, .ana-over-in, .ana-crown { animation: none; }
-  .ana-tut-in, .ana-tut-bob, .ana-tut-bub, .ana-tut-page, .ana-tut-dim { animation: none; }
+  .ana-tut-in, .ana-tut-bob, .ana-tut-bub, .ana-tut-page, .ana-tut-dim, .ana-taler-turn { animation: none; }
   .ana-vb-shine, .ana-vb-twinkle, .ana-vb-pulse, .ana-vb-hue, .ana-vb-cordpulse, .ana-vb-next { animation: none; }
   .ana-vb-twinkle { opacity: 0; }
 }
@@ -20716,7 +20722,7 @@ function coinFx(el, taler, bonus) {
           end = to ? `translate(${to[0]}px, ${to[1]}px) scale(0.5)` : `translate(${bx * 1.4}px, ${by - 90}px) scale(0.7)`;
         // (they spin: the coin's twelve pictures lie side by side)
         const w = 22 + (i % 3) * 4,
-          c = put("", { width: w + "px", height: w + "px", marginLeft: -w / 2 + "px", marginTop: -w / 2 + "px", backgroundImage: 'url("./an-coin.webp")', backgroundSize: `${12 * w}px ${w}px` });
+          c = put("", { width: w + "px", height: w + "px", marginLeft: -w / 2 + "px", marginTop: -w / 2 + "px", backgroundImage: 'url("./an-taler.webp")', backgroundSize: `${12 * w}px ${w}px` });
         c.animate([{ backgroundPosition: "0 0" }, { backgroundPosition: `${-12 * w}px 0` }], { duration: 430 + 40 * (i % 4), iterations: 1 / 0, easing: "steps(12)", iterationStart: i / 7 });
         run(
           c,
@@ -20755,15 +20761,23 @@ function coinFx(el, taler, bonus) {
     );
   } catch (e) {}
 }
-// the Taler count at the top of the menu: a rise waits for the coins of coinFx to land, a fall shows at once
+// a Taler, the coin with a bone of the small films. In a text it takes the place of its sign (withTaler; quiet: the text says the word
+// itself); TalerCoin is the coin alone, it turns when it comes and whenever `turn` changes (none: it stands still)
+const TALER_SIGN = "\u{1FA99}",
+  talerPic = (quiet, k) => React.createElement("span", { key: k, className: "ana-taler", ...(quiet ? { "aria-hidden": "true" } : { role: "img", "aria-label": _T("Taler") }) }),
+  withTaler = (t, quiet) => (typeof t == "string" && t.includes(TALER_SIGN) ? t.split(TALER_SIGN).flatMap((x, i) => (i ? [talerPic(quiet, i), x] : x ? [x] : [])) : t);
+function TalerCoin({ size: n, turn, style }) {
+  return React.createElement("span", { key: turn, "aria-hidden": "true", className: "ana-taler-3d" + (turn == null ? "" : " ana-taler-turn"), style: { width: n, height: n, ...style } });
+}
+// the Taler count at the top of the menu: a rise waits for the coins of coinFx to land, then the coin turns; a fall shows at once
 function CoinCount({ value: v }) {
-  const [sh, setSh] = useState(v);
+  const [[sh, n], setSh] = useState([v, 0]);
   useEffect(() => {
-    if (v <= sh) return void setSh(v);
-    const id = setTimeout(() => setSh(v), COIN_LAND);
+    if (v <= sh) return void (v < sh && setSh([v, n]));
+    const id = setTimeout(() => setSh([v, n + 1]), COIN_LAND);
     return () => clearTimeout(id);
   }, [v]);
-  return React.createElement("span", { style: { fontSize: 13.5 } }, "\u{1FA99} ", fmtN(sh));
+  return React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 13.5 } }, React.createElement(TalerCoin, { size: 19, turn: n || null, style: { margin: "-2px 0 -2px -2px" } }), fmtN(sh));
 }
 // ---------- the day's streak has grown: a page of its own between the result of the day's first round and what follows. The
 // flame lies there cold with yesterday's number, the mascot comes running with a torch and lights it; the number rolls on, today is
@@ -21206,7 +21220,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
           e(
             "div",
             { "data-fl": "gold", style: { width: "100%", boxSizing: "border-box", marginTop: low ? 8 : 10, padding: "10px 14px 11px", borderRadius: 20, background: k.card, color: dim ? "#fff" : C.ink, textAlign: "left", opacity: 0 } },
-            gold.length > 0 && e("div", { "data-flame-gold": nt.daily + "/" + (nt.pack || 0), style: { display: "flex", flexWrap: "wrap", gap: 7 } }, gold.map((x, i) => e("span", { key: i, className: "ana-display", style: { padding: "4px 11px", borderRadius: 99, fontSize: 15, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", color: dim ? "#FFE08A" : "#8A5000", background: dim ? "rgba(255,190,60,.2)" : "#FFF0CC" } }, x))),
+            gold.length > 0 && e("div", { "data-flame-gold": nt.daily + "/" + (nt.pack || 0), style: { display: "flex", flexWrap: "wrap", gap: 7 } }, gold.map((x, i) => e("span", { key: i, className: "ana-display", style: { padding: "4px 11px", borderRadius: 99, fontSize: 15, fontWeight: 700, lineHeight: 1.3, whiteSpace: "nowrap", color: dim ? "#FFE08A" : "#8A5000", background: dim ? "rgba(255,190,60,.2)" : "#FFF0CC" } }, withTaler(x)))),
             nx &&
               sz[1] > 350 &&
               e(
@@ -21215,7 +21229,7 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
                 e("div", { style: { flex: 1, height: 10, borderRadius: 9, overflow: "hidden", background: k.hole } }, e("div", { "data-fl": "bar", style: { height: "100%", borderRadius: 9, background: "linear-gradient(90deg, #FFC53D, #F2741E)" } })),
                 e("div", { "aria-hidden": "true", style: { fontSize: 19, lineHeight: 1 } }, "\u{1F381}"),
               ),
-            nx && e("div", { className: "ana-body", style: { fontSize: 13, fontWeight: 600, lineHeight: 1.35, marginTop: 5, color: dim ? "rgba(255,255,255,.82)" : C.inkSoft } }, left === 1 ? _T("Morgen gibt es das n\xE4chste Paket: +{0} \u{1FA99}", streakGift(nx)) : _T("Noch {0} Tage bis zum n\xE4chsten Paket: +{1} \u{1FA99}", left, streakGift(nx))),
+            nx && e("div", { className: "ana-body", style: { fontSize: 13, fontWeight: 600, lineHeight: 1.35, marginTop: 5, color: dim ? "rgba(255,255,255,.82)" : C.inkSoft } }, withTaler(left === 1 ? _T("Morgen gibt es das n\xE4chste Paket: +{0} \u{1FA99}", streakGift(nx)) : _T("Noch {0} Tage bis zum n\xE4chsten Paket: +{1} \u{1FA99}", left, streakGift(nx)))),
           ),
           e("div", { style: { flex: "1.2 1 0" } }),
           e(
@@ -21278,7 +21292,7 @@ const SC_IMG = {},
   },
   // the coin, w wide, k: how far it has turned (whole numbers: 15 degrees each)
   scCoin = (x, X, Y, w, k, a = 0, o = 1) => {
-    const i = scImg("an-coin"),
+    const i = scImg("an-taler"),
       s = i.naturalHeight;
     if (!s || o <= 0) return;
     (x.save(), x.translate(X, Y), a && x.rotate(a), (x.globalAlpha *= o), x.drawImage(i, (((Math.floor(k) % 12) + 12) % 12) * s, 0, s, s, -w / 2, -w / 2, w, w), x.restore());
@@ -21825,7 +21839,7 @@ function LevelPage({ n, progress: s, wait, onSeen, onDone }) {
 // a package of Taler: it falls down, the mascot comes with its magnifying glass, the package shakes until it is tapped (or after a
 // while opens by itself); its lid flies off, coins shoot out, and the sum counts up
 const SC_GIFT = {
-    pics: ["mg-search", "mg-five", "mg-hero", "mg-cool", "an-gift-b", "an-gift-f", "an-gift-l", "an-coin"],
+    pics: ["mg-search", "mg-five", "mg-hero", "mg-cool", "an-gift-b", "an-gift-f", "an-gift-l", "an-taler"],
     warm: 1.5,
     mid: [142, 150],
     hold: { at: 1.25, max: 4 },
@@ -21967,6 +21981,7 @@ function GiftPage({ note: nt0, progress: s, wait, onSeen, onDone }) {
     [v] = useState(() => ({ coins: s.coins || 0 })),
     dim = !!C.dim,
     num = useRef(null),
+    coin = useRef(null),
     d = nt.packDay || nt.days,
     e = React.createElement,
     k = dim
@@ -21976,7 +21991,11 @@ function GiftPage({ note: nt0, progress: s, wait, onSeen, onDone }) {
   const sc = useMemo(
     () => ({
       ...SC_GIFT,
-      css: (t) => num.current && (num.current.textContent = fmtNum(Math.round(v.coins - nt.pack * (1 - flOut(flP(t, 2.75, 0.8)))))),
+      css: (t) => {
+        num.current && (num.current.textContent = fmtNum(Math.round(v.coins - nt.pack * (1 - flOut(flP(t, 2.75, 0.8))))));
+        // the coin beside it turns while the others arrive
+        coin.current && (coin.current.style.backgroundPosition = `${((Math.floor(36 * flOut(flP(t, 2.7, 1.3))) % 12) / 11) * 100}% 0`);
+      },
     }),
     [],
   );
@@ -21995,7 +22014,7 @@ function GiftPage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       "div",
       { "data-gift": nt.pack, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 } },
       e("span", { className: "ana-display", style: { fontSize: 16.5, fontWeight: 700 } }, _T("Deine Taler")),
-      e("span", { className: "ana-display", style: { display: "flex", alignItems: "center", gap: 7, fontSize: 21, fontWeight: 700, color: dim ? "#FFE08A" : "#8A5000" } }, e("span", { "aria-hidden": "true", style: { fontSize: 20 } }, "\u{1FA99}"), e("span", { ref: num }, fmtNum(v.coins))),
+      e("span", { className: "ana-display", style: { display: "flex", alignItems: "center", gap: 7, fontSize: 21, fontWeight: 700, color: dim ? "#FFE08A" : "#8A5000" } }, e("span", { ref: coin, "aria-hidden": "true", className: "ana-taler-3d", style: { width: 28, height: 28, margin: "-3px 0" } }), e("span", { ref: num }, fmtNum(v.coins))),
     ),
   });
 }
@@ -22699,7 +22718,7 @@ function SceneOver({ over: v, onEnd }) {
     { "data-over": v.k, role: "status", onClick: end, className: "ana-over", style: { position: "fixed", inset: 0, zIndex: 320, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", background: "rgba(12,19,36,.8)", color: "#fff", opacity: out ? 0 : 1, transition: "opacity .16s", cursor: "pointer" } },
     e(SceneBox, { id: v.k, sc: lock ? SC_LOCK : SC_MEDAL, w: 300, h: lock ? 226 : 254, m: [90, 170, lock ? 330 : 30], u, data: { n: v.n || 1 }, onEnd: end }),
     e("div", { className: "ana-display ana-over-in", style: { ...big, fontSize: 28, marginTop: 8, animationDelay: lock ? ".85s" : ".7s" } }, lock ? _T("Freigeschaltet!") : v.name),
-    !lock && e("div", { className: "ana-display ana-over-in", style: { ...big, fontSize: 21, marginTop: 6, color: "#FFD35C", animationDelay: ".95s" } }, "+", fmtN(v.coins), " \u{1FA99}"),
+    !lock && e("div", { className: "ana-display ana-over-in", style: { ...big, fontSize: 21, marginTop: 6, color: "#FFD35C", animationDelay: ".95s" } }, "+", fmtN(v.coins), " ", talerPic()),
     lock && v.n > 1 && e(FxBurst, { at: 0.85 }),
   );
 }
@@ -22789,7 +22808,7 @@ function DailyBanner({ fresh: s, onClaim: oc }) {
                   cursor: got ? "default" : "pointer",
                 },
               },
-              got ? _T("✓ +{0} Taler eingesammelt", s.taler) : _T("🪙 +{0} Taler abholen", s.taler),
+              got ? _T("✓ +{0} Taler eingesammelt", s.taler) : withTaler(_T("🪙 +{0} Taler abholen", s.taler), 1),
               !got && React.createElement(TickLayer),
               (s.bonus || s.extra) && !got
                 ? React.createElement(
@@ -22856,12 +22875,12 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
             color: st === "open" ? C.onGold : st === "got" ? C.okText : C.goldInk,
             background: st === "open" ? C.gold : st === "got" ? "transparent" : C.goldBg,
             borderRadius: st === "open" ? 12 : 999,
-            padding: st === "open" ? "4px 10px 5px" : "3px 8px",
+            padding: st === "open" ? "5px 10px 5px" : "3px 8px",
             whiteSpace: "nowrap",
           },
         },
-        st === "got" ? "\u{1FA99} \u2713" : `\u{1FA99} +${pay}`,
-        st === "open" ? React.createElement("span", { style: { fontSize: 10.5, fontWeight: 600, letterSpacing: 0.3 } }, _T("abholen")) : null,
+        React.createElement("span", null, withTaler(st === "got" ? "\u{1FA99} \u2713" : `\u{1FA99} +${pay}`)),
+        st === "open" ? React.createElement("span", { style: { fontSize: 10.5, fontWeight: 600, letterSpacing: 0.3, marginTop: 2 } }, _T("abholen")) : null,
       ),
     // a collected challenge stays only for its goodbye after the tap (collected earlier, it is not shown at all)
     keep = (k, got) => !got || (jg.includes(k) && bye[k] !== 2),
@@ -22946,7 +22965,7 @@ function DailyCard({ progress: s, fresh: r = [], onGo: o, onClaim: oc }) {
       React.createElement(
         "div",
         { className: "ana-body", style: { flex: "1 0 auto", textAlign: "right", whiteSpace: "nowrap", fontSize: 12, color: a || op ? C.goldInk : C.inkSoft, fontWeight: a || op ? 700 : 400 } },
-        op ? _T("\u{1FA99} abholen!") : a ? _T("alle geschafft \u{1F389}") : _T("neu in {0} Std.", i),
+        op ? withTaler(_T("\u{1FA99} abholen!")) : a ? _T("alle geschafft \u{1F389}") : _T("neu in {0} Std.", i),
       ),
     ),
     io &&
@@ -24992,7 +25011,7 @@ const VS_COLOR = "#E8590C",
         },
         style: { padding: "9px 14px 10px", borderRadius: 12, border: "1.5px solid transparent", background: C.gold, color: C.onGold, fontSize: 15, fontWeight: 700, lineHeight: 1.2, cursor: "pointer", whiteSpace: "nowrap", opacity: busy ? 0.6 : 1, ...style },
       },
-      _T("🪙 +{0} Taler abholen", n),
+      withTaler(_T("🪙 +{0} Taler abholen", n), 1),
     ),
   // a small text button of a card (decline, take back, end)
   vsLink = (p, t) => React.createElement("button", { ...p, className: "ana-body", style: { padding: "6px 2px 2px", background: "none", border: "none", color: C.inkSoft, fontSize: 13, textDecoration: "underline", cursor: "pointer", ...p.style } }, t);
@@ -25193,7 +25212,7 @@ function VersusScreen({ look: my, coins, note, onExit, onNew, onPlay, onFriends,
         vsPair(my, avLook(t.look, !0), 36),
         teamName(t),
         `${_T("mit {0}", t.name)} \xB7 ${st === "run" ? teamLeft(t) : st === "over" ? _T("Zeit vorbei") : _T("geschafft \u{1F389}")}`,
-        st === "run" ? e("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.goldInk, background: C.goldBg, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" } }, `\u{1FA99} ${t.coins}`) : null,
+        st === "run" ? e("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.goldInk, background: C.goldBg, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap" } }, withTaler(`\u{1FA99} ${t.coins}`)) : null,
         e(
           "div",
           { style: { padding: "8px 0 3px" } },
@@ -25235,7 +25254,7 @@ function VersusScreen({ look: my, coins, note, onExit, onNew, onPlay, onFriends,
             e("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: st === "won" ? C.okText : C.ink } }, st === "won" ? _T("Gewonnen gegen {0}", d.name) : st === "lost" ? _T("Verloren gegen {0}", d.name) : st === "drawn" ? _T("Unentschieden mit {0}", d.name) : st === "alone" ? _T("{0} hat nicht gespielt", d.name) : _T("Nicht gespielt: Duell mit {0}", d.name)),
             e("span", { style: { display: "block", fontSize: 13, color: C.inkSoft, marginTop: 1 } }, st === "alone" || st === "missed" ? duelTopicName(d.topic) : `${fmtN(d.me.p)} : ${fmtN(d.they.p)} \xB7 ${duelTopicName(d.topic)}`),
           ),
-          c && !o ? e("span", { className: "ana-display ana-claim", style: { flex: "0 0 auto", fontSize: 13, fontWeight: 700, color: C.onGold, background: C.gold, borderRadius: 12, padding: "5px 10px", whiteSpace: "nowrap" } }, `\u{1FA99} +${c}`) : e("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 18, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
+          c && !o ? e("span", { className: "ana-display ana-claim", style: { flex: "0 0 auto", fontSize: 13, fontWeight: 700, color: C.onGold, background: C.gold, borderRadius: 12, padding: "5px 10px", whiteSpace: "nowrap" } }, withTaler(`\u{1FA99} +${c}`)) : e("span", { "aria-hidden": "true", className: "ana-display", style: { fontSize: 18, color: C.faint, transform: o ? "rotate(90deg)" : "none", transition: "transform .15s" } }, "\u203A"),
         ),
         o && st !== "missed" && e("div", { style: { display: "flex", justifyContent: "center", paddingTop: 10 } }, e(DuelHead, { duel: d, look: my, onCoins, onAgain: () => onNew("duel", d.friend, d.topic) })),
       );
@@ -25424,7 +25443,7 @@ function VersusNewScreen({ mode, friend: f0, topic: t0, look: my, onExit, onDuel
               return chip(
                 { key: k, onClick: () => setSize(k), "data-team-size": k, style: { padding: "11px 4px", textAlign: "center" } },
                 size === k,
-                e(React.Fragment, null, e("span", { className: "ana-display", style: { display: "block", fontSize: 16, fontWeight: 700 } }, remDays(d)), e("span", { style: { display: "block", fontSize: 13, color: C.inkSoft } }, kind === "xp" ? `${fmtN(g)} XP` : _T("{0} von {1}", g, d)), e("span", { className: "ana-display", style: { display: "block", fontSize: 13.5, fontWeight: 700, color: C.goldInk, marginTop: 2 } }, `\u{1FA99} ${c}`)),
+                e(React.Fragment, null, e("span", { className: "ana-display", style: { display: "block", fontSize: 16, fontWeight: 700 } }, remDays(d)), e("span", { style: { display: "block", fontSize: 13, color: C.inkSoft } }, kind === "xp" ? `${fmtN(g)} XP` : _T("{0} von {1}", g, d)), e("span", { className: "ana-display", style: { display: "block", fontSize: 13.5, fontWeight: 700, color: C.goldInk, marginTop: 2 } }, withTaler(`\u{1FA99} ${c}`))),
               );
             }),
           ),
@@ -26587,7 +26606,7 @@ function VibeCard({ progress: s, onSet: o }) {
           { style: { display: "flex", flexWrap: "wrap", gap: 7 } },
           chip("beat", _T("\u{1F493} Herzschlag")),
           chip("combo", _T("\u2705 10 in Folge"), 10),
-          chip("coins", _T("\u{1FA99} Taler")),
+          chip("coins", withTaler(_T("\u{1FA99} Taler"), 1)),
           chip("streak", _T("\u{1F525} Serie")),
           chip("win", _T("\u2B50 Drei Sterne"), 3),
           chip("level", _T("\u{1F680} Neue Stufe")),
@@ -26860,7 +26879,7 @@ function TabBar({ on, tab: t, onTab: go, progress: s }) {
     coins = on && !due && dailyRest(s).taler > 0,
     nv = on && u ? vsNews(cl.vs) : null,
     news = on ? claimableCount(s) + ((u && cl.reqs && cl.reqs.in && cl.reqs.in.length) || 0) + (nv ? nv.n + nv.c : 0) : 0,
-    mark = (n, bg, fg) =>
+    mark = (n, bg, fg, pic) =>
       React.createElement(
         "span",
         {
@@ -26869,7 +26888,7 @@ function TabBar({ on, tab: t, onTab: go, progress: s }) {
           className: "ana-display",
           style: { position: "absolute", top: 1, left: "calc(50% + 7px)", minWidth: 18, height: 18, padding: "0 5px", borderRadius: 9, background: bg, color: fg, fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center", boxShadow: `0 0 0 2px ${C.card}` },
         },
-        n,
+        pic || n,
       );
   // the friend requests for the number, and the boards, so that the card on "Profil" is there at once
   useEffect(() => {
@@ -26905,7 +26924,7 @@ function TabBar({ on, tab: t, onTab: go, progress: s }) {
           ),
           React.createElement("span", { className: "ana-display", style: { fontSize: 12, fontWeight: here ? 700 : 600, lineHeight: 1.15, whiteSpace: "nowrap" } }, label),
           k === "practice" && due > 0 && mark(due > 99 ? "99+" : due, C.gold, "#3B2C00"),
-          k === "practice" && coins && mark("\u{1FA99}", "transparent", C.ink),
+          k === "practice" && coins && mark("coins", "transparent", C.ink, React.createElement(TalerCoin, { size: 19, style: { display: "block", margin: "-0.5px -5px" } })),
           k === "profile" && news > 0 && mark(news > 9 ? "9+" : news, C.bad, "#fff"),
         );
       }),
@@ -28318,11 +28337,10 @@ function HomeScreen({
                     onClick: goPractice,
                     "data-daily-tile": DR.n,
                     hot: DR.taler > 0,
-                    icon: React.createElement(
-                      "span",
-                      { "aria-hidden": "true", style: { width: 34, height: 34, flex: "0 0 34px", borderRadius: "50%", background: DR.taler > 0 ? C.gold : C.mute, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 } },
-                      DR.taler > 0 ? "\u{1FA99}" : "\u{1F3AF}",
-                    ),
+                    icon:
+                      DR.taler > 0
+                        ? React.createElement(TalerCoin, { size: 38, turn: 0, style: { margin: "-2px" } })
+                        : React.createElement("span", { "aria-hidden": "true", style: { width: 34, height: 34, flex: "0 0 34px", borderRadius: "50%", background: C.mute, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 } }, "\u{1F3AF}"),
                     head: _T("CHALLENGES"),
                     text: DR.taler > 0 ? _T("+{0} abholen", DR.taler) : _T("{0}/{1} geschafft", DR.n, DR.all),
                   }),
@@ -28642,7 +28660,7 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
         ? React.createElement(
             "div",
             { style: { maxWidth: 480, margin: "0 auto", textAlign: "center" } },
-            React.createElement("div", { className: "ana-pop", "aria-hidden": "true", style: { fontSize: 54, lineHeight: 1.2 } }, "\u{1FA99}"),
+            React.createElement("div", { className: "ana-pop" }, React.createElement(TalerCoin, { size: 72, turn: 0 })),
             React.createElement("div", { id: "ana-till-t", role: "status", className: "ana-display", style: { fontSize: 20, fontWeight: 700, color: C.ink, margin: "4px 0" } }, _T("Danke! +{0} Taler", fmtNum(g))),
             React.createElement("div", { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginBottom: 14 } }, _T("Du hast jetzt {0} Taler.", fmtNum(s))),
             React.createElement(Btn, { color: C.good, dark: C.goodDark, onClick: r }, _T("Weiter")),
@@ -28653,7 +28671,7 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
             React.createElement(
               "div",
               { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10 } },
-              React.createElement("div", { "aria-hidden": "true", style: { width: 46, height: 46, flex: "0 0 46px", borderRadius: 14, background: C.goldBg, border: `1.5px solid ${C.gold}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 } }, "\u{1FA99}"),
+              React.createElement(TalerCoin, { size: 48, turn: 0 }),
               React.createElement(
                 "div",
                 { style: { flex: 1, minWidth: 0 } },
@@ -28690,7 +28708,7 @@ function TalerSheet({ coins: s, need: nd = 0, name: nm, onAccount: oa, onClose: 
                 React.createElement(
                   "div",
                   { "aria-hidden": "true", style: { position: "relative", width: 44, height: 36, flex: "0 0 44px" } },
-                  [[14, 10], [4, 14], [24, 14], [14, 2], [24, 4], [4, 4], [14, -6]].slice(0, [1, 3, 5, 7][Math.min(i, 3)]).map(([l, t], j) => React.createElement("span", { key: j, style: { position: "absolute", left: l, top: t, fontSize: 18, lineHeight: 1 } }, "\u{1FA99}")),
+                  [[14, 10], [4, 14], [24, 14], [14, 2], [24, 4], [4, 4], [14, -6]].slice(0, [1, 3, 5, 7][Math.min(i, 3)]).map(([l, t], j) => React.createElement("span", { key: j, className: "ana-taler", style: { position: "absolute", left: l - 1, top: t - 1, width: 22, height: 22, margin: 0 } })),
                 ),
                 React.createElement(
                   "div",
@@ -28745,7 +28763,8 @@ function TalerNote() {
     ? React.createElement(
         "div",
         { role: "status", "data-till-late": g.good, className: "ana-display ana-pop", style: { position: "fixed", top: "calc(12px + env(safe-area-inset-top))", left: "50%", marginLeft: -130, width: 260, boxSizing: "border-box", textAlign: "center", zIndex: 80, background: C.gold, color: C.onGold, borderRadius: 999, padding: "9px 14px", fontSize: 15, fontWeight: 700, boxShadow: "0 4px 14px rgba(20,26,36,0.25)" } },
-        "\u{1FA99} ",
+        talerPic(1),
+        " ",
         _T("Danke! +{0} Taler", fmtNum(g.good)),
       )
     : null;
@@ -28836,14 +28855,14 @@ function ShopScreen({ progress: s, onAccount: oac, onExit: r, onBuy: o, onEquip:
           ? React.createElement(
               "button",
               { type: "button", onClick: () => (setBuy({}), hapTap()), "data-till-open": "1", "aria-label": _T("{0} Taler, Taler kaufen", fmtN(s.coins)), className: "ana-display", style: { display: "flex", alignItems: "center", gap: 6, minHeight: 36, padding: "4px 5px 4px 11px", borderRadius: 999, border: `1.5px solid ${C.gold}`, background: C.goldBg, color: C.goldInk, fontSize: 15, fontWeight: 700, cursor: "pointer" } },
-              "\u{1FA99} ",
+              React.createElement(TalerCoin, { size: 26, turn: s.coins || 0, style: { margin: "-2px 0 -2px -4px" } }),
               fmtN(s.coins),
               React.createElement("span", { "aria-hidden": "true", style: { display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 12, background: C.gold, color: C.onGold, fontSize: 18, lineHeight: 1 } }, "+"),
             )
           : React.createElement(
               "span",
-              { className: "ana-display", style: { fontSize: 15, fontWeight: 700, color: C.goldInk } },
-              "\u{1FA99} ",
+              { className: "ana-display", role: "img", "aria-label": _T("{0} Taler", fmtN(s.coins)), "data-shop-coins": s.coins || 0, style: { display: "flex", alignItems: "center", gap: 6, fontSize: 17, fontWeight: 700, color: C.goldInk } },
+              React.createElement(TalerCoin, { size: 28, turn: s.coins || 0, style: { margin: "-3px 0" } }),
               fmtN(s.coins),
             ),
       },
@@ -28984,7 +29003,7 @@ function ShopScreen({ progress: s, onAccount: oac, onExit: r, onBuy: o, onEquip:
               ? React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.okText } }, "✓ +", fmtN(x.reward))
               : b.done
                 ? React.createElement("button", { onClick: () => a(x), className: "ana-display", style: pill(C.gold, C.gold, C.onGold) }, "+", fmtN(x.reward), _T(" abholen"))
-                : React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.inkSoft, whiteSpace: "nowrap" } }, "\u{1FA99} ", fmtN(x.reward)),
+                : React.createElement("span", { className: "ana-display", style: { fontSize: 13, fontWeight: 700, color: C.inkSoft, whiteSpace: "nowrap" } }, talerPic(), " ", fmtN(x.reward)),
           ),
         ),
       wd.w > 1 ? 3 : 2),
@@ -29106,7 +29125,8 @@ function ShopScreen({ progress: s, onAccount: oac, onExit: r, onBuy: o, onEquip:
                               className: "ana-display",
                               style: { ...pill(g ? C.gold : C.line, g ? C.gold : C.mute, g ? C.onGold : C.inkSoft), cursor: g || till ? "pointer" : "default" },
                             },
-                            "\u{1FA99} ",
+                            talerPic(),
+                            " ",
                             fmtN(b.price),
                           ),
                           till && React.createElement("div", { "data-money": "1", className: "ana-body", style: { fontSize: 11.5, color: C.inkSoft, marginTop: 2, whiteSpace: "nowrap" } }, talerMoney(b.price)),
@@ -34554,7 +34574,9 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
         o,
         _T(" XP"),
         bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null,
-        " \xB7 \u{1FA99} +",
+        " \xB7 ",
+        talerPic(),
+        " +",
         e,
       ),
       React.createElement("div", { className: "ana-body", style: { fontSize: 12, color: C.inkSoft, marginTop: 4 } }, _T("Bestanden ab 60 %")),
@@ -35067,7 +35089,7 @@ function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWron
       React.createElement(PaperHero, { ok, pct, color: PHYS_COLOR }),
       React.createElement("div", { className: "ana-display", "data-phys-passed": ok ? "1" : "0", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, ok ? _T("Probeprüfung bestanden!") : _T("Noch nicht bestanden")),
       React.createElement("div", { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginTop: 4 } }, c, _T(" von "), L.length, _T(" richtig"), " \xB7 ", fmtTime(s.s), _T(" Min."), s.timed ? _T(" \xB7 Zeit abgelaufen") : ""),
-      React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } }, "+", o, _T(" XP"), bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null, " \xB7 \u{1FA99} +", e),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } }, "+", o, _T(" XP"), bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null, " \xB7 ", talerPic(), " +", e),
       React.createElement("div", { className: "ana-body", style: { fontSize: 12.5, color: C.inkSoft, marginTop: 4 } }, _T("Bestanden ab 60 %")),
       banner(dl && React.createElement(DailyBanner, { fresh: dl, onClaim: dClaim })),
     ),
@@ -36565,7 +36587,7 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
                 lead: React.createElement(
                   "span",
                   { "data-streak-next": "1" },
-                  _T("🪙 Serien-Taler: zurzeit {0} Taler am Tag. Nächstes Paket bei {1} Tagen (+{2} Taler), noch {3} {4}.", streakDaily(s.streak || 1), nx, streakGift(nx), nx - (s.streak || 0), nx - (s.streak || 0) === 1 ? _T("Tag") : _T("Tage")),
+                  withTaler(_T("🪙 Serien-Taler: zurzeit {0} Taler am Tag. Nächstes Paket bei {1} Tagen (+{2} Taler), noch {3} {4}.", streakDaily(s.streak || 1), nx, streakGift(nx), nx - (s.streak || 0), nx - (s.streak || 0) === 1 ? _T("Tag") : _T("Tage")), 1),
                 ),
               },
               _T("F\xFCr jeden Tag deiner Serie gibt es Taler: an den Tagen 1\u20134 je 10, ab 5 Tagen 20, ab 10 Tagen 30, ab 15 Tagen 40, ab 20 Tagen 50. Dazu kommt ein Extra-Paket bei 5, 10, 20, 30 \u2026 Tagen in Folge."),
@@ -37202,7 +37224,7 @@ function TutorialScreen({ step: st, name, progress: s, onStep: go, onDone: end, 
         { style: { background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "4px 0", marginBottom: 14 } },
         row("\u{1F525}", _T("Serie"), _T("Wächst mit jedem Tag, an dem du lernst.")),
         row("\u{26A1}", _T("XP"), _T("Punkte für richtige Antworten.")),
-        row("\u{1FA99}", _T("Taler"), _T("Fürs Lernen verdient, im Shop ausgegeben.")),
+        row(h(TalerCoin, { size: 29, style: { display: "block", margin: "-1px auto" } }), _T("Taler"), _T("Fürs Lernen verdient, im Shop ausgegeben.")),
         row("\u{2764}\u{FE0F}", _T("Herzen"), _T("Drei pro Lektion. Jeder Fehler kostet eins.")),
       ),
       h(Btn, { onClick: next, "data-tut-next": "1" }, _T("Weiter")),

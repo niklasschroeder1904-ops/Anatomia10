@@ -111,7 +111,7 @@ const rich = (L, more = {}) => {
   return { ...s, ...more };
 };
 const lessonsOf = (p) => p.evaluate(() => ALL_LESSONS.map((l) => ({ id: l.id, unit: l.unitId, items: l.items.map((i) => i.id) })));
-// what is wrong on the page as it stands: forms or placeholders left over, wider than the screen, cut off (in the page: p.evaluate(look))
+// what is wrong on the page as it stands: forms, placeholders or the sign of a Taler left over (its coin takes its place), wider than the screen, cut off (in the page: p.evaluate(look))
 const look = () => {
   const T = [],
     w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -145,7 +145,7 @@ const look = () => {
     }
     if (t.right > innerWidth + 2 || t.left < -2) cut.push("out: " + (e.textContent || "").trim().slice(0, 60));
   });
-  return { forms: T.filter((t) => /\[[^\]]*\|[^\]]*\]|\{\d\}|undefined|NaN|\[object/.test(t)).slice(0, 5), over: document.documentElement.scrollWidth - innerWidth, cut, len: T.join("").length };
+  return { forms: T.filter((t) => /\[[^\]]*\|[^\]]*\]|\{\d\}|undefined|NaN|\[object|\u{1FA99}/u.test(t)).slice(0, 5), over: document.documentElement.scrollWidth - innerWidth, cut, len: T.join("").length };
 };
 // the question on show, out of React's own tree
 const now = () => {
