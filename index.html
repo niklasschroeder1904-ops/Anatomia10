@@ -21124,14 +21124,17 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
       },
       later = [],
       img = Object.assign(new Image(), { src: "./mg-flame.webp" }),
+      // the flame is moved by the graphics chip, once its picture is wholly there (scThere); until then, and without WebGL, the picture itself
+      glow = () => {
+        if (dead || gl) return;
+        try {
+          gl = still || !scThere(img) ? null : flameGL(P.flame, img);
+        } catch {}
+        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+      },
       begin = () => {
         if (dead || t0) return;
-        fit();
-        try {
-          gl = still || !img.naturalWidth ? null : flameGL(P.flame, img);
-        } catch {}
-        // (without WebGL the picture itself)
-        (css("flame", { visibility: gl ? "visible" : "hidden" }), css("still", { visibility: gl ? "hidden" : "visible" }));
+        (fit(), glow(), scThere(img) || img.addEventListener("load", glow));
         t0 = performance.now();
         // (the second one of a double tap on the page before does nothing)
         R.skip = () => {
@@ -21254,6 +21257,9 @@ function FlamePage({ note: nt0, progress: s, wait, onSeen, onDone }) {
 // for this app, lit like the mascot; the mascot is its pictures, moved by a shader (puppet)
 const SC_IMG = {},
   scImg = (n) => SC_IMG[n] || (SC_IMG[n] = Object.assign(new Image(), { src: `./${n}.webp` })),
+  // whether a picture is wholly there: on a slow line a scene begins before all of them are. Of half a one the graphics chip would make
+  // a black box, and it keeps what it was given
+  scThere = (i) => i.complete !== !1 && (i.naturalWidth || i.width) > 0,
   // the pictures of a scene, decoded before it begins
   scLoad = (L) =>
     Promise.all(
@@ -21282,7 +21288,7 @@ const SC_IMG = {},
   },
   // a picture: w wide, its point (ax, ay: parts of it) at (X, Y), turned (a), stretched (sx, sy), see-through (o)
   scPic = (x, i, X, Y, w, o = {}) => {
-    const q = i && (i.naturalWidth || i.width);
+    const q = i && scThere(i) && (i.naturalWidth || i.width);
     if (!q || (o.o != null && o.o <= 0)) return;
     const h = (w * (i.naturalHeight || i.height)) / q;
     (x.save(), x.translate(X, Y), o.a && x.rotate(o.a), x.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy));
@@ -21430,7 +21436,7 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
   scPup = (x, n, X, Y, w, k, o = {}) => {
     const i = scImg("mg-" + n),
       P = PUPS[n] || { n: [0.5, 0.7] },
-      g = i.naturalWidth && !(o.o <= 0) && pupGL();
+      g = scThere(i) && !(o.o <= 0) && pupGL();
     if (!g) return scPic(x, i, X, Y, w, { ax: 0.5, ay: 1, ...o });
     const cv = PUP.cv,
       m = PUP_M,
@@ -21578,7 +21584,8 @@ function ScenePage({ id, sc, look: k, label, title, say, hint, card, wait, data,
       ready = () => dead || (document.getElementById("ana-splash") ? setTimeout(ready, 80) : begin()),
       w = setTimeout(ready, 1500 + hold),
       re = () => t0 && (fit(), sc.make && sc.make(R), still && go());
-    scLoad(sc.pics).then(() => (hold ? setTimeout(ready, hold) : ready()));
+    // (when it has begun without all of them, it is worked out again now that they are there)
+    scLoad(sc.pics).then(() => (t0 ? dead || re() : hold ? setTimeout(ready, hold) : ready()));
     window.addEventListener("resize", re);
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(w), window.removeEventListener("resize", re), sc.end && sc.end(R), pupEnd());
@@ -22042,12 +22049,14 @@ const SC_ICE = {
       [[[150, 196], [172, 214], [168, 244]], 1.16, 0.14],
       [[[100, 112], [72, 120], [52, 104]], 1.16, 0.14],
     ],
+    // the flame is moved by the graphics chip, once its picture is there
     make(R) {
-      if (R.fl) return;
+      const i = scImg("mg-flame");
+      if (R.flc || PATH_STILL || !scThere(i)) return;
       const c = document.createElement("canvas");
       ((c.width = 540), (c.height = 600), (R.flc = c));
       try {
-        R.fl = PATH_STILL ? null : flameGL(c, scImg("mg-flame"));
+        R.fl = flameGL(c, i);
       } catch {}
     },
     end: (R) => R.fl && R.fl.end(),
@@ -22243,7 +22252,8 @@ function SceneBox({ id, sc, w, h, m: mm = [60, 60, 30], data, style, u = 1, late
         (sc.make && sc.make(R), still ? sc.calm && sc.calm(R) : pupWarm(pics), (t0 = performance.now() + (late || 0) * 1e3), go());
       },
       f = setTimeout(begin, 1200);
-    scLoad(pics).then(begin);
+    // (when it has begun without all of them, it is worked out again now that they are there, and drawn even if it had come to rest)
+    scLoad(pics).then(() => (t0 && !dead ? (sc.make && sc.make(R), cancelAnimationFrame(raf), go()) : begin()));
     return () => {
       ((dead = !0), cancelAnimationFrame(raf), clearTimeout(f), sc.end_ && sc.end_(R), pupEnd());
     };
