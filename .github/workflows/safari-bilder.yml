@@ -4,11 +4,11 @@ name: Bilder in Safari prüfen
 # that goes with it; in a picture made larger it rests (.github/scripts/marks.js). The iPhone app and Safari draw the lessons with
 # this engine, the other tests use Chrome's. The same for the streak's page after the
 # day's first round, the burning flame (.github/scripts/flame.js), for the loading screen (.github/scripts/splash.js) and for the
-# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js). Runs when a pull request
-# changes the page; the photos are kept with the run ("safari-bilder").
+# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js); and the names said aloud
+# (tests/voice.js). Runs when a pull request changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", ".github/scripts/ton.js", "tests/scenes.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/voice.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -32,17 +32,42 @@ jobs:
           npm install playwright@1.63.0 --no-audit --no-fund
           npx playwright install --with-deps webkit
 
-      - name: Namen anhören, noch ohne die Absicherung
+      - name: Bilder ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 1
+          node .github/scripts/marks.js
+
+      - name: Flamme ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node .github/scripts/flame.js
+
+      - name: Ladebildschirm ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node .github/scripts/splash.js
+
+      - name: Namen anhören
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
           ENGINE: webkit
           PORT: 8080
           LANGS: de
           OK: 1
-        run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
-          sleep 1
-          node tests/voice.js
+        run: node tests/voice.js
+
+      - name: Szenen ansehen
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+          ENGINE: webkit
+          PORT: 8080
+          PIC: bilder
+          LANGS: de,fr
+          OK: 1
+        run: mkdir -p bilder && node tests/scenes.js
 
       - name: Fotos aufheben
         if: always()

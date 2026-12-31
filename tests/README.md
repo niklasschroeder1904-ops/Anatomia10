@@ -14,7 +14,7 @@ node tests/lessons.js 5                              # plays five lessons in eve
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
 node tests/scenes.js                                 # the small films: a new level, a package, the results, the padlock ...
 node tests/first.js                                  # the very first start: language, account, introduction
-node tests/voice.js                                  # who says the names
+node tests/voice.js                                  # who says the names, also when they follow each other quickly
 node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
 node tests/marks3d.js                                # what is marked on the 3D models; ALL=1: on every card
 OLD=../older-version node tests/offline.js           # without a connection, and the update from an older version
