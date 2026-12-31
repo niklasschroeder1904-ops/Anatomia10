@@ -1,5 +1,5 @@
 {
   "geraete": ["iphone", "ipad"],
-  "sprachen": ["fr", "it", "pl"],
-  "ansichten": []
+  "sprachen": ["fr"],
+  "ansichten": ["08-freunde", "09-avatar"]
 }

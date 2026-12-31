@@ -141,6 +141,8 @@
     if (lost) err += " " + lost + " Avatare leer";
     if (err) await note(o.n + ", Versuch " + (turnNo + 1) + " nach " + Math.round((RD.now() - t0) / 1000) + " s:" + err + " (von " + avatars().length + " nicht gezeichnet: " + open() + ")");
     if (err && turnNo < 3) { try { localStorage.setItem("shot:try", turnNo + 1); } catch (e) {} location.reload(); return new Promise(function () {}); }
+    // figures that the app had to draw again, for the log
+    var redo = window.__avLost || []; if (redo.length) await note(o.n + ": " + redo.length + " Figuren neu gezeichnet, zuerst " + redo[0]); window.__avLost = [];
     if (turnNo) err += " Versuch " + (turnNo + 1); try { localStorage.setItem("shot:try", 0); } catch (e) {} turnNo = 0; on = base(o.n);
     await report(o, err);
   }
