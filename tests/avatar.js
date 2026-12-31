@@ -103,6 +103,43 @@ const { open, start, check, end } = require("./lib.js");
     check(`${k}: a large part that is left out is noticed`, !o.open.length && o.seen > 20, o);
     check(`${k}: the figure is drawn again and whole`, o.again === 1 && o.whole, o);
   }
-  check("no errors", !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 5)]);
+  // on the page (as fine as a phone's screen): is the finished picture left out there, it comes a moment later
+  const h = await open(b, { dpr: 3 });
+  for (const [k, route] of [
+    ["shop", { name: "shop", tab: "Avatar" }],
+    ["profile", { name: "home", tab: "profile" }],
+  ]) {
+    await h.evaluate(() => {
+      const own = (window.__own = window.__own || CanvasRenderingContext2D.prototype.drawImage);
+      window.__avLost = [];
+      window.__cut = [];
+      // the first picture of every canvas on the page is left out
+      CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+        if (this.canvas.isConnected && !window.__cut.includes(this.canvas)) return void window.__cut.push(this.canvas);
+        return own.apply(this, a);
+      };
+    });
+    await h.go(route, 2500);
+    const w = await h.evaluate(() => {
+      const c = [...document.querySelectorAll("canvas[data-av]")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width && r.top < innerHeight && r.bottom > 0;
+      });
+      return { all: c.length, cut: window.__cut.length, ready: c.filter((e) => e.dataset.avReady).length, there: c.filter((e) => av3Solid(e)).length, again: window.__avLost.length };
+    });
+    check(`${k}: a picture that is left out on the page comes a moment later`, w.cut > 0 && w.again >= w.cut && w.ready === w.all && w.there === w.all, w);
+    await h.evaluate(() => (CanvasRenderingContext2D.prototype.drawImage = window.__own));
+  }
+  // two friends side by side
+  const f = await p.evaluate(async () => {
+    const o = [];
+    for (const [kind] of AV_DUO) {
+      const c = await av3Pair({ ...AV_DEFAULT }, { ...AV_DEFAULT, body: "f", hair: "long" }, kind);
+      o.push([kind, c.width, c.height, !!av3Solid(c)]);
+    }
+    return o;
+  });
+  check("two friends side by side", f.length === 3 && f.every((x) => x[3]), f);
+  for (const x of [p, h]) check("no errors", !x.err.length && !x.miss.length, [x.err.slice(0, 2), x.miss.slice(0, 5)]);
   await end(b);
 })();
