@@ -32,24 +32,6 @@ jobs:
           npm install playwright@1.63.0 --no-audit --no-fund
           npx playwright install --with-deps webkit
 
-      - name: Bilder ansehen
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-        run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
-          sleep 1
-          node .github/scripts/marks.js
-
-      - name: Flamme ansehen
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-        run: node .github/scripts/flame.js
-
-      - name: Ladebildschirm ansehen
-        env:
-          NODE_PATH: ${{ runner.temp }}/node_modules
-        run: node .github/scripts/splash.js
-
       - name: Namen anhören
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
@@ -57,7 +39,10 @@ jobs:
           PORT: 8080
           LANGS: de
           OK: 1
-        run: node tests/voice.js
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 1
+          node tests/voice.js
 
       - name: Szenen ansehen
         env:
