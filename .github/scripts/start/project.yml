@@ -1,0 +1,22 @@
+name: Start
+options:
+  bundleIdPrefix: de.anatomin.pruefung
+  createIntermediateGroups: true
+targets:
+  StartTest:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [StartTest.swift]
+    info:
+      path: Info.plist
+      properties:
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: de.anatomin.pruefung.start
+      SWIFT_VERSION: "5.0"
+      TEST_TARGET_NAME: ""
+schemes:
+  StartTest:
+    build: { targets: { StartTest: [test] } }
+    test: { targets: [StartTest] }
