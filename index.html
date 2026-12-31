@@ -31332,6 +31332,11 @@ const LA_ABBR = [
     }
     return REC.el;
   },
+  // before the element gets another sound: the last one is either open or could not be opened. On Linux, Safari's engine stands still
+  // for good when a sound is taken away while it is being opened (the silence, when the name is there at once). At most half a second
+  recCalm = async (el) => {
+    for (let i = 0; i < 25 && el.getAttribute("src") && !el.error && el.readyState < 3; i++) await new Promise((ok) => setTimeout(ok, 20));
+  },
   // Safari 17 and later: names are playback. The short sounds put the page back to "ambient", which follows the mute switch (sfx)
   asPlayback = () => {
     try {
@@ -31356,7 +31361,7 @@ const LA_ABBR = [
     // an iPhone lets an element play only once it has played from a tap: silence right in the tap, the name when it is there
     if (el && !REC.free) {
       asPlayback();
-      el.src = silentUrl();
+      el.getAttribute("src") === silentUrl() || (el.src = silentUrl());
       const p = el.play();
       p && p.then && p.then(() => (REC.free = !0), () => {});
     }
@@ -31381,6 +31386,8 @@ const LA_ABBR = [
     const raw = new Uint8Array(b, x[1], x[2]),
       kinds = REC.kind ? [REC.kind] : el.canPlayType('audio/ogg; codecs="opus"') ? ["ogg", "caf"] : ["caf", "ogg"];
     for (let i = 0; ; i++) {
+      await recCalm(el);
+      if (n !== REC.n) return;
       REC.url && URL.revokeObjectURL(REC.url);
       asPlayback();
       el.src = REC.url = URL.createObjectURL((kinds[i] === "ogg" ? oggOf : cafOf)(raw));
