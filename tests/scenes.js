@@ -196,6 +196,14 @@ const film = async (p, n, T) => {
         const m = await p.evaluate(() => { const c = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].pop(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 164) d[i + 3] > 200 && d[i] > 215 && d[i + 1] > 130 && d[i + 1] < 205 && d[i + 2] > 95 && d[i + 2] < 185 && n++; return n; });
         check(`${k}, ${n}: the mascot is there`, m > 60, m);
       }))),
+      // left again before its pictures are there
+      () => small("left at once", {}, async (p) => {
+        const L = [FAIL, EXAM, RES, { name: "levelup", n: 7 }, { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }, { name: "iced", note: { days: 12, miss: 1, left: 2 } }];
+        for (let i = 0; i < 48; i++) {
+          await p.go(L[(i + (i >> 3)) % 6], [0, 3, 8, 15, 25, 40, 70, 5][i % 8]);
+          await p.go({ name: "settings" }, 0);
+        }
+      }),
       () => small("medal", {}, async (p) => {
         await p.go({ name: "shop", tab: "Erfolge" }, 500);
         const c = (await p.evaluate(saved)).coins;

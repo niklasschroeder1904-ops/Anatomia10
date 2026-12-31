@@ -15727,7 +15727,7 @@ const DAILY_POOL = [
     { id: "h-lessons", tier: 2, m: "lessons", goal: 5, icon: "\u{1F3C3}", text: _T("5 Lektionen abschlie\xDFen") },
     { id: "h-run", tier: 2, m: "run", goal: 20, icon: "\u2705", text: _T("20 Fragen hintereinander richtig") },
     { id: "h-test", tier: 2, m: "test", goal: 1, icon: "\u{1F3C6}", text: _T("Einen Themen-Test bestehen") },
-    { id: "h-exam", tier: 2, m: "exam", goal: 1, icon: "\u{1F4DD}", text: _T("Eine Pr\xFCfung bestehen (Note 4 oder besser)") },
+    { id: "h-exam", tier: 2, m: "exam", goal: 1, icon: "\u{1F4DD}", text: _T("Eine Pr\xFCfung bestehen (mindestens 60\xA0%)") },
     { id: "h-xp", tier: 2, m: "xp", goal: 500, icon: "\u26A1\uFE0F", text: _T("500 XP sammeln") },
   ],
   DAILY_BY = Object.fromEntries(DAILY_POOL.map((s) => [s.id, s])),
@@ -22216,7 +22216,8 @@ function SceneBox({ id, sc, w, h, m: mm = [60, 60, 30], data, style, u = 1, late
       },
       pics = typeof sc.pics === "function" ? sc.pics(data) : sc.pics,
       begin = () => {
-        if (dead || t0) return;
+        // (gone again before its pictures were there: React takes the canvas away a moment before it says so)
+        if (dead || t0 || !cv.current) return;
         const c = cv.current,
           r = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
         ((c.width = Math.round((w + 2 * m[0]) * u * r)), (c.height = Math.round((h + m[1] + m[2]) * u * r)), Object.assign(R, { f: c.getContext("2d"), k: u * r, kf: r }));
@@ -22383,12 +22384,14 @@ const SC_PAPER = {
         (g.addColorStop(0, "#FFFEFA"), g.addColorStop(1, "#F6F0E2"), (x.fillStyle = g), box(x, 0, 0, 212, 142, 7), x.fill());
         ((x.strokeStyle = D.color), (x.globalAlpha = 0.35), (x.lineWidth = 1.6), box(x, 7, 7, 198, 128, 4), x.stroke(), (x.globalAlpha = 1));
         // lines of writing, and a signature
-        ((x.fillStyle = "#D9D3C4"), [[104, 30, 84], [104, 43, 70], [104, 56, 80]].forEach(([X, Y, w]) => (box(x, X, Y, w, 4.6, 2.3), x.fill())));
+        ((x.fillStyle = "#D9D3C4"), [[130, 30, 62], [130, 43, 48], [130, 56, 58]].forEach(([X, Y, w]) => (box(x, X, Y, w, 4.6, 2.3), x.fill())));
         ((x.strokeStyle = "#5C6C8C"), (x.lineWidth = 1.7), (x.lineCap = "round"), (x.lineJoin = "round"), x.beginPath(), x.moveTo(20, 121));
         ([[23, 108, 28, 108, 26, 120], [25, 127, 34, 110, 36, 117], [37, 123, 42, 112, 45, 117], [47, 122, 52, 114, 56, 118], [60, 121, 70, 112, 82, 117]].forEach((p) => x.bezierCurveTo(...p)), x.stroke());
         ((x.textAlign = "center"), (x.fillStyle = D.color));
-        D.word && ((x.font = `600 14px ${font}`), x.fillText(D.word, 55, 33));
-        ((x.font = `700 ${D.big.length > 2 ? (D.big.length > 4 ? 32 : 36) : 66}px ${font}`), x.fillText(D.big, 55, D.word ? 91 : D.big.length > 2 ? 72 : 82));
+        // how much was right, as large as there is room for it
+        x.font = `700 50px ${font}`;
+        const z = Math.min(50, (50 * 102) / x.measureText(D.big).width);
+        ((x.font = `700 ${z}px ${font}`), x.fillText(D.big, 67, 55 + 0.36 * z));
         R.sheet = c;
       }
       if (D.ok) {
@@ -22542,8 +22545,8 @@ const SC_PAPER = {
 const scFit = (h) => Math.min(1.25, Math.max(0.74, (window.innerHeight - 400) / 380), (window.innerWidth - 16) / 320);
 // (a scene may be wider than its column: in the middle all the same)
 const scMid = (below, el) => React.createElement("div", { style: { display: "flex", justifyContent: "center", marginBottom: below } }, el);
-function PaperHero({ ok, big, word, color, grade }) {
-  const [d] = useState(() => ({ ok, big, word, color: ok ? color : "#7D8AA0", mark: _T("BESTANDEN"), pose: ok ? (grade <= 1 ? "crown" : grade === 2 ? "hero" : grade === 3 ? "five" : "wave") : "think" }));
+function PaperHero({ ok, pct, color }) {
+  const [d] = useState(() => ({ ok, big: pctOf(pct), color: ok ? color : "#7D8AA0", mark: _T("BESTANDEN"), pose: ok ? (pct >= 0.9 ? "crown" : pct >= 0.8 ? "hero" : pct >= 0.7 ? "five" : "wave") : "think" }));
   return scMid(6, React.createElement(SceneBox, { id: ok ? "stamp" : "sheet", sc: SC_PAPER, w: 320, h: 246, m: [40, 110, 14], u: scFit(), data: d }));
 }
 function HeartHero() {
@@ -33898,8 +33901,10 @@ const TOPICS = [
   },
   EXAM_REGIONS = [{ id: "alle", label: _T("Allgemein"), icon: "\u{1F9CD}" }, ...REGIONS.filter((s) => s.id !== "alle")],
   EXAM_COLOR = "#1864AB",
-  gradeFor = (s) => (s >= 0.9 ? 1 : s >= 0.8 ? 2 : s >= 0.7 ? 3 : s >= 0.6 ? 4 : 5),
-  GRADE_TEXT = { 1: _T("sehr gut"), 2: _TC("Note", "gut"), 3: _TC("Note", "befriedigend"), 4: _TC("Note", "ausreichend"), 5: _T("nicht bestanden") },
+  // an exam is passed from here on. Its result is told in percent, not as a grade: every country has grades of its own. pctOf: rounded,
+  // but never up to the pass mark
+  EXAM_PASS = 0.6,
+  pctOf = (s) => (s < EXAM_PASS ? Math.min(100 * EXAM_PASS - 1, Math.round(s * 100)) : Math.round(s * 100)) + PCT,
   fmtTime = (s) => {
     const r = Math.max(0, Math.round(s));
     return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
@@ -34042,7 +34047,7 @@ function ExamSetupScreen({ progress: s, onExit: r, onStart: o }) {
     React.createElement(
       InfoFold,
       { label: _T("So l\xE4uft die Pr\xFCfung"), k: "exam", style: { padding: "0 2px" } },
-      _T("Stell dir deine Pr\xFCfung zusammen: Regionen, Fachrichtungen, Lernstufe, Anzahl der Fragen und Zeit. Am Ende gibt es eine Note und eine Auswertung."),
+      _T("Stell dir deine Pr\xFCfung zusammen: Regionen, Fachrichtungen, Lernstufe, Anzahl der Fragen und Zeit. Am Ende siehst du dein Ergebnis in Prozent und eine Auswertung."),
     ),
     React.createElement(SectionLabel, { right: p(t, a, EXAM_REGIONS) }, _T("REGIONEN")),
     React.createElement(
@@ -34479,8 +34484,7 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
     dl && dSeen && dSeen();
   }, []);
   const i = s.total ? s.correct / s.total : 0,
-    l = gradeFor(i),
-    d = l <= 4,
+    d = i >= EXAM_PASS,
     c = (y) => {
       const b = {};
       return (
@@ -34502,17 +34506,15 @@ function ExamResultScreen({ result: s, cfg: r, xpGain: o, coins: e, boosted: bst
     React.createElement(
       "div",
       { style: { textAlign: "center", padding: "26px 0 8px" } },
-      React.createElement(PaperHero, { ok: d && s.correct > 0, big: String(l), word: _T("Note"), color: EXAM_COLOR, grade: l }),
-      React.createElement("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, d ? _T("Bestanden – {0}", GRADE_TEXT[l]) : _T("Nicht bestanden")),
+      React.createElement(PaperHero, { ok: d && s.correct > 0, pct: i, color: EXAM_COLOR }),
+      React.createElement("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, d ? _T("Bestanden mit {0}", pctOf(i)) : _T("Nicht bestanden")),
       React.createElement(
         "div",
         { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginTop: 4 } },
         s.correct,
         _T(" von "),
         s.total,
-        _T(" richtig ("),
-        Math.round(i * 100),
-        PCT + ") \xB7 ",
+        d ? _T(" richtig \xB7 ") : _T(" richtig (") + pctOf(i) + ") \xB7 ",
         fmtTime(s.seconds),
         _T(" Min."),
         s.timedOut ? _T(" \xB7 Zeit abgelaufen") : "",
@@ -35034,7 +35036,7 @@ function PhysResultScreen({ result: s, xpGain: o, coins: e, boosted: bst, onWron
     React.createElement(
       "div",
       { style: { textAlign: "center", padding: "26px 0 8px" } },
-      React.createElement(PaperHero, { ok, big: Math.round(pct * 100) + PCT, color: PHYS_COLOR, grade: gradeFor(pct) }),
+      React.createElement(PaperHero, { ok, pct, color: PHYS_COLOR }),
       React.createElement("div", { className: "ana-display", "data-phys-passed": ok ? "1" : "0", style: { fontSize: 22, fontWeight: 700, color: C.ink } }, ok ? _T("Probeprüfung bestanden!") : _T("Noch nicht bestanden")),
       React.createElement("div", { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, marginTop: 4 } }, c, _T(" von "), L.length, _T(" richtig"), " \xB7 ", fmtTime(s.s), _T(" Min."), s.timed ? _T(" \xB7 Zeit abgelaufen") : ""),
       React.createElement("div", { className: "ana-display", style: { fontSize: 18, fontWeight: 700, color: C.goldInk, marginTop: 8 } }, "+", o, _T(" XP"), bst ? React.createElement("span", { style: { fontSize: 13, marginLeft: 5 } }, "\u{1F680} \xD72") : null, " \xB7 \u{1FA99} +", e),
@@ -36681,11 +36683,11 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
                 "span",
                 {
                   className: "ana-display",
-                  style: { width: 30, height: 30, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", background: v.grade <= 4 ? EXAM_COLOR : C.bad, color: "#fff", fontWeight: 700 },
+                  style: { minWidth: 54, height: 30, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", background: v.pct >= EXAM_PASS ? EXAM_COLOR : C.bad, color: "#fff", fontSize: 14, fontWeight: 700 },
                 },
-                v.grade,
+                pctOf(v.pct),
               ),
-              React.createElement("span", { style: { flex: 1, fontSize: 13.5, color: C.ink } }, v.correct, "/", v.total, _T(" richtig \xB7 "), Math.round(v.pct * 100), PCT),
+              React.createElement("span", { style: { flex: 1, fontSize: 13.5, color: C.ink } }, v.correct, "/", v.total, _T(" richtig")),
               React.createElement("span", { style: { fontSize: 12, color: C.inkSoft } }, fmtDay(v.date)),
             ),
           ),
@@ -37881,10 +37883,10 @@ function AnatomiaApp() {
     goStats = () => e({ name: "stats" }),
     examDone = (u, p) => {
       const f = u.total ? u.correct / u.total : 0,
-        k = gradeFor(f),
+        ok = f >= EXAM_PASS,
         bx = xm(),
         g = u.correct * 8 * bx,
-        w = u.correct * 2 + (k <= 4 ? 50 : 0);
+        w = u.correct * 2 + (ok ? 50 : 0);
       t(
         {
           ...s,
@@ -37892,9 +37894,10 @@ function AnatomiaApp() {
           xp: (s.xp || 0) + g,
           coins: (s.coins || 0) + w,
           examCfg: p,
-          exams: [...(s.exams || []), { date: todayStr(), pct: f, correct: u.correct, total: u.total, grade: k }].slice(-30),
+          // (grade: only older versions of the app look at it, on another device)
+          exams: [...(s.exams || []), { date: todayStr(), pct: f, correct: u.correct, total: u.total, grade: f >= 0.9 ? 1 : f >= 0.8 ? 2 : f >= 0.7 ? 3 : ok ? 4 : 5 }].slice(-30),
         },
-        { exam: k <= 4 ? 1 : 0 },
+        { exam: ok ? 1 : 0 },
       );
       e({ name: "examresult", result: u, cfg: p, xpGain: g, coins: w, boosted: bx > 1 });
     };
