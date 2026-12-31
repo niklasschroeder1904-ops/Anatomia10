@@ -4,11 +4,11 @@ name: Bilder in Safari prüfen
 # that goes with it; in a picture made larger it rests (.github/scripts/marks.js). The iPhone app and Safari draw the lessons with
 # this engine, the other tests use Chrome's. The same for the streak's page after the
 # day's first round, the burning flame (.github/scripts/flame.js), for the loading screen (.github/scripts/splash.js) and for the
-# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js). Runs when a pull request
-# changes the page; the photos are kept with the run ("safari-bilder").
+# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js); and the names said aloud
+# (tests/voice.js). Runs when a pull request changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/voice.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,15 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node .github/scripts/splash.js
+
+      - name: Namen anhören
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+          ENGINE: webkit
+          PORT: 8080
+          LANGS: de
+          OK: 1
+        run: node tests/voice.js
 
       - name: Szenen ansehen
         env:

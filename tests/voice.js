@@ -1,6 +1,6 @@
 // who says the names: the app's own recordings where there are any for the language, else the device's voice right away, without
-// asking for files that are not there; and the choice of the voice in the settings. node voice.js
-const { LANGS, open, start, check, end, pool, rich, lessonsOf, fs, path } = require("./lib.js");
+// asking for files that are not there; the choice of the voice in the settings; and names that follow each other quickly. node voice.js
+const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessonsOf, fs, path } = require("./lib.js");
 (async () => {
   const b = await start(),
     p0 = await open(b),
@@ -40,5 +40,38 @@ const { LANGS, open, start, check, end, pool, rich, lessonsOf, fs, path } = requ
       await p.ctx.close();
     },
   );
+  // the first name of a new page, at once and then another one while it is still being opened: the page goes on, and the last one is said.
+  // On Linux, Safari's engine stands still for good when a sound is taken away while it is being opened (recCalm)
+  LANGS.includes("de") &&
+    (await pool(Array.from({ length: 12 }, (_, i) => i), 3, async (i) => {
+      const id = `a new page, ${i + 1}`,
+        p = await open(b, { still: i % 2, state: { ...GUEST, unlocked: { "gl-gewebe": 1 } } }),
+        // the page answers for so many tenths of a second
+        goes = async (n) => {
+          for (; n > 0; n--) {
+            if ((await within(8000, p.evaluate(() => 1))) === "late") return !1;
+            await p.waitForTimeout(100);
+          }
+          return !0;
+        },
+        next = (ms) => p.evaluate((ms) => { const f = () => [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Weiter").click(); ms == null ? f() : setTimeout(f, ms); }, ms),
+        said = () => p.evaluate(() => (window.__rec || []).map((x) => x[1]));
+      await p.go({ name: "learn", lessonId: "gl-gewebe" }, 0);
+      const one = await goes(8);
+      check(`${id}: goes on with the first name`, one);
+      if (one) {
+        const N = await p.evaluate(() => ALL_LESSONS.find((l) => l.id === "gl-gewebe").items.map((x) => speakText(x.la)));
+        check(`${id}: the first name is said`, (await said()).join() === N[0], await said());
+        // three cards in a row
+        await next();
+        await next(i * 9);
+        await next(40 + i * 17);
+        const two = await goes(10);
+        check(`${id}: goes on when names follow each other`, two);
+        two && check(`${id}: the last one is said`, (await said()).pop() === N[3], [await said(), N.slice(0, 5)]);
+        check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
+      }
+      await shut(p);
+    }));
   await end(b);
 })();
