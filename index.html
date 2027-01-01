@@ -245,6 +245,9 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
   // the part of Safari that draws, too. That is a process of its own, which gets each picture and font when it first needs them: it
   // draws them here where nobody sees it, and getImageData waits for it. (Not in requestAnimationFrame: it does not come before there is
   // something to be seen)
+  // Coming back to the app is different: iOS may have taken the page out of its memory in the meantime, and loads it again then (kind is
+  // not "navigate"). There is no start picture, all is white until the page is drawn, so it does not wait for anything
+  var kind = "navigate"; try { kind = performance.getEntriesByType("navigation")[0].type; } catch (e) {}
   var shown = 0, show = function () {
     if (shown) return;
     shown = 1;
@@ -252,7 +255,7 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
     requestAnimationFrame(function () { requestAnimationFrame(seen); });
   };
   if (wk) sp.classList.add("as-still");
-  if (sw || home) {
+  if ((sw || home) && kind === "navigate") {
     sp.classList.add("as-wait");
     setTimeout(show, home ? 1000 : 300);
     try {

@@ -77,6 +77,8 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     await p.goto(URL); await moves(p); const w = await p.evaluate(() => Math.round(window.__w1 - window.__w0)); seen.push("nach " + w + " ms"); w < 900 || bad.push("erst nach dem Zeitlimit gezeigt"); await look("erster");
     await p.evaluate(() => (window.anaSplashDone(), new Promise((r) => setTimeout(r, 2200)))); (await p.evaluate(() => localStorage.getItem("anatomia-bar"))) === H + " " + BAR || bad.push("Leiste nicht gemerkt");
     await p.setViewportSize({ width: W, height: H }); await p.goto(URL); await look("hoch"); await p.setViewportSize({ width: W, height: H - BAR }); await look("niedrig");
+    // back after iOS has taken the page out of its memory: it is loaded again without a start picture, so it does not wait
+    await p.reload(); await moves(p); const z = await p.evaluate(() => [performance.getEntriesByType("navigation")[0].type, window.__w0 || 0]); seen.push(z[0]); (z[0] === "navigate" || z[1]) && bad.push("wartet auch beim Zurückkommen");
     console.log(bad.length ? "FAIL" : "ok  ", "start  ", JSON.stringify(seen), bad.join(", ")); await c.close(); return bad.length;
   };
   // the very first start, no service worker yet: the whole page is there at once, and its scripts keep the browser from drawing for a
@@ -99,8 +101,9 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     z.gezeichnet > 0 && z.gezeichnet <= z.Skripte[0] || bad.push("erst nach den Skripten gezeichnet"); sa && z.da !== 15 && bad.push("nicht ganz da: " + z.da); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
     console.log(bad.length ? "FAIL" : "ok  ", sa ? "erster, Home-Bildschirm" : "erster, im Browser", JSON.stringify(z), bad.join(", ")); await c.close(); return bad.length;
   };
-  const ok = (x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)), R = await Promise.all([...RUNS.map(one), all(), home()].map(ok));
+  const ok = (x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)), R = await Promise.all([...RUNS.map(one), all()].map(ok));
   // (these measure times: each of them alone, when the others are done)
+  R.push(await ok(home()));
   if (process.env.ENGINE !== "chromium") for (const sa of [0, 1]) R.push(await ok(first(sa)));
   const n = R.filter(Boolean).length;
   console.log(R.length, "Ansichten,", n, "schlecht"); await b.close(); process.exit(n ? 1 : 0);
