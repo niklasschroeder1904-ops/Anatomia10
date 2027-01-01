@@ -9293,6 +9293,29 @@ const lookAt = (B, z, w0, h0, fw, fh, cr) => {
   };
 // what the "?" of an asked label says (q: LabelLayer's quiz), or its name after the answer
 const askText = (u, q, md) => (q.reveal ? q.revealText || ((q.lang || md) === "de" && u.de) || u.la : q.text || "?"),
+  // the middle of the "?" (a box of 2a x 2b px) that stands for a name (u) of a picture laid out w x h px: in the field of that name where its line
+  // begins, and as far towards the line as it takes to touch it. Several lines that begin apart, or none: as the name itself stands in its field
+  askAt = (u, w, h, a, b) => {
+    const [l, t, r, m] = [u.b[0] * w, u.b[1] * h, (u.b[0] + u.b[2]) * w, (u.b[1] + u.b[3]) * h],
+      E = lineWays(u).map((W) => [W[0][0] * w, W[0][1] * h]),
+      e = E[0];
+    if (!e || E.some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) > 2 * b)) return [u.al === "r" ? r - a : u.al === "l" ? l + a : (l + r) / 2, (t + m) / 2];
+    const c = [
+        [e[0], l, r, a],
+        [e[1], t, m, b],
+      ].map(([v, p, q, d]) => (q - p < 2 * d ? (p + q) / 2 : Math.max(p + d, Math.min(q - d, v)))),
+      k = Math.min(1, a / Math.max(0.01, Math.abs(c[0] - e[0])), b / Math.max(0.01, Math.abs(c[1] - e[1])));
+    return [e[0] + k * (c[0] - e[0]), e[1] + k * (c[1] - e[1])];
+  },
+  // the lines of an asked name (label i of a picture d, w px wide and made larger Z times): each from its "?" on, where that stands apart from it
+  askWays = (d, i, md, w, Z) => {
+    const u = d.labels[i],
+      h = (w * d.h) / d.w,
+      k = Math.max(12, nameLayout(d, md)[i].k0 * (w / d.w)) / Z,
+      [a, b] = [0.5 * labelTextW("?", k) + 0.32 * k, 0.665 * k],
+      c = askAt(u, w, h, a, b);
+    return lineWays(u).map((W) => (Math.abs(W[0][0] * w - c[0]) > a + 1 || Math.abs(W[0][1] * h - c[1]) > b + 1 ? [[c[0] / w, c[1] / h], ...W] : W));
+  },
   // where that stands in a picture (d, laid out w px wide) that started larger (v: lookAt): on its line or at the end of it, within that view;
   // the name where the "?" stood (near: where else). Null where its own place is in the view. k: how large its letters are, w: so wide on two lines (px on the
   // screen), P: the line from there to the structure
@@ -9306,18 +9329,23 @@ const askText = (u, q, md) => (q.reveal ? q.revealText || ((q.lang || md) === "d
       of = ([x, y]) => [wx + x / z / w, wy + y / z / h],
       T = askText(u, q, md),
       k = Math.max(14, (nameLayout(d, md)[q.idx] || { k0: 0 }).k0 * (w / d.w)),
-      D = labelTextW(T, k) + (q.reveal ? 0 : 0.64 * k),
+      D = labelTextW(T, k),
+      // (the "?": in a box)
+      [a0, b0] = [0.5 * labelTextW("?", k) + 0.32 * k, 0.665 * k],
+      c = askAt(u, w * z, h * z, a0, b0).map((v, i) => v - (i ? wy * h * z : wx * w * z)),
+      own = !q.near && !u.rot && c[0] > a0 - 2 && c[0] < W - a0 + 2 && c[1] > b0 && c[1] < H - b0,
       [l, m] = to([u.b[0], u.b[1] + u.b[3] / 2]),
       r = to([u.b[0] + u.b[2], 0])[0],
       x = u.al === "r" ? r - D : u.al === "l" ? l : (l + r - D) / 2;
-    if (!q.near && !u.rot && x > -2 && x + D < W + 2 && m > 0.5 * k && m < H - 0.5 * k) return null;
-    // (of several lines the one that ends nearest to the middle of the view)
+    if (q.reveal ? !q.near && !u.rot && x > -2 && x + D < W + 2 && m > 0.5 * k && m < H - 0.5 * k : own) return null;
+    // (of several lines the one that ends nearest to the middle of the view; q.a: where the structure lies, for a name without a line)
     const a = [...(u.a || [])].sort((p, q) => ((f) => f(p) - f(q))((p) => ((e) => Math.hypot(e[0] - W / 2, e[1] - H / 2))(to(p))))[0],
-      o = a && wayOut(u, a, d.h / d.w);
+      o = a ? wayOut(u, a, d.h / d.w) : q.a && { P: [q.a, q.a], on: q.a };
     if (!o) return null;
     const P = o.P.map(to),
       G = (ar || []).flat().map((p) => p.map(to));
-    const Q = q.reveal && q.near ? null : boxSpots([{ P, on: to(o.on), G }], W, H, 0.75 * k).S[0];
+    // (the name where the "?" stood)
+    const Q = q.near ? null : own ? { at: c } : boxSpots([{ P, on: to(o.on), G }], W, H, 0.75 * k).S[0];
     if (!q.reveal) return { at: of(Q.at), x: 0.5, y: 0.5, k, P: Q.P.map(of) };
     // in one line or in more, whole in the view
     const S = [[1, 1], [1, 2], [0.87, 1], [0.87, 2], [0.87, 3], [0.87, 4]]
@@ -9430,9 +9458,11 @@ function LabelLayer({
         // the name as drawn lit (litNames)
         g = S && P[x],
         M = B ? askText(b, a, e) : (e === "de" && b.de) || b.la,
-        zc = A + p / 2;
+        zc = A + p / 2,
+        // a turned name, after the answer: as it stands in the picture (the others: never small)
+        tb = B && a.reveal && b.rot && !sp;
       let k = B || S ? Math.max(3.5, q.k0 * z) : q.k * z;
-      B ? (k = Math.max(k, i) / Z) : g && (k = g.k);
+      B ? tb || (k = Math.max(k, i) / Z) : g && (k = g.k);
       const F = {
         position: "absolute",
         top: `${(u + f / 2) * 100}%`,
@@ -9456,7 +9486,7 @@ function LabelLayer({
         });
       else if (b.rot && !(B && sp)) {
         let H = Math.max(p * r, f * o);
-        if (S) {
+        if (S || tb) {
           // lit: in the lines it has, a little bigger, as far as its length (up or down the picture) has room in the view
           const cy = (u + f / 2) * o,
             rm = Math.abs(b.rot) === 45 ? H * 1.18 : 2 * Math.min(cy - m * o, (m + vh) * o - cy) - 4,
@@ -9470,6 +9500,8 @@ function LabelLayer({
           textAlign: "center",
           transform: `translateY(-50%) rotate(${ROT_CSS[b.rot] || 0}deg)`,
         });
+        // (its "?" stands upright, in the middle of its place)
+        B && !a.reveal && Object.assign(F, { marginLeft: 0, transform: "translate(-50%, -50%)" });
       } else if (!B) {
         const X = `${(q.x / s.w) * 100}%`,
           mw = q.mw * z;
@@ -9519,7 +9551,7 @@ function LabelLayer({
           H = a.reveal ? 0 : Math.max(3 / z, k * 0.32);
         Object.assign(
           F,
-          { fontWeight: 700, zIndex: 4, whiteSpace: "nowrap", maxWidth: "none", width: "auto" },
+          { fontWeight: 700, zIndex: 4, ...(tb ? null : { whiteSpace: "nowrap", maxWidth: "none", width: "auto" }) },
           a.reveal
             ? { color: a.reveal === "bad" ? LIGHT_TOKENS.badText : a.reveal === "ok" || n === C.good ? LIGHT_TOKENS.okText : markInk(n) }
             : { background: fillOf(n), color: textOn(n), borderRadius: Math.max(4 / z, k * 0.35), padding: `${Math.max(1 / z, k * 0.1)}px ${H}px`, boxShadow: `0 ${1 / z}px ${4 / z}px rgba(20,30,50,0.28)` },
@@ -9542,12 +9574,15 @@ function LabelLayer({
             put = (g, n, dy = 0) => {
               const w = n > 1 ? tightW(M, n, !0) : 0,
                 D = (n > 1 ? w * g * 0.0102 + 1 : labelTextW(M, g)) + 2 * H,
-                X = b.al === "r" ? (A + p) * r - D : b.al === "l" ? A * r : zc * r - D / 2,
-                l = b.al === "l" ? (W - X < D ? W - 2 - D : X) : b.al === "r" ? Math.max(X, v + 2) : Math.max(v + 2, Math.min(X, W - D - 2)),
+                // (the "?" where its line begins)
+                Q = a.reveal ? null : askAt(b, r, o, D / 2, 0.665 * g),
+                X = Q ? Q[0] - D / 2 : b.al === "r" ? (A + p) * r - D : b.al === "l" ? A * r : zc * r - D / 2,
+                l = !Q && b.al === "l" ? (W - X < D ? W - 2 - D : X) : !Q && b.al === "r" ? Math.max(X, v + 2) : Math.max(v + 2, Math.min(X, W - D - 2)),
                 e = (0.565 * g - 0.1 * g) * (n > 1 ? textLines(M, w + 0.01, !0).length : 1),
-                // (the "?", taller than the name it stands for, not past the upper or lower edge of the view)
-                y1 = (u + f / 2) * o + dy * g,
-                y0 = a.reveal ? y1 : Math.max(m * o + e + 0.3 * g, Math.min((m + vh) * o - e - 0.3 * g, y1)),
+                // (not past the upper or lower edge of the view: the "?", in its box, is taller than the name it stands for)
+                y1 = Q ? Q[1] : (u + f / 2) * o + dy * g,
+                E = (a.reveal ? 0.24 : 0.3) * g,
+                y0 = Math.max(m * o + e + E, Math.min((m + vh) * o - e - E, y1)),
                 B = [l, y0 - e, l + D, y0 + e];
               return {
                 g,
@@ -9555,10 +9590,15 @@ function LabelLayer({
                 D,
                 l,
                 y0,
+                // moved off its own place so far, beyond the edge of the view
+                off: Math.abs(l - X),
                 bad: (y0 - e < m0 || y0 + e > m1 ? 9 : 0) + G.reduce((c, P) => c + polySize(polyCut(P, B)) / Math.max(1, polySize(P)), 0) + (G.length ? 0 : (b.a || []).filter(([X, Y]) => X * r > B[0] && X * r < B[2] && Y * o > B[1] && Y * o < B[3]).length),
               };
             },
-            V = !a.reveal ? [put(k, 1)] : [...[1, 0.87, 0.76].flatMap((q) => [1, 2].map((n) => put(k * q, n))), ...[-1.1, 1.1, -1.7, 1.7, -2.4, 2.4].flatMap((d) => [1, 2].map((n) => put(k * 0.87, n, d)))],
+            // (in two lines first where one would be moved off its place)
+            V = !a.reveal
+              ? [put(k, 1)]
+              : [...[1, 0.87, 0.76].flatMap((q) => (([o, t]) => (o.off > t.off + k ? [t, o] : [o, t]))([1, 2].map((n) => put(k * q, n)))), ...[-1.1, 1.1, -1.7, 1.7, -2.4, 2.4].flatMap((d) => [1, 2].map((n) => put(k * 0.87, n, d)))],
             q = V.find((q) => q.bad < 0.03) || V.reduce((a, b) => (b.bad < a.bad - 0.03 ? b : a));
           Object.assign(F, { left: q.l, fontSize: q.g, transform: "translateY(-50%)" });
           (a.reveal || Math.abs(q.y0 - (u + f / 2) * o) > 0.5) && (F.top = q.y0);
@@ -9966,7 +10006,7 @@ function LabeledImage({
             oid + "q",
             i && S.w > 0 ? [((a, b, R) => `M${a - R} ${b}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`)(i[0] * y.w, i[1] * y.h, (10 * y.w) / S.w / zz)] : [],
             [-y.w, -y.h, 3 * y.w, 3 * y.h],
-            wayLines(spot ? [spot.P] : [...lineWays(y.labels[e.idx]), ...bracketWays(y.labels[e.idx])], y, e.reveal === "bad" ? C.bad : e.reveal === "ok" ? C.good : t, 0.9, S.w ? lineThick(y, S.w, zz) : void 0, 1.2 / zz),
+            wayLines(spot ? [spot.P] : [...(e.reveal || y.labels[e.idx].rot || !(S.w > 0) ? lineWays(y.labels[e.idx]) : askWays(y, e.idx, r === "de" ? "de" : "la", S.w, zz)), ...bracketWays(y.labels[e.idx])], y, e.reveal === "bad" ? C.bad : e.reveal === "ok" ? C.good : t, 0.9, S.w ? lineThick(y, S.w, zz) : void 0, 1.2 / zz),
           ),
         ),
       React.createElement(LabelLayer, { data: y, w: S.w, h: S.h, mode: r, hl: o, quiz: e, color: t, onTap: l, view: x ? m : null, gone, zs: zz, area: ar, dot: i, spot }),
@@ -32426,7 +32466,8 @@ function useStartView(box, find, key, now, set) {
     [on, setOn] = useState(0),
     op = useRef(1),
     slow = useRef(0),
-    fr = useRef(find);
+    fr = useRef(find),
+    calm = useMemo(() => typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, [key]);
   fr.current = find;
   useEffect(() => {
     (setV(null), setOn(0), (op.current = 1));
@@ -32437,8 +32478,7 @@ function useStartView(box, find, key, now, set) {
       at = null,
       q = null,
       im = null;
-    const calm = typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
-      size = (P) => P.clientWidth + "x" + P.clientHeight,
+    const size = (P) => P.clientWidth + "x" + P.clientHeight,
       start = () => {
         // (not if it was made larger in the meantime)
         now.current.s === 1 && ((op.current = q.s), (slow.current = calm ? 0 : Date.now() + 750), q.s > 1 && set({ s: q.s, x: q.x, y: q.y }));
@@ -32472,8 +32512,8 @@ function useStartView(box, find, key, now, set) {
       (cancelAnimationFrame(id), clearTimeout(T), im && im.removeEventListener("load", soon), ro && ro.disconnect());
     };
   }, [key, !!find]);
-  // how it moves (still: a finger moves it). --glide: what keeps its size in it (the "?", a number) changes as slowly
-  return { v, on, op, move: (still) => ((s) => ({ transition: still ? "none" : s ? "transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)" : "transform 0.18s ease-out", "--glide": still ? "0s" : s ? "0.7s" : "0.18s" }))(Date.now() < slow.current) };
+  // how it moves (still: a finger moves it; less motion wished: it jumps). --glide: what keeps its size in it (the "?", a number) changes as slowly
+  return { v, on, op, move: (w) => ((s, still) => ({ transition: still ? "none" : s ? "transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)" : "transform 0.18s ease-out", "--glide": still ? "0s" : s ? "0.7s" : "0.18s" }))(Date.now() < slow.current, w || calm) };
 }
 // zoom for quiz pictures: two fingers (or + / -) zoom, one finger moves the zoomed picture;
 // with onTap a short tap is the answer, without it a double tap zooms. focus: the picture asks for a spot (the "?", its
@@ -32600,6 +32640,8 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, start: fs =
       "div",
       {
         ref: a,
+        // (wait: it is going to start larger)
+        "data-zoompane": st.v && !st.on ? "wait" : "1",
         "data-larger": e.s > op.current + 0.02 ? "1" : void 0,
         onPointerDown: y,
         onPointerMove: b,
@@ -33140,7 +33182,7 @@ function ErrorPicture({ q: s, done: e, height: ht }) {
                 maxHeight: ht,
                 crop: s.crop,
                 zs: z,
-                quiz: e ? { idx: s.bad, reveal: !0, revealText: bareName(s.item.la, "la"), near: v && v.S[k].at, off: v && v.S.filter((q, i) => i !== k).map((q) => q.at), r: v && v.r } : null,
+                quiz: e ? { idx: s.bad, reveal: !0, revealText: bareName(s.item.la, "la"), a: s.chips[k].a, near: v && v.S[k].at, off: v && v.S.filter((q, i) => i !== k).map((q) => q.at), r: v && v.r } : null,
                 area: e ? wholeArea(src, s.bad) : null,
                 turns: !e && on ? s.chips.map((c, i) => ({ ar: wholeArea(src, c.li), m: ERR_MARKS[i], t: first(v, on) })) : null,
               },
