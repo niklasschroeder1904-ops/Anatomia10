@@ -12,6 +12,7 @@ node tests/chips.js                                  # narrow labels on the smal
 node tests/questions.js                              # the questions of all lessons, topics, pictures and cases
 node tests/lessons.js 5                              # plays five lessons in every language
 node tests/order.js                                  # the sequences: what stands there after a wrong and a right answer
+node tests/days.js                                   # when a card comes again, midnight, the streak when the clocks change; flashcards, an empty exam
 node tests/shop.js                                   # the shop: prices, what a purchase costs, the texts that name them
 node tests/reminders.js                              # the words of the reminders, the countdown and the widget
 node tests/hint.js                                   # what comes before iOS asks about notifications; one question a day at most
