@@ -110,6 +110,21 @@ final class StartTest: XCTestCase {
         order("cut")
     }
 
+    /// back to the web app after a while: the page's process is gone, the app itself is still there, so iOS shows no start picture
+    func again(_ site: String, _ name: String, line: String, seconds: Double) {
+        XCUIDevice.shared.press(.home)
+        nap(2)
+        order("line?" + line)
+        order("drop")
+        nap(3)
+        guard let i = icon(site) else { print("NO ICON", name); return order("photo?name=\(site)-no-icon") }
+        order("film?name=\(site)-\(name)")
+        nap(2)
+        i.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        nap(seconds)
+        order("cut")
+    }
+
     func testStart() {
         continueAfterFailure = true
         for site in (ProcessInfo.processInfo.environment["SITES"] ?? "alt").split(separator: ",").map(String.init) {
@@ -119,17 +134,33 @@ final class StartTest: XCTestCase {
                 for m in 1...5 { start(site, "\(m)", line: "wait=0&rate=0&off=0&mode=\(m)", seconds: 10) }
                 continue
             }
+            let plan = ProcessInfo.processInfo.environment["PLAN"] ?? ""
+            if plan == "first" {
+                start(site, "1-erster", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
+                start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 9)
+                continue
+            }
             // somebody who has today's version: the first start after the new one is online, and the one after that
             if site.hasPrefix("upd") {
                 start(site, "1-alt", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
                 start(site, "2-alt", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
-                order("swap?site=\(site)&to=\(site == "upd" ? "neu" : "neue")")
+                order("swap?site=\(site)&to=neu")
                 start(site, "3-neu", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
                 start(site, "4-neu", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
                 continue
             }
             start(site, "1-erster", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
-            if site == "neud" { continue }
+            if plan == "back" {
+                start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                again(site, "3-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                again(site, "4-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                again(site, "5-zurueck-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 13)
+                again(site, "6-zurueck-ohne", line: "wait=0&rate=0&off=1", seconds: 10)
+                order("look?mode=dark")
+                again(site, "7-zurueck-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                order("look?mode=light")
+                continue
+            }
             start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
             start(site, "3-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 13)
             start(site, "4-ohne", line: "wait=0&rate=0&off=1", seconds: 10)

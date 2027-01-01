@@ -91,6 +91,10 @@ class H(http.server.BaseHTTPRequestHandler):
                 l = film["p"].stderr.readline().decode()
                 if not l or "started" in l: break
         elif p == "/_cut": stop()
+        # iOS takes the page's process away (it does so when memory is short); the web app itself is still there
+        elif p == "/_drop":
+            n = subprocess.run(["pgrep", "-f", "CoreSimulator.*com.apple.WebKit.WebContent"], capture_output=True, text=True).stdout.split(); a = subprocess.run(["pgrep", "-f", "/Web.app/Web"], capture_output=True, text=True).stdout.split()
+            say("drop", n, "web app", a); subprocess.run(["pkill", "-KILL", "-f", "CoreSimulator.*com.apple.WebKit.WebContent"])
         # another version of the page is online from now on
         elif p == "/_swap": SITES[q["site"]] = SITES[q["to"]]
         elif p == "/_photo": subprocess.run(["xcrun", "simctl", "io", SIM, "screenshot", f"{OUT}/{q['name']}.png"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
