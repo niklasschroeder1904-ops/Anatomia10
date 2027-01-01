@@ -7,7 +7,8 @@
 // colour in the start view (schrift: its points; up close it can lie outside), and so has the line between them. The cards must not all
 // have the same colour.
 // Then the picture made larger over the whole screen, where it rests and a copy drawn too small would be blurred; a question whose
-// long narrow picture opens larger by itself: it pulses there, too. At last that it really comes and goes.
+// long narrow picture opens larger by itself: it pulses there, too. That it really comes and goes. At last a question with one wrong
+// name: four numbers in their colours, and the four structures light up one after the other.
 // Photos in the folder "bilder" (…_ohne: without the light).
 const pw = require("playwright"), fs = require("fs");
 const CARDS = [["schaedel", "frontale"], ["atl-706-2", "fossa-hypophysialis"], ["atl-2101-2", "gaster-intestinum"], ["arm-arterien", "a-brach"], ["atl-1122-4", "mm-adductores"], ["wirbelsaeule", "hws"], ["mimik-kau", "zygom"], ["atl-815-1", "ossa-carpi"], ["speicheldruesen", "sp-parotis"], ["hohlvenen-pfortader", "vcs"], ["atl-704-4", "septum-nasi"], ["basalganglien", "bg-striat"], ["atl-2610-3", "medulla"], ["hirnnerven", "cn4"]];
@@ -46,6 +47,15 @@ const LARGE = ["schaedel", "atl-1122-4", "speicheldruesen", "hohlvenen-pfortader
     return [ni > 40 ? +(si / ni).toFixed(1) : null, +(so / Math.max(1, no)).toFixed(2), top];
   }, [a, b, all]);
   const four = async (photo) => { const s = {}; for (const k of ["voll", "leer", "gleich", "weg"]) { await light(k); s[k] = b64(await photo()); } await light(); return s; };
+  // a question's picture is there (sel: and what belongs to it), and at rest: it may start a moment later to become larger, and glides there
+  const rests = async (sel) => {
+    await p.waitForFunction((sel) => { const i = [...document.querySelectorAll("#k img")]; return i.length && i.every((x) => x.complete && x.naturalWidth) && document.querySelector("#k " + sel); }, sel, { timeout: 30000 });
+    for (let k = 0, same = 0, last = ""; k < 90 && same < 9; k++) {
+      await p.waitForTimeout(110);
+      const t = await p.evaluate(() => { const r = document.querySelector("#k [data-limg]").getBoundingClientRect(); return [r.left, r.top, r.width].map((v) => v.toFixed(1)).join(); });
+      same = t === last ? same + 1 : 0; last = t;
+    }
+  };
   for (const [les, it0] of CARDS) {
     const it = await p.evaluate(([les, i]) => {
       const L = ALL_LESSONS.find((x) => x.id === les);
@@ -95,13 +105,38 @@ const LARGE = ["schaedel", "atl-1122-4", "speicheldruesen", "hohlvenen-pfortader
   say(colours.size > 1, "Farben", [...colours].join(" "));
   // a question whose picture, long and narrow, opens larger by itself
   await p.evaluate(() => { const les = "arm-arterien", M = quizMarksFor(les)["a-brach"], P = platesFor(les); window.__root.render(React.createElement(ZoomPane, { focus: !0, key: "frage" }, (s) => React.createElement(QuizPlate, { plate: P[Math.min(M.i, P.length - 1)], mark: M, height: 260, zs: s }))); });
-  await p.waitForFunction(() => { const i = [...document.querySelectorAll("#k img")]; return i.length && i.every((x) => x.complete && x.naturalWidth) && document.querySelector("#k [data-glow]"); }, null, { timeout: 30000 }); await p.waitForTimeout(700);
+  await rests("[data-glow]");
   const q = await p.evaluate(() => { const i = document.querySelector("#k [data-limg]"); return [+(i.getBoundingClientRect().width / i.offsetWidth).toFixed(1), getComputedStyle(document.querySelector("#k [data-glow]")).animationName]; }), s = await four(() => p.screenshot()), [li, da, me] = await differ(s.weg, s.voll, 1), [, , ve] = await differ(s.weg, s.gleich, 1); fs.writeFileSync("bilder/frage.png", Buffer.from(s.voll, "base64")); fs.writeFileSync("bilder/frage_gleich.png", Buffer.from(s.gleich, "base64")); fs.writeFileSync("bilder/frage_ohne.png", Buffer.from(s.weg, "base64"));
   // (versatz here: at most, only told: a layer of its own can be a little softer than the picture)
   say(q[0] > 1.2 && q[1] === "ana-area-glow" && me >= 30 && da < 0.2, "Frage, größer geöffnet", { mal: q, licht: li, daneben: da, mehr: me, versatz: ve });
   // it comes and goes
   const o = []; for (let i = 0; i < 16; i++) { o.push(await p.evaluate(() => +(+getComputedStyle(document.querySelector("#k [data-glow]")).opacity).toFixed(2))); await p.waitForTimeout(115); }
   say(Math.min(...o) < 0.15 && Math.max(...o) > 0.85, "es pulsiert", o);
+  // one of four names is wrong (always the same question: chance is played from a fixed start)
+  const Z = await p.evaluate(() => {
+    const chance = Math.random; let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const q = (window.__q = makeErrorQuestion(ALL_LESSONS.find((l) => l.id === "schaedel"))); Math.random = chance;
+    window.__root.render(React.createElement(ErrorPicture, { key: "falsch", q, height: 270 }));
+    return q.chips.map((c) => c.t);
+  });
+  await rests("[data-num]"); await p.waitForTimeout(600);
+  // how high each of the four stands, for a little more than one round: one after the other, as they are numbered
+  const T = []; for (let i = 0; i < 52; i++) { T.push(await p.evaluate(() => [...document.querySelectorAll("#k [data-glow]")].map((e) => +(+getComputedStyle(e).opacity).toFixed(2)))); await p.waitForTimeout(100); }
+  const turn = T.map((o) => o.findIndex((v) => v > 0.6)).filter((v, i, a) => v >= 0 && v !== a[i - 1]), lit = [], near = [];
+  // each one alone lights up where its structure lies (its outline is put there for differ); the numbers stand still
+  await p.addStyleTag({ content: ".ana-turn-num{animation:none!important}#k [data-glow]:not(.allein){display:none!important}" }); await light("weg");
+  const off = b64(await p.screenshot());
+  for (let i = 0; i < 4; i++) {
+    await p.evaluate((i) => {
+      document.querySelectorAll("#k [data-glow]").forEach((e, k) => e.classList.toggle("allein", k === i)); document.querySelectorAll("#k [data-area]").forEach((e) => e.remove());
+      const d = wholeArea(__q.plate.src, __q.chips[i].li).flat().map((z) => "M" + z.map((v) => v.join(" ")).join("L") + "Z").join("");
+      document.querySelector("#k [data-limg] img").parentNode.insertAdjacentHTML("beforeend", `<svg data-area="1" viewBox="0 0 1 1" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;visibility:hidden"><path d="${d}"/></svg>`);
+    }, i);
+    await light("voll"); const on = b64(await p.screenshot()), r = await differ(off, on, 1); lit.push(r[0]); near.push(r[1]); i === 1 && fs.writeFileSync("bilder/falscher_name.png", Buffer.from(on, "base64"));
+  }
+  // and how much of the photo has the colour of each number
+  const ink = await p.evaluate(async (src) => { const C = [...document.querySelectorAll("#k [data-num]")].map((e) => [e, ...e.querySelectorAll("*")].map((x) => getComputedStyle(x).backgroundColor.match(/[\d.]+/g).map(Number)).find((c) => c.length < 4 || c[3] > 0.9)), im = new Image(); im.src = "data:image/png;base64," + src; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, c.width, c.height).data; return C.map((K) => { let n = 0; for (let i = 0; i < D.length; i += 4) Math.max(Math.abs(D[i] - K[0]), Math.abs(D[i + 1] - K[1]), Math.abs(D[i + 2] - K[2])) < 24 && n++; return n; }); }, off);
+  say(turn.length > 3 && turn.every((v, i) => v === (turn[0] + i) % 4) && T.every((o) => o.length === 4 && o.filter((v) => v > 0.6).length < 2) && lit.every((v) => v === null || v >= 6) && near.every((v) => v < 0.2) && ink.every((v) => v > 400), "ein Name ist falsch", { reihe: turn.join(" "), licht: lit, daneben: near, zahlen: ink, namen: Z.join(", ") });
   er.length && (bad++, console.log("Seitenfehler", er.slice(0, 3)));
   console.log(n, "Ansichten,", bad, "schlecht"); await b.close(); process.exit(bad ? 1 : 0);
 })();

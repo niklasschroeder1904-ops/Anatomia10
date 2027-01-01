@@ -53,8 +53,8 @@ def outline(s):
     return [(x / 1023, y / 1023) for x, y in o]
 
 
-def points(im, area):
-    """the colours (0 to 1) of the points in an area, at most 3000 of them"""
+def points(im, area, core=False):
+    """the colours (0 to 1) of the points in an area, at most 3000 of them (core: without those at its edge)"""
     H, W = im.shape[:2]
     P = [[(x * W, y * H) for x, y in outline(s)] for s in area.split(" ")]
     xs, ys = [x for z in P for x, _ in z], [y for z in P for _, y in z]
@@ -64,6 +64,8 @@ def points(im, area):
         i = Image.new("1", (x1 - x0, y1 - y0))
         ImageDraw.Draw(i).polygon([(x - x0, y - y0) for x, y in z], fill=1)
         m ^= np.array(i)
+    if core:
+        m = np.array(Image.fromarray((np.pad(m, 1) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)))[1:-1, 1:-1] > 0
     p = im[y0:y1, x0:x1][m].astype(float) / 255
     return p if len(p) <= 3000 else p[np.random.default_rng(1).choice(len(p), 3000, False)]
 
@@ -150,9 +152,9 @@ def many(p):
     return bool((np.abs((h - mid + np.pi) % (2 * np.pi) - np.pi) > np.radians(55)).mean() > 0.2)
 
 
-def look(p, m, ziel=ZIEL, broad=False):
+def look(p, m, ziel=ZIEL, broad=False, core=None):
     """how an area with these points and a mark of the colour m lights up: two letters, and the function that does it (broad: no
-    vessel, no nerve, see breadth)"""
+    vessel, no nerve, see breadth; core: the points that show its colour, if its edges have another one, see tinged)"""
     L, a, b = lab(p).T
     C, light = np.hypot(a, b), float(L.mean())
     # what is solid black (a dot, an arrow, a hole) turns the colour of the line itself; a muscle drawn in tones of dark grey does not
@@ -210,7 +212,7 @@ def look(p, m, ziel=ZIEL, broad=False):
     _, a1, b1 = lab(as_is(p)).T
     d = np.abs((np.arctan2(b1, a1) - np.arctan2(np.median(b1), np.median(a1)) + np.pi) % (2 * np.pi) - np.pi)
     if np.median(C) <= 18 and ((d > np.radians(45)) & (np.hypot(a1, b1) > 10)).mean() > 0.06:
-        return tone(p, ziel)
+        return tone(p, ziel, of=core)
     if ziel > ZIEL_KLEIN and distance(p, as_is(p)) < ziel:
         k, f = tone(p, ziel)
         if distance(p, f(p)) > distance(p, as_is(p)):
@@ -221,6 +223,16 @@ def look(p, m, ziel=ZIEL, broad=False):
         if k and shining(p, f) < 0.3 * n and spoilt(p, f) <= max(0.02, 0.35 * n):
             return k, f
     return ALPH[u] + ALPH[v], as_is
+
+
+def tinged(p, core):
+    """whether an area has another colour further in (core) than all its points together: light strands between strong colours take
+    some of these at their edges"""
+    if len(core) <= 0.3 * len(p):
+        return False
+    a, b = np.median(lab(p), 0), np.median(lab(core), 0)
+    turn = np.degrees(np.arctan2(a[2], a[1]) - np.arctan2(b[2], b[1]))
+    return bool(np.hypot(b[1], b[2]) >= 4 and abs((turn + 180) % 360 - 180) > 60)
 
 
 def seen(p, f):
@@ -488,11 +500,13 @@ def picture(kv):
         m = line(p, near, out, broad)
         r, thick = reach(im, v["a"][k])
         net = r < 5 and thick < 11
-        l = look(p, m, ZIEL_FEIN if net else aim(im, v["a"][k]), broad)
+        core = points(im, v["a"][k], True)
+        core = core if tinged(p, core) else None
+        l = look(p, m, ZIEL_FEIN if net else aim(im, v["a"][k]), broad, core)
         l = (apart(p, between(im, v["a"][k]), l, ZIEL_FEIN) if net else l)[0]
         if r < 13:
             h[k] = ALPH[r]
-        o += m + l + (ALPH[round(ALPH.index(l[1]) / 64 * 62) % 62] if l[0] in OWN and (net or l[1] in ALPH[40] + ALPH[2]) else shine(p, out, m, l))
+        o += m + l + (ALPH[round(ALPH.index(l[1]) / 64 * 62) % 62] if l[0] in OWN and (net or l[1] in ALPH[40] + ALPH[2]) else shine(p if core is None or l[0] not in OWN else core, out, m, l))
         z = v["a"][k].split(" ")
         if len(z) > 1 and many(p):
             # (each piece in its own colour: the arteries red, the veins blue)

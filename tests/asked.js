@@ -1,11 +1,19 @@
-// what a question asks for has to be seen. Every structure asked with a "?" on its picture: the "?" is whole in the frame and at its line, the
-// end of that line is in the frame, a small structure is shown larger, and its name after the answer is whole in the frame. And the questions
-// with one wrong name: four numbers apart from each other, at their lines, one structure lit after the other.
+// what a question asks for has to be seen. Every structure asked with a "?" on its picture: the "?" is whole in the frame, in the middle of
+// its box and at its line, the end of that line is in the frame and at the structure, or the "?" itself stands there, a small structure is
+// shown larger, and its name after the answer is whole in the frame. And the questions with one wrong name: four numbers apart from each
+// other, at their lines, which end at the four structures that light up.
 // Drawn as in the app, for a phone; every third one for a small phone, every third one for a tablet (ALL=1: all). node tests/asked.js [every n-th]
 const { open, start, check, end, pool } = require("./lib.js");
 const EVERY = +(process.argv[2] || 1);
 // (in the page) size: [width and height of the frame, its name, which third]
 const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
+  // so near to the edge of its structure a line may end. Not so where the picture has a bracket or a ring around what is meant (RING), and a
+  // "?" without a line stands at it, except beside a field in the colour of the structure or above the lines of its parts (FIELD)
+  const NEAR = 0.02,
+    RING = new Set(
+      "Plexus brachialis|Plexus cervicalis|Plexus lumbalis|Plexus sacralis|Auris externa|Auris media|Auris interna|Paries thoracis|Fauces|Papillae foliatae|Papilla vallata|Epiphysis proximalis|Metaphysis|Diaphysis|Epiphysis distalis|Ossa metacarpi|Ossa tarsi|Ossa metatarsalia|Lobus flocculonodularis|Radices C5–Th1|Corpus mandibulae|Ramus mandibulae".split("|"),
+    ),
+    FIELD = new Set(["Cavitas oris", "Pharynx", "Fossae cranii"]);
   document.body.innerHTML = `<div id="k" style="width:${W}px;margin:16px"></div>`;
   const c = document.createElement("style");
   // (only where things are is asked: the pictures and their light need not be painted)
@@ -42,6 +50,14 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
         return [at(0), at(l.getTotalLength())];
       }),
     box = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round),
+    // the picture itself on the screen (of some only a part is shown)
+    pic = (x) => R(x.querySelector("[data-limg] img")),
+    // how far a place on the screen lies from what lights up with a label of the picture (the picture's width: 1)
+    away = (x, src, li, [a, b], name) => {
+      const d = labelsFor(src),
+        e = pic(x);
+      return RING.has(bareName(name, "la")) || d.labels[li].br || !(wholeArea(src, li) || []).length ? 0 : areaGap(d, li, [(a - e.left) / e.width, (b - e.top) / e.height]);
+    },
     times = (x) => ((e) => (e ? R(e).width / e.offsetWidth : 1))(x.querySelector("[data-limg]")),
     // too small to be seen well, though it could be shown larger as a whole (f: the side of a square as large as all that is marked, b: where that lies)
     tiny = (x) => {
@@ -100,13 +116,22 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
       if (!z) return bad(q, "nothing is asked");
       const F = R(x.querySelector("[data-zoompane]")),
         r = R(z),
+        T = document.createRange(),
         E = ends(x, "[data-quizline]");
       times(x) > 1.05 && n.larger++;
       within(r, F) || bad(q, 'the "?" is cut off', [box(r), box(F)]);
+      T.selectNodeContents(z);
+      const off = ((t) => (t.top + t.bottom - r.top - r.bottom) / 2)(R(T));
+      Math.abs(off) < 0.35 || bad(q, 'the "?" is not in the middle of its box', +off.toFixed(2));
       if (E.length) {
         const g = Math.min(...E.map((e) => gap(r, e[0])));
         g < 3.5 || bad(q, 'the "?" is away from its line', +g.toFixed(1));
         E.some((e) => gap(F, e[1]) < 1) || bad(q, "the end of its line is not in the frame", E[0][1].map(Math.round));
+        const o = Math.min(...E.map((e) => away(x, q.plate.src, q.mark.li, e[1], q.la)));
+        o < NEAR || bad(q, "its line does not end at the structure", +o.toFixed(3));
+      } else {
+        const o = away(x, q.plate.src, q.mark.li, [(r.left + r.right) / 2, (r.top + r.bottom) / 2], q.la);
+        o < 0.06 || FIELD.has(q.la) || bad(q, 'the "?" is away from the structure, without a line', +o.toFixed(3));
       }
       tiny(x) && bad(q, "the structure is tiny", [x.querySelector("[data-look]").dataset.look, +times(x).toFixed(2)]);
     },
@@ -134,6 +159,13 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
         E.some((e) => gap(r, e[0]) < 3.5) || bad(q, "number " + (a + 1) + " is away from its line", box(r));
       });
       E.every((e) => gap(F, e[1]) < 1.5) || bad(q, "the end of a line is not in the frame", E.map((e) => e[1].map(Math.round)));
+      q.q.chips.forEach((c, k) => {
+        const e = pic(x),
+          t = [e.left + c.a[0] * e.width, e.top + c.a[1] * e.height],
+          o = away(x, q.plate.src, c.li, t, labelsFor(q.plate.src).labels[c.li].la);
+        E.some((l) => Math.hypot(l[1][0] - t[0], l[1][1] - t[1]) < 2) || bad(q, "the line of number " + (k + 1) + " ends elsewhere", t.map(Math.round));
+        o < NEAR || bad(q, "the line of number " + (k + 1) + " does not end at its structure", +o.toFixed(3));
+      });
       x.querySelectorAll("[data-glow]").length === 4 || bad(q, "not four structures lit", x.querySelectorAll("[data-glow]").length);
     },
     named,
