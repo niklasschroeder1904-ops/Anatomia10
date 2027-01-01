@@ -219,7 +219,9 @@ sowie Hilfe und Kontakt sind eigene Seiten (impressum.html, datenschutz.html,
 nutzung.html, lizenzen.html, hilfe.html), jede mit allen acht Sprachen. Die
 App zeigt sie unter Profil, in den Einstellungen und beim Anmelden. Aendert
 sich Name, Anschrift oder E-Mail, muss es in den ersten drei Seiten und in
-hilfe.html geaendert werden, in jeder Sprache.
+hilfe.html geaendert werden, in jeder Sprache. Die Adresse zum Schreiben ist
+support@anatomin.app; Cloudflare leitet sie an das Gmail-Postfach der App weiter.
+Meldungen aus der App gehen direkt dorthin (supabase/README.md).
 
 BILDNACHWEIS
 (Ausfuehrlich, mit den Lizenztexten: lizenzen.html)

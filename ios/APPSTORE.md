@@ -493,7 +493,8 @@ in Xcode Product → Scheme → Edit Scheme → Run → Options → StoreKit Con
 **Vorher zu entscheiden und zu erledigen:**
 
 1. **Händlerstatus.** Mit Käufen bist du nach EU-Recht in der Regel „Händler“. Dann zeigt Apple in den 27 EU-Ländern
-   **Anschrift** (oder Postfach), **Telefonnummer** und **E-Mail** öffentlich auf der App-Store-Seite. Ohne geprüfte Angaben nimmt
+   **Anschrift** (oder Postfach), **Telefonnummer** und **E-Mail** öffentlich auf der App-Store-Seite (als E-Mail
+   `support@anatomin.app` nehmen, wie in der App). Ohne geprüfte Angaben nimmt
    Apple die App in der EU nicht an. App Store Connect → Geschäftliches → Vereinbarungen → Compliance.
 2. **Gewerbe und Steuern.** Wer dauerhaft und mit Gewinnabsicht verkauft, muss in der Regel ein **Gewerbe anmelden** und
    die Einnahmen beim Finanzamt angeben. Frag vorher bei Gewerbeamt oder Steuerberatung nach, auch zur

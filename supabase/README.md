@@ -119,7 +119,8 @@ Die Funktion speichert jede Meldung in der Tabelle `reports` (nur der Server lie
 schickt sie per E-Mail über Resend an anatomia.lernen@gmail.com, sobald unter Edge Functions →
 Secrets der Schlüssel `RESEND_API_KEY` eingetragen ist; Meldungen von vorher gehen mit der
 nächsten raus. Grenzen: 10 Meldungen pro Stunde und Gerät (gezählt über eine Prüfsumme der
-IP-Adresse), höchstens 90 E-Mails am Tag. Bereitstellen:
+IP-Adresse), höchstens 90 E-Mails am Tag. Die Adresse zum Schreiben auf den Seiten der App ist eine
+andere: support@anatomin.app, von Cloudflare an dasselbe Postfach weitergeleitet. Bereitstellen:
 `supabase functions deploy report --no-verify-jwt`.
 
 Wer etwas meldet, wird weder gespeichert noch gemailt (kein Konto, kein Spitzname). Die App ruft die Funktion in
