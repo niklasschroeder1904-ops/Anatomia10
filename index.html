@@ -248,16 +248,18 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
   // Coming back to the app is different: iOS may have taken the page out of its memory in the meantime, and loads it again then (kind is
   // not "navigate"). There is no start picture, all is white until the page is drawn, so it does not wait for anything
   var kind = "navigate"; try { kind = performance.getEntriesByType("navigation")[0].type; } catch (e) {}
-  var shown = 0, show = function () {
+  var shown = 0, left = home ? 10 : 3, tick, show = function () {
     if (shown) return;
     shown = 1;
+    clearInterval(tick);
     sp.classList.remove("as-wait");
     requestAnimationFrame(function () { requestAnimationFrame(seen); });
   };
   if (wk) sp.classList.add("as-still");
   if ((sw || home) && kind === "navigate") {
     sp.classList.add("as-wait");
-    setTimeout(show, home ? 1000 : 300);
+    // (at most a second, in a browser less: of the time in which they can get ready. They cannot while the page's big scripts run)
+    tick = setInterval(function () { --left || show(); }, 100);
     try {
       var P = [].slice.call(sp.querySelectorAll("img")), pen = wk && document.createElement("canvas").getContext("2d");
       pen && pen.fillRect(0, 0, 1, 1);
