@@ -5324,7 +5324,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v313";
+window.ANA_V = "anatomia-v315";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -7513,10 +7513,15 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
     }
     return e;
   },
+  // the review after an answer (o: right). A right answer takes the card one box on, but only when it is new or due: asked once
+  // more before that, in the same round or in another one of the day, it stays where it is, for a box tells over how many days
+  // the structure was remembered. A wrong answer takes it back to the first box at any time
   srsUpdate = (s, r, o) => {
     const e = srsOf(s, r) || { box: 0, due: 0, wrong: 0 },
+      // the days until it is due (more than the last box has: the clock was wrong when it was answered, then it counts as due)
+      w = (e.due || 0) - dayNum(),
       t = o ? Math.min(6, (e.box || 0) + 1) : 1,
-      n = { box: t, due: dayNum() + BOX_DAYS[t], wrong: (e.wrong || 0) + (o ? 0 : 1) },
+      n = o && w > 0 && w <= BOX_DAYS[6] ? e : { box: t, due: dayNum() + BOX_DAYS[t], wrong: (e.wrong || 0) + (o ? 0 : 1) },
       q = { ...s, [r]: n };
     // its other cards that have a review already go along
     sameCards(r).forEach((c) => c !== r && q[c] && (q[c] = n));
@@ -7573,8 +7578,8 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
     );
     return N.map((x) => Math.min(999, x));
   },
-  // the structures of a lesson not done yet that are known from another one (right the last time they were asked): item id ->
-  // the lesson they were learnt in
+  // the structures of a lesson not done yet that are known from another one (right the last time they were asked, so not in the
+  // error book): item id -> the lesson they were learnt in
   knownIn = (s, L) => {
     const m = new Map();
     if (!L || L.term || (s.best || {})[L.id] != null) return m;
@@ -7582,7 +7587,7 @@ const ALL_LESSONS = UNITS.flatMap((s) => s.lessons.map((r) => ({ ...r, unitId: s
       const k = cardKey(L.id, i.id),
         c = sameCards(k),
         d = c.length > 1 ? srsOf(s.srs, k) : null;
-      if (!d || !(d.box > 1 || (d.box === 1 && !d.wrong))) continue;
+      if (!d || !(d.box > 1 || (d.box === 1 && !c.some((x) => (s.errors || {})[x])))) continue;
       const u = c.find((x) => x !== k && s.best[x.split("/")[0]] != null) || c.find((x) => x !== k && (s.srs || {})[x]);
       u && m.set(i.id, findLesson(u.split("/")[0]));
     }
@@ -14979,7 +14984,11 @@ function buildUnitTest(s, r = 12) {
 }
 const STORAGE_KEY = "anatomia-v1",
   DAY_MS = 864e5,
-  dayNum = () => Math.floor(Date.now() / DAY_MS),
+  // the number of the calendar day where the learner is: a new one begins at midnight there, not in Greenwich
+  dayNum = () => {
+    const s = new Date();
+    return Date.UTC(s.getFullYear(), s.getMonth(), s.getDate()) / DAY_MS;
+  },
   BOX_DAYS = [0, 1, 2, 4, 8, 16, 32],
   cardKey = (s, r) => `${s}/${r}`,
   todayStr = () => {
@@ -14987,7 +14996,9 @@ const STORAGE_KEY = "anatomia-v1",
     return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
   },
   yesterdayStr = () => {
-    const s = new Date(Date.now() - 864e5);
+    const s = new Date();
+    // (not 24 hours back: a day on which the clocks change has 23 or 25)
+    s.setDate(s.getDate() - 1);
     return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
   },
   DEFAULT_STATE = {
@@ -27317,7 +27328,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
     cl = useCloud(),
     // the goal that fits the group chosen for the ranking
     tip = !g && cl.profile && cl.profile.grp ? (GOALS.find((v) => v.grp.includes(cl.profile.grp)) || {}).id : null,
-    tomorrow = calStr(new Date(Date.now() + 864e5)),
+    tomorrow = calShift(todayStr(), 1),
     // no exam: said so, or one learns for oneself; a day can be entered all the same
     none = !P.ex && (!!P.no || P.g === "self"),
     [ed, setEd] = useState((!P.ex && !none) || (E && E.days < 0)),
@@ -27452,7 +27463,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
               React.createElement(
                 "div",
                 { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
-                React.createElement(DateField, { id: "ana-exam-date", value: dt, min: tomorrow, max: calStr(new Date(Date.now() + 864e5 * 800)), onChange: setDt, style: { flex: "1 1 150px" } }),
+                React.createElement(DateField, { id: "ana-exam-date", value: dt, min: tomorrow, max: calShift(todayStr(), 800), onChange: setDt, style: { flex: "1 1 150px" } }),
                 React.createElement(Btn, { disabled: !dt || dt < tomorrow, onClick: save, "data-exam-save": "1", style: { flex: "0 1 auto", width: "auto", padding: "10px 20px", fontSize: 15.5 } }, _T("Eintragen")),
               ),
               React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 11 } }, chip(_T("Keine Prüfung"), noExam, "none"), P.ex && E.days >= 0 && chip(_T("Abbrechen"), () => setEd(!1), "cancel")),
@@ -27487,7 +27498,7 @@ function PlanScreen({ progress: s, onSet: set, onOpenLesson: go, onTest: tst, on
                     E.open === 0
                       ? _T("Du hast alles einmal gelernt. Wiederhole jetzt jeden Tag deine fälligen Karten und mach eine Probeprüfung.")
                       : E.days > E.rest && E.rest > 0
-                        ? _T("Bis {0} neue Lektionen, danach {1} nur wiederholen.", fmtDay(calStr(new Date(Date.now() + 864e5 * (E.learn - 1)))), remDays(E.rest))
+                        ? _T("Bis {0} neue Lektionen, danach {1} nur wiederholen.", fmtDay(calShift(todayStr(), E.learn - 1)), remDays(E.rest))
                         : _T("Jeden Tag neue Lektionen bis zur Prüfung."),
                     E.T > 7 && React.createElement("b", { "data-exam-much": "1", style: { display: "block", marginTop: 5, color: C.badText } }, _T("Das sind viele Lektionen am Tag. Wähle weniger Themen oder einen späteren Termin.")),
                   ),
@@ -30710,6 +30721,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
     [d, c] = useState(0),
     [m, h] = useState(!1),
     [y, b] = useState([]),
+    // the cards known in the first round (the others come again until they are, too)
     [x, S] = useState(0),
     [B, A] = useState(1),
     // swiping the card: to the right "Gewusst", to the left "Nochmal" - the card follows the finger; far or fast enough
@@ -30781,8 +30793,9 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
     side = fly || Math.sign(dx),
     f = (D) => {
       (haptic(D ? "know" : "again"), n && n(u, D));
-      const v = D ? y : [...y, u];
-      if ((D && S((W) => W + 1), d + 1 < p)) {
+      const v = D ? y : [...y, u],
+        K = D && B < 2 ? 1 : 0;
+      if ((S((W) => W + K), d + 1 < p)) {
         (b(v), c(d + 1), h(!1));
         return;
       }
@@ -30790,7 +30803,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
         (l(shuffle(v)), b([]), c(0), h(!1), A(B + 1));
         return;
       }
-      a(x + (D ? 1 : 0));
+      a(x + K);
     };
   useNextPicture(i[d + 1] && i[d + 1].lesson, i[d + 1] && i[d + 1].item);
   useScrollTop(B + "-" + d);
@@ -34356,7 +34369,7 @@ function ExamQuiz({ questions: s, color: r, dark: dk, title: ti, timeUp: tu, onE
           N && oc({ lessonId: q.lesson.id, itemId: q.item.id }, N);
         }
       });
-      os(!!timed);
+      os(!!timed, nAns);
     };
   ar.current = ans;
   useEffect(() => {
@@ -34610,11 +34623,12 @@ function ExamScreen({ questions: s, cfg: r, onExit: o, onAnswer: e, onDone: t, o
     [, l] = useState(0),
     [up, setUp] = useState(!1),
     d = r.minutes ? n.current + r.minutes * 6e4 : null,
-    c = (h) => {
+    // k: how many of the questions have an answer
+    c = (h, k) => {
       if (i.current) return;
       i.current = !0;
       const y = a.current;
-      dn.current({ answers: y, total: s.length, correct: y.filter((b) => b.ok).length, seconds: (Date.now() - n.current) / 1e3, timedOut: !!h });
+      dn.current({ answers: y, given: k, total: s.length, correct: y.filter((b) => b.ok).length, seconds: (Date.now() - n.current) / 1e3, timedOut: !!h });
     };
   useEffect(() => {
     if (!d) return;
@@ -34643,7 +34657,7 @@ function ExamScreen({ questions: s, cfg: r, onExit: o, onAnswer: e, onDone: t, o
       },
       onConfuse: oc,
       onExit: o,
-      onSubmit: (h) => c(h),
+      onSubmit: c,
     }),
     m != null &&
       m < 60 &&
@@ -36730,8 +36744,8 @@ function StatsScreen({ progress: s, onExit: r, onReset: rs, onPractice: op }) {
     m = (() => {
       const v = [];
       for (let W = 13; W >= 0; W--) {
-        const E = new Date(Date.now() - W * 864e5),
-          N = `${E.getFullYear()}-${String(E.getMonth() + 1).padStart(2, "0")}-${String(E.getDate()).padStart(2, "0")}`;
+        const N = calShift(todayStr(), -W),
+          E = calDate(N);
         v.push({ day: N, label: [_T("So"), _T("Mo"), _T("Di"), _T("Mi"), _T("Do"), _T("Fr"), _T("Sa")][E.getDay()], xp: dayXp(s, N) });
       }
       return v;
@@ -37247,7 +37261,7 @@ function TutorialScreen({ step: st, name, progress: s, onStep: go, onDone: end, 
     pq = useMemo(() => ({ kind: "pairs", how: "name", prompt: _T("Was gehört zusammen?"), pairs: ["Cor", "Hepar", "Pulmo"].map((k) => ({ l: tutCard(k).la, r: deOf(tutCard(k)) || k, ref: {} })) }), []),
     // the present: seen on this visit (it is given once)
     [gift] = useState(() => !s.tutGift),
-    tomorrow = calStr(new Date(Date.now() + 864e5)),
+    tomorrow = calShift(todayStr(), 1),
     [ex, setEx] = useState(P.ex && P.ex >= tomorrow ? P.ex : ""),
     none = !!P.no && !P.ex,
     big = useWide().w > 0,
@@ -37471,7 +37485,7 @@ function TutorialScreen({ step: st, name, progress: s, onStep: go, onDone: end, 
               id: "ana-tut-exam",
               value: ex,
               min: tomorrow,
-              max: calStr(new Date(Date.now() + 864e5 * 800)),
+              max: calShift(todayStr(), 800),
               onChange: (d) => {
                 setEx(d);
                 d >= tomorrow ? (haptic("medal"), onPlan({ ex: d, r: restDays(dayGap(todayStr(), d)), no: null })) : !d && P.ex && onPlan({ ex: null, r: null });
@@ -38140,7 +38154,8 @@ function AnatomiaApp() {
       t(
         {
           ...s,
-          ...n(s),
+          // (handed in without a single answer, it is no day of the streak)
+          ...(u.given ? n(s) : {}),
           xp: (s.xp || 0) + g,
           coins: (s.coins || 0) + w,
           examCfg: p,
@@ -38151,7 +38166,8 @@ function AnatomiaApp() {
       );
       e({ name: "examresult", result: u, cfg: p, xpGain: g, coins: w, boosted: bx > 1 });
     };
-  // a mock exam of the Physikum-Training is handed in: its answers are kept like those of the practice (what was left open stays new)
+  // a mock exam of the Physikum-Training is handed in: its answers are kept like those of the practice (what was left open stays
+  // new; without a single answer it is no day of the streak either)
   const physDone = (u) => {
     const c = u.L.filter((x) => x.ok).length,
       ok = c / u.L.length >= PHYS_PASS,
@@ -38163,7 +38179,7 @@ function AnatomiaApp() {
     t(
       {
         ...s,
-        ...n(s),
+        ...(u.L.some((x) => x.a != null) ? n(s) : {}),
         xp: (s.xp || 0) + g,
         coins: (s.coins || 0) + w,
         phys: { ...(s.phys || {}), ...Object.fromEntries(u.L.filter((x) => x.a != null).map((x) => [x.q.id, x.ok ? dayNum() : -dayNum()])) },
@@ -38942,15 +38958,17 @@ function AnatomiaApp() {
         e(
           o.back === "errors" || o.back === "deck" || o.back === "plan" ? { name: o.back } : { name: "home" },
         ),
+      // u: the cards known in the first round. In the end all of them are, and each one brings its XP and its Taler
       onFinish: (u) => {
         const p = n(s),
+          c = o.cards.length,
           bx = xm();
-        t({ ...s, xp: s.xp + u * 5 * bx, coins: (s.coins || 0) + u, ...p });
+        t({ ...s, xp: s.xp + c * 5 * bx, coins: (s.coins || 0) + c, ...p });
         e({
             name: "result",
             kind: "flash",
-            pct: u / Math.max(1, o.cards.length),
-            xpGain: u * 5 * bx,
+            pct: u / Math.max(1, c),
+            xpGain: c * 5 * bx,
             boosted: bx > 1,
             color: o.color,
             dark: o.dark,
