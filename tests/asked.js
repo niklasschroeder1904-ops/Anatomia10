@@ -28,11 +28,13 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
     mine = (k) => k % every === 0 && Math.floor(k / every) % parts === part && (third == null || Math.floor(k / every / parts) % 3 === third),
     // (after a frame: what React still has to do comes first)
     frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))),
-    // drawn, and nothing moves any more: in each of these there are so many
+    // drawn, and nothing moves any more: in each of these there are so many (a picture may take its time to arrive)
     still = async (X, sel, count = 1) => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < 30000 && !X.every((x) => [...x.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth))) await frame();
       for (let k = 0, same = 0, last = ""; k < 240; k++) {
         await frame();
-        if (!X.every((x) => [...x.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth) && x.querySelectorAll(sel).length >= count && !x.querySelector('[data-zoompane="wait"]'))) continue;
+        if (!X.every((x) => x.querySelectorAll(sel).length >= count && !x.querySelector('[data-zoompane="wait"]'))) continue;
         const t = X.flatMap((x) => [...x.querySelectorAll(sel + ", [data-limg]")]).map((e) => ((r) => [r.left, r.top, r.width].map((v) => v.toFixed(1)).join())(R(e))).join("|");
         same = t === last ? same + 1 : 0;
         last = t;
@@ -73,18 +75,22 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
     // (late: what may still be to come)
     some = async (L, draw, sel, count, asked, answered, late) => {
       for (let a = 0; a < L.length; a += 8) {
+        // (at: which ones these are, and whether they are answered. Those before them stay until React has drawn these)
         const B = L.slice(a, a + 8),
-          show = (done) => root.render(B.map((q, j) => h("div", { key: a + j, "data-one": "1", style: { marginBottom: 20 } }, draw(q, done)))),
-          all = () => [...document.querySelectorAll("#k [data-one]")];
-        show(!1);
-        for (let k = 0; k < 60 && all().length !== B.length; k++) await frame();
+          at = (done) => a + (done ? "!" : "?"),
+          show = (done) => root.render(B.map((q, j) => h("div", { key: a + j, "data-one": at(done), style: { marginBottom: 20 } }, draw(q, done)))),
+          all = (done) => [...document.querySelectorAll(`#k [data-one="${at(done)}"]`)],
+          drawn = async (done) => {
+            show(done);
+            for (let k = 0; k < 600 && all(done).length !== B.length; k++) await frame();
+          };
+        await drawn(!1);
         await still(all(), sel, count);
         for (let k = 0; late && k < 60 && all().some(late); k++) await frame();
         all().forEach((x, j) => asked(x, B[j]));
-        show(!0);
-        await frame();
-        await still(all(), '[data-zf="1"]');
-        all().forEach((x, j) => answered(x, B[j]));
+        await drawn(!0);
+        await still(all(!0), '[data-zf="1"]');
+        all(!0).forEach((x, j) => answered(x, B[j]));
       }
     },
     bad = (q, t, x) => out.push([name, q.l.id, q.la, q.plate.src.split("/").pop().slice(0, 30), t, x]),
@@ -133,7 +139,10 @@ const run = async ({ part, parts, every, size: [W, H, name, third] }) => {
         const o = away(x, q.plate.src, q.mark.li, [(r.left + r.right) / 2, (r.top + r.bottom) / 2], q.la);
         o < 0.06 || FIELD.has(q.la) || bad(q, 'the "?" is away from the structure, without a line', +o.toFixed(3));
       }
-      tiny(x) && bad(q, "the structure is tiny", [x.querySelector("[data-look]").dataset.look, +times(x).toFixed(2)]);
+      if (tiny(x)) {
+        const i = x.querySelector("[data-limg] img");
+        bad(q, "the structure is tiny", [x.querySelector("[data-look]").dataset.look, +times(x).toFixed(2), x.querySelector("[data-zoompane]").dataset.zoompane, i.complete, i.naturalWidth]);
+      }
     },
     named,
     tiny,
