@@ -82,8 +82,8 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     console.log(bad.length ? "FAIL" : "ok  ", "start  ", JSON.stringify(seen), bad.join(", ")); await c.close(); return bad.length;
   };
   // the very first start, no service worker yet: the whole page is there at once, and its scripts keep the browser from drawing for a
-  // second. The loading screen has to be drawn before them, and when it is, its pictures and letters are all there (Chrome does not
-  // draw while it waits for a script of the page, so only in Safari's engine)
+  // second. Opened from the home screen, the loading screen must not be laid out before them and drawn after them: in between it is white.
+  // And when it is drawn, its pictures and letters are all there
   const first = async (sa) => {
     const c = await b.newContext({ viewport: { width: 402, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: "block", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" }), p = await c.newPage(), bad = []; p.er = [];
     p.on("pageerror", (e) => p.er.push(e.message));
@@ -98,13 +98,13 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) + "<script>var from = performance.now(); while (performance.now() - from < 1000); var to = performance.now();</script></body></html>" }); });
     await p.goto(URL); await moves(p); await p.waitForTimeout(300);
     const z = await p.evaluate(() => ({ angeordnet: Math.round(window.__w || 0), gezeichnet: Math.round((performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || -1), Skripte: [Math.round(window.from), Math.round(window.to)], da: window.__seen }));
-    z.gezeichnet > 0 && z.gezeichnet <= z.Skripte[0] || bad.push("erst nach den Skripten gezeichnet"); sa && z.da !== 15 && bad.push("nicht ganz da: " + z.da); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
+    z.gezeichnet > 0 || bad.push("nicht gezeichnet"); sa && z.gezeichnet - z.angeordnet > 400 && bad.push("dazwischen weiß"); sa && z.da !== 15 && bad.push("nicht ganz da: " + z.da); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
     console.log(bad.length ? "FAIL" : "ok  ", sa ? "erster, Home-Bildschirm" : "erster, im Browser", JSON.stringify(z), bad.join(", ")); await c.close(); return bad.length;
   };
   const ok = (x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)), R = await Promise.all([...RUNS.map(one), all()].map(ok));
   // (these measure times: each of them alone, when the others are done)
   R.push(await ok(home()));
-  if (process.env.ENGINE !== "chromium") for (const sa of [0, 1]) R.push(await ok(first(sa)));
+  for (const sa of [0, 1]) R.push(await ok(first(sa)));
   const n = R.filter(Boolean).length;
   console.log(R.length, "Ansichten,", n, "schlecht"); await b.close(); process.exit(n ? 1 : 0);
 })();

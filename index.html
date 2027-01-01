@@ -166,14 +166,14 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
 // the loading screen: it goes once the app has loaded the progress (AnatomiaApp calls anaSplashDone), shown at least
 // a second and a half so that its animation can be seen; at once on an error, and at the latest after 25 s
 (function () {
-  var sp = document.getElementById("ana-splash"), de = document.documentElement, t0 = Date.now(), gone = 0, drawn = 0, sw = null, fit = function () {};
+  var sp = document.getElementById("ana-splash"), de = document.documentElement, t0 = Date.now(), gone = 0, sw = null, fit = function () {};
   // the head is there three times (the two halves, the brain on top), its picture once
   var pics = sp ? [].slice.call(sp.querySelectorAll(".as-pic")) : [], i, k;
   for (i = 1; i < pics.length; i++) pics[i].src = pics[0].src;
   // it is on the screen: what moves in it begins, and the service worker sends the rest of the page (sw.js, openApp: it hands out
   // this beginning at once and waits with the big scripts, which would keep the browser from drawing)
   try { sw = navigator.serviceWorker && navigator.serviceWorker.controller; } catch (e) {}
-  function seen() { drawn = 1; sp && sp.classList.remove("as-still"); sw && sw.postMessage("drawn"); }
+  function seen() { sp && sp.classList.remove("as-still"); sw && sw.postMessage("drawn"); }
   // a new device: the picture of the first page is fetched while the app loads, so that it is there at once
   try { localStorage.getItem("ana:anatomia-v1") || (new Image().src = "./mg-body.webp"); } catch (e) {}
   window.anaSplashDone = function () {};
@@ -272,16 +272,6 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
     // (its style now: Safari shows a new page only once there is enough to see)
     show();
     void sp.offsetWidth;
-  }
-  // the very first time no service worker waits with the big scripts: the page comes in one go, and Safari draws nothing before they
-  // have run. So it has to wait here for a tiny script from the net, and for the next one, until the loading screen is on the screen,
-  // two seconds at most
-  if (wk && !sw) {
-    var turn = 0;
-    window.anaHold = function () {
-      if (!drawn && !document.hidden && Date.now() - t0 < 2000) document.write('<script src="./hold.js?' + turn++ + '"><\/script>');
-    };
-    window.anaHold();
   }
 })();
 </script>
