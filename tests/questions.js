@@ -55,6 +55,7 @@ const run = async ([lo, hi, N]) => {
         q.steps.some((x) => !low(x.t) || odd(x.t) || odd(x.u)) && add("odd step", [id, q.steps.map((x) => x.t)]);
       }
       if (k === "error") {
+        (q.chips.length !== 4 || q.chips.filter((x) => x.li === q.bad).length !== 1 || new Set(q.chips.map((x) => x.li)).size !== 4) && add("not four structures, one of them named wrongly", [id, q.chips.map((x) => x.li), q.bad]);
         dup(q.chips.map((x) => x.t)).length && add("the same name twice in the picture", [id, q.chips.map((x) => x.t)]);
         q.chips.some((x) => !low(x.t) || odd(x.t)) && add("odd name in the picture", [id, q.chips.map((x) => x.t)]);
       }

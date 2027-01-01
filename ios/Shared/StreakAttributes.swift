@@ -36,10 +36,14 @@ struct StreakAttributes: ActivityAttributes {
         var lostChip: String?
         var lostPose: String?
         var lostButton: String?
+        /// after midnight a card of its own speaks (midnight, below), until 00:05: then this one has nothing to say any more
+        var brief: Bool?
     }
 
     /// the example from the settings (a quarter of an hour), not the day's countdown
     var demo: Bool = false
     /// the day it is for ("2026-12-26")
     var day: String?
+    /// the card of midnight, not a countdown: it begins when the day is over and says what became of the streak
+    var midnight: Bool?
 }

@@ -21,7 +21,9 @@ concurrency:
 jobs:
   bilder:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # (7 minutes as a rule. On 1 January 2027 the packages for the browser took 18 instead of half a minute, and the limit of 20
+    # that stood here ended the check in the middle)
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 

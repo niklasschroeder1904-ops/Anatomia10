@@ -9,11 +9,13 @@ const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORT || 8817}`,
   ALL = ["de", "en", "fr", "es", "it", "pl", "sv", "nb"],
   LANGS = (process.env.LANGS || ALL.join(",")).split(","),
   LOC = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", sv: "sv-SE", nb: "nb-NO" },
-  D = Math.floor(Date.now() / 864e5),
+  // the day n days ago, and today's number as the app counts it (dayNum: the calendar day here)
   ymd = (n = 0) => {
-    const d = new Date(Date.now() - n * 864e5);
+    const d = new Date();
+    d.setDate(d.getDate() - n);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   },
+  D = Date.parse(ymd()) / 864e5,
   // a guest who has seen the introduction and is not asked for an account right now
   GUEST = { guest: { d: D, off: D, pop: D }, tut: 1, level: "alle", xp: 1234, coins: 5700, streak: 5, bestStreak: 9, lastDay: ymd(1) };
 let good = 0,
