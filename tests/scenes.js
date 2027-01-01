@@ -115,8 +115,13 @@ const film = async (p, n, T) => {
         await p.evaluate((t) => ((window.__scT = t), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), t);
         const l = await p.evaluate(look);
         check(`${id} ${t} s: fits`, l.over <= 0 && !l.cut.length && !l.forms.length, l);
-        // something is drawn
-        const n = await p.evaluate(() => { const c = document.querySelector("[data-scene] canvas:last-of-type,[data-hero] canvas"), L = [...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")]; return Math.max(...L.map((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 404) d[i] > 60 && n++; return n; })); });
+        // something is drawn (its pictures may still be on their way: up to six seconds)
+        const n = await p.evaluate(async () => {
+          const count = () => Math.max(...[...document.querySelectorAll("[data-scene] canvas,[data-hero] canvas")].map((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 404) d[i] > 60 && n++; return n; }));
+          let n = count();
+          for (let i = 0; i < 40 && n <= 60; i++) (await new Promise((r) => setTimeout(r, 150)), (n = count()));
+          return n;
+        });
         check(`${id} ${t} s: its picture is there`, n > 60, n);
       }
       await p.shot(`scene-${ui}-${w}-${name.replace(/ /g, "")}`);
