@@ -299,13 +299,22 @@ const film = async (p, n, T) => {
         const z = await p.evaluate(flame);
         check("the streak, first without its picture: the next time the flame moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
       }),
-      // left again before its pictures are there
+      // left again before its pictures are there. One drawing surface serves them all (the flame in the ice has one of its own): Safari
+      // counts also those that were given back until it has tidied up, and when there are more than 16 it takes away the oldest. (Kept in
+      // __gl, so that none is tidied up here: what comes out does not depend on when that happens)
       () => small("left at once", {}, async (p) => {
+        await p.evaluate(() => {
+          const f = HTMLCanvasElement.prototype.getContext;
+          window.__gl = new Set();
+          HTMLCanvasElement.prototype.getContext = function (k, ...a) { const g = f.call(this, k, ...a); return (/webgl/.test(k) && g && __gl.add(g), g); };
+        });
         const L = [FAIL, EXAM, RES, { name: "levelup", n: 7 }, { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }, { name: "iced", note: { days: 12, miss: 1, left: 2 } }];
         for (let i = 0; i < 48; i++) {
           await p.go(L[(i + (i >> 3)) % 6], [0, 3, 8, 15, 25, 40, 70, 5][i % 8]);
           await p.go({ name: "settings" }, 0);
         }
+        const n = await p.evaluate(() => __gl.size);
+        check("left at once: few drawing surfaces", n > 0 && n < 12, n);
       }),
       () => small("medal", {}, async (p) => {
         await p.go({ name: "shop", tab: "Erfolge" }, 500);

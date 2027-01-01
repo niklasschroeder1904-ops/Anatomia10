@@ -21909,11 +21909,14 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
     if (++GLT.n < 12) return;
     (GLT.t / GLT.n > 6 && (GLT.f *= 0.7), (GLT.n = GLT.t = 0));
   },
-  // one WebGL canvas for all of them: a picture is moved there and laid on the scene's canvas in the same moment
-  PUP = { g: null, no: !1, tex: {} },
+  // one WebGL canvas for all of them: a picture is moved there and laid on the scene's canvas in the same moment. After a scene it is
+  // emptied and kept for some seconds, as often the next one follows at once (off: until then). Safari goes on counting a canvas that was
+  // given back until it has tidied up, and when there are more than 16 it takes away the oldest, even if that one is still in use
+  PUP = { g: null, no: !1, tex: {}, off: 0 },
   pupGL = () => {
-    // (a phone may take it away: a new one, or the plain picture)
-    PUP.g && PUP.g.isContextLost() && (Object.assign(PUP, { g: null, cv: null, tex: {} }), (GLT.f *= 0.7));
+    // (a phone may take it away: a new one, or the plain picture. While it only lay there that says nothing about the phone)
+    PUP.g && PUP.g.isContextLost() && (Object.assign(PUP, { g: null, cv: null, tex: {} }), PUP.off || (GLT.f *= 0.7));
+    PUP.off && (clearTimeout(PUP.off), (PUP.off = 0));
     if (GLT.f < 0.3) return null;
     if (PUP.g || PUP.no) return PUP.g;
     try {
@@ -21937,8 +21940,14 @@ gl_FragColor=o*(1.-step(.001,C.z)*smoothstep(C.z,C.z+.185,p.y));}`,
     return PUP.g;
   },
   pupEnd = () => {
-    const x = PUP.g && PUP.g.getExtension("WEBGL_lose_context");
-    (x && x.loseContext(), Object.assign(PUP, { g: null, cv: null, tex: {} }));
+    const { g, cv, tex } = PUP;
+    PUP.tex = {};
+    if (!g) return;
+    (Object.values(tex).forEach((x) => x && g.deleteTexture(x)), (cv.width = cv.height = 1), clearTimeout(PUP.off));
+    PUP.off = setTimeout(() => {
+      const x = PUP.g && PUP.g.getExtension("WEBGL_lose_context");
+      (x && x.loseContext(), Object.assign(PUP, { g: null, cv: null, off: 0 }));
+    }, 5e3);
   },
   // the mascot in the pose n, w wide, the middle of its foot at (X, Y); k: how many pixels a unit has. lean: the body bends to the
   // right; nod, bob: its head turns, sinks; hand: the hand turns; blink; beat: the heart; big: what else swells; cape: its time;
