@@ -41,7 +41,18 @@ const serve = async () => {
   const S = await serve(),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "ana-")),
     // (as somebody opens it: with the loading screen, which the other tests leave out)
-    p = await open(null, { dir, sw: 1, stay: 1, real: 1, init: () => (window.__anaSplashTest = 1), net: (r) => (r.request().url().startsWith(S.url) ? r.continue() : r.abort()) });
+    p = await open(null, { dir, sw: 1, stay: 1, real: 1, init: () => {
+      window.__anaSplashTest = 1;
+      Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+      // the first moment in which something stands on the loading screen's ground: are its pictures and letters there, and is the rest of the page not?
+      const look = () => {
+        const m = document.querySelector(".as-load") && document.querySelector("#ana-splash .as-mid");
+        if (!m || getComputedStyle(m).display === "none") return requestAnimationFrame(look);
+        const L = [...m.querySelectorAll("img")];
+        window.__firstLook = { pics: L.length, there: L.filter((x) => x.complete && x.naturalWidth > 50).length, word: document.fonts.check('700 20px "Fredoka Start"', "A"), rest: !!document.getElementById("root") };
+      };
+      requestAnimationFrame(look);
+    }, net: (r) => (r.request().url().startsWith(S.url) ? r.continue() : r.abort()) });
   // opens the app; what there is after ms: the loading screen, the app's own part; then when the app was there, and its version
   const go = async (o = {}, at = "/") => {
     Object.assign(S, { page: NOW, worker: NOW, wait: 0, cut: 0, hang: 0, off: 0, asked: [] }, o);
@@ -56,7 +67,7 @@ const serve = async () => {
     await p.waitForFunction(() => document.getElementById("root") && document.getElementById("root").childElementCount && window.ANA_V, null, { timeout: 30000 });
     const app = Date.now() - t;
     await p.waitForFunction(() => !document.getElementById("ana-splash"), null, { timeout: 30000 }).catch(() => {});
-    return { seen, rest, app, gone: !(await p.$("#ana-splash")), v: await p.evaluate(() => window.ANA_V), paint: await p.evaluate(() => Math.round((performance.getEntriesByType("paint")[0] || {}).startTime || -1)), err: p.err.filter((e) => !/ERR_|Failed to fetch|net::/.test(e)) };
+    return { seen, rest, app, look: await p.evaluate(() => window.__firstLook), gone: !(await p.$("#ana-splash")), v: await p.evaluate(() => window.ANA_V), paint: await p.evaluate(() => Math.round((performance.getEntriesByType("paint")[0] || {}).startTime || -1)), err: p.err.filter((e) => !/ERR_|Failed to fetch|net::/.test(e)) };
   };
   // the service worker of this version is at work, and the only one
   const ready = async (v) => {
@@ -79,6 +90,7 @@ const serve = async () => {
     r = await go();
     check("again: this version", r.v === NOW, r);
     check("again: only the question for the version, not the page itself", S.asked.includes("/sw.js") && !S.asked.includes("/index.html"), S.asked);
+    check("again: the loading screen is whole from its first moment, before the rest of the page", r.look && r.look.pics === 5 && r.look.there === 5 && r.look.word && !r.look.rest, r.look);
     fine("again", r);
 
     r = await go({ wait: 1500 });
