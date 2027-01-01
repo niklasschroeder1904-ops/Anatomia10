@@ -128,6 +128,16 @@ def own(p, h, s):
     return p * (1 - s * (1 - HUES[h]))
 
 
+# areas of two strong colours of which one tone would spoil the other, a vein that goes from red to blue, two fields of the cortex, the
+# lid of the larynx with its cartilage, nerves of both eyes: each part gets fuller in its own (the two letters for it, see look)
+BOTH = {
+    "2139_Fetal_Circulation.jpg": {"6": "QQ"},
+    "1307_Brodmann_Areas.jpg": {"8": "QQ", "9": "QQ"},
+    "2306_The_Larynx.jpg": {"10": "QQ"},
+    "1204_Optic_Nerve_vs_Optic_Tract.jpg": {"1": "YU", "3": "YU"},
+}
+
+
 def smooth(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -504,6 +514,7 @@ def picture(kv):
         core = core if tinged(p, core) else None
         l = look(p, m, ZIEL_FEIN if net else aim(im, v["a"][k]), broad, core)
         l = (apart(p, between(im, v["a"][k]), l, ZIEL_FEIN) if net else l)[0]
+        l = BOTH.get(name, {}).get(k, l)
         if r < 13:
             h[k] = ALPH[r]
         o += m + l + (ALPH[round(ALPH.index(l[1]) / 64 * 62) % 62] if l[0] in OWN and (net or l[1] in ALPH[40] + ALPH[2]) else shine(p if core is None or l[0] not in OWN else core, out, m, l))

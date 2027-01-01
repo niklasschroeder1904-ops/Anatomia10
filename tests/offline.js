@@ -35,7 +35,17 @@ const ready = async (p, files, not = "") => {
     if (n) return n;
     await p.waitForTimeout(200);
   }
-  throw new Error("no service worker with " + files.join(" "));
+  // (what there is instead)
+  const is = await p.evaluate(async (files) => {
+    const R = (await navigator.serviceWorker.getRegistration()) || {},
+      K = await caches.keys();
+    return {
+      page: window.ANA_V,
+      ...Object.fromEntries(["installing", "waiting", "active"].map((k) => [k, R[k] && R[k].state])),
+      caches: await Promise.all(K.map(async (k) => [k, (await (await caches.open(k)).keys()).length, (await Promise.all(files.map(async (f) => !(await (await caches.open(k)).match(f, { ignoreSearch: !0 })) && f))).filter(Boolean)])),
+    };
+  }, files);
+  throw new Error("no service worker with " + files.join(" ") + ": " + JSON.stringify(is));
 };
 const text = (p) => p.evaluate(() => document.body.innerText);
 (async () => {
