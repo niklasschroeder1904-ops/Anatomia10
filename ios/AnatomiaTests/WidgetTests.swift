@@ -297,6 +297,11 @@ final class WidgetTests: XCTestCase {
             .padding(.horizontal, 9).frame(width: 250, height: 37).background(Capsule().fill(Color.black)), "inselzu-" + name)
             try write(IslandRing(face: face, state: state).frame(width: 37, height: 37).background(Circle().fill(Color.black)), "inselklein-" + name)
         }
+        // (from 00:05 on, where the app was not there to take it away)
+        func strip(_ day: StreakAttributes.ContentState, _ name: String) throws {
+            let face = LiveFace(day, stale: true)
+            try write(StreakStrip(face: face).frame(width: 344).background(face.colors[1]).clipShape(Capsule()), "sperre-" + name)
+        }
         let plans = try countdowns()
         let german = try XCTUnwrap(plans["de"])
         for (step, day) in german.days.enumerated() { try shoot(day, "de-nacht-\(step)", island: step == 0 || step == 13) }
@@ -311,6 +316,8 @@ final class WidgetTests: XCTestCase {
         }
         var day = german.days[0]
         try shoot(day, "de-gerettet", left: -60, stale: true, island: true)
+        try strip(day, "de-rest")
+        try strip(german.days[10], "de-rest-verloren")
         day.level = 4
         try shoot(day, "de-abend", left: 7100)
         day.level = 1
@@ -333,6 +340,8 @@ final class WidgetTests: XCTestCase {
             let plan = try XCTUnwrap(plans[language])
             for step in [0, 3, 8] { try shoot(plan.days[step], "\(language)-nacht-\(step)", width: 344, island: step == 0) }
             try shoot(plan.days[2], "\(language)-gerettet", left: -60, stale: true, width: 344)
+            try strip(plan.days[2], "\(language)-rest")
+            try strip(plan.days[10], "\(language)-rest-verloren")
             try shoot(plan.days[10], "\(language)-verloren", left: -60, stale: true, width: 344)
             try shoot(plan.finished[1], "\(language)-fertig", width: 344)
         }
