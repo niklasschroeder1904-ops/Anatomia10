@@ -1,6 +1,7 @@
 // the plans that the iPhone app's tests work with, made by the page itself in every language, on the morning of 14 January 2027
-// in Berlin: ios/AnatomiaTests/plan.json (a streak of twelve days: its notifications, countdowns and every sentence of them) and
-// widgets.json (the widget's fourteen days). To be made anew when their words or fields change: node ios-plans.js
+// in Berlin: ios/AnatomiaTests/plan.json (a streak of twelve days: its notifications, countdowns and every sentence of them; in
+// every second language with a fixed time to learn, 19:00) and widgets.json (the widget's fourteen days). To be made anew when
+// their words or fields change: node ios-plans.js
 const { ALL, open, start, fs, path } = require("./lib.js");
 const DAY = 864e5,
   NOW = Date.parse("2027-01-14T09:41:00+01:00"),
@@ -9,7 +10,7 @@ const DAY = 864e5,
   const b = await start(),
     plans = {},
     widgets = {};
-  for (const ui of ALL) {
+  for (const [i, ui] of ALL.entries()) {
     const p = await open(b, { ui, tz: "Europe/Berlin", now: NOW, w: 390, h: 844, init: () => (window.__anaRemind = 9) }),
       // the plan of a progress (more: what is different in it) at a time
       plan = async (more, at = NOW) => {
@@ -26,7 +27,8 @@ const DAY = 864e5,
               s.best[l.id] = 1;
               l.items.forEach((x) => (s.srs[l.id + "/" + x.id] = { box: 3, due: d0 + (k++ < more.due ? 0 : 1 + Math.floor((k - more.due) / 48)), wrong: 0 }));
             });
-            for (let i = 0; i <= 12; i++) s.log[calShift(calStr(new Date(today)), -i)] = 95 + ((i * 53) % 90);
+            // (the twelve days of the streak; today too only with its lesson done: a day in the calendar counts, settleStreak)
+            for (let i = more.done ? 0 : 1; i <= 12; i++) s.log[calShift(calStr(new Date(today)), -i)] = 95 + ((i * 53) % 90);
             const r = remindPlan({ ...s, lastDay: calShift(todayStr(), more.done ? 0 : -1), ...more.s });
             return JSON.parse(JSON.stringify(r));
           },
@@ -41,7 +43,7 @@ const DAY = 864e5,
       },
       ten = 12.3167 * 36e5,
       N = await p.evaluate(() => Object.fromEntries(Object.entries(LIVE_TX).map(([k, v]) => [k, v.length]))),
-      { widget, ...P } = await plan({}),
+      { widget, ...P } = await plan(i % 2 ? { s: { remindTime: 1140 } } : {}),
       done = { done: 1, s: { streak: 13 } };
     plans[ui] = {
       ...P,
@@ -63,5 +65,5 @@ const DAY = 864e5,
   const dir = process.argv[2] || OUT;
   fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify(plans));
   fs.writeFileSync(path.join(dir, "widgets.json"), JSON.stringify(widgets, null, 1) + "\n");
-  for (const ui of ALL) console.log(ui, plans[ui].items.length, "notifications,", plans[ui].items.filter((x) => x.quiz).length, "with a question,", plans[ui].days.length, "evenings;", widgets[ui].days[0].cards, "·", widgets[ui].days[0].exam);
+  for (const ui of ALL) console.log(ui, plans[ui].items.length, "notifications,", plans[ui].items.filter((x) => x.quiz).length, "with a question,", plans[ui].items.filter((x) => new Date(x.at).toISOString().endsWith("T18:00:00.000Z")).length, "at 19:00,", plans[ui].days.length, "evenings;", widgets[ui].days[0].cards, "·", widgets[ui].days[0].exam);
 })();

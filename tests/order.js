@@ -30,6 +30,7 @@ const right = (s) => s.line.every((k, i) => k === i);
       window.buildLessonQuiz = () => [q];
       window.__anaQuiz(L.id);
     });
+    await p.waitForSelector("[data-order] [data-step]");
     await p.waitForTimeout(350);
     let q = await p.evaluate(now),
       s = await p.evaluate(seen);

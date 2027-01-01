@@ -1,4 +1,5 @@
 import CoreHaptics
+import LinkPresentation
 import SwiftUI
 import UIKit
 import WebKit
@@ -7,11 +8,11 @@ import WebKit
 /// app bundle in the "Web" folder and are served through a custom URL scheme, so the app
 /// works completely offline and XHR/fetch requests for the 3D models behave like on a web server.
 /// The page talks to the app through seven message handlers: "haptic" (the vibrations, HapticBridge),
-/// "share" (the progress backup as a file in the share sheet, ShareBridge), "splash" (the app is on screen: the
-/// loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the streak and
-/// its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore), "voice" (the names read aloud, heard
-/// on silent, too, NameVoice) and "theme" (the page's ground colour, shown where the page is pulled past its top or
-/// bottom: dark in dark mode, and the look set in the app, for the next start's loading animation, ThemeBridge). Its
+/// "share" (the progress backup as a file and the own figure as a picture, in the share sheet, ShareBridge), "splash" (the
+/// app is on screen: the loading animation over the web view goes, SplashBridge), "reminders" (the mascot's reminders for the
+/// streak and its Live Activity, RemindersBridge), "store" (Taler for real money, TalerStore), "voice" (the names read
+/// aloud, heard on silent, too, NameVoice) and "theme" (the page's ground colour, shown where the page is pulled past its top
+/// or bottom: dark in dark mode, and the look set in the app, for the next start's loading animation, ThemeBridge). Its
 /// alert() and confirm() dialogs are shown as native alerts (Coordinator) - a WKWebView shows none on its own. Until the page has loaded, the web view is the blue of
 /// the launch screen and of the loading animation.
 struct WebAppView: UIViewRepresentable {
@@ -31,7 +32,7 @@ struct WebAppView: UIViewRepresentable {
         config.userContentController.add(HapticBridge(), name: HapticBridge.name)
         // an iPad has nothing to vibrate with: the page then leaves the vibration out of its settings
         config.userContentController.addUserScript(WKUserScript(
-            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0); window.__anaRemind = \(Reminders.version); window.__anaVoice = 2", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "window.__anaHaptics = \(Haptics.supported ? 1 : 0); window.__anaRemind = \(Reminders.version); window.__anaVoice = 2; window.__anaShare = \(ShareBridge.version)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(ShareBridge(), name: ShareBridge.name)
         config.userContentController.add(SplashBridge(splash: splash), name: SplashBridge.name)
         config.userContentController.add(RemindersBridge(), name: RemindersBridge.name)
@@ -247,7 +248,8 @@ final class ThemeBridge: NSObject, WKScriptMessageHandler {
 }
 
 /// The answer to a dialog of the page, given exactly once: what was tapped, or the default when the dialog goes without
-/// a tap or never appears. (WebKit ends the app when a question of the page stays without an answer.)
+/// a tap or never appears. (WebKit ends the app when a question of the page stays without an answer.) The share sheet for a
+/// picture answers the same way (ShareBridge).
 final class DialogAnswer<Value> {
     private let standard: Value
     private var reply: ((Value) -> Void)?
@@ -415,15 +417,34 @@ final class HapticBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// Shares a text as a file through the share sheet (save to Files, AirDrop ...): the progress backup.
-/// The page posts { name: "anatomia-fortschritt-2026-11-19.json", text: "..." }.
+/// Shares through the share sheet what the page posts. A text goes as a file (save to Files, AirDrop ...): the progress
+/// backup, { name: "anatomia-fortschritt-2026-11-19.json", text: "..." }. It gets no answer.
+/// A picture (the card with the own figure, the streak and the level) comes as base64:
+/// { image: "data:image/png;base64,...", name: "anatomin-serie-12.png", title: "...", text: "...", url: "https://..." }.
+/// It goes alone: with a text or a link beside it Instagram can be missing in the sheet and WhatsApp often sends only one of
+/// the two, so what everybody should see stands on the picture itself: the app's icon and its name. Text and link are for a
+/// picture that cannot be used (SharedPicture). When the sheet has closed the page hears
+/// window.__anaShared({ ok: true, type: "com.apple.UIKit.activity.Mail" }); some targets say ok after "Cancel", too.
 final class ShareBridge: NSObject, WKScriptMessageHandler {
     static let name = "share"
+    /// what the page may count on (window.__anaShare): 2 takes pictures, too, and answers
+    static let version = 2
+    /// a picture is on its way, from the tap until its sheet has closed: a second tap meanwhile does nothing
+    private var busy = false
+
+    /// What iOS has said about one sheet so far.
+    private final class Outcome {
+        var done = false
+        var type: UIActivity.ActivityType?
+    }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
-              let text = body["text"] as? String,
-              let view = message.webView else { return }
+        guard let body = message.body as? [String: Any], let view = message.webView else { return }
+        if body["image"] != nil {
+            sharePicture(body.compactMapValues { $0 as? String }, of: view)
+            return
+        }
+        guard let text = body["text"] as? String else { return }
         let given = (body["name"] as? String) ?? ""
         let fileName = given.isEmpty ? "anatomia.json" : (given as NSString).lastPathComponent
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
@@ -432,10 +453,167 @@ final class ShareBridge: NSObject, WKScriptMessageHandler {
         } catch {
             return
         }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        showOnTop(makeSheet(url, of: view), of: view)
+    }
+
+    /// The sheet; on an iPad it points at the middle of the page.
+    private func makeSheet(_ item: Any, of view: UIView) -> UIActivityViewController {
+        let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-        showOnTop(sheet, of: view)
+        return sheet
+    }
+
+    private func sharePicture(_ given: [String: String], of view: WKWebView) {
+        guard !busy else { return }
+        busy = true
+        Task { @MainActor in
+            // a text of millions of characters: read and written away from the main thread
+            let file = await Task.detached(priority: .userInitiated) {
+                try? SharedPicture(given["image"] ?? "")?.write(named: given["name"] ?? "")
+            }.value
+            // the page is told once, also when the sheet goes without a word or never appears
+            let answer = DialogAnswer(Self.report(false, nil)) { report in
+                self.busy = false
+                view.evaluateJavaScript(report, completionHandler: nil)
+                guard let folder = file?.deletingLastPathComponent() else { return }
+                // whoever got the picture may still be reading it
+                DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+                    try? FileManager.default.removeItem(at: folder)
+                }
+            }
+            let item: Any
+            if let file = file {
+                item = PictureItem(file, title: given["title"] ?? "")
+            } else {
+                let text = [given["text"], given["url"]].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+                guard !text.isEmpty else { return }
+                item = text
+            }
+            let sheet = makeSheet(item, of: view)
+            let outcome = Outcome()
+            sheet.completionWithItemsHandler = { [weak sheet] type, done, _, _ in
+                // iOS can speak several times while the sheet is there: something was shared and it stays open, or a target was
+                // opened and left again. What was shared stays shared, and the page hears it when the sheet goes.
+                if done || !outcome.done {
+                    outcome.done = done
+                    outcome.type = type
+                }
+                Task { @MainActor [weak sheet] in
+                    // on its way out is enough right now, but not later: a finger can pull the sheet down and let it go again
+                    if sheet?.isBeingDismissed != true {
+                        while sheet?.presentingViewController != nil {
+                            try? await Task.sleep(nanoseconds: 500_000_000)
+                        }
+                    }
+                    answer.give(Self.report(outcome.done, outcome.type))
+                }
+            }
+            showOnTop(sheet, of: view)
+        }
+    }
+
+    /// The call in the page: whether iOS says that it was shared, and where to ("" when the sheet was just closed).
+    static func report(_ done: Bool, _ type: UIActivity.ActivityType?) -> String {
+        let told: [String: Any] = ["ok": done, "type": type?.rawValue ?? ""]
+        guard let data = try? JSONSerialization.data(withJSONObject: told, options: .sortedKeys),
+              let json = String(data: data, encoding: .utf8) else { return "null" }
+        return "window.__anaShared && window.__anaShared(\(json)); null"
+    }
+}
+
+/// A picture as the page posts it: base64 of a PNG or JPEG, with or without "data:image/png;base64," in front. Nil when it is
+/// broken, too large or something else. It needs nothing of the app, so it can be read on any thread and in a test.
+struct SharedPicture {
+    /// twelve megabytes, far more than the page's card has
+    static let most = 12 * 1024 * 1024
+    let data: Data
+    /// "png" or "jpg", from the first bytes, whatever the page calls it
+    let ending: String
+
+    init?(_ text: String, most: Int = SharedPicture.most) {
+        var base64 = text[...]
+        if text.hasPrefix("data:") {
+            guard let comma = text.prefix(100).firstIndex(of: ",") else { return nil }
+            base64 = text[text.index(after: comma)...]
+        }
+        // four characters hold three bytes: what is too large is not even decoded
+        guard base64.utf8.count <= most / 3 * 4, let data = Data(base64Encoded: String(base64)) else { return nil }
+        if data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) {
+            ending = "png"
+        } else if data.starts(with: [0xFF, 0xD8, 0xFF]) {
+            ending = "jpg"
+        } else {
+            return nil
+        }
+        guard UIImage(data: data) != nil else { return nil }
+        self.data = data
+    }
+
+    /// Writes it into a new folder of its own in the temporary directory: it keeps its name, and two never meet.
+    func write(named name: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent(fileName(name))
+        try data.write(to: file, options: .atomic)
+        return file
+    }
+
+    /// The page's name for it without a folder, with the ending that fits. Only plain letters, digits, - and _ stay:
+    /// AirDrop can fail with accents.
+    func fileName(_ given: String) -> String {
+        let name = ((given as NSString).lastPathComponent as NSString).deletingPathExtension
+        let plain = String(name.prefix(60).map { $0.isASCII && ($0.isLetter || $0.isNumber) || $0 == "_" ? $0 : "-" })
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return (plain.isEmpty ? "anatomin" : plain) + "." + ending
+    }
+}
+
+/// The picture as the share sheet gets it: a file with a name, which nearly every target takes (Photos, Files, AirDrop, a mail,
+/// the chats). The sheet's head shows the title and the picture; the title is also the subject of a mail.
+final class PictureItem: NSObject, UIActivityItemSource {
+    /// These get the picture itself: what is copied is often pasted when the file has long gone, and Threads and Bluesky can
+    /// take a file for a link and show where it lies instead of the picture.
+    private static let asPicture: Set<UIActivity.ActivityType> = [
+        .copyToPasteboard,
+        UIActivity.ActivityType(rawValue: "com.burbn.barcelona.ShareExtension"),
+        UIActivity.ActivityType(rawValue: "xyz.blueskyweb.app.Share-with-Bluesky"),
+    ]
+    private let file: URL
+    private let title: String
+
+    init(_ file: URL, title: String) {
+        self.file = file
+        self.title = title.isEmpty ? "Anatomin" : title
+        super.init()
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        file
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        if let type = activityType, Self.asPicture.contains(type),
+           let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
+            return image
+        }
+        return file
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
+        title
+    }
+
+    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
+        let head = LPLinkMetadata()
+        head.title = title
+        // the small line below the title: the file's name, without the folders it lies in
+        head.originalURL = URL(fileURLWithPath: file.lastPathComponent)
+        head.imageProvider = NSItemProvider(contentsOf: file)
+        head.iconProvider = head.imageProvider
+        return head
     }
 }
 

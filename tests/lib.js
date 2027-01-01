@@ -113,6 +113,45 @@ const rich = (L, more = {}) => {
   return { ...s, ...more };
 };
 const lessonsOf = (p) => p.evaluate(() => ALL_LESSONS.map((l) => ({ id: l.id, unit: l.unitId, items: l.items.map((i) => i.id) })));
+// a made-up server of the accounts with one account that several pages may share: its progress (with the number the real table gives each
+// version) and answers to the app's calls. rpc: { name: (arguments, server) => the answer, or [status, error] }; lose: names of calls whose
+// answer gets lost on the way, once each. A page is signed in with net: srv.net and init: srv.login
+const server = (rpc = {}) => {
+  const S = { row: null, rpc, calls: [], lose: [] },
+    uid = "00000000-0000-4000-8000-000000000001",
+    user = { id: uid, aud: "authenticated", role: "authenticated", email: "test@example.org", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  S.profile = { name: "Test", friend_code: "ABCD2345", public: true, public_at: "2026-01-01T00:00:00Z", grp: "medstud" };
+  S.login = `localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", ${JSON.stringify(JSON.stringify({ access_token: "a.b.c", refresh_token: "r", token_type: "bearer", expires_in: 360000, expires_at: Math.round(Date.now() / 1000) + 360000, user }))})`;
+  S.net = async (r) => {
+    const q = r.request(),
+      u = new URL(q.url()),
+      m = q.method(),
+      one = /object\+json/.test(q.headers().accept || ""),
+      body = q.postData() ? JSON.parse(q.postData()) : {},
+      send = (v, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, body: JSON.stringify(v) });
+    if (!/supabase\.co$/.test(u.hostname)) return r.abort();
+    if (m === "OPTIONS") return send({});
+    const fn = (u.pathname.match(/\/rpc\/(\w+)$/) || [])[1];
+    if (fn) {
+      S.calls.push([fn, body]);
+      const f = S.rpc[fn],
+        a = f ? f(body, S) : [404, { code: "PGRST202", message: "no function " + fn }];
+      if (S.lose.includes(fn)) return ((S.lose = S.lose.filter((x) => x !== fn)), r.abort());
+      return Array.isArray(a) && typeof a[0] === "number" ? send(a[1], a[0]) : send(a);
+    }
+    if (/\/auth\/v1\/user/.test(u.pathname)) return send(user);
+    if (/\/profiles$/.test(u.pathname)) return (m === "PATCH" && Object.assign(S.profile, body), send(one ? S.profile : [S.profile]));
+    if (/\/progress$/.test(u.pathname)) {
+      if (m === "GET") return one && !S.row ? send({ code: "PGRST116", message: "0 rows", details: "The result contains 0 rows" }, 406) : send(one ? S.row : S.row ? [S.row] : []);
+      // written only on top of the version the page knows
+      if (m === "PATCH" && (!S.row || u.searchParams.get("rev") !== "eq." + S.row.rev)) return send([]);
+      if (m === "POST" && S.row) return send({ code: "23505", message: "duplicate key" }, 409);
+      return ((S.row = { rev: (S.row ? S.row.rev : 0) + 1, data: body.data }), send([{ rev: S.row.rev }], m === "POST" ? 201 : 200));
+    }
+    return send({}, 404);
+  };
+  return S;
+};
 // what is wrong on the page as it stands: forms, placeholders or the sign of a Taler left over (its coin takes its place), wider than the screen, cut off (in the page: p.evaluate(look))
 const look = () => {
   const T = [],
@@ -267,4 +306,31 @@ async function answer(p, q, ok) {
   }
   await wait(140);
 }
-module.exports = { now, tap, press, answer, within, shut, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };
+// a whole round of a lesson, as a learner plays it: every answer right, or none
+async function round(p, id, ok) {
+  await p.evaluate((id) => window.__anaQuiz(id), id);
+  await p.waitForTimeout(450);
+  for (let i = 0, q; i < 90 && (q = await p.evaluate(now)); i++) {
+    if (!(await press(p, "Weiter", "Fertig", "Ergebnis ansehen"))) await answer(p, q, ok);
+    await p.waitForTimeout(110);
+  }
+  await p.waitForTimeout(600);
+}
+// a round of questions with answers to choose from (a topic's test, cases), until its result: the right one each time, or another
+async function choose(p, right) {
+  for (let i = 0; i < 140; i++) {
+    const r = await p.evaluate((right) => {
+      if (document.querySelector("[data-round-coins],[data-stars]")) return "end";
+      const on = (e) => e.offsetWidth && !e.disabled,
+        go = [...document.querySelectorAll("button")].filter(on).reverse().find((x) => ["Weiter", "Nächste Frage", "Zum Ergebnis", "Ergebnis ansehen", "Fertig", "Los geht's", "Nächster Fall"].some((t) => x.textContent.trim() === _T(t)));
+      if (go) return (go.click(), "on");
+      const o = [...document.querySelectorAll('[data-ok="1"]')].find(on);
+      if (!o) return "";
+      const q = right ? o : [...o.parentElement.querySelectorAll("button")].find((x) => on(x) && x !== o);
+      return ((q || o).click(), "answer");
+    }, right);
+    if (r === "end") break;
+    await p.waitForTimeout(r ? 130 : 260);
+  }
+}
+module.exports = { now, tap, press, answer, round, choose, within, shut, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, server, check, end, pool, rich, lessonsOf, look, fs, path };

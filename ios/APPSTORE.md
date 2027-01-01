@@ -61,6 +61,10 @@ in `ios/bilder/README.md`.
 
 Dasselbe steht in `PrivacyInfo.xcprivacy` und in `datenschutz.html`. Ändert sich etwas, alle drei anpassen.
 
+**Fotos** gehören nicht in die Tabelle: Wer ein Bild aus der App teilt oder in den Fotos sichert, macht das im Teilen-Menü von
+iOS, bei uns kommt davon nichts an. Die App darf nur Bilder hinzufügen und sieht keine anderen. Den Satz, mit dem iOS danach
+fragt, bringt die App mit. In App Store Connect ist nichts einzutragen.
+
 ## 5. Altersfreigabe (Fragebogen)
 
 Ergebnis: **13+**.
@@ -87,7 +91,7 @@ Ergebnis: **13+**.
 | Gewalt (alle Arten) und Waffen | Nie |  |
 | Glücksspiel und simuliertes Glücksspiel | Nein / Nie |  |
 | Wettbewerbe (Contests) | Häufig | die Ranglisten, Duelle und gemeinsame Challenges |
-| Lootboxen | Nein |  |
+| Lootboxen | Nein | gemeint sind Zufallsinhalte zum Kaufen; die Truhen gibt es nur fürs Lernen, nie für Geld oder Taler |
 
 ## 6. Für die Prüfung durch Apple
 
@@ -103,6 +107,8 @@ No account is needed: on the first screen tap "Try it without an account" ("Ohne
 An account is only needed to sync progress and for friends and leaderboards. Test account: see the sign-in information above. Account deletion: Profile > Settings > Delete account (at the bottom).
 
 The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
+
+Chests are rewards for learning only (daily challenges, streak, weekly goal, first steps, team challenges with friends). They cannot be bought, neither with money nor with the coins of the app, and coins have no monetary value. What could be inside and every chance is shown in the app at any time: Shop > Avatar > "Only from chests"; while daily challenges are open also Practice > the "i" next to them > "What could be inside?".
 
 Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Start countdown"), haptic patterns, share sheet.
 
@@ -531,6 +537,9 @@ Anzeigename und Beschreibung je Sprache (Zahl anpassen):
 
 Für die Prüfung verlangt Apple zu jedem Paket ein Bildschirmfoto der Kasse (aus dem Test in Xcode). Die ersten Pakete
 reichst du zusammen mit einer neuen App-Version ein: auf der Seite der Version unter „In-App-Käufe“ auswählen.
+
+**Truhen bleiben unverkäuflich**, auch für Taler. Sobald Taler Geld kosten und man damit Truhen öffnen könnte, wären sie
+Lootboxen: mit einer anderen Altersfreigabe und strengeren Regeln von Apple und in mehreren Ländern.
 
 **Einschalten:** in einem Schritt zusammen mit Nutzungsbedingungen, Datenschutzerklärung, Impressum und den Texten für den
 App Store, die bis dahin sagen, dass es nichts zu kaufen gibt. Das liegt fertig in einem eigenen Pull Request („Taler-Kasse

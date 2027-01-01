@@ -1,10 +1,11 @@
-// the shop: every price is on its article and is what a purchase costs, the texts that name prices or savings fit the list, and
-// all of it has room on the smallest phone. node shop.js
+// the shop: every price is on its article and is what a purchase costs, the texts that name prices or savings fit the list, the
+// pieces that only chests hold say how rare they are instead and cannot be bought, and all of it has room on the smallest phone.
+// node shop.js
 const { LANGS, GUEST, open, start, check, end, pool, look } = require("./lib.js");
 const saved = () => JSON.parse(localStorage.getItem("ana:anatomia-v1"));
 // the articles on show whose button does not say their price
 const tags = () =>
-  SHOP.map((x) => [x.id, fmtNum(x.price), document.querySelector(`#shop-${x.id} button`)]).filter(([, n, e]) => e && e.textContent.trim() !== n).map(([id, n, e]) => [id, n, e.textContent]);
+  SHOP.map((x) => [x.id, x.win == null ? fmtNum(x.price) : RARE[x.win], document.querySelector(`#shop-${x.id} button`)]).filter(([, n, e]) => e && e.textContent.trim() !== n).map(([id, n, e]) => [id, n, e.textContent]);
 // a larger pack against as many small ones: what its text says is saved, and what it is
 const packs = () => {
   const by = (id) => SHOP.find((x) => x.id === id),
@@ -99,6 +100,24 @@ const buy = async (p, id) => {
       check(`a topic of ${n} locked lessons, ${few ? "a Taler too few: stays locked" : "just enough: open for the price of the missing tokens"}`, few ? !go && s.coins === c - 1 && !open1 : go && s.coins === 0 && s.tokens === 0 && open1 === n, [n, c, go, s.coins, s.tokens, open1]);
       await q.ctx.close();
     });
-  await pool([...all, ...trade, ...topic], 4, (f) => f());
+  // a piece that only chests hold: with all the Taler of the world a tap opens the page with the chances, and nothing is bought
+  const only = async () => {
+    const p = await open(b, { still: 1, state: { ...GUEST, coins: 9999999, owned: [] } }),
+      L = await p.evaluate(() => [SHOP.filter((x) => x.win != null).map((x) => x.id), SHOP.filter((x) => x.win != null && (x.price != null || x.old)).map((x) => x.id)]);
+    check("the pieces from chests have no price", L[0].length === 26 && !L[1].length, L);
+    for (const id of L[0]) {
+      const s = await p.evaluate((id) => SHOP.find((x) => x.id === id).cat, id);
+      await p.go({ name: "shop", tab: "Avatar" }, 120);
+      await p.evaluate((c) => document.querySelector(`[data-shopcat="${c}"]`).click(), s);
+      await p.waitForTimeout(80);
+      const q = await buy(p, id);
+      check(`${id}: not for Taler`, q.coins === 9999999 && !(q.owned || []).includes(id) && (await p.evaluate(() => !!document.querySelector('[aria-modal="true"]'))), [q.coins, q.owned]);
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(60);
+    }
+    check("the pieces from chests: no errors", !p.err.length, p.err.slice(0, 2));
+    await p.ctx.close();
+  };
+  await pool([...all, ...trade, ...topic, only], 4, (f) => f());
   await end(b);
 })();

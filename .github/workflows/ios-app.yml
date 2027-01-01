@@ -8,10 +8,11 @@ name: iPhone-App prüfen
 # screenshots and a video of the first start are kept with the run ("Artifacts"). A second Mac checks the widget
 # (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
-# and the countdown planned for the next evenings with what stands for five minutes after midnight, and the names read aloud
-# (VoiceTests): heard on silent, a voice for each language, a recording of the app's own voices. A third one goes through the
-# first steps of a new app to its first lesson ("einfuehrung", there also films of the streak's burning flame up to the page
-# before iOS's question about notifications, of a start in dark mode and of marked structures on cards).
+# and the countdown planned for the next evenings with what stands for five minutes after midnight, the names read aloud
+# (VoiceTests): heard on silent, a voice for each language, a recording of the app's own voices, and the picture that the page
+# shares (ShareTests). A third one goes through the first steps of a new app to its first lesson ("einfuehrung", there also films of
+# the streak's burning flame up to the page before iOS's question about notifications, of a start in dark mode and of marked
+# structures on cards).
 on:
   push:
     branches: [main]
@@ -495,13 +496,13 @@ jobs:
         timeout-minutes: 35
         run: |
           TEST_RUNNER_WIDGET_SHOTS="$PWD/widget" xcodebuild test -project ios/Anatomia.xcodeproj -scheme Anatomia -destination "id=$UDID" \
-            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests -only-testing:AnatomiaTests/VoiceTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
+            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests -only-testing:AnatomiaTests/VoiceTests -only-testing:AnatomiaTests/ShareTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep "^Trennung:" test.log || true
           grep -E "^(Von selbst gestartet|Die Karte um Mitternacht):" test.log || true
-          # as many as there are in the three files
-          N=$(cat ios/AnatomiaTests/WidgetTests.swift ios/AnatomiaTests/ReminderTests.swift ios/AnatomiaTests/VoiceTests.swift | grep -cE '^ *func test')
+          # as many as there are in the four files
+          N=$(cat ios/AnatomiaTests/WidgetTests.swift ios/AnatomiaTests/ReminderTests.swift ios/AnatomiaTests/VoiceTests.swift ios/AnatomiaTests/ShareTests.swift | grep -cE '^ *func test')
           grep -q "Executed $N tests, with 0 failures" test.log || { echo "nicht alle $N Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
@@ -601,7 +602,7 @@ jobs:
             SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
           tail -n 2 build.log
           # the mascot's poses and the objects of the small films: every one that the page names for offline use (sw.js)
-          L=$(grep -oE '(mg|an)-[a-z-]+\.webp' sw.js | sort -u); test "$(echo "$L" | wc -l)" -ge 30 || { echo "zu wenige Bilder in sw.js: $L"; exit 1; }
+          L=$(grep -oE '(mg|an)-[a-z0-9-]+\.webp' sw.js | sort -u); test "$(echo "$L" | wc -l)" -ge 30 || { echo "zu wenige Bilder in sw.js: $L"; exit 1; }
           for f in $L; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/$f" || { echo "$f fehlt in der App"; exit 1; }; done
 
       # (in the film a grey rectangle could lie over a card: a mistake of the simulator, not of the app. It came when the clock on
@@ -693,8 +694,8 @@ jobs:
           [ "$R" = FERTIG ] || { echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1; }
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      # the pages that come after a round, as the app shows them: a streak saved by a Streak Freeze, the day's flame, its package of
-      # Taler, a new level, and what comes before iOS asks about notifications - twelve days, written into its storage before the
+      # the pages that come after a round, as the app shows them: a streak saved by a Streak Freeze, the day's flame, a gold chest, a
+      # new level, the learning time, and what comes before iOS asks about notifications - twelve days, written into its storage before the
       # page starts (only here, in the simulator's copy of the app). A film and a photo to look at, nothing fails: whether the pages
       # work is checked in Safari's engine (safari-bilder.yml) and in tests/hint.js
       - name: Flamme filmen
@@ -714,17 +715,18 @@ jobs:
               localStorage.removeItem("ana:ci-tour");
               s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
               s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
-              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 100, packDay: 10 };
+              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, chests: [] };
+              var c = "s/" + day(0) + "/2/10"; s.chests = {}; s.chests[c] = 0; s.chestNote = [c]; s.remindAsk = s.remindTime = null;
               s.iceNote = { days: 12, miss: 1, left: 1 }; s.levelNote = 7; s.xp = Math.max(s.xp || 0, 12400);
               localStorage.setItem(k, JSON.stringify(s));
               // from one page to the next, a moment after its button has come (the last one stays: its button makes iOS ask, and that
-              // question would lie over the films after this one)
+              // question would lie over the films after this one; the page for the learning time stands still for a while)
               var b0 = null, n = 0;
               setInterval(function () {
-                var b = document.querySelector("[data-scene-go],[data-flame-go]");
+                var b = document.querySelector("[data-scene-go],[data-flame-go],[data-when-go]");
                 if (!b || +getComputedStyle(b).opacity < 0.98) return;
                 n = b === b0 ? n + 1 : 0; b0 = b;
-                if (n === 3) b.click();
+                if (n === (b.dataset.whenGo ? 9 : 3)) b.click();
               }, 500);
             } catch (e) {}
           })();

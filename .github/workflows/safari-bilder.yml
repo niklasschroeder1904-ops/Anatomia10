@@ -4,7 +4,7 @@ name: Bilder in Safari prüfen
 # that goes with it; in a picture made larger it rests (.github/scripts/marks.js). The iPhone app and Safari draw the lessons with
 # this engine, the other tests use Chrome's. The same for the streak's page after the
 # day's first round, the burning flame (.github/scripts/flame.js), for the loading screen (.github/scripts/splash.js) and for the
-# small films of the app: a new level, a package of Taler, the results, the padlock … (tests/scenes.js); and the names said aloud
+# small films of the app: a new level, a treasure chest, the results, the padlock … (tests/scenes.js); and the names said aloud
 # (tests/voice.js). Runs when a pull request changes the page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:

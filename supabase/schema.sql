@@ -128,6 +128,8 @@ $$;
 
 -- the leaderboard of me and my friends: XP in all, XP of this week (from the days in the progress, the caller's
 -- Monday to today) and the streak (only while it runs: last day today or yesterday)
+-- (dropped first: section 5 gives it a column more, and with that one there this file could not be run a second time)
+drop function if exists public.leaderboard(date, date);
 create or replace function public.leaderboard(week_start date, today date)
 returns table (id uuid, name text, me boolean, xp bigint, week_xp bigint, streak bigint)
 language sql stable security definer set search_path = '' as $$
@@ -1051,3 +1053,225 @@ language sql security definer set search_path = '' as $$
   delete from auth.users where email_confirmed_at is null and last_sign_in_at is null and created_at < now() - interval '30 days';
 $$;
 revoke execute on function public.tidy() from public, anon, authenticated;
+
+-- ---- 12. the prizes of the week: Taler for the places 1 to 5 of the three leaderboards; and the avatar's back ----
+
+-- the avatar: what it wears on its back (avBack) is part of it too
+create or replace function public.avatar_of(d jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_object_agg(k.slot, d ->> k.field), '{}'::jsonb)
+    from (values ('skin', 'avSkin'), ('eyes', 'avEyes'), ('hair', 'avHair'), ('hairColor', 'avHairColor'), ('beard', 'avBeard'),
+                 ('top', 'avTop'), ('bottom', 'avBottom'), ('shoes', 'avShoes'), ('head', 'avHead'), ('face', 'avFace'),
+                 ('neck', 'avNeck'), ('hand', 'avHand'), ('back', 'avBack'), ('body', 'avBody'), ('pose', 'avPose')) k (slot, field)
+   where jsonb_typeof(d -> k.field) = 'string' and (d ->> k.field) ~ '^[a-z0-9-]{1,24}$';
+$$;
+
+-- a number from a JSON text, as in section 1, now from the digits before the point alone (it was rounded down anyway): more than
+-- 16383 digits after it gave an error. One such day in one progress took the leaderboard from all friends of that account, and
+-- it would have stopped this section too, which goes through the progress of all accounts
+create or replace function public.num(t text) returns bigint
+language sql immutable set search_path = '' as $$
+  select case when t ~ '^-?[0-9]{1,12}(\.[0-9]+)?$' then greatest(0, least(1000000000, split_part(t, '.', 1)::bigint)) else 0 end;
+$$;
+
+-- the XP of a week (ws: its Monday) in a progress, as leaderboard() counts them: log: lessons, xlog: everything else
+create or replace function public.week_sum(d jsonb, ws date) returns bigint
+language sql stable set search_path = '' as $$
+  select coalesce(sum(public.num(l.value)), 0)::bigint
+    from (select * from jsonb_each_text(case when jsonb_typeof(d -> 'log') = 'object' then d -> 'log' else '{}'::jsonb end)
+          union all
+          select * from jsonb_each_text(case when jsonb_typeof(d -> 'xlog') = 'object' then d -> 'xlog' else '{}'::jsonb end)) l
+   where l.key between to_char(ws, 'YYYY-MM-DD') and to_char(ws + 6, 'YYYY-MM-DD');
+$$;
+
+-- the XP of an account's weeks, for the prizes (week_xp is only the week of the last sync: the first one on a Monday puts the
+-- new week in its place). weeks has last week, this week and those to come, up to a year: in New Zealand Monday begins while it is
+-- still Sunday in Germany, and what a phone with a wrong date wrote weeks ahead is seen by friends when that week comes, even if
+-- its owner never comes back. Each week under its Monday, only those with XP, and without the limit of week_xp, as friends see them.
+-- The prizes come from these numbers: going through the progress of all accounts would take too long for one call
+alter table public.stats add column if not exists weeks jsonb not null default '{}'::jsonb;
+
+-- an account's numbers from its progress, now with its weeks
+create or replace function public.stats_put(uid uuid, d jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  ws date := date_trunc('week', public.berlin_today())::date;
+  x bigint; w bigint; m jsonb;
+begin
+  -- (unpacked once: a progress is stored compressed, and each look into it would unpack all of it again)
+  d := d || '{}'::jsonb;
+  -- the days from last week on, each put into its week (a: Monday, z: Sunday), counted as in week_sum()
+  with l as materialized (
+    select b.key, public.num(b.value) as xp
+      from (select * from jsonb_each_text(case when jsonb_typeof(d -> 'log') = 'object' then d -> 'log' else '{}'::jsonb end)
+            union all
+            select * from jsonb_each_text(case when jsonb_typeof(d -> 'xlog') = 'object' then d -> 'xlog' else '{}'::jsonb end)) b
+     where b.key >= to_char(ws - 7, 'YYYY-MM-DD')
+  ),
+  k as materialized (select to_char(ws + 7 * i, 'YYYY-MM-DD') as a, to_char(ws + 7 * i + 6, 'YYYY-MM-DD') as z from generate_series(-1, 53) i)
+  select coalesce(jsonb_object_agg(s.a, s.xp), '{}'::jsonb) into m
+    from (select k.a, sum(l.xp) as xp from k join l on l.key between k.a and k.z group by k.a) s where s.xp > 0;
+  x := public.num(d ->> 'xp'); w := coalesce((m ->> to_char(ws, 'YYYY-MM-DD'))::bigint, 0);
+  if x > 10000000 then x := 0; end if;
+  if w > 100000 then w := 0; end if;
+  insert into public.stats (user_id, xp, week_start, week_xp, streak, last_day, look, weeks, updated_at)
+  values (uid, x, ws, w, public.num(d ->> 'streak'), left(coalesce(d ->> 'lastDay', ''), 10), public.avatar_of(d), m, now())
+  on conflict (user_id) do update set xp = excluded.xp, week_start = excluded.week_start, week_xp = excluded.week_xp,
+    streak = excluded.streak, last_day = excluded.last_day, look = excluded.look, weeks = excluded.weeks, updated_at = now();
+end $$;
+revoke execute on function public.avatar_of(jsonb), public.num(text), public.week_sum(jsonb, date), public.stats_put(uuid, jsonb) from public, anon, authenticated;
+
+-- the avatars and the weeks of the accounts that have progress already
+select public.stats_put(user_id, data) from public.progress;
+
+-- the Taler of the places, beginning with the first (a longer list pays more places). A week that is closed keeps what it was
+-- closed with: a change here counts from the next one on
+create or replace function public.week_coins() returns table (board text, place integer, coins integer)
+language sql immutable set search_path = '' as $$
+  select v.b, p.i::integer, p.c
+    from (values ('world', array[500, 350, 250, 150, 100]),
+                 ('group', array[300, 200, 150, 100, 50]),
+                 ('friends', array[150, 100, 75, 50, 25])) v (b, c),
+         unnest(v.c) with ordinality p (c, i);
+$$;
+
+-- when a week (ws: its Monday) can be closed: on the Monday after it, at 12:00 in Germany. What was learnt on Sunday without a
+-- connection can still come in until then, and in America Sunday is over too
+create or replace function public.week_due(ws date) returns timestamptz
+language sql stable set search_path = '' as $$
+  select (ws + 7 + time '12:00') at time zone 'Europe/Berlin';
+$$;
+
+-- the weeks that are closed. These notes stay, so that no week is ever paid a second time
+create table if not exists public.week_closed (
+  week date primary key,
+  at timestamptz not null default now()
+);
+
+-- the prizes: a row for each place that got Taler. grp: the group, on the group's board; n: how many were on the board; xp: what
+-- the place was reached with; took: the Taler were handed over
+create table if not exists public.week_places (
+  week date not null,
+  board text not null check (board in ('world', 'group', 'friends')),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  grp text,
+  place integer not null,
+  n integer not null,
+  xp bigint not null,
+  coins integer not null,
+  took boolean not null default false,
+  primary key (user_id, week, board)
+);
+
+-- (both read and written only through the functions below)
+alter table public.week_closed enable row level security;
+alter table public.week_places enable row level security;
+revoke all on public.week_closed, public.week_places from anon, authenticated;
+
+-- closes a week (ws: its Monday; without it: last week) and writes down its prizes, once, and not before week_due(). true: this
+-- call has done it.
+-- Who is on a board, with which XP and on which place, is as the app shows it. Everyone and the group (global_board(),
+-- group_board()): the shown accounts with XP. Who sent nothing since that Monday or has more than 100000 XP is not on them;
+-- people who blocked each other keep their places. Friends (leaderboard()): me and all my friends, also the hidden ones and
+-- those without XP. An account made after the week was not there.
+-- A board pays when three of its people have 100 XP or more. Taler get the places in week_coins(), from 100 XP on and only with
+-- somebody below them: the last one gets nothing. Who shares a place gets all of its Taler.
+-- (jit off: for this query it costs more time than it saves)
+create or replace function public.week_close(ws date default date_trunc('week', public.berlin_today())::date - 7) returns boolean
+language plpgsql security definer set search_path = '' set lock_timeout = '4s' set jit = off as $$
+begin
+  if ws is null or extract(isodow from ws) <> 1 or now() < public.week_due(ws) or exists (select 1 from public.week_closed c where c.week = ws) then
+    return false;
+  end if;
+  -- two calls at the same moment: the second waits here until the first is through, and finds the week closed
+  insert into public.week_closed (week) values (ws) on conflict do nothing;
+  if not found then return false; end if;
+  insert into public.week_places (week, board, user_id, grp, place, n, xp, coins)
+  with who as materialized (
+    -- everyone there was in that week, with the XP of it. (A week further back is no longer in weeks once somebody has synced
+    -- later: then it comes from the progress)
+    select p.id, p.grp, p.public and s.week_start >= ws as shown,
+           coalesce(case when s.week_start > ws + 7 then (select public.week_sum(g.data || '{}'::jsonb, ws) from public.progress g where g.user_id = p.id)
+                         else (s.weeks ->> to_char(ws, 'YYYY-MM-DD'))::bigint end, 0) as xp
+      from public.profiles p left join public.stats s on s.user_id = p.id
+     where p.created_at < (ws + 7)::timestamp at time zone 'Europe/Berlin'
+  ),
+  seen as (select * from who where shown and xp between 1 and 100000),
+  -- m: how many have 100 XP or more; low: the fewest XP on the board (among friends: of the others)
+  b as (
+    select 'world' as board, w.id, null as grp, w.xp, rank() over (order by w.xp desc) as place,
+           count(*) over a as n, count(*) filter (where w.xp >= 100) over a as m, min(w.xp) over a as low
+      from seen w window a as ()
+    union all
+    select 'group', w.id, w.grp, w.xp, rank() over (partition by w.grp order by w.xp desc),
+           count(*) over a, count(*) filter (where w.xp >= 100) over a, min(w.xp) over a
+      from seen w where w.grp is not null window a as (partition by w.grp)
+    union all
+    select 'friends', w.id, null, w.xp, 1 + count(*) filter (where o.xp > w.xp),
+           1 + count(*), 1 + count(*) filter (where o.xp >= 100), min(o.xp)
+      from who w join public.friends f on f.user_id = w.id join who o on o.id = f.friend_id
+     where w.xp >= 100
+     group by w.id, w.xp
+  )
+  select ws, b.board, b.id, b.grp, b.place, b.n, b.xp, c.coins
+    from b join public.week_coins() c on c.board = b.board and c.place = b.place
+   where b.m >= 3 and b.xp >= 100 and b.low < b.xp;
+  return true;
+exception
+  -- another call has been at it for seconds, or an account was deleted this very moment: nothing is written, the next call
+  -- does it
+  when lock_not_available or foreign_key_violation then return false;
+end $$;
+
+-- my prizes: { last: the last week that is over (its Monday), from: when it can be closed, open: it is not closed yet, pay: the
+-- Taler of the places, weeks: [{ id: the Monday, coins: of all boards together, took, places: [{ board, grp, place, n, xp,
+-- coins }] }], the newest first }. The first call after Monday 12:00 closes the week
+create or replace function public.week_prizes() returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); ws date := date_trunc('week', public.berlin_today())::date - 7;
+begin
+  if me is null then return null; end if;
+  perform public.week_close(ws);
+  return json_build_object(
+    'last', ws, 'from', public.week_due(ws), 'open', not exists (select 1 from public.week_closed c where c.week = ws),
+    'pay', (select json_object_agg(c.board, c.coins) from (select board, json_agg(coins order by place) as coins from public.week_coins() group by board) c),
+    'weeks', coalesce((select json_agg(json_build_object('id', w.week, 'coins', w.coins, 'took', w.took, 'places', w.places) order by w.week desc)
+                         from (select p.week, sum(p.coins) as coins, bool_and(p.took) as took,
+                                      json_agg(json_build_object('board', p.board, 'grp', p.grp, 'place', p.place, 'n', p.n, 'xp', p.xp, 'coins', p.coins) order by p.coins desc, p.board) as places
+                                 from public.week_places p where p.user_id = me group by p.week) w), '[]'::json));
+end $$;
+
+-- the Taler of a week (its Monday), of all boards together, once
+create or replace function public.week_take(week date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); c bigint;
+begin
+  if me is null then return json_build_object('ok', false, 'error', 'auth'); end if;
+  with t as (update public.week_places p set took = true where p.user_id = me and p.week = week_take.week and not p.took returning p.coins)
+  select sum(t.coins) into c from t;
+  if c is null then
+    return json_build_object('ok', false, 'error', case when exists (select 1 from public.week_places p where p.user_id = me and p.week = week_take.week) then 'took' else 'gone' end);
+  end if;
+  return json_build_object('ok', true, 'coins', c);
+end $$;
+
+revoke execute on function public.week_coins(), public.week_due(date), public.week_close(date), public.week_prizes(), public.week_take(date) from public, anon, authenticated;
+grant execute on function public.week_prizes(), public.week_take(date) to authenticated;
+
+-- kept only for a time: also the prizes, 60 days from the day they can be taken (67 from the week's first day), taken or not
+create or replace function public.tidy() returns void
+language sql security definer set search_path = '' as $$
+  update public.reports set ip_hash = null where ip_hash is not null and created_at < now() - interval '1 day';
+  delete from public.reports where created_at < now() - interval '1 year';
+  delete from public.name_reports where created_at < now() - interval '1 year';
+  delete from public.duels where created_at < now() - interval '1 month';
+  delete from public.teams where created_at < now() - interval '2 months' or (first_day is null and created_at < now() - interval '14 days');
+  delete from public.week_places where week < public.berlin_today() - 67;
+  delete from auth.users where email_confirmed_at is null and last_sign_in_at is null and created_at < now() - interval '30 days';
+$$;
+revoke execute on function public.tidy() from public, anon, authenticated;
+
+-- every day at 12:07 in Germany (on the job's clock 10:07 in summer and 11:07 in winter): on a Monday this closes last week, so
+-- that nobody waits for it in the app; on the other days it makes up for a Monday missed. Without the job the first call of
+-- week_prizes() does it
+select cron.schedule('anatomia-week', '7 10,11 * * *', 'select public.week_close()');
