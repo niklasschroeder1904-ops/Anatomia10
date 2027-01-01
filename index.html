@@ -9223,6 +9223,7 @@ const lookAt = (B, z, w0, h0, fw, fh, cr) => {
           const n = ring.filter(([u, v]) => inArea(G, c[0] + u * R, c[1] + v * R)).length / ring.length;
           return s + (n ? 0.2 + (5 * n * Math.PI * R * R) / see[j] : 0) + (j !== i && Math.hypot(c[0] - P[0][0], c[1] - P[0][1]) < r + 7 ? 2 : 0);
         }, 0),
+      // places beside the structure (b), for a line of its own
       beside = (i) =>
         Array.from({ length: 48 }, (_, k) => {
           const t = r + [18, 32, 48][k % 3],
@@ -9252,11 +9253,10 @@ const lookAt = (B, z, w0, h0, fw, fh, cr) => {
       cost = (q, i) => q.v + S.reduce((s, p, j) => (j === i ? s : s + both(q, p)), 0),
       turn = () => {
         for (let k = 0; k < 4; k++) C0.forEach((o, i) => (S[i] = o.reduce((a, q) => ((v) => (v < a[1] - 1e-9 ? [q, v] : a))(cost(q, i)), [S[i], cost(S[i], i)])[0]));
-      },
-      // (one that still lies on another)
-      near = S.map((_, i) => () => S.some((q, j) => j !== i && Math.hypot(S[i].at[0] - q.at[0], S[i].at[1] - q.at[1]) < 2 * r + 1));
+      };
     turn();
-    const two = near.map((f) => f());
+    // those that still lie on one another: places beside their structures too
+    const two = S.map((p, i) => S.some((q, j) => j !== i && Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]) < 2 * r + 1));
     if (two.some(Boolean)) {
       C0.forEach((o, i) => two[i] && !o.some((q) => q.b) && o.push(...beside(i)));
       turn();
