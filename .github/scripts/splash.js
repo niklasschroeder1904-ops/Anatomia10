@@ -90,13 +90,18 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
       // what is there in the first moment in which something stands on its ground
       const look = () => { const m = document.querySelector(".as-load") && document.querySelector("#ana-splash .as-mid"); if (!m || getComputedStyle(m).display === "none") return requestAnimationFrame(look); window.__seen = [...m.querySelectorAll("img")].filter((x) => x.complete && x.naturalWidth > 50).length + (document.fonts.check('700 20px "Fredoka Start"', "A") ? 10 : 0); };
       requestAnimationFrame(look);
+      // and when it is laid out: until then its class says that it waits
+      new MutationObserver(() => { const e = document.getElementById("ana-splash"); if (e && /as-wait/.test(e.className)) window.__w = 0; else if (window.__w === 0) window.__w = performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     }, sa);
     await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) + "<script>var from = performance.now(); while (performance.now() - from < 1000); var to = performance.now();</script></body></html>" }); });
     await p.goto(URL); await moves(p); await p.waitForTimeout(300);
-    const z = await p.evaluate(() => ({ gezeichnet: Math.round((performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || -1), Skripte: [Math.round(window.from), Math.round(window.to)], da: window.__seen }));
+    const z = await p.evaluate(() => ({ angeordnet: Math.round(window.__w || 0), gezeichnet: Math.round((performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || -1), Skripte: [Math.round(window.from), Math.round(window.to)], da: window.__seen }));
     z.gezeichnet > 0 && z.gezeichnet <= z.Skripte[0] || bad.push("erst nach den Skripten gezeichnet"); sa && z.da !== 15 && bad.push("nicht ganz da: " + z.da); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
     console.log(bad.length ? "FAIL" : "ok  ", sa ? "erster, Home-Bildschirm" : "erster, im Browser", JSON.stringify(z), bad.join(", ")); await c.close(); return bad.length;
   };
-  const R = await Promise.all([...RUNS.map(one), all(), home(), ...(process.env.ENGINE === "chromium" ? [] : [first(0), first(1)])].map((x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)))), n = R.filter(Boolean).length;
+  const ok = (x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)), R = await Promise.all([...RUNS.map(one), all(), home()].map(ok));
+  // (these measure times: each of them alone, when the others are done)
+  if (process.env.ENGINE !== "chromium") for (const sa of [0, 1]) R.push(await ok(first(sa)));
+  const n = R.filter(Boolean).length;
   console.log(R.length, "Ansichten,", n, "schlecht"); await b.close(); process.exit(n ? 1 : 0);
 })();
