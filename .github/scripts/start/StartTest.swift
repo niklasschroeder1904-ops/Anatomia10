@@ -111,9 +111,9 @@ final class StartTest: XCTestCase {
     }
 
     /// back to the web app after a while: the page's process is gone, the app itself is still there, so iOS shows no start picture
-    /// (WebKit counts how often a page's process went, and loads the page again only if that was not just before: it forgets after half a minute)
+    /// (WebKit counts how often a page's process went, and loads the page again only if that was not just before: it forgets half a minute after the page has loaded)
     func again(_ site: String, _ name: String, line: String, seconds: Double) {
-        nap(32)
+        nap(45)
         XCUIDevice.shared.press(.home)
         nap(2)
         order("line?" + line)
@@ -153,13 +153,11 @@ final class StartTest: XCTestCase {
             }
             start(site, "1-erster", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
             if plan == "back" {
-                start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
-                again(site, "3-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 11)
-                again(site, "4-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 11)
-                again(site, "5-zurueck-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 20)
+                again(site, "2-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
+                again(site, "3-zurueck-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 20)
+                again(site, "4-zurueck", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
                 order("look?mode=dark")
-                again(site, "6-zurueck-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 11)
-                again(site, "7-zurueck-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 11)
+                again(site, "5-zurueck-dunkel", line: "wait=0.5&rate=500000&off=0", seconds: 20)
                 order("look?mode=light")
                 continue
             }

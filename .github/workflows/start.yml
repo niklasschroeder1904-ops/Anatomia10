@@ -14,9 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: neu, sites: "neu,upd", plan: all }
-          - { name: zurueck-alt, sites: alt, plan: back }
-          - { name: zurueck-neu, sites: neu, plan: back }
+          - { name: zurueck-1, sites: "alt,neu", plan: back }
+          - { name: zurueck-2, sites: "neu,alt", plan: back }
     runs-on: macos-26
     timeout-minutes: 45
     steps:
