@@ -76,9 +76,11 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     };
     await p.goto(URL); await moves(p); const w = await p.evaluate(() => Math.round(window.__w1 - window.__w0)); seen.push("nach " + w + " ms"); w < 900 || bad.push("erst nach dem Zeitlimit gezeigt"); await look("erster");
     await p.evaluate(() => (window.anaSplashDone(), new Promise((r) => setTimeout(r, 2200)))); (await p.evaluate(() => localStorage.getItem("anatomia-bar"))) === H + " " + BAR || bad.push("Leiste nicht gemerkt");
-    await p.setViewportSize({ width: W, height: H }); await p.goto(URL); await look("hoch"); await p.setViewportSize({ width: W, height: H - BAR }); await look("niedrig");
+    // (the app is closed and opened again: the session's storage is a new one then)
+    await p.evaluate(() => sessionStorage.clear()); await p.setViewportSize({ width: W, height: H }); await p.goto(URL); await look("hoch"); await p.setViewportSize({ width: W, height: H - BAR }); await look("niedrig");
+    (await p.evaluate(() => window.__w0 || 0)) || bad.push("wartet beim zweiten Öffnen nicht");
     // back after iOS has taken the page out of its memory: it is loaded again without a start picture, so it does not wait
-    await p.reload(); await moves(p); const z = await p.evaluate(() => [performance.getEntriesByType("navigation")[0].type, window.__w0 || 0]); seen.push(z[0]); (z[0] === "navigate" || z[1]) && bad.push("wartet auch beim Zurückkommen");
+    await p.goto(URL); await moves(p); (await p.evaluate(() => window.__w0 || 0)) && bad.push("wartet auch beim Zurückkommen"); await look("zurück");
     console.log(bad.length ? "FAIL" : "ok  ", "start  ", JSON.stringify(seen), bad.join(", ")); await c.close(); return bad.length;
   };
   // the very first start, no service worker yet: the whole page is there at once, and its scripts keep the browser from drawing for a
