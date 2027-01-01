@@ -14,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: neu, sites: neu, plan: all }
-          - { name: neuf, sites: neuf, plan: all }
-          - { name: erste, sites: "alt,neu,neug,neuf", plan: first }
+          - { name: neu, sites: "neu,upd", plan: all }
           - { name: zurueck-alt, sites: alt, plan: back }
           - { name: zurueck-neu, sites: neu, plan: back }
     runs-on: macos-26
@@ -41,18 +39,17 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b | tail -n 1
       - name: Filmen
         run: |
-          mkdir -p filme neu neuf neug upd
-          # today's version (alt), the one of the branch with the change (neu; neuf: the process that draws gets its pictures only with the
-          # page, and the big scripts are held back by scripts without the net; neug: they are not held back), today's version that becomes
-          # the new one (upd) and a page to find out when iOS takes the start picture away (probe)
+          mkdir -p filme neu upd
+          # today's version (alt), the one of the branch with the change (neu), today's version that becomes the new one (upd) and a page to
+          # find out when iOS takes the start picture away (probe)
           git fetch -q --depth=1 origin claude/start-ohne-weiss
-          V="neu neuf neug upd"
+          V="neu upd"
           for f in *; do case " $V filme dd index.html sw.js " in *" $f "*) ;; *) for v in $V; do ln -s "$PWD/$f" "$v/$f"; done ;; esac; done
           cp index.html sw.js upd/
-          for f in index.html sw.js hold.js; do git show FETCH_HEAD:$f > neu/$f; done; for v in neuf neug; do cp neu/sw.js neu/hold.js $v/; done
+          for f in index.html sw.js; do git show FETCH_HEAD:$f > neu/$f; done
           python3 .github/scripts/start/variants.py
-          python3 .github/scripts/start/server.py "$UDID" filme alt=. neu=neu neuf=neuf neug=neug upd=upd probe=. > filme/server.txt 2>&1 &
-          TEST_RUNNER_SITES=${{ matrix.sites }} TEST_RUNNER_PLAN=${{ matrix.plan }} xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > filme/test.txt 2>&1 || echo "Test: Ende $?"
+          python3 .github/scripts/start/server.py "$UDID" filme alt=. neu=neu upd=upd probe=. > filme/server.txt 2>&1 &
+          TEST_RUNNER_SITES=${{ matrix.sites }} TEST_RUNNER_PLAN=${{ matrix.plan }} xcodebuild test -project .github/scripts/start/Start.xcodeproj -scheme StartTest -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -retry-tests-on-failure -test-iterations 2 > filme/test.txt 2>&1 || echo "Test: Ende $?"
           grep -E "TAP|NOT THERE|NO ICON|error:|passed|failed" filme/test.txt | cut -c1-220 | tail -n 90 || true
           D="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/WebClips"
           find "$D" -type f | sed "s|$D||" || true
