@@ -18,9 +18,9 @@ const serve = () => {
   return new Promise((ok) => h.listen(0, "127.0.0.1", () => ((s.url = `http://127.0.0.1:${h.address().port}`), (s.stop = () => (h.closeAllConnections(), h.close())), ok(s))));
 };
 // waits until one service worker is at work, not the one with the name not, and has these files: its name
-const ready = async (p, files, not = "") => {
-  for (let k = 0; k < 200; k++) {
-    const n = await p.evaluate(
+const ready = async (p, files, not = "", n = 200) => {
+  for (let k = 0; k < n; k++) {
+    const name = await p.evaluate(
       async ([files, not]) => {
         const R = await navigator.serviceWorker.getRegistration();
         if (!R || !R.active || R.active.state !== "activated" || R.installing || R.waiting) return "";
@@ -32,7 +32,7 @@ const ready = async (p, files, not = "") => {
       },
       [files, not],
     );
-    if (n) return n;
+    if (name) return name;
     await p.waitForTimeout(200);
   }
   // (what there is instead)
@@ -54,9 +54,11 @@ const text = (p) => p.evaluate(() => document.body.innerText);
     L = await lessonsOf(p0);
   await p0.ctx.close();
   const page = async (S, ui, o = {}) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ana-")),
+    const dir = o.dir || fs.mkdtempSync(path.join(os.tmpdir(), "ana-")),
       p = await open(null, { dir, ui, sw: 1, stay: 1, state: rich(L, { autoSay: !1 }), ...o, net: (r) => (r.request().url().startsWith(S.url) ? r.continue() : r.abort()) });
     p.end = async () => (await p.ctx.close(), S.stop(), fs.rmSync(dir, { recursive: !0, force: !0 }));
+    // the app closed, and its browser with it, and started again with all that it had kept
+    p.anew = async () => (await p.ctx.close(), page(S, ui, { ...o, dir }));
     p.at = async () => (await p.goto(S.url + "/index.html"), await p.waitForFunction(() => typeof window.__anaGo === "function", null, { timeout: 60000 }));
     return p;
   };
@@ -91,8 +93,8 @@ const text = (p) => p.evaluate(() => document.body.innerText);
   if (process.env.OLD)
     await pool(LANGS, 2, async (ui) => {
       // the language as the phone has it (none chosen)
-      const S = await serve(),
-        p = await page(S, ui, { lang: null });
+      const S = await serve();
+      let p = await page(S, ui, { lang: null });
       S.root = path.resolve(process.env.OLD);
       try {
         await p.at();
@@ -105,7 +107,16 @@ const text = (p) => p.evaluate(() => document.body.innerText);
         check(`${ui}: the new version is there at once`, is[0] !== was[0], [was, is]);
         check(`${ui}: in the phone's language`, is[1] === ui, [was, is]);
         check(`${ui}: the progress stays`, is[2] === was[2] && was[2] === GUEST.xp, [was, is]);
-        await ready(p, ui === "de" ? ["./physikum-de.js"] : [`./i18n-${ui}.js`, `./names-${ui}.js`, `./physikum-${ui}.js`], c0);
+        const own = ui === "de" ? ["./physikum-de.js"] : [`./i18n-${ui}.js`, `./names-${ui}.js`, `./physikum-${ui}.js`];
+        // (one update in thirty leaves the new worker waiting for the old one, which has nothing more to do: only in a browser that
+        // Playwright listens to, never in 200 updates without it. Then the next start of the app has to bring it)
+        await ready(p, own, c0, 60).catch(async (e) => {
+          if (!/"waiting":"installed"/.test(e)) throw e;
+          console.log(`${ui}: the new worker waits, the app is started again`);
+          p = await p.anew();
+          await p.at();
+          await ready(p, own, c0);
+        });
         const c = await p.evaluate(async () => (await caches.keys())[0]);
         check(`${ui}: the new files are kept`, c === is[0] || c.endsWith(String(is[0]).replace(/^\D+/, "")), [c, is[0]]);
         S.off = !0;
