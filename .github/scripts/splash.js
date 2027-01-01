@@ -54,7 +54,14 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
   const home = async () => {
     const W = 402, H = 874, BAR = 62, bad = [], seen = [], c = await b.newContext({ viewport: { width: W, height: H - BAR }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: "block",
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" }), p = await c.newPage(), pic = fs.readFileSync(`startup/${W * 3}x${H * 3}.jpg`).toString("base64");
-    await p.addInitScript(() => { window.__anaSplashTest = 1; Object.defineProperty(navigator, "standalone", { get: () => true }); Object.defineProperty(screen, "width", { get: () => 402 }); Object.defineProperty(screen, "height", { get: () => 874 }); });
+    await p.addInitScript(() => {
+      window.__anaSplashTest = 1; Object.defineProperty(navigator, "standalone", { get: () => true }); Object.defineProperty(screen, "width", { get: () => 402 }); Object.defineProperty(screen, "height", { get: () => 874 });
+      // as on an iPhone: requestAnimationFrame does not come before there is something to be seen
+      const raf = window.requestAnimationFrame.bind(window), there = () => { const m = document.querySelector("#ana-splash .as-mid"); return !document.getElementById("ana-splash") || (m && getComputedStyle(m).display !== "none"); };
+      window.requestAnimationFrame = (f) => { const go = (t) => (there() ? f(t) : raf(go)); return raf(go); };
+      // how long it is ready but not shown: from the end of its script on
+      new MutationObserver(() => { const e = document.getElementById("ana-splash"), w = e && /as-wait/.test(e.className); if (w) window.__w0 = window.__w0 || performance.now(); else if (window.__w0) window.__w1 = window.__w1 || performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    });
     await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) }); });
     const look = async (name) => {
       await moves(p); await p.evaluate(() => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 50; }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); });
@@ -67,7 +74,7 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
       }, [pic, png.toString("base64"), BAR]);
       seen.push(name + " " + d); d < 4 || bad.push(`${name}: nicht an der Stelle des Startbilds (${d})`);
     };
-    await p.goto(URL); await look("erster");
+    await p.goto(URL); await moves(p); const w = await p.evaluate(() => Math.round(window.__w1 - window.__w0)); seen.push("nach " + w + " ms"); w < 900 || bad.push("erst nach dem Zeitlimit gezeigt"); await look("erster");
     await p.evaluate(() => (window.anaSplashDone(), new Promise((r) => setTimeout(r, 2200)))); (await p.evaluate(() => localStorage.getItem("anatomia-bar"))) === H + " " + BAR || bad.push("Leiste nicht gemerkt");
     await p.setViewportSize({ width: W, height: H }); await p.goto(URL); await look("hoch"); await p.setViewportSize({ width: W, height: H - BAR }); await look("niedrig");
     console.log(bad.length ? "FAIL" : "ok  ", "start  ", JSON.stringify(seen), bad.join(", ")); await c.close(); return bad.length;
