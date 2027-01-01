@@ -5853,6 +5853,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @keyframes ana-area-glow { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
 .ana-area-glow { opacity: 0.75; animation: ana-area-glow 1.6s ease-in-out infinite; }
 [data-larger] .ana-area-glow, [data-larger] .ana-part-glow { animation: none; }
+/* several structures of a picture light up one after the other, each with its number (useTurn: each in its turn; the time: TURN) */
+@keyframes ana-turn { 0%, 29%, 100% { opacity: 0; } 7%, 19% { opacity: 1; } }
+.ana-turn { opacity: 0.75; animation: ana-turn 4.8s ease-in-out infinite backwards; }
+@keyframes ana-turn-num { 0%, 29%, 100% { transform: none; } 7%, 19% { transform: scale(1.24); } }
+.ana-turn-num { animation: ana-turn-num 4.8s ease-in-out infinite backwards; }
+[data-larger] .ana-turn, [data-larger] .ana-turn-num { animation: none; }
+@keyframes ana-num-in { from { transform: scale(0); } 70% { transform: scale(1.15); } to { transform: none; } }
+.ana-num-in { animation: ana-num-in 0.32s ease-out both; }
 @keyframes ana-ping { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0.35); } 70% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 12px rgba(30,40,54,0); } 100% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 0 0 0 rgba(30,40,54,0); } }
 .ana-ping { animation: ana-ping 1.8s ease-out infinite; }
 @keyframes ana-wait { from { opacity: 0; } to { opacity: 1; } }
@@ -5882,7 +5890,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .ana-taler-turn { animation: ana-taler-turn 1.2s step-end both; }
 @media (prefers-reduced-motion: reduce) {
   .ana-fall { display: none; }
-  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-area-glow, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait, .ana-beat, .ana-heart-out, .ana-over, .ana-over-in, .ana-crown { animation: none; }
+  .ana-pop, .ana-slide-up, .ana-shake, .ana-part-glow, .ana-area-glow, .ana-turn, .ana-turn-num, .ana-num-in, .ana-ping, .ana-claim, .ana-claim-glow, .ana-wait, .ana-beat, .ana-heart-out, .ana-over, .ana-over-in, .ana-crown { animation: none; }
   .ana-tut-in, .ana-tut-bob, .ana-tut-bub, .ana-tut-page, .ana-tut-dim, .ana-taler-turn { animation: none; }
   .ana-vb-shine, .ana-vb-twinkle, .ana-vb-pulse, .ana-vb-hue, .ana-vb-cordpulse, .ana-vb-next { animation: none; }
   .ana-vb-twinkle { opacity: 0; }
@@ -8582,11 +8590,13 @@ const AREA_CACHE = {},
   },
   // how thick a line in a colour is drawn over a printed one of a picture shown r px wide: as thick as that (lw: its thickness
   // in px of the picture file) and a trace more, so that no black shows beside it
-  lineThick = (s, r) => Math.max(1.1, Math.min(6, ((s.lw || 0.0022 * s.w) * r) / s.w + 0.3)),
-  // those lines drawn in a colour with a light edge (the edges first: lines that share a part of their way stay in one colour)
-  wayLines = (W, s, col, edge, w = 1.4) =>
+  // (z: made larger so many times it stays as thin beside it)
+  lineThick = (s, r, z = 1) => Math.max(1.1 / z, Math.min(6, ((s.lw || 0.0022 * s.w) * r) / s.w + 0.3 / z)),
+  // those lines drawn in a colour with a light edge (the edges first: lines that share a part of their way stay in one colour; e: how
+  // much wider they are)
+  wayLines = (W, s, col, edge, w = 1.4, e = 1.2) =>
     [
-      ["#fff", w + 1.2, edge],
+      ["#fff", w + e, edge],
       [col, w, 1],
     ].flatMap(([c, w, o], g) =>
       W.map((P, k) =>
@@ -9154,6 +9164,192 @@ const TXT_W = new Map(),
     });
     return O;
   };
+// ---- a picture that starts larger, at what a question asks for; small boxes (a number, a "?") and names on the lines in that view ----
+// how a picture lies in its frame (fw x fh px; at zoom 1 it is w0 x h0 px and lies in the middle of it) for its part B (left, top,
+// right, bottom, in px at zoom 1) to come to the middle z times as large, as far as the picture reaches. win: what is on view then, as
+// a part of the whole picture (cr: the part of it that is shown at all)
+const lookAt = (B, z, w0, h0, fw, fh, cr) => {
+    const to = (a, b, p, f) => ((m) => Math.max(-m, Math.min(m, z * (p / 2 - (a + b) / 2))))(Math.max(0, (z * p - f) / 2)),
+      x = to(B[0], B[2], w0, fw),
+      y = to(B[1], B[3], h0, fh),
+      cut = (p, f, v) => [Math.max(0, p / 2 + (-f / 2 - v) / z) / p, Math.min(p, p / 2 + (f / 2 - v) / z) / p],
+      [l, r] = cut(w0, fw, x),
+      [t, b] = cut(h0, fh, y),
+      [cx, cy, cw, ch] = cr || [0, 0, 1, 1];
+    return { s: z, x, y, win: [cx + l * cw, cy + t * ch, (r - l) * cw, (b - t) * ch] };
+  },
+  // the line of a label (u) from its structure outwards: the one that ends nearest to the spot a, and on into the place of the name
+  // (q: how many times as high as wide the picture is)
+  wayOut = (u, a, q) => {
+    const far = (p) => Math.hypot(p[0] - a[0], (p[1] - a[1]) * q),
+      P = lineWays(u)
+        .map((w) => [...w].reverse())
+        .sort((v, w) => far(v[0]) - far(w[0]))[0];
+    return P && { P, on: [u.b[0] + u.b[2] / 2, u.b[1] + u.b[3] / 2] };
+  },
+  // points along a way, one every so many px: [the point, how far along it is, the corner before it]
+  alongWay = (P, step) => {
+    const o = [];
+    let t = 0;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [x, y] = P[i],
+        [X, Y] = P[i + 1],
+        L = Math.hypot(X - x, Y - y);
+      for (let s = Math.ceil(t / step) * step - t; s < L; s += step) o.push([[x + ((X - x) * s) / L, y + ((Y - y) * s) / L], t + s, i]);
+      t += L;
+    }
+    return (o.push([P[P.length - 1], t, Math.max(0, P.length - 2)]), o);
+  },
+  inArea = (G, x, y) => G.filter((p) => inPoly(p, x, y)).length % 2 === 1,
+  segGap = ([x, y], [a, b], [c, d]) => {
+    const u = c - a,
+      v = d - b,
+      L = u * u + v * v,
+      t = L ? Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / L)) : 0;
+    return Math.hypot(a + t * u - x, b + t * v - y);
+  },
+  // places for round boxes (r px in radius) in a view of W x H px, one on the line of each structure of J ({ P: its way outwards, on: the
+  // middle of its name's place, G: its outlines, all in px of the view }): far out on the line, at the edge of the view or where the
+  // name stood, clear of each other, of the structures and the ends of the other lines; where its line has no such place, beside it
+  // with a line of its own. [{ at, P: the way from there to the structure }], and how bad it is (0: all clear)
+  boxSpots = (J, W, H, r) => {
+    const R = r + 3,
+      ring = [[0, 0], ...[0, 1, 2, 3, 4, 5].flatMap((k) => [0.55, 0.95].map((f) => [f * Math.cos((k * Math.PI) / 3), f * Math.sin((k * Math.PI) / 3)]))],
+      see = J.map(({ G }) => Math.max(40, G.reduce((s, p) => s + polySize(polyCut(p, [0, 0, W, H])), 0))),
+      inside = ([x, y]) => x > r + 2 && y > r + 2 && x < W - r - 2 && y < H - r - 2,
+      // what it costs to stand at c: how much of the structures it covers, how near the ends of the other lines are
+      alone = (c, i) =>
+        J.reduce((s, { G, P }, j) => {
+          const n = ring.filter(([u, v]) => inArea(G, c[0] + u * R, c[1] + v * R)).length / ring.length;
+          return s + (n ? 0.2 + (5 * n * Math.PI * R * R) / see[j] : 0) + (j !== i && Math.hypot(c[0] - P[0][0], c[1] - P[0][1]) < r + 7 ? 2 : 0);
+        }, 0),
+      C0 = J.map(({ P, on }, i) => {
+        const e = P[P.length - 1],
+          L = Math.hypot(on[0] - e[0], on[1] - e[1]) || 1,
+          // (a little beyond the line's beginning, where the name stood)
+          Q = [...P, [e[0] + ((on[0] - e[0]) * Math.min(L, r + 3)) / L, e[1] + ((on[1] - e[1]) * Math.min(L, r + 3)) / L]],
+          o = alongWay(Q, 5)
+            .filter(([c, t]) => t >= r + 4 && inside(c))
+            .map(([c, t, k]) => ({ at: c, P: [c, ...Q.slice(0, k + 1).reverse()], v: alone(c, i) + (t < r + 14 ? 0.6 : 0) - 0.0016 * Math.min(170, t) }));
+        if (!o.length || Math.min(...o.map((q) => q.v)) > 0.4)
+          for (let k = 0; k < 16; k++)
+            for (const t of [r + 18, r + 32, r + 48]) {
+              const c = [P[0][0] + t * Math.cos((k * Math.PI) / 8), P[0][1] + t * Math.sin((k * Math.PI) / 8)];
+              inside(c) && o.push({ at: c, P: [c, P[0]], v: 0.45 + alone(c, i) + 0.002 * t });
+            }
+        return o.length ? o : [{ at: P[0].map((v, k) => Math.max(r + 2, Math.min((k ? H : W) - r - 2, v))), P: [P[0], P[0]], v: 9 }];
+      }),
+      // (two of them, or one on the other's line)
+      both = (p, q) => {
+        const g = Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]),
+          on = (a, b) => b.P.some((v, k) => k && segGap(a.at, b.P[k - 1], v) < r + 1);
+        return (g < 2 * r + 5 ? 1.5 + (3 * (2 * r + 5 - g)) / (2 * r + 5) : 0) + (on(p, q) ? 0.8 : 0) + (on(q, p) ? 0.8 : 0);
+      },
+      S = C0.map((o) => o.reduce((a, b) => (b.v < a.v ? b : a))),
+      cost = (q, i) => q.v + S.reduce((s, p, j) => (j === i ? s : s + both(q, p)), 0);
+    for (let k = 0; k < 4; k++) C0.forEach((o, i) => (S[i] = o.reduce((a, q) => ((v) => (v < a[1] - 1e-9 ? [q, v] : a))(cost(q, i)), [S[i], cost(S[i], i)])[0]));
+    return { S: S.map(({ at, P }) => ({ at, P })), bad: S.reduce((s, q, i) => s + Math.max(0, q.v) + S.slice(i + 1).reduce((t, p) => t + both(q, p), 0), 0) };
+  },
+  // where a name stands in a view of W x H px, at the line that leads outwards from its structure (P, G as above): whole in the view, not
+  // on the structure, not on the boxes that stand there (off: their middles, r: their radius), best near the spot near; where the line
+  // has no such place, elsewhere with a line of its own. tries: its sizes [w, h], one line, then two. at: where the line ends at it, and
+  // where in the name that is (x, y: 0 to 1), so that it stays there in every size
+  nameSpot = (P, G, W, H, tries, near, off, r) => {
+    const see = Math.max(40, G.reduce((s, p) => s + polySize(polyCut(p, [0, 0, W, H])), 0)),
+      // what it costs to stand there
+      cost = (l, m, w, h, n) =>
+        (9 * G.reduce((x, p) => x + polySize(polyCut(p, [l, m, l + w, m + h])), 0)) / see +
+        off.filter(([x, y]) => x > l - r - 2 && x < l + w + r + 2 && y > m - r - 1 && y < m + h + r + 1).length * 2 +
+        0.2 * n +
+        (near ? 0.006 * Math.hypot(Math.max(l - near[0], 0, near[0] - l - w), Math.max(m - near[1], 0, near[1] - m - h)) : 0);
+    let best = null;
+    const take = (bad, n, w, h, l, m, e, Q) => (!best || bad < best.bad - 1e-9) && (best = { bad, n, w, at: e, x: Math.max(0, Math.min(1, (e[0] - l) / w)), y: Math.max(0, Math.min(1, (e[1] - m) / h)), P: [e, ...Q] });
+    tries.forEach(([w, h], n) => {
+      const A = alongWay(P, 6);
+      A.forEach(([c, t, k]) => {
+        if (t < 8 || t > 400) return;
+        const b = P[k],
+          L = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1,
+          [u, v] = [(b[0] - c[0]) / L, (b[1] - c[1]) / L],
+          s = 1 + Math.min(w / 2 / Math.max(1e-6, Math.abs(u)), h / 2 / Math.max(1e-6, Math.abs(v))),
+          l = Math.max(3, Math.min(W - w - 3, c[0] - u * s - w / 2)),
+          m = Math.max(2, Math.min(H - h - 2, c[1] - v * s - h / 2)),
+          // where the line reaches it
+          i = A.findIndex(([[x, y]]) => x > l - 2 && x < l + w + 2 && y > m - 2 && y < m + h + 2);
+        if (i >= 0 && A[i][1] < 6) return;
+        take(cost(l, m, w, h, n) + (i < 0 ? 1.2 : A[i][1] < 16 ? 0.3 : 0) + 0.0008 * t, n, w, h, l, m, i < 0 ? c : A[i][0], P.slice(0, (i < 0 ? k : A[i][2]) + 1).reverse());
+      });
+    });
+    if (!best || best.bad > 0.9)
+      tries.forEach(([w, h], n) => {
+        for (let l = 3; l <= W - w - 3; l += 14)
+          for (let m = 2; m <= H - h - 2; m += 11) {
+            const e = [Math.max(l, Math.min(l + w, P[0][0])), Math.max(m, Math.min(m + h, P[0][1]))],
+              L = Math.hypot(e[0] - P[0][0], e[1] - P[0][1]);
+            if (L > 7 && L < 150) take(0.5 + cost(l, m, w, h, n) + 0.004 * L + off.filter((o) => segGap(o, e, P[0]) < r + 1).length, n, w, h, l, m, e, [P[0]]);
+          }
+      });
+    return best;
+  };
+// what the "?" of an asked label says (q: LabelLayer's quiz), or its name after the answer
+const askText = (u, q, md) => (q.reveal ? q.revealText || ((q.lang || md) === "de" && u.de) || u.la : q.text || "?"),
+  // where that stands in a picture (d, laid out w px wide) that started larger (v: lookAt): on its line or at the end of it, within that view;
+  // the name where the "?" stood (near: where else). Null where its own place is in the view. k: how large its letters are, w: so wide on two lines (px on the
+  // screen), P: the line from there to the structure
+  askSpot = (d, q, v, w, md, ar) => {
+    const u = d.labels[q.idx],
+      z = v.s,
+      [wx, wy, ww, wh] = v.win,
+      h = (w * d.h) / d.w,
+      [W, H] = [ww * w * z, wh * h * z],
+      to = ([x, y]) => [(x - wx) * w * z, (y - wy) * h * z],
+      of = ([x, y]) => [wx + x / z / w, wy + y / z / h],
+      T = askText(u, q, md),
+      k = Math.max(14, (nameLayout(d, md)[q.idx] || { k0: 0 }).k0 * (w / d.w)),
+      D = labelTextW(T, k) + (q.reveal ? 0 : 0.64 * k),
+      [l, m] = to([u.b[0], u.b[1] + u.b[3] / 2]),
+      r = to([u.b[0] + u.b[2], 0])[0],
+      x = u.al === "r" ? r - D : u.al === "l" ? l : (l + r - D) / 2;
+    if (!q.near && !u.rot && x > -2 && x + D < W + 2 && m > 0.5 * k && m < H - 0.5 * k) return null;
+    // (of several lines the one that ends nearest to the middle of the view)
+    const a = [...(u.a || [])].sort((p, q) => ((f) => f(p) - f(q))((p) => ((e) => Math.hypot(e[0] - W / 2, e[1] - H / 2))(to(p))))[0],
+      o = a && wayOut(u, a, d.h / d.w);
+    if (!o) return null;
+    const P = o.P.map(to),
+      G = (ar || []).flat().map((p) => p.map(to));
+    const Q = q.reveal && q.near ? null : boxSpots([{ P, on: to(o.on), G }], W, H, 0.75 * k).S[0];
+    if (!q.reveal) return { at: of(Q.at), x: 0.5, y: 0.5, k, P: Q.P.map(of) };
+    // in one line or in more, whole in the view
+    const S = [[1, 1], [1, 2], [0.87, 1], [0.87, 2], [0.87, 3], [0.87, 4]]
+        .map(([f, n]) => {
+          const w = n > 1 && tightW(T, n, !0);
+          return w ? [w * k * f * 0.0102 + 1, 1.13 * k * f * textLines(T, w + 0.01, !0).length, f, 2] : [labelTextW(T, k * f), 1.13 * k * f, f];
+        })
+        .filter(([x], i) => x < W - 8 || i === 5),
+      b = nameSpot(P, G, W, H, S, Q ? Q.at : to(q.near), (q.off || []).map(to), q.r || 11);
+    return b && { at: of(b.at), x: b.x, y: b.y, k: k * S[b.n][2], w: S[b.n][3] && b.w, P: b.P.map(of) };
+  },
+  // what a zoom goes for: where the marked areas (ar) of a picture laid out w x h px lie in the part of it that is shown (cr), and how large
+  // they are (the side of a square of that size, px): all of them (b, f) and the piece at the end of the asked line, a (p, g)
+  lookOf = (ar, a, cr, w, h) => {
+    const [cx, cy, cw, ch] = cr || [0, 0, 1, 1],
+      O = ar.flatMap((g) => piecesOf(g, h / w)),
+      box = (L) => {
+        const q = L.flatMap((o) => o.g[0]);
+        return [Math.min(...q.map((v) => v[0])) - cx, Math.min(...q.map((v) => v[1])) - cy, Math.max(...q.map((v) => v[0])) - cx, Math.max(...q.map((v) => v[1])) - cy].map((v, k) => +(v / (k % 2 ? ch : cw)).toFixed(4));
+      },
+      side = (L) => +(Math.sqrt(Math.max(0, L.reduce((s, o) => s + o.a, 0))) * w).toFixed(2),
+      gap = (o) => (inArea(o.g, ...a) ? 0 : Math.min(...o.g[0].map((v) => Math.hypot(v[0] - a[0], ((v[1] - a[1]) * h) / w)))),
+      p = a && O.length > 1 ? [O.reduce((m, o) => ((t) => (t < m[1] ? [o, t] : m))(gap(o)), [O[0], 9])[0]] : O;
+    return { c: cr ? cr.slice(0, 4) : null, b: box(O), f: side(O), p: box(p), g: side(p) };
+  },
+  // too small to be seen well (ar: areas of a picture src of which the part cr is shown in a frame of fw x fh px)
+  tinyIn = (src, ar, cr, fw, fh) => {
+    const d = labelsFor(src),
+      [, , cw, ch] = cr || [0, 0, 1, 1],
+      w = Math.min(fw / cw, ((fh / ch) * d.w) / d.h, cr ? 1e9 : d.w);
+    return lookOf(ar, null, cr, w, (w * d.h) / d.w).f < SMALL.f / SMALL.min;
+  };
 function LabelLayer({
   data: s,
   w: r,
@@ -9169,6 +9365,7 @@ function LabelLayer({
   zs: Z = 1,
   area: ar = null,
   dot: dt = null,
+  spot: sp = null,
 }) {
   // measured in the label font: once it has loaded, the labels are measured again
   const [, fr] = useState(0);
@@ -9232,8 +9429,7 @@ function LabelLayer({
         q = L[x],
         // the name as drawn lit (litNames)
         g = S && P[x],
-        w = ((B && a.lang ? a.lang : e) === "de" && b.de) || b.la,
-        M = B && !a.reveal ? a.text || "?" : (B && a.revealText) || w,
+        M = B ? askText(b, a, e) : (e === "de" && b.de) || b.la,
         zc = A + p / 2;
       let k = B || S ? Math.max(3.5, q.k0 * z) : q.k * z;
       B ? (k = Math.max(k, i) / Z) : g && (k = g.k);
@@ -9258,7 +9454,7 @@ function LabelLayer({
           textAlign: g.n < 2 || !q.al ? "center" : q.al > 0 ? "right" : "left",
           transform: "translateY(-50%)",
         });
-      else if (b.rot) {
+      else if (b.rot && !(B && sp)) {
         let H = Math.max(p * r, f * o);
         if (S) {
           // lit: in the lines it has, a little bigger, as far as its length (up or down the picture) has room in the view
@@ -9317,16 +9513,23 @@ function LabelLayer({
       if (S) Object.assign(F, { color: markInk(n), fontWeight: 700, zIndex: 4 });
       if (B) {
         // the "?" in a small box; the name after the answer like a marked one: bold in its colour, without a box
-        const H = a.reveal ? 0 : Math.max(3, k * 0.32);
+        // (in a picture that started larger it is laid out as large as it is seen, and made smaller by as much: sharp, and in the middle of its box)
+        sp && (k = sp.k);
+        const z = sp ? 1 : Z,
+          H = a.reveal ? 0 : Math.max(3 / z, k * 0.32);
         Object.assign(
           F,
           { fontWeight: 700, zIndex: 4, whiteSpace: "nowrap", maxWidth: "none", width: "auto" },
           a.reveal
             ? { color: a.reveal === "bad" ? LIGHT_TOKENS.badText : a.reveal === "ok" || n === C.good ? LIGHT_TOKENS.okText : markInk(n) }
-            : { background: fillOf(n), color: textOn(n), borderRadius: Math.max(4, k * 0.35), padding: `${Math.max(1, k * 0.1)}px ${H}px`, boxShadow: "0 1px 4px rgba(20,30,50,0.28)" },
+            : { background: fillOf(n), color: textOn(n), borderRadius: Math.max(4 / z, k * 0.35), padding: `${Math.max(1 / z, k * 0.1)}px ${H}px`, boxShadow: `0 ${1 / z}px ${4 / z}px rgba(20,30,50,0.28)` },
         );
         a.reveal && (G0 = k);
-        if (!b.rot) {
+        // in a picture that started larger: on its line within that view (askSpot)
+        if (sp) {
+          Object.assign(F, { left: `${100 * sp.at[0]}%`, top: `${100 * sp.at[1]}%`, fontSize: k, transform: `translate(${-100 * sp.x}%, ${-100 * sp.y}%) scale(${1 / Z})`, transformOrigin: `${100 * sp.x}% ${100 * sp.y}%`, transition: "transform var(--glide, 0s) cubic-bezier(0.4, 0, 0.2, 1)" });
+          sp.w && Object.assign(F, { width: sp.w, whiteSpace: "normal", textAlign: sp.x > 0.66 ? "right" : sp.x < 0.34 ? "left" : "center" });
+        } else if (!b.rot) {
           // the asked name (or its "?") beside its line, moved into the view when it does not fit there; the name in one line, or
           // in two, a little smaller or higher or lower where it would lie on the structure it names (its outlines, the circle
           // around it, else the ends of its line)
@@ -9596,15 +9799,23 @@ const areaShine = (src, ar, m, x, q, zs = 1) => {
 };
 // how many times larger the fingers have made the picture a mark is drawn in, in steps: not drawn anew with every move of theirs
 const Zoomed = React.createContext(1),
-  zoomStep = (z) => Math.max(1, Math.round(z * 2) / 2);
+  zoomStep = (z) => Math.max(1, Math.round(z * 2) / 2),
+  // the view a picture started with in its zoom window (useStartView), null: whole
+  PicStart = React.createContext(null);
+// the time for one round of structures that light up in turns (MarkGlow, the numbers of a question), s. q: { k: which of n, t: when the first
+// one starts }; all of them keep step, whenever they came
+const TURN = 4.8,
+  useTurn = (q) => useMemo(() => (q ? { animationDelay: `${((q.t - performance.now()) / 1000 + (q.k * TURN) / q.n).toFixed(3)}s` } : null), [q && q.k, q && q.n, q && q.t]);
 // what is marked pulses as a whole, in its own colour: over the picture lies the same picture once more, only its marked areas (lit:
 // [[shape, look]]) and these in stronger colours, and it comes and goes. So nothing is covered, every fibre and line in a structure
 // stays to be seen. shine: what of it shines beyond its edge (areaShine, for the present size), under it. place: where the picture lies in the part of it
-// that is on view (view), exactly as the one under it (none: that is all of it); dim: toned down in dark mode as that one
-function MarkGlow({ src, lit, place, view = [0, 0, 1, 1], shine: sh = null, dim = !0 }) {
+// that is on view (view), exactly as the one under it (none: that is all of it); dim: toned down in dark mode as that one; turn: it
+// lights up in its turn (useTurn)
+function MarkGlow({ src, lit, place, view = [0, 0, 1, 1], shine: sh = null, dim = !0, turn = null }) {
   const h = React.createElement,
     all = { position: "absolute", inset: 0 },
     zo = React.useContext(Zoomed),
+    tn = useTurn(turn),
     shine = sh && sh(zo),
     // its shine: soft beyond the edge, under the picture's own colours, and a little of it over them too: in a pale thin vessel these
     // alone would look grey within it
@@ -9616,7 +9827,7 @@ function MarkGlow({ src, lit, place, view = [0, 0, 1, 1], shine: sh = null, dim 
       );
   return h(
     "div",
-    { "aria-hidden": "true", "data-glow": "1", className: "ana-area-glow", style: { ...all, overflow: "hidden", pointerEvents: "none" } },
+    { "aria-hidden": "true", "data-glow": "1", className: turn ? "ana-turn" : "ana-area-glow", style: { ...all, overflow: "hidden", pointerEvents: "none", ...tn } },
     shine && glow("1"),
     lit.map(([clip, q, soft], i) =>
       h(
@@ -9646,6 +9857,8 @@ function LabeledImage({
   cursor: h,
   zs: zz = 1,
   area: ar = null,
+  // areas that light up one after the other: [{ ar, m: their mark, t: since when }]
+  turns: tu = null,
 }) {
   const y = labelsFor(s),
     b = useRef(null),
@@ -9670,7 +9883,14 @@ function LabeledImage({
     mk = useMemo(() => (cl === C.good ? MARKS.g : markOf(s, ar, mi)), [s, ark, mi, cl]),
     t = cl || mk.line,
     lit = useMemo(() => (ok && ar && ar.length && im.current && im.current.naturalWidth > 0 ? areaLit(s, ar, mk, S.w > 0 && y && y.w ? [S.w, (S.w * y.h) / y.w] : null) : []), [s, ark, S.w]),
-    glow = (place) => (lit.length ? React.createElement(MarkGlow, { key: "g" + ark, src: s, lit, place, view: x ? m : void 0, shine: y && y.w ? (z) => areaShine(s, ar, mk, S.w, y.h / y.w, zz * z) : null }) : null),
+    tuk = tu ? tu.map((q) => (q.ar || []).map((g) => g[0][0].join()).join("|")).join("~") : "",
+    tul = useMemo(() => (ok && tu && im.current && im.current.naturalWidth > 0 ? tu.map((q) => (q.ar ? areaLit(s, q.ar, q.m, S.w > 0 && y && y.w ? [S.w, (S.w * y.h) / y.w] : null) : [])) : []), [s, ok, tuk, S.w]),
+    glowOf = (key, lit, ar, mk, place, turn) => React.createElement(MarkGlow, { key, src: s, lit, place, turn, view: x ? m : void 0, shine: y && y.w ? (z) => areaShine(s, ar, mk, S.w, y.h / y.w, zz * z) : null }),
+    glow = (place) => (lit.length ? glowOf("g" + ark, lit, ar, mk, place) : tul.length ? tul.map((l, k) => (l.length ? glowOf("t" + k, l, tu[k].ar, tu[k].m, place, { k, n: tu.length, t: tu[k].t }) : null)) : null),
+    // in a picture that started larger: where the asked label stands in that view
+    v0 = React.useContext(PicStart),
+    spot = useMemo(() => (v0 && e && e.idx != null && y && y.w && y.labels[e.idx] && S.w ? askSpot(y, e, v0, S.w, r, ar) : null), [v0, s, e && e.idx, e && e.reveal, e && e.text, e && e.revealText, e && e.near && e.near.join(), S.w, ark]),
+    look = useMemo(() => (ar && ar.length && y && y.w && S.w ? JSON.stringify(lookOf(ar, e && e.idx != null && y.labels[e.idx] ? (y.labels[e.idx].a || [])[0] : null, x ? m : null, S.w, (S.w * y.h) / y.w)) : void 0), [s, ark, e && e.idx, S.w, x ? m.join() : ""]),
     pic = (st) => React.createElement("img", { ref: im, src: s, alt: "", decoding: "sync", draggable: !1, onLoad: () => setRdy(s), onError: () => setRdy(s), style: { display: "block", width: "100%", userSelect: "none", ...st } }),
     wait = ok ? null : React.createElement("div", { "aria-hidden": "true", "data-wait": "1", className: "ana-wait", style: { position: "absolute", inset: 0, borderRadius: 8, background: "rgba(91,107,128,0.16)", pointerEvents: "none" } }),
     B = React.createElement(
@@ -9746,16 +9966,16 @@ function LabeledImage({
             oid + "q",
             i && S.w > 0 ? [((a, b, R) => `M${a - R} ${b}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`)(i[0] * y.w, i[1] * y.h, (10 * y.w) / S.w / zz)] : [],
             [-y.w, -y.h, 3 * y.w, 3 * y.h],
-            wayLines([...lineWays(y.labels[e.idx]), ...bracketWays(y.labels[e.idx])], y, e.reveal === "bad" ? C.bad : e.reveal === "ok" ? C.good : t, 0.9, S.w ? lineThick(y, S.w) : void 0),
+            wayLines(spot ? [spot.P] : [...lineWays(y.labels[e.idx]), ...bracketWays(y.labels[e.idx])], y, e.reveal === "bad" ? C.bad : e.reveal === "ok" ? C.good : t, 0.9, S.w ? lineThick(y, S.w, zz) : void 0, 1.2 / zz),
           ),
         ),
-      React.createElement(LabelLayer, { data: y, w: S.w, h: S.h, mode: r, hl: o, quiz: e, color: t, onTap: l, view: x ? m : null, gone, zs: zz, area: ar, dot: i }),
+      React.createElement(LabelLayer, { data: y, w: S.w, h: S.h, mode: r, hl: o, quiz: e, color: t, onTap: l, view: x ? m : null, gone, zs: zz, area: ar, dot: i, spot }),
       // where a whole marked structure lies (cardArea, wholeArea), to zoom in on it (ZoomPane): nothing of this is seen
       ar &&
         ar.length > 0 &&
         React.createElement(
           "svg",
-          { key: "r" + ark, "data-area": "1", "aria-hidden": "true", viewBox: "0 0 1 1", preserveAspectRatio: "none", style: { position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden", pointerEvents: "none" } },
+          { key: "r" + ark, "data-area": "1", "data-look": look, "aria-hidden": "true", viewBox: "0 0 1 1", preserveAspectRatio: "none", style: { position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden", pointerEvents: "none" } },
           React.createElement("path", { d: ar.map((g) => areaPath(g)).join("") }),
         ),
       i &&
@@ -10151,8 +10371,9 @@ typeof document < "u" && ["gesturestart", "gesturechange"].forEach((t) => docume
 // a lesson picture that two fingers zoom in place (up to 4x); once zoomed one finger moves it, before that it scrolls
 // the page; a tap still does what the picture does (open it big), not right after a zoom or a move; the round arrow or pinching back
 // shows it whole. reset: another value shows it whole again (another card, picture or part of it; not the names). bar: with the row of
-// buttons under it (ZoomBar); round: its corners; what it shows may be a function of how many times larger it is
-function PinchPic({ reset: rs, bar, round: br, children: o }) {
+// buttons under it (ZoomBar); round: its corners; focus: it asks for a spot and starts larger where that is too small to be seen
+// (lookAhead); what it shows may be a function of how many times larger it is
+function PinchPic({ reset: rs, bar, round: br, focus: fz = !1, children: o }) {
   const [z, setZ] = useState({ s: 1, x: 0, y: 0 }),
     zr = useRef(z),
     box = useRef(null),
@@ -10176,6 +10397,7 @@ function PinchPic({ reset: rs, bar, round: br, children: o }) {
   useEffect(() => {
     setZ({ s: 1, x: 0, y: 0 });
   }, [rs]);
+  const st = useStartView(box, fz ? (P) => lookAhead(P, !0) : null, rs, zr, setZ);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -10253,7 +10475,7 @@ function PinchPic({ reset: rs, bar, round: br, children: o }) {
       ref: box,
       "data-pinch": "1",
       "data-pinch-s": z.s.toFixed(2),
-      "data-larger": on ? "1" : void 0,
+      "data-larger": z.s > st.op.current + 0.02 ? "1" : void 0,
       // the click that ends a zoom or a move does not open the picture (the button to show it whole always works)
       onClickCapture: (e) => {
         Date.now() < quiet.current && !(e.target.closest && e.target.closest("[data-pinch-reset]")) && (e.stopPropagation(), e.preventDefault());
@@ -10266,10 +10488,10 @@ function PinchPic({ reset: rs, bar, round: br, children: o }) {
         style: {
           transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})`,
           transformOrigin: "center center",
-          transition: gs.current ? "none" : "transform 0.18s ease-out",
+          ...st.move(gs.current),
         },
       },
-      React.createElement(Zoomed.Provider, { value: zoomStep(z.s) }, typeof o == "function" ? o(z.s) : o),
+      React.createElement(PicStart.Provider, { value: st.v }, React.createElement(Zoomed.Provider, { value: zoomStep(z.s) }, typeof o == "function" ? o(z.s) : o)),
     ),
     on &&
       !bar &&
@@ -10305,9 +10527,15 @@ function PinchPic({ reset: rs, bar, round: br, children: o }) {
   );
   return bar ? React.createElement(React.Fragment, null, pic, React.createElement(ZoomBar, { s: z.s, hint: _T("Zwei Finger oder + zum Zoomen"), out: () => by(1 / 1.6), more: () => by(1.6), whole: () => setZ({ s: 1, x: 0, y: 0 }) })) : pic;
 }
-// "+" in a picture that asks for a spot (its ring, else the "?"): how it has to lie, M times as large, for that spot to come to the
-// middle; P: the frame it lies in, w: how it lies now. Null: it asks for none
+// "+" in a picture that asks for a spot (its marked area, a ring, else the "?"): how it has to lie, M times as large, for that spot to
+// come to the middle; P: the frame it lies in, w: how it lies now. Null: it asks for none
 const spotMid = (P, M, w) => {
+  const A = P && P.querySelector("[data-look]"),
+    I = A && P.querySelector("[data-limg]");
+  if (I && P.querySelector("[data-zf]")) {
+    const [x0, y0, x1, y1] = JSON.parse(A.dataset.look).p;
+    return [-M * ((x0 + x1) / 2 - 0.5) * I.offsetWidth, -M * ((y0 + y1) / 2 - 0.5) * I.offsetHeight];
+  }
   const z = P && (P.querySelector('[data-zf="2"]') || P.querySelector("[data-zf]"));
   if (!z) return null;
   let T = { a: w.s, e: w.x, f: w.y };
@@ -10568,21 +10796,28 @@ const wholeArea = (src, li) => {
     G = A ? [li, ...(A.p[li] || [])].map((k) => A.a[k]).filter((g, j) => g && g.length && (!j || !areaWithin(g, own))) : [];
   return G.length ? G : null;
 };
+// the place of a picture that starts larger at a tiny structure (lookAhead; h: how high a picture is there at most): a flat one in the middle
+// of a higher one, not in a low strip
+const roomFor = (src, ar, cr, h) => (ar && tinyIn(src, ar, cr, 360, h) ? { display: "grid", alignItems: "center", minHeight: Math.round(0.78 * h) } : void 0);
 function QuizPlate({ plate: s, mark: r, reveal: e = !1, height: t = 260, showDot: a = !0, lang: n, revealText: i, zs: zz = 1 }) {
   const l = labelsFor(s.src),
     cr = l && r && r.li != null ? focusRect(l, r.li, r.a) : null,
     ar = l && r && r.li != null && a ? wholeArea(s.src, r.li) : null;
   return l && r && r.li != null
-    ? React.createElement(LabeledImage, {
-        src: s.src,
-        mode: "off",
-        maxHeight: t,
-        quiz: { idx: r.li, reveal: e, lang: n, revealText: i },
-        dot: a && !ar ? r.a : null,
-        area: ar,
-        crop: cr,
-        zs: zz,
-      })
+    ? React.createElement(
+        "div",
+        { style: roomFor(s.src, ar, cr, t) },
+        React.createElement(LabeledImage, {
+          src: s.src,
+          mode: "off",
+          maxHeight: t,
+          quiz: { idx: r.li, reveal: e, lang: n, revealText: i },
+          dot: a && !ar ? r.a : null,
+          area: ar,
+          crop: cr,
+          zs: zz,
+        }),
+      )
     : React.createElement(BlindImage, { src: s.src, mark: r, height: t });
 }
 function OldAtlasView({ plates: s, lesson: r, itemId: o, color: e, height: t = 270 }) {
@@ -14137,29 +14372,6 @@ function makePairs(L, how) {
       }
     : null;
 }
-// the wrong name in a picture: four to six names of the lesson stand at their lines, one of them is another structure's
-// (chips: li the label, t the name shown). The names stand in readable size, so only as many as have room beside each other
-// on a phone
-const CHIP_K = 11.5,
-  CHIP_W = 338,
-  chipBoxes = (d, crop, names, maxH = 300) => {
-    const [cx, cy, cw, ch] = crop || [0, 0, 1, 1],
-      g = (cw * d.w) / (ch * d.h),
-      W = Math.min(CHIP_W, maxH * g),
-      H = W / g,
-      X = (x) => ((x - cx) / cw) * W,
-      Y = (y) => ((y - cy) / ch) * H;
-    return names.map(({ li, t }) => {
-      const b = d.labels[li],
-        w = labelTextW(t, CHIP_K) + 14,
-        h = CHIP_K * 1.13 + 9,
-        [bx, by, bw, bh] = b.b,
-        y = Y(by + bh / 2),
-        l0 = b.al === "r" ? X(bx + bw) - w : b.al === "l" ? X(bx) : X(bx + bw / 2) - w / 2,
-        l = Math.max(1, Math.min(W - w - 1, l0));
-      return { li, t, l, r: l + w, t0: y - h / 2, b0: y + h / 2, W, H, tips: (b.a || []).map((q) => [X(q[0]), Y(q[1])]) };
-    });
-  };
 // the text of one card names the other structure ("Oberer Teil des Hüftbeins"): near relatives, a part and its whole
 const tells = (x, y) => {
   const f = (x.fact || "").toLowerCase();
@@ -14168,6 +14380,78 @@ const tells = (x, y) => {
     return b.length >= 5 && f.includes(b);
   });
 };
+// ---- the wrong name: at four structures of a picture stand the numbers 1 to 4, under it their names, and one of these is another
+// structure's. (As little boxes in the picture, as it was first, the names covered it, and which spot they meant was hard to see.) ----
+// the colours of the numbers: those of the marks (MARKS) and one more
+const ERR_MARKS = [MARKS.b, MARKS.g, MARKS.o, { line: "#008C9E", ink: "#00626F", tint: "#B5E6EC", night: "#3CC3D4", nightInk: "#93DFE9" }],
+  // half the size of a number, px (in a wide frame)
+  ERR_R = [11, 14],
+  // the frame the structures are chosen for: a phone's (the picture itself: errView once more, for the frame it really has)
+  ERR_FRAME = [343, 270],
+  // how large the picture is shown at most
+  ERR_MAX = 3.5,
+  // the picture (src; crop: the part of it shown) in a frame of fw x fh px, larger where the structures of J ({ li: the label, a: the end
+  // of its line }) lie close together, so that all of them and their numbers are in view. S: the places of the numbers and their lines
+  // (parts of the picture), r: half their size, pw: how wide the whole picture is laid out, bad: what is not clear in it (0: nothing). rough: without the numbers
+  errView = (src, crop, J, fw, fh, rough) => {
+    const d = labelsFor(src),
+      [cx, cy, cw, ch] = crop || [0, 0, 1, 1],
+      g = (cw * d.w) / (ch * d.h),
+      w0 = Math.min(fw, fh * g, crop ? 1e9 : d.w),
+      h0 = w0 / g,
+      pw = w0 / cw,
+      ph = h0 / ch,
+      at = ([x, y]) => [(x - cx) * pw, (y - cy) * ph],
+      I = J.map(({ li, a }) => {
+        const [x, y] = at(a),
+          G = (wholeArea(src, li) || []).flat().map((p) => p.map(at)),
+          X = [x, ...G.flatMap((p) => p.map((q) => q[0]))],
+          Y = [y, ...G.flatMap((p) => p.map((q) => q[1]))];
+        // (of a large structure what lies around the end of the line)
+        return { x, y, G, li, a, b: [Math.max(x - 40, Math.min(...X)), Math.max(y - 40, Math.min(...Y)), Math.min(x + 40, Math.max(...X)), Math.min(y + 40, Math.max(...Y))] };
+      }),
+      B = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...I.map((i) => i.b[k]))),
+      R = ERR_R[fw > 520 ? 1 : 0],
+      M = 2 * R + 14,
+      z0 = Math.min(ERR_MAX, (fw - 2 * M) / Math.max(1, B[2] - B[0]), (fh - 2 * M) / Math.max(1, B[3] - B[1])),
+      v = lookAt(B, z0 < 1.08 ? 1 : z0, w0, h0, fw, fh, crop),
+      z = v.s,
+      [l, t] = at(v.win),
+      [W, H] = [v.win[2] * pw * z, v.win[3] * ph * z],
+      to = ([x, y]) => [(x - l) * z, (y - t) * z],
+      E = I.map((i) => ({ i, e: to([i.x, i.y]), G: i.G.map((p) => p.map(to)) })),
+      // too small to be seen well, or the ends of two lines too close to each other
+      bad =
+        E.reduce((s, { G }) => s + Math.max(0, 13 - Math.sqrt(G.reduce((a, p) => a + polySize(p), 0))) / 7, 0) +
+        E.reduce((s, p, j) => s + E.slice(j + 1).reduce((a, q) => a + Math.max(0, 34 - Math.hypot(p.e[0] - q.e[0], p.e[1] - q.e[1])) / 14, 0), 0);
+    if (rough) return { bad };
+    const O = boxSpots(
+        E.map(({ i, e, G }) => {
+          const w = wayOut(d.labels[i.li], i.a, d.h / d.w) || { P: [i.a], on: i.a },
+            P = w.P.map((p) => to(at(p)));
+          return { P: P.length > 1 ? P : [e, to(at(w.on))], on: to(at(w.on)), G };
+        }),
+        W,
+        H,
+        R,
+      ),
+      of = ([x, y]) => [v.win[0] + x / z / pw, v.win[1] + y / z / ph];
+    return { ...v, pw, r: R, bad: bad + O.bad, S: O.S.map(({ at, P }) => ({ at: of(at), P: P.map(of), px: at })) };
+  },
+  // two structures are told apart on a picture: neither line ends in the other one, and neither lies mostly in the other
+  errApart = (src, p, q) => {
+    const [P, Q] = [p, q].map((x) => (wholeArea(src, x.li) || []).flat()),
+      share = (A, B) => {
+        const z = A.reduce((a, b) => (b.length > a.length ? b : a), []),
+          n = z.length,
+          S = Array.from({ length: 18 }, (_, k) => [z[Math.floor((k * n) / 18)], z[Math.floor((k * n) / 18 + n / 3) % n]])
+            .map(([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
+            .filter((c) => inArea(A, ...c));
+        return S.length ? S.filter((c) => inArea(B, ...c)).length / S.length : 0;
+      };
+    return P.length > 0 && Q.length > 0 && !inArea(Q, ...p.a) && !inArea(P, ...q.a) && share(P, Q) < 0.3 && share(Q, P) < 0.3;
+  };
+// (chips: li the label, a the end of its line, t the name shown, in the order of the numbers)
 function makeErrorQuestion(L) {
   const P = platesFor(L.id),
     M = quizMarksFor(L.id) || {},
@@ -14177,21 +14461,28 @@ function makeErrorQuestion(L) {
     const m = M[i.id],
       pl = m && m.li != null && P[Math.min(m.i || 0, P.length - 1)],
       d = pl && labelsFor(pl.src),
-      b = d && d.w && d.labels[m.li];
-    b && b.k === "l" && !b.rot && bareLabel(i.la).length <= 30 && (by.get(pl) || (by.set(pl, []), by.get(pl))).push({ i, li: m.li, a: m.a || (b.a || [])[0], t: bareName(i.la, "la") });
+      b = d && d.w && d.labels[m.li],
+      a = b && (m.a || (b.a || [])[0]);
+    a && b.k === "l" && bareLabel(i.la).length <= 40 && wholeArea(pl.src, m.li) && (by.get(pl) || (by.set(pl, []), by.get(pl))).push({ i, li: m.li, a, t: bareName(i.la, "la") });
   });
+  let poor = null;
   for (const [pl, own] of shuffle([...by])) {
     if (own.length < 4) continue;
     const d = labelsFor(pl.src),
       tip = (e, li) => {
         const T = pointTarget(pl.src, li);
-        return !!(e.a && T && T.areas.some((g) => g.filter((w) => inPoly(w, e.a[0], e.a[1])).length % 2 === 1));
+        return !!(T && T.areas.some((g) => inArea(g, e.a[0], e.a[1])));
       },
       // the labels of the picture by their names: would this name be right at the spot of e too
-      covers = (h, e) => d.labels.some((b, k) => orLa(b) && sameToks(allToks(orLa(b)), allToks(orLa(h))) && tip(e, k));
+      covers = (h, e) => d.labels.some((b, k) => orLa(b) && sameToks(allToks(orLa(b)), allToks(orLa(h))) && tip(e, k)),
+      known = new Map(),
+      apart = (x, y) => {
+        const k = x.li < y.li ? x.li + "-" + y.li : y.li + "-" + x.li;
+        return (known.has(k) || known.set(k, errApart(pl.src, x, y)), known.get(k));
+      };
     for (const e of shuffle(own)) {
       const crop = focusRect(d, e.li, e.a),
-        near = own.filter((x) => x !== e && x.li !== e.li && (!crop || crop.members.has(x.li)));
+        near = own.filter((x) => x !== e && x.li !== e.li && x.t !== e.t && (!crop || crop.members.has(x.li)) && apart(x, e));
       if (near.length < 3) continue;
       const kd = kindOf(e.i),
         tw = placeTwins(M[e.i.id], P, e.i),
@@ -14207,20 +14498,28 @@ function makeErrorQuestion(L) {
           (!kd || !kindOf(h) || kindOf(h) === kd) &&
           !covers(h, e),
         D = pickD([...L.items.filter(okW), ...siblingItems(L, e.i).filter(okW).map((h) => ({ ...h, __pen: 0.6 })), ...kinNear(e.i, L).filter(okW)], e.i, (h) => h.la, 5);
-      for (const h of D) {
-        // the wrong name's own label stays without a name
-        const nm = bareName(h.la, "la"),
-          B = chipBoxes(d, crop, [{ li: e.li, t: nm }, ...shuffle(near.filter((x) => orLa(x.i) !== orLa(h) && x.t.toLowerCase() !== nm.toLowerCase())).map((x) => ({ li: x.li, t: x.t }))]),
-          S = [B[0]],
-          free = (p, q) => p.r + 3 < q.l || q.r + 3 < p.l || p.b0 + 2 < q.t0 || q.b0 + 2 < p.t0,
-          over = (p, q) => q.tips.some(([x, y]) => x > p.l - 2 && x < p.r + 2 && y > p.t0 - 2 && y < p.b0 + 2);
-        for (const p of B.slice(1)) S.length < 6 && S.every((q) => q.li !== p.li && q.t !== p.t && free(p, q) && !over(p, q) && !over(q, p)) && S.push(p);
-        if (S.length < 4 || over(S[0], S[0])) continue;
-        return {
+      if (!D.length) continue;
+      // some groups of three others by chance, those first that are seen best
+      const sets = new Map();
+      for (let k = 0; k < 24; k++) {
+        const S = [e];
+        for (const x of shuffle(near)) S.length < 4 && S.every((y) => y === e || (y.t !== x.t && apart(x, y))) && S.push(x);
+        const id = S.map((x) => x.li).sort().join();
+        S.length === 4 && !sets.has(id) && sets.set(id, { S, bad: errView(pl.src, crop, S, ...ERR_FRAME, !0).bad });
+      }
+      for (const { S } of [...sets.values()].sort((a, b) => a.bad - b.bad).slice(0, 4)) {
+        // (the wrong name is none of the structures with a number)
+        const h = D.find((h) => S.every((x) => orLa(x.i) !== orLa(h) && x.t.toLowerCase() !== bareName(h.la, "la").toLowerCase()));
+        if (!h) continue;
+        const v = errView(pl.src, crop, S, ...ERR_FRAME),
+          nm = bareName(h.la, "la");
+        let row = 0,
+          top = -99;
+        const q = () => ({
           kind: "error",
           lesson: L,
           item: e.i,
-          prompt: _T("Ein Name im Bild ist falsch. Welcher?"),
+          prompt: _T("Ein Name ist falsch. Welcher?"),
           sub: _T("Tippe ihn an."),
           showFig: !1,
           options: [],
@@ -14228,14 +14527,21 @@ function makeErrorQuestion(L) {
           crop,
           bad: e.li,
           wrong: nm,
-          chips: S.map((p) => ({ li: p.li, t: p.t })).sort((p, q) => p.li - q.li),
+          // numbered as one reads: line by line
+          chips: S.map((x, k) => ({ li: x.li, a: x.a, t: x === e ? nm : x.t, c: v.S[k].px }))
+            .sort((a, b) => a.c[1] - b.c[1])
+            .map((x) => (x.c[1] - top > 26 && (row++, (top = x.c[1])), { ...x, row }))
+            .sort((a, b) => a.row - b.row || a.c[0] - b.c[0])
+            .map(({ li, a, t }) => ({ li, a, t })),
           explain: _T("„{0}“ ist falsch. An dieser Stelle liegt: {1}.", nm, bothNames(e.i)),
           again: () => makeErrorQuestion(L),
-        };
+        });
+        if (v.bad < 0.6) return q();
+        (!poor || v.bad < poor.bad) && (poor = { bad: v.bad, q });
       }
     }
   }
-  return null;
+  return poor && poor.bad < 2.2 ? poor.q() : null;
 }
 // a statement on a structure, true or made false with what belongs to another one: its description, its function, nerve,
 // origin or insertion, a number, what lies in or passes through it. head: the structure or the question, cap: what is told (nerve,
@@ -20631,14 +20937,19 @@ function FigureQuizScreen({ src: s, onExit: r, onFinish: o }) {
           "div",
           { style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 4, marginBottom: 10 } },
           React.createElement(ZoomPane, { focus: !0, key: a }, (E) =>
-            React.createElement(LabeledImage, {
-              src: s,
-              mode: "off",
-              maxHeight: quizPicH(280, wd, wh),
-              crop: focusRect(labelsFor(s), m.idx),
-              quiz: { idx: m.idx, reveal: h ? (y ? "ok" : "bad") : !1 },
-              zs: E,
-            }),
+            React.createElement(
+              "div",
+              { style: roomFor(s, wholeArea(s, m.idx), focusRect(labelsFor(s), m.idx), quizPicH(280, wd, wh)) },
+              React.createElement(LabeledImage, {
+                src: s,
+                mode: "off",
+                maxHeight: quizPicH(280, wd, wh),
+                crop: focusRect(labelsFor(s), m.idx),
+                quiz: { idx: m.idx, reveal: h ? (y ? "ok" : "bad") : !1 },
+                area: wholeArea(s, m.idx),
+                zs: E,
+              }),
+            ),
           ),
         ),
       ],
@@ -30922,7 +31233,7 @@ function FlashScreen({ cards: s, title: r, color: o, dark: e, onExit: t, onFinis
                 "div",
                 { style: { marginBottom: 10 }, onClick: H === "real" ? (D) => D.stopPropagation() : void 0 },
                 H === "blind"
-                  ? zp(React.createElement(PinchPic, { bar: !0, reset: d }, (E) => React.createElement(QuizPlate, { plate: z[Math.min(F.i, z.length - 1)], mark: F, height: vH(330), zs: E })))
+                  ? zp(React.createElement(PinchPic, { bar: !0, reset: d, focus: !0 }, (E) => React.createElement(QuizPlate, { plate: z[Math.min(F.i, z.length - 1)], mark: F, height: vH(330), zs: E })))
                   : H === "real"
                     ? React.createElement(RealModel3D, {
                         file: w.file,
@@ -32074,20 +32385,109 @@ function LearnScreen({ lesson: s0, unit: r, onExit: o, onQuiz: e, done: dn = !1,
       )
     : React.createElement(ConceptLearn, { lesson: s, unit: r, onExit: o, onQuiz: e, done: dn });
 }
+// a picture that asks for a spot and is to start larger: a long narrow one, as wide as its place allows (NARROW), and every one whose
+// structure would be too small to be seen (SMALL: f: so large it should be, the side of a square of that size in px; only where that
+// makes it min times larger, and at most max times). P: the frame it lies in; small: only the second. Null: it starts whole; undefined: it is not laid out yet
+const NARROW = { asp: 1.3, min: 1.2, max: 1.9 },
+  SMALL = { f: 17, min: 1.5, max: 3.5 },
+  // (the second alone: for the asked structure, q: lookOf, in a picture laid out w x h px in a frame of fw x fh px)
+  closeTo = (q, w, h, fw, fh) => {
+    const by = (b, f) => Math.min(SMALL.max, SMALL.f / Math.max(0.5, f), (fw - 80) / Math.max(1, (b[2] - b[0]) * w), (fh - 64) / Math.max(1, (b[3] - b[1]) * h)),
+      z0 = by(q.b, q.f),
+      z1 = by(q.p, q.g),
+      // (one that lies at several places far apart: the one the line leads to)
+      [b, z] = z0 * q.f < 11 && z1 > 1.2 * z0 ? [q.p, z1] : [q.b, z0];
+    return z >= SMALL.min ? lookAt([b[0] * w, b[1] * h, b[2] * w, b[3] * h], z, w, h, fw, fh, q.c) : null;
+  },
+  lookAhead = (P, small) => {
+    const L = P.querySelector("[data-limg]"),
+      w = L ? L.offsetWidth : 0,
+      h = L ? L.offsetHeight : 0,
+      A = P.querySelector("[data-look]"),
+      [fw, fh] = [P.clientWidth, P.clientHeight];
+    // (the names of the picture come a moment after it)
+    if (!w || !P.querySelector("[data-zf]")) return void 0;
+    const q = A && JSON.parse(A.dataset.look),
+      v = q && closeTo(q, w, h, fw, fh);
+    if (v || small || h / w < NARROW.asp) return v;
+    const R = L.getBoundingClientRect(),
+      k = R.width / w || 1,
+      B = [...P.querySelectorAll("[data-zf], [data-area] path")].map((g) => g.getBoundingClientRect()).filter((g) => g.width > 0),
+      b = [Math.min(...B.map((g) => g.left)) - R.left, Math.min(...B.map((g) => g.top)) - R.top, Math.max(...B.map((g) => g.right)) - R.left, Math.max(...B.map((g) => g.bottom)) - R.top].map((v) => v / k),
+      z = Math.min(NARROW.max, fw / w, (fh - 24) / Math.max(1, b[3] - b[1]));
+    return z >= NARROW.min ? lookAt(b, z, w, h, fw, fh, q && q.c) : null;
+  };
+// how a zoom window (its frame: box) starts: find(P) says how its picture is to lie in it (lookAt; null: whole, as it is; undefined: ask again
+// with the next frame). It is seen whole for a moment and then comes closer by itself: so one sees where the view lies in it (less motion wished: at
+// once). key: another value, another start; now, set: how it lies. v: that view, known before it is reached (what stands in it has its place from the
+// beginning), on: since when it is there or on its way (0: not yet), op: how many times as large it is then, slow: until when it is on its way
+function useStartView(box, find, key, now, set) {
+  const [v, setV] = useState(null),
+    [on, setOn] = useState(0),
+    op = useRef(1),
+    slow = useRef(0),
+    fr = useRef(find);
+  fr.current = find;
+  useEffect(() => {
+    (setV(null), setOn(0), (op.current = 1));
+    if (!fr.current) return;
+    let id = 0,
+      T = 0,
+      k = 0,
+      at = null,
+      q = null,
+      im = null;
+    const calm = typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
+      size = (P) => P.clientWidth + "x" + P.clientHeight,
+      start = () => {
+        // (not if it was made larger in the meantime)
+        now.current.s === 1 && ((op.current = q.s), (slow.current = calm ? 0 : Date.now() + 750), q.s > 1 && set({ s: q.s, x: q.x, y: q.y }));
+        setOn(performance.now());
+      },
+      soon = () => (T = setTimeout(start, calm || q.s < 1.02 ? 0 : 320)),
+      go = () => {
+        const P = box.current;
+        if (!P) return;
+        q = fr.current(P);
+        if (q === void 0) return void (k++ < 60 && (id = requestAnimationFrame(go)));
+        if (!q) return;
+        ((at = size(P)), setV(q), (im = P.querySelector("[data-limg] img")));
+        im && !im.complete ? im.addEventListener("load", soon, { once: !0 }) : soon();
+      },
+      // turned or made wider: the same view in the new size, as long as it was not moved
+      ro =
+        typeof ResizeObserver < "u" &&
+        new ResizeObserver(() => {
+          const P = box.current,
+            w = now.current;
+          if (!P || !at || size(P) === at) return;
+          at = size(P);
+          const still = Math.abs(w.s - q.s) < 0.01 && Math.abs(w.x - q.x) < 2 && Math.abs(w.y - q.y) < 2,
+            n = fr.current(P);
+          n && ((q = n), setV(n), still && ((op.current = n.s), set({ s: n.s, x: n.x, y: n.y })));
+        });
+    go();
+    ro && box.current && ro.observe(box.current);
+    return () => {
+      (cancelAnimationFrame(id), clearTimeout(T), im && im.removeEventListener("load", soon), ro && ro.disconnect());
+    };
+  }, [key, !!find]);
+  // how it moves (still: a finger moves it). --glide: what keeps its size in it (the "?", a number) changes as slowly
+  return { v, on, op, move: (still) => ((s) => ({ transition: still ? "none" : s ? "transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)" : "transform 0.18s ease-out", "--glide": still ? "0s" : s ? "0.7s" : "0.18s" }))(Date.now() < slow.current) };
+}
 // zoom for quiz pictures: two fingers (or + / -) zoom, one finger moves the zoomed picture;
 // with onTap a short tap is the answer, without it a double tap zooms. focus: the picture asks for a spot (the "?", its
-// ring or its lit area); a long narrow one then starts larger, around that spot, as wide as its place allows (NARROW)
-const NARROW = { asp: 1.3, min: 1.2, max: 1.9 };
-function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o }) {
+// ring or its lit area) and starts larger where that is too small to be seen, or the picture long and narrow (lookAhead; "small": only
+// the first). start: how else it starts (find: useStartView). What it shows may be a function: of how many times larger it is, how it
+// started and since when it lies that way
+function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, start: fs = null, children: o }) {
   const [e, t] = useState({ s: 1, x: 0, y: 0 }),
     a = useRef(null),
     n = useRef(e),
     i = useRef(new Map()),
     l = useRef(null),
     d = useRef(0),
-    q = useRef({ t: 0, x: 0, y: 0 }),
-    // how much larger it opened by itself: what is marked pulses up to there, made larger than that it rests
-    op = useRef(1);
+    q = useRef({ t: 0, x: 0, y: 0 });
   n.current = e;
   const c = (k, x, y) => {
       const g = a.current,
@@ -32181,38 +32581,16 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
   }, []),
     useEffect(() => {
       t({ s: 1, x: 0, y: 0 });
-    }, [r]),
-    // (after the reset above, which would undo it)
-    useEffect(() => {
-      if (!fz) return;
-      let id = 0,
-        k = 0;
-      const go = () => {
-        const P = a.current,
-          L = P && P.querySelector("[data-limg]"),
-          w = L ? L.offsetWidth : 0,
-          Z = P ? [...P.querySelectorAll("[data-zf], [data-area] path")] : [];
-        if (!P) return;
-        // the names of the picture come a moment after it
-        if (!w || !P.querySelector("[data-zf]")) return void (k++ < 30 && (id = requestAnimationFrame(go)));
-        if (n.current.s !== 1 || L.offsetHeight / w < NARROW.asp) return;
-        const R = P.getBoundingClientRect(),
-          B = Z.map((g) => g.getBoundingClientRect()).filter((g) => g.width > 0),
-          x0 = Math.min(...B.map((g) => g.left)),
-          x1 = Math.max(...B.map((g) => g.right)),
-          y0 = Math.min(...B.map((g) => g.top)),
-          y1 = Math.max(...B.map((g) => g.bottom)),
-          z = Math.min(NARROW.max, P.clientWidth / w, (P.clientHeight - 24) / Math.max(1, y1 - y0));
-        z >= NARROW.min && ((op.current = z), t(c(z, -z * ((x0 + x1) / 2 - R.left - R.width / 2), -z * ((y0 + y1) / 2 - R.top - R.height / 2))));
-      };
-      return (go(), () => cancelAnimationFrame(id));
-    }, []));
+    }, [r]));
+  // (after the reset above, which would undo it. op: what is marked pulses up to there, made larger than that it rests)
+  const st = useStartView(a, fs || (fz ? (P) => lookAhead(P, fz === "small") : null), `${r}|${fz}`, n, t),
+    op = st.op;
   // "+" with an asked spot in the picture (the ring, else the "?"): zoom onto it, it comes to the middle as far as the
   // picture allows; without one, into the middle
   const zin = () => {
     const w = n.current,
       M = Math.min(4, w.s * 1.6),
-      q = fz && spotMid(a.current, M, w);
+      q = (fz || fs) && spotMid(a.current, M, w);
     q ? t(c(M, ...q)) : h({ x: 0, y: 0 }, M);
   };
   return React.createElement(
@@ -32238,10 +32616,10 @@ function ZoomPane({ onTap: s, reset: r, tap: f = !0, focus: fz = !1, children: o
           style: {
             transform: `translate(${e.x}px, ${e.y}px) scale(${e.s})`,
             transformOrigin: "center center",
-            transition: l.current ? "none" : "transform 0.18s ease-out",
+            ...st.move(l.current),
           },
         },
-        typeof o == "function" ? o(e.s) : o,
+        React.createElement(PicStart.Provider, { value: st.v }, typeof o == "function" ? o(e.s, st.v, st.on) : o),
       ),
     ),
     React.createElement(ZoomBar, {
@@ -32331,7 +32709,7 @@ function PointImage({ q: s, color: r, onResult: o, done: e, init: it = null, hei
   return React.createElement(
     "div",
     { style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 6, margin: "10px 0" } },
-    React.createElement(ZoomPane, { onTap: y, reset: e, tap: !e }, (b) =>
+    React.createElement(ZoomPane, { onTap: y, reset: e, tap: !e, focus: e ? "small" : !1 }, (b) =>
       d
         ? React.createElement(
             LabeledImage,
@@ -32706,102 +33084,132 @@ function PairsAnswer({ q: s, color: r0, done: e, onResult: o }) {
     (e ? L : R).map((k, i) => tile("r", k, i)),
   );
 }
-// the wrong name in a picture: the names stand at their lines as little boxes in readable size; a tap on one is the answer.
-// Afterwards the right name stands at the place, with its line
-function ErrorImage({ q: s, color: r, done: e, onResult: o, height: ht = 300 }) {
-  const [pick, setPick] = useState(null),
-    d = labelsFor(s.plate.src),
-    tap = (x, y, el) => {
-      if (e || !el) return;
-      let b = null;
-      el.querySelectorAll("[data-chip]").forEach((n) => {
-        const g = n.getBoundingClientRect(),
-          dx = Math.max(0, g.left - x, x - g.right),
-          dy = Math.max(0, g.top - y, y - g.bottom),
-          v = Math.hypot(dx, dy);
-        v <= 14 && (!b || v < b.v) && (b = { v, li: +n.dataset.chip });
-      });
-      if (!b) return;
-      setPick(b.li);
-      const c = s.chips.find((k) => k.li === b.li);
-      o(b.li === s.bad, b.li === s.bad ? null : { note: _T("„{0}“ steht richtig.", c.t) + " " + s.explain });
-    };
-  if (!d) return null;
-  return React.createElement(
-    "div",
-    { "data-error-q": "1", style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 6, margin: "10px 0" } },
-    React.createElement(ZoomPane, { onTap: tap, tap: !1 }, (z) =>
-      React.createElement(
-        LabeledImage,
-        {
-          src: s.plate.src,
-          mode: "off",
-          color: C.good,
-          maxHeight: ht,
-          crop: s.crop,
-          cursor: "default",
-          quiz: e ? { idx: s.bad, reveal: !0, revealText: s.item.la } : null,
-          zs: z,
-        },
-        s.chips.map(({ li, t }) => {
-          if (e && li === s.bad) return null;
-          const b = d.labels[li],
-            [x, y, w, h] = b.b,
-            // on the light ground of the picture, in dark mode too
-            T = e && pick === li ? { bg: "#FBE4E4", bd: C.bad, tx: "#A82525" } : { bg: C.dim ? "#FFFDF6" : "#fff", bd: "#C3CBD9", tx: "#1E2836" },
-            // the box ends at its line, moved into the picture where it would not fit (as in chipBoxes)
-            [cx, , cw] = s.crop || [0, 0, 1, 1];
-          return React.createElement(ChipName, { key: li, li, t, at: b.al === "r" ? x + w : b.al === "l" ? x : x + w / 2, y: y + h / 2, al: b.al, l: cx, r: cx + cw, T, z, test: li === s.bad });
-        }),
-      ),
-    ),
-  );
-}
-// one of those names: placed once its width is known
-function ChipName({ li, t, at, y, al, l, r, T, z, test }) {
-  const ref = useRef(null),
-    [dx, setDx] = useState(null);
-  useLayoutEffect(() => {
-    const e = ref.current,
-      P = e && e.offsetParent;
-    if (!P) return;
-    const W = P.clientWidth,
-      w = e.offsetWidth / z,
-      x0 = at * W - (al === "r" ? w : al === "l" ? 0 : w / 2);
-    setDx(Math.max(l * W + 1, Math.min(r * W - w - 1, x0)));
-  }, [t, at, z]);
+// a number of that question, in the picture and before a name. turn: it grows a little when its structure lights up
+function NumDot({ n, c, size = 24, turn: q = null }) {
+  const t = useTurn(q);
   return React.createElement(
     "span",
     {
-      ref,
-      role: "button",
-      tabIndex: 0,
-      "aria-label": t,
-      "data-chip": li,
-      "data-chip-bad": test && typeof window < "u" && window.__anaTest ? "1" : void 0,
-      className: "ana-body",
+      className: "ana-display" + (q ? " ana-turn-num" : ""),
       style: {
-        position: "absolute",
-        left: dx == null ? 0 : dx,
-        top: `${y * 100}%`,
-        visibility: dx == null ? "hidden" : "visible",
-        transform: `translateY(-50%) scale(${1 / z})`,
-        transformOrigin: "left center",
-        padding: "3px 6px",
-        fontSize: CHIP_K,
-        lineHeight: 1.13,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        boxSizing: "border-box",
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        border: "1.5px solid #fff",
+        background: fillOf(c),
+        color: textOn(c),
+        fontSize: Math.round(size * 0.6),
         fontWeight: 700,
-        whiteSpace: "nowrap",
-        color: T.tx,
-        background: T.bg,
-        border: `1.5px solid ${T.bd}`,
-        borderRadius: 7,
-        boxShadow: "0 1px 4px rgba(20,30,50,0.22)",
-        cursor: "pointer",
-        zIndex: 3,
+        lineHeight: 1,
+        boxShadow: "0 1px 3px rgba(20,30,50,0.35)",
+        ...t,
       },
     },
-    t,
+    n,
+  );
+}
+// what has no part in the answer any more
+const ERR_REST = "#748094";
+// its picture (errView): the numbers on the lines of the four structures, which light up one after the other, each with its number. After the
+// answer only the asked one is lit, with its right name; the other numbers stay, without their colours
+function ErrorPicture({ q: s, done: e, height: ht }) {
+  const src = s.plate.src,
+    d = labelsFor(src),
+    k = s.chips.findIndex((c) => c.li === s.bad),
+    // (they begin once the numbers are there)
+    first = (v, on) => on + (v.s > 1.02 ? 800 : 300);
+  return d
+    ? React.createElement(
+        "div",
+        { "data-error-q": "1", style: { background: C.pic, borderRadius: 16, border: `1.5px solid ${C.line}`, padding: 6, margin: "10px 0" } },
+        React.createElement(ZoomPane, { start: (P) => (P.clientWidth ? errView(src, s.crop, s.chips, P.clientWidth, P.clientHeight) : void 0) }, (z, v, on) =>
+          React.createElement(
+            "div",
+            { style: { display: "grid", alignItems: "center", minHeight: ht } },
+            React.createElement(
+              LabeledImage,
+              {
+                src,
+                mode: "off",
+                color: e ? C.good : null,
+                maxHeight: ht,
+                crop: s.crop,
+                zs: z,
+                quiz: e ? { idx: s.bad, reveal: !0, revealText: bareName(s.item.la, "la"), near: v && v.S[k].at, off: v && v.S.filter((q, i) => i !== k).map((q) => q.at), r: v && v.r } : null,
+                area: e ? wholeArea(src, s.bad) : null,
+                turns: !e && on ? s.chips.map((c, i) => ({ ar: wholeArea(src, c.li), m: ERR_MARKS[i], t: first(v, on) })) : null,
+              },
+              on ? React.createElement(ErrorNums, { v, d, z, t: first(v, on), but: e ? k : -1 }) : null,
+            ),
+          ),
+        ),
+      )
+    : null;
+}
+// the numbers in it and their lines (but: not this one). Made smaller than it started, they get a little smaller too, so as not to lie on each other
+function ErrorNums({ v, d, z, t, but }) {
+  const done = but >= 0,
+    col = (i) => (done ? ERR_REST : ERR_MARKS[i].line);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(
+      "svg",
+      { viewBox: `0 0 ${d.w} ${d.h}`, preserveAspectRatio: "none", "aria-hidden": "true", "data-numlines": "1", style: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none", zIndex: 2 } },
+      v.S.map(({ P }, i) => (i === but ? null : React.createElement("g", { key: i }, wayLines([P], d, col(i), 0.95, lineThick(d, v.pw, z), 1.4 / z)))),
+    ),
+    v.S.map(({ at }, i) =>
+      i === but
+        ? null
+        : React.createElement(
+            "span",
+            {
+              key: i,
+              "data-num": i + 1,
+              "aria-hidden": "true",
+              style: { position: "absolute", left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, margin: -v.r, transform: `scale(${Math.max(0.62, Math.min(1, z / v.s)) / z})`, transition: "transform var(--glide, 0s) cubic-bezier(0.4, 0, 0.2, 1)", pointerEvents: "none", zIndex: 3 },
+            },
+            React.createElement("span", { className: done ? void 0 : "ana-num-in", style: { display: "block", animationDelay: `${(v.s > 1.02 ? 0.45 : 0.1) + 0.12 * i}s` } }, React.createElement(NumDot, { n: i + 1, c: col(i), size: 2 * v.r, turn: done ? null : { k: i, n: v.S.length, t } })),
+          ),
+    ),
+  );
+}
+// the four names with their numbers, in the look of the other answers: the wrong one is to be tapped. Afterwards it is crossed out and the right
+// one stands beside it
+function ErrorAnswers({ q: s, done: e, onResult: o }) {
+  const [pick, setPick] = useState(null),
+    wd = useWide();
+  return React.createElement(
+    "div",
+    { style: { display: "flex", flexDirection: "column", gap: 9, marginTop: wd.side ? 0 : 12 } },
+    s.chips.map(({ li, t }, i) => {
+      const bad = li === s.bad,
+        Z = e ? (bad ? "right" : pick === li ? "wrong" : "dim") : "idle";
+      return React.createElement(
+        "button",
+        {
+          key: li,
+          type: "button",
+          onClick: () => e || (setPick(li), o(bad, bad ? null : { note: _T("„{0}“ steht richtig.", t) + " " + s.explain })),
+          className: `ana-body ${Z === "wrong" ? "ana-shake" : ""}`,
+          "data-chip": li,
+          "data-chip-bad": bad && typeof window < "u" && window.__anaTest ? "1" : void 0,
+          style: { ...answerLook(Z, wd), display: "flex", alignItems: "center", gap: 11, cursor: e ? "default" : "pointer" },
+        },
+        React.createElement(NumDot, { n: i + 1, c: Z === "idle" ? ERR_MARKS[i].line : Z === "right" ? C.good : Z === "wrong" ? C.bad : ERR_REST }),
+        React.createElement(
+          "span",
+          { style: { flex: 1, minWidth: 0, overflowWrap: "break-word" } },
+          Z === "right" ? React.createElement("s", { style: { display: "inline-block", fontWeight: 400, textDecorationColor: C.bad, textDecorationThickness: 2, marginRight: 9 } }, t) : t,
+          Z === "right" ? React.createElement("span", { style: { display: "inline-block" } }, bareName(s.item.la, "la")) : null,
+        ),
+      );
+    }),
   );
 }
 // true or false: a pile of cards, one after the other; swiped to the right for true, to the left for false, or with the two
@@ -33239,15 +33647,14 @@ function AnswerPicture({ q: s, color: r, chosen: ch, k: kk = 1 }) {
     n = hasSchema(s.lesson);
   let i = null;
   if (t && a && o.li != null) {
-    const F = focusRect(a, o.li, o.a);
-    i = React.createElement(LabeledImage, {
-      src: t.src,
-      mode: "la",
-      hl: o.al ? [o.li, ...o.al] : o.li,
-      maxHeight: Math.round(230 * kk),
-      crop: F && (!o.al || o.al.every((D) => F.members.has(D))) ? F : null,
-      area: cardArea(t.src, o.al ? [o.li, ...o.al] : o.li),
-    });
+    const F = focusRect(a, o.li, o.a),
+      hl = o.al ? [o.li, ...o.al] : o.li,
+      cr = F && (!o.al || o.al.every((D) => F.members.has(D))) ? F : null,
+      ar = cardArea(t.src, hl),
+      fr = [340 * Math.max(1, kk), Math.round(230 * kk)],
+      // a tiny structure up close, as its card starts
+      Z = ar && tinyIn(t.src, ar, cr, ...fr) ? zoomRect(a, hl, cr, ...fr) : null;
+    i = React.createElement(LabeledImage, { src: t.src, mode: "la", hl, maxHeight: fr[1], crop: Z && Z.named ? Z : cr, area: ar });
   }
   else if (t && o) i = React.createElement(BlindImage, { src: t.src, mark: o, height: Math.round(230 * kk) });
   else if (n) i = React.createElement(FigureView, { figure: s.lesson.figure, hl: s.item.hl, accent: r, height: Math.round(215 * kk) });
@@ -33271,6 +33678,26 @@ function AnswerPicture({ q: s, color: r, chosen: ch, k: kk = 1 }) {
       )
     : null;
 }
+// the look of an answer: to be chosen (idle), the right one, the wrong one chosen, any other afterwards (dim)
+const answerLook = (Z, wd) => {
+  const T = {
+    idle: { bg: C.card, bd: C.line, tx: C.ink },
+    right: { bg: C.okBg, bd: C.good, tx: C.okText },
+    wrong: { bg: C.badBg, bd: C.bad, tx: C.badText },
+    dim: { bg: C.mute, bd: C.line, tx: C.inkSoft },
+  }[Z];
+  return {
+    textAlign: "left",
+    padding: wd.w ? "15px 17px" : "13px 15px",
+    fontSize: wd.w ? 16.5 : 15.5,
+    fontWeight: 700,
+    background: T.bg,
+    color: T.tx,
+    border: `2px solid ${T.bd}`,
+    borderBottom: `4px solid ${T.bd}`,
+    borderRadius: 14,
+  };
+};
 // kinds answered in their own way, not by one of a few answers
 const OWN_ANSWER = new Set(["type", "point", "multi", "pairs", "error", "swipe", "order"]);
 // the time left for a question of a duel: a bar that shrinks, green, then gold, red for the last five seconds
@@ -33415,10 +33842,10 @@ function QuizScreen({
   // a wide window: the answers beside the question (a question answered in the picture has none), larger pictures
   const wd = useWide(),
     wh = useWinH(),
-    side = wd.side && M.kind !== "point" && M.kind !== "error",
+    side = wd.side && M.kind !== "point",
     qH = (h) => quizPicH(h, wd, wh),
     // beside the answers a question without a picture stands on a card
-    qc = side && !(M.showFig && M.figure) && !M.mark && M.kind !== "real3d",
+    qc = side && !(M.showFig && M.figure) && !M.mark && M.kind !== "real3d" && M.kind !== "error",
     // the picture with the answer: as high as the window leaves it under that card, over the panel
     ak = side ? Math.max(1, Math.min(1.8, (wh - 550) / 230)) : wd.w ? 1.4 : 1;
   return React.createElement(
@@ -33528,7 +33955,7 @@ function QuizScreen({
             React.createElement(RealModel3D, { file: M.model, highlight: M.highlight, accent: r.color, height: qH(260), label: I ? M.item.la : "", la: M.item.la }),
           ),
         M.kind === "point" && React.createElement(PointImage, { q: M, color: r.color, done: I, onResult: (E) => v(E), height: qH(300) }),
-        M.kind === "error" && React.createElement(ErrorImage, { q: M, color: r.color, done: I, onResult: v, height: qH(300) }),
+        M.kind === "error" && React.createElement(ErrorPicture, { q: M, done: I, height: qH(270) }),
         side && M.kind === "multi" && I && React.createElement(AnswerPicture, { q: M, color: r.color, chosen: null, k: ak }),
       ],
       [
@@ -33536,6 +33963,7 @@ function QuizScreen({
           React.createElement(TypeAnswer, { q: M, color: r.color, dark: r.dark, done: I, right: F, letters: ltr, onLetter: uLt && (() => (haptic("joker"), uLt())), onResult: (E, N) => v(E, N) }),
         // several right answers to tick; once answered, the structure in the picture below the answers
         M.kind === "multi" && React.createElement(MultiAnswer, { q: M, color: r.color, dark: r.dark, done: I, onResult: (E) => v(E) }),
+        M.kind === "error" && React.createElement(ErrorAnswers, { q: M, done: I, onResult: v }),
         M.kind === "pairs" && React.createElement(PairsAnswer, { q: M, color: r.color, done: I, onResult: v }),
         M.kind === "swipe" && React.createElement(SwipeCards, { q: M, color: r.color, done: I, onResult: v }),
         M.kind === "order" && React.createElement(OrderAnswer, { q: M, color: r.color, dark: r.dark, done: I, onResult: v }),
@@ -33576,13 +34004,7 @@ function QuizScreen({
           M.options.map((E, N) => {
             // the two wrong answers the joker took away stay in place, faded and no longer tappable
             const J = x.includes(N),
-              Z = I ? (E.correct ? "right" : N === u ? "wrong" : "dim") : "idle",
-              T = {
-                idle: { bg: C.card, bd: C.line, tx: C.ink },
-                right: { bg: C.okBg, bd: C.good, tx: C.okText },
-                wrong: { bg: C.badBg, bd: C.bad, tx: C.badText },
-                dim: { bg: C.mute, bd: C.line, tx: C.inkSoft },
-              }[Z];
+              Z = I ? (E.correct ? "right" : N === u ? "wrong" : "dim") : "idle";
             return React.createElement(
               "button",
               {
@@ -33594,15 +34016,7 @@ function QuizScreen({
                 "data-ok": typeof window < "u" && window.__anaTest && E.correct ? "1" : void 0,
                 "data-joker": J ? "1" : void 0,
                 style: {
-                  textAlign: "left",
-                  padding: wd.w ? "15px 17px" : "13px 15px",
-                  fontSize: wd.w ? 16.5 : 15.5,
-                  fontWeight: 700,
-                  background: T.bg,
-                  color: T.tx,
-                  border: `2px solid ${T.bd}`,
-                  borderBottom: `4px solid ${T.bd}`,
-                  borderRadius: 14,
+                  ...answerLook(Z, wd),
                   cursor: I || J ? "default" : "pointer",
                   opacity: J ? 0.4 : 1,
                   pointerEvents: J ? "none" : void 0,
@@ -33665,6 +34079,8 @@ function QuizScreen({
               M.kind !== "pairs" &&
               M.kind !== "swipe" &&
               M.kind !== "order" &&
+              // (its explanation says it)
+              M.kind !== "error" &&
               React.createElement(
                 "div",
                 { className: "ana-body", style: { fontSize: 14, fontWeight: 700, color: C.badText, marginTop: 4 } },
