@@ -73,9 +73,6 @@ html.as-boot.as-dk, html.as-boot.as-dk body { background: #142768; }
 /* the middle: of the window, or (--h, --g: see the script) of the whole screen when the page begins below the status bar */
 .as-mid { position: absolute; top: calc(0px - var(--g)); left: 0; width: 100%; height: var(--h); display: flex; align-items: center; justify-content: center; }
 #ana-splash.as-wait .as-mid { display: none; }
-/* opened from the home screen of an iPhone or iPad (as-sa) the light picture of startup/ came before the page, in dark mode, too: from
-   it into the dark */
-.as-dk.as-sa #ana-splash::before { content: ""; position: absolute; top: calc(0px - var(--g)); left: 0; width: 100%; height: var(--h); background: linear-gradient(#3D78FF, #1C3FD0); animation: as-gone .5s ease-out .05s both; }
 #ana-splash.as-out { opacity: 0; visibility: hidden; pointer-events: none; }
 #ana-splash * { box-sizing: border-box; }
 #ana-splash svg { display: block; }
@@ -119,7 +116,6 @@ html.as-boot.as-dk, html.as-boot.as-dk body { background: #142768; }
 .as-load { margin-top: 1.1em; min-height: 1.3em; font: 500 max(13px, 1.5em)/1.25 "Fredoka Start", Fredoka, ui-rounded, system-ui, -apple-system, sans-serif;
   color: rgba(255,255,255,.86); letter-spacing: .02em; animation: as-fade .6s ease-out 2.4s both; }
 @keyframes as-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes as-gone { from { opacity: 1; } to { opacity: 0; } }
 @keyframes as-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes as-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7em); } }
 @keyframes as-left { 0% { opacity: 0; transform: translate(-6.4em, .6em) rotate(-10deg); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 45% { opacity: 1; transform: translate(-4.6em, 0) rotate(-7deg); animation-timing-function: cubic-bezier(.7,0,.95,.55); } 100% { opacity: 1; transform: none; } }
@@ -140,6 +136,9 @@ html.as-boot.as-dk, html.as-boot.as-dk body { background: #142768; }
 html.as-wk #ana-splash .as-glow, html.as-wk #ana-splash .as-first, html.as-wk #ana-splash .as-head, html.as-wk #ana-splash .as-half, html.as-wk #ana-splash .as-seam,
 html.as-wk #ana-splash .as-word span, html.as-wk #ana-splash .as-ecg { animation: none; }
 html.as-wk #ana-splash .as-brain { opacity: 1; animation: as-throb 1s ease-in-out 1.1s infinite; }
+/* and nothing at all until it is on the screen: as one picture it is drawn sooner than in all the layers that move */
+#ana-splash.as-still * { animation: none !important; }
+#ana-splash.as-still .as-load { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   #ana-splash *, #ana-splash *::before, #ana-splash *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   #ana-splash.as-out .as-core { transform: none; }
@@ -167,26 +166,14 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
 // the loading screen: it goes once the app has loaded the progress (AnatomiaApp calls anaSplashDone), shown at least
 // a second and a half so that its animation can be seen; at once on an error, and at the latest after 25 s
 (function () {
-  var sp = document.getElementById("ana-splash"), de = document.documentElement, t0 = Date.now(), gone = 0, fit = function () {};
+  var sp = document.getElementById("ana-splash"), de = document.documentElement, t0 = Date.now(), gone = 0, drawn = 0, sw = null, fit = function () {};
   // the head is there three times (the two halves, the brain on top), its picture once
   var pics = sp ? [].slice.call(sp.querySelectorAll(".as-pic")) : [], i, k;
   for (i = 1; i < pics.length; i++) pics[i].src = pics[0].src;
-  // the page comes from the service worker (sw.js, openApp): this beginning at once, the rest once this is on the screen, as
-  // the big scripts would keep the browser from drawing it. First the ground, then all that is on it in one go as soon as its
-  // pictures and letters are ready: Safari would draw the line first and the head and the word some moments later
-  try {
-    var sw = navigator.serviceWorker && navigator.serviceWorker.controller, seen = function () { sw.postMessage("drawn"); }, show = function () {
-      show = 0;
-      sp.classList.remove("as-wait");
-      requestAnimationFrame(function () { requestAnimationFrame(seen); });
-    }, go = function () { show && show(); };
-    if (sw && (navigator.webdriver || !sp)) seen();
-    else if (sw) {
-      sp.classList.add("as-wait");
-      Promise.all([window.anaSplashWord].concat([].map.call(sp.querySelectorAll("img"), function (p) { return p.decode(); }))).then(go, go);
-      setTimeout(go, 300);
-    }
-  } catch (e) { go && go(); }
+  // it is on the screen: what moves in it begins, and the service worker sends the rest of the page (sw.js, openApp: it hands out
+  // this beginning at once and waits with the big scripts, which would keep the browser from drawing)
+  try { sw = navigator.serviceWorker && navigator.serviceWorker.controller; } catch (e) {}
+  function seen() { drawn = 1; sp && sp.classList.remove("as-still"); sw && sw.postMessage("drawn"); }
   // a new device: the picture of the first page is fetched while the app loads, so that it is there at once
   try { localStorage.getItem("ana:anatomia-v1") || (new Image().src = "./mg-body.webp"); } catch (e) {}
   window.anaSplashDone = function () {};
@@ -204,20 +191,20 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
   // automated tests get the app without it (a test of the loading screen sets __anaSplashTest); the page's ground is
   // the loading screen's blue from the start (class as-boot on <html>) until it goes
   if (!sp || ((navigator.webdriver || window.__anaTest) && !window.__anaSplashTest)) {
+    seen();
     de.classList.remove("as-boot", "as-dk");
     return void (sp && sp.parentNode.removeChild(sp));
   }
   // Safari (and every browser on the iPhone) draws the page only between its scripts, so an intro would stand still
   // half-built while the app's scripts run: there the picture is whole from the start, and the brain, the eye and the
   // heartbeat's line move whenever the browser can draw
-  var ua = navigator.userAgent || "", wk = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android|Edg\//.test(ua);
+  var ua = navigator.userAgent || "", wk = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android|Edg\//.test(ua), home = navigator.standalone;
   if (wk) de.classList.add("as-wk");
   // opened from the home screen of an iPhone or iPad: iOS has shown a picture of the whole screen (startup/), the page may
   // begin below the status bar. The middle of the loading screen is that of the whole screen then, so that nothing jumps.
   // A page that comes at once (sw.js) begins below the bar, too, but its window is still as high as the screen for a
   // moment: then the bar's height is the one of the last start (kept in "anatomia-bar" when the loading screen goes)
-  if (navigator.standalone) {
-    de.classList.add("as-sa");
+  if (home) {
     fit = function (end) {
       var H = Math[innerWidth > innerHeight ? "min" : "max"](screen.width, screen.height), g = H - innerHeight, ok = g > 0 && g < 80, b;
       try {
@@ -243,7 +230,7 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
     var bye = function () {
       removeEventListener("resize", fit); fit(1);
       sp.className += " as-out";
-      setTimeout(function () { sp.parentNode && sp.parentNode.removeChild(sp); de.classList.remove("as-boot", "as-wk", "as-dk", "as-sa"); }, 480);
+      setTimeout(function () { sp.parentNode && sp.parentNode.removeChild(sp); de.classList.remove("as-boot", "as-wk", "as-dk"); }, 480);
     };
     if (now) return bye();
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(bye); }); }, Math.max(0, (wk ? 1200 : 1500) - (Date.now() - t0)));
@@ -251,9 +238,46 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
   window.anaSplashDone = function () { out(0); };
   window.addEventListener("error", function () { out(1); });
   setTimeout(function () { out(0); }, 25000);
-  // its style now, before the big scripts below: Safari shows a new page only once there is enough to see, and so it
-  // shows (and starts animating) the loading screen first instead of only after all the scripts
-  void sp.offsetWidth;
+  // All of it appears in one go once its pictures and letters are ready: Safari would draw the line first, the head and the word some
+  // moments later. That counts most when it is opened from the home screen: iOS shows its own picture until the page has laid
+  // out something that can be seen, and takes it away then, whether that is drawn or not, and what comes to light is white. So there is
+  // nothing to be seen before everything is ready, the part of Safari that draws, too (a process of its own: getImageData
+  // waits for it), and then it is one plain picture, which is drawn quickly (as-still), in the same turn in which it is laid out
+  var pen = null, shown = 0, show = function () {
+    if (shown) return;
+    shown = 1;
+    sp.classList.remove("as-wait");
+    requestAnimationFrame(function () { requestAnimationFrame(seen); });
+  }, go = function () {
+    if (shown) return;
+    try { pen && pen.getImageData(0, 0, 1, 1); } catch (e) {}
+    requestAnimationFrame(show);
+  };
+  if (wk) sp.classList.add("as-still");
+  if (sw || home) {
+    sp.classList.add("as-wait");
+    setTimeout(show, home ? 1000 : 300);
+    try {
+      pen = wk && document.createElement("canvas").getContext("2d");
+      pen && pen.fillRect(0, 0, 1, 1);
+      Promise.all([window.anaSplashWord].concat([].map.call(sp.querySelectorAll("img"), function (p) { return p.decode(); }))).then(go, go);
+    } catch (e) { go(); }
+  } else {
+    // (its style now: Safari shows a new page only once there is enough to see)
+    show();
+    void sp.offsetWidth;
+  }
+  // the very first time no service worker waits with the big scripts: the page comes in one go, and Safari draws nothing before they
+  // have run. So it gets tiny scripts here that it has to wait for, one after the other until the loading screen is on
+  // the screen, two seconds at most
+  if (wk && !sw) {
+    var turn = 0;
+    window.anaHold = function (last) {
+      last && last.parentNode.removeChild(last);
+      if (!drawn && !document.hidden && Date.now() - t0 < 2000) document.write('<script src="data:text/javascript,anaHold(document.currentScript)//' + turn++ + '"><\/script>');
+    };
+    window.anaHold();
+  }
 })();
 </script>
 <!-- /ana-splash -->

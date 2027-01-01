@@ -1,8 +1,10 @@
 // The loading screen (#ana-splash) in Safari's engine (Playwright's WebKit; ENGINE=chromium: in Chrome's): the app's icon in
 // large. First alone, the page cut off behind it, at set moments on an iPhone (light and dark, upright and turned), a small one
-// and an iPad, photos in the folder "bilder"; then once with the whole page, and once against an iPhone's start picture. Fails when a picture in it is missing, the head
+// and an iPad, photos in the folder "bilder"; then once with the whole page, once against an iPhone's start picture, and once with
+// scripts behind it that take a second. Fails when a picture in it is missing, the head
 // has not its colours (face, skull, brain, the ground behind it), the eye does not close, something sticks out of the window,
-// the words are not in the page's language, it does not go once the app is there, or the page reports a mistake.
+// the words are not in the page's language, it does not go once the app is there, or the page reports a mistake,
+// or when it is drawn only after those scripts (the screen stays white until then).
 const pw = require("playwright"), fs = require("fs");
 const RUNS = [["hell", 393, 852, 0, "de", "Wird geladen …"], ["dunkel", 393, 852, 1, "sv", "Laddar …"], ["klein", 320, 568, 0, "en", "Loading …"], ["quer", 852, 393, 0, "nb", "Laster inn …"], ["ipad", 820, 1180, 0, "es", "Cargando …"],
   ["franz", 375, 667, 1, "fr", "Chargement…"], ["ital", 414, 896, 0, "it", "Caricamento…"], ["poln", 360, 780, 0, "pl", "Ładowanie…"]];
@@ -11,12 +13,14 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
 (async () => {
   const b = await pw[process.env.ENGINE || "webkit"].launch(), URL = (process.env.URL || "http://127.0.0.1:8080") + "/index.html";
   console.log(await b.version()); fs.mkdirSync("bilder", { recursive: true });
+  // it stands still, or is not to be seen yet, until all of it is ready and on the screen
+  const moves = (p) => p.waitForFunction(() => { const e = document.getElementById("ana-splash"); return !e || !/as-(wait|still)/.test(e.className); }, null, { timeout: 20000 });
   const open = async (width, height, dark, ui, cut) => {
     const c = await b.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", colorScheme: dark ? "dark" : "light" }), p = await c.newPage(); p.er = [];
     p.on("pageerror", (e) => p.er.push(e.message));
     await p.addInitScript((ui) => { window.__anaSplashTest = 1; localStorage.setItem("ana:lang", JSON.stringify({ ui })); localStorage.setItem("ana:anatomia-v1", JSON.stringify({ needAccount: 0, guest: { d: Math.floor(Date.now() / 864e5), off: Math.floor(Date.now() / 864e5), pop: 99999 }, tut: 1, xp: 50 })); }, ui);
     if (cut) await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) }); });
-    await p.goto(URL, { waitUntil: cut ? "load" : "commit" }); return p;
+    await p.goto(URL, { waitUntil: cut ? "load" : "commit" }); await moves(p); return p;
   };
   const one = async ([name, width, height, dark, ui, words]) => {
     const bad = [], p = await open(width, height, dark, ui, true);
@@ -53,7 +57,7 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     await p.addInitScript(() => { window.__anaSplashTest = 1; Object.defineProperty(navigator, "standalone", { get: () => true }); Object.defineProperty(screen, "width", { get: () => 402 }); Object.defineProperty(screen, "height", { get: () => 874 }); });
     await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) }); });
     const look = async (name) => {
-      await p.evaluate(() => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 50; }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); });
+      await moves(p); await p.evaluate(() => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 50; }); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); });
       const png = await p.screenshot({ path: `bilder/laden-start-${name}.png` });
       // how far the two are apart (0 to 255), over the head and over the ground beside it
       const d = await p.evaluate(async ([pic, png, bar]) => {
@@ -68,6 +72,24 @@ const SPOTS = { Gesicht: [30, 75, (r, g, b) => r > 200 && g > 130 && g < 215 && 
     await p.setViewportSize({ width: W, height: H }); await p.goto(URL); await look("hoch"); await p.setViewportSize({ width: W, height: H - BAR }); await look("niedrig");
     console.log(bad.length ? "FAIL" : "ok  ", "start  ", JSON.stringify(seen), bad.join(", ")); await c.close(); return bad.length;
   };
-  const R = await Promise.all([...RUNS.map(one), all(), home()].map((x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)))), n = R.filter(Boolean).length;
+  // the very first start, no service worker yet: the whole page is there at once, and its scripts keep the browser from drawing for a
+  // second. The loading screen has to be drawn before them, and when it is, its pictures and letters are all there (Chrome does not
+  // draw while it waits for a script of the page, so only in Safari's engine)
+  const first = async (sa) => {
+    const c = await b.newContext({ viewport: { width: 402, height: 812 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: "block", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" }), p = await c.newPage(), bad = []; p.er = [];
+    p.on("pageerror", (e) => p.er.push(e.message));
+    await p.addInitScript((sa) => {
+      window.__anaSplashTest = 1; sa && Object.defineProperty(navigator, "standalone", { get: () => true });
+      // what is there in the first moment in which something stands on its ground
+      const look = () => { const m = document.querySelector(".as-load") && document.querySelector("#ana-splash .as-mid"); if (!m || getComputedStyle(m).display === "none") return requestAnimationFrame(look); window.__seen = [...m.querySelectorAll("img")].filter((x) => x.complete && x.naturalWidth > 50).length + (document.fonts.check('700 20px "Fredoka Start"', "A") ? 10 : 0); };
+      requestAnimationFrame(look);
+    }, sa);
+    await p.route("**/index.html", (r) => { const t = fs.readFileSync("index.html", "utf8"); r.fulfill({ contentType: "text/html; charset=utf-8", body: t.slice(0, t.indexOf("<!-- /ana-splash -->")) + "<script>var from = performance.now(); while (performance.now() - from < 1000); var to = performance.now();</script></body></html>" }); });
+    await p.goto(URL); await moves(p); await p.waitForTimeout(300);
+    const z = await p.evaluate(() => ({ gezeichnet: Math.round((performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || -1), Skripte: [Math.round(window.from), Math.round(window.to)], da: window.__seen }));
+    z.gezeichnet > 0 && z.gezeichnet <= z.Skripte[0] || bad.push("erst nach den Skripten gezeichnet"); sa && z.da !== 15 && bad.push("nicht ganz da: " + z.da); p.er.length && bad.push("Seitenfehler: " + p.er.slice(0, 2).join(" | "));
+    console.log(bad.length ? "FAIL" : "ok  ", sa ? "erster, Home-Bildschirm" : "erster, im Browser", JSON.stringify(z), bad.join(", ")); await c.close(); return bad.length;
+  };
+  const R = await Promise.all([...RUNS.map(one), all(), home(), ...(process.env.ENGINE === "chromium" ? [] : [first(0), first(1)])].map((x) => x.catch((e) => (console.log("FAIL", String(e).slice(0, 400)), 1)))), n = R.filter(Boolean).length;
   console.log(R.length, "Ansichten,", n, "schlecht"); await b.close(); process.exit(n ? 1 : 0);
 })();
