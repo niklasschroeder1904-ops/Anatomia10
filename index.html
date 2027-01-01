@@ -5324,7 +5324,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v315";
+window.ANA_V = "anatomia-v316";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -37788,8 +37788,8 @@ function AnatomiaApp() {
         () => (delete CLOUD.apply, CLOUD.ls.delete(rec), document.removeEventListener("visibilitychange", v), window.removeEventListener("online", on))
       );
     }, []),
-    // a new day while the app is open (checked each minute and when it comes back from the background): the days missed
-    // take their Serien-Schutz, or the streak is lost
+    // a new day while the app is open (checked each minute while it is on screen, and when it comes back from the background): the
+    // days missed take their Serien-Schutz, or the streak is lost
     useEffect(() => {
       const f = () =>
           r((p) => {
@@ -37798,7 +37798,7 @@ function AnatomiaApp() {
             return q === p ? p : (saveProgress(q), q);
           }),
         v = () => document.visibilityState === "visible" && f(),
-        id = setInterval(f, 6e4);
+        id = setInterval(v, 6e4);
       document.addEventListener("visibilitychange", v);
       return () => {
         (clearInterval(id), document.removeEventListener("visibilitychange", v));
@@ -38017,13 +38017,15 @@ function AnatomiaApp() {
   }, [!!fn, !!(s && s.iceNote), !!(s && s.levelNote)]);
   const notes = !!s && !!(fn || s.levelNote || s.iceNote);
   useLayoutEffect(() => {
-    // (the app closed on the result, a round without one, a day saved while the app was closed: they come instead of the menu)
-    if (!notes || o.name !== "home" || o.spot != null) return;
+    // (the app closed on the result, a round without one, a day saved while the app was closed: they come instead of the menu. Not in
+    // the background, where they would come and be over unseen: the iPhone lets the app run there for a moment at midnight. schemeTick
+    // counts up whenever the app is on screen again)
+    if (!notes || document.visibilityState === "hidden" || o.name !== "home" || o.spot != null) return;
     if (TEST_NO_FLAME()) return void (streakShown(), levelShown(), icedShown());
     fn && s.lastDay !== todayStr() && streakShown();
     const u = notePages(s, o);
     u !== o && e({ ...u, wait: !pg.current.from });
-  }, [notes, o]);
+  }, [notes, o, schemeTick]);
   // what comes as a notification, before iOS asks about it: for someone who has learnt on another device, or closed the app on the
   // result, in place of the menu. A dialog that is open there goes first, then it comes the next time
   const hint = remAuth === "ask" && remHintDue(s) && !notes && !over && o.name === "home" && o.spot == null && !(s.needAccount && !cl.user);

@@ -109,12 +109,23 @@ Challenges“. Die App weiß davon, was sie beim letzten Öffnen gesehen hat (es
 Ab etwa 22 Uhr zeigt eine **Live-Aktivität** auf dem Sperrbildschirm und in der Dynamic Island, wie
 lange die Serie noch Zeit hat (Countdown bis Mitternacht), mit einem Satz des Maskottchens, der jeden Tag ein
 anderer ist, und dem Knopf „Jetzt lernen“ in die nächste Lektion. In der letzten Stunde wird sie rot. Ist die
-Lektion gemacht, zeigt sie 2 Minuten lang „Geschafft!“ und verschwindet dann. Nach Mitternacht sagt sie, was aus
-der Serie wurde: verloren oder von einem Serien-Schutz gerettet.
+Lektion gemacht, zeigt sie 2 Minuten lang „Geschafft!“ und verschwindet dann. Nach Mitternacht sagt sie bis 00:05, was
+aus der Serie wurde: verloren oder von einem Serien-Schutz gerettet.
 
 **Ab iOS 26 kommt sie jeden Abend von selbst**, auch wenn die App zu ist: Bei jedem Öffnen plant die App sie für
-die nächsten drei Abende und nimmt den Abend wieder heraus, sobald die Lektion des Tages gemacht ist. Dafür muss
-die App mit Xcode 26 oder neuer gebaut sein.
+die nächsten zwei Abende und nimmt den Abend wieder heraus, sobald die Lektion des Tages gemacht ist. (Mehr passen nicht:
+iOS lässt einer App nur fünf Live-Aktivitäten gleichzeitig, und jeder Abend braucht zwei.) Dafür muss die App mit Xcode 26
+oder neuer gebaut sein.
+
+**„Puh, gerettet!“ und „Serie verloren“ stehen nur fünf Minuten** (ab iOS 26): Beenden kann eine Live-Aktivität nur die App
+selbst, und die ist um Mitternacht zu. Deshalb plant sie diesen Satz als eigene Karte mit ein. Sie erscheint um 0:00 ohne
+Ton, der Bildschirm leuchtet dabei kurz auf. iOS weckt dabei die App im Hintergrund, und die räumt den Countdown weg und
+beendet die Karte für 00:05. Wer die App vorher im App-Umschalter nach oben weggewischt hat, für den weckt iOS sie auf einem
+echten iPhone wahrscheinlich nicht (im Simulator schon). Dann bleibt ab 00:05 nur ein schmaler Streifen („❄️ 5 Tage“)
+stehen, bis man die App öffnet oder ihn wegwischt. Vor iOS 26 steht der Satz, bis man die App öffnet.
+
+„Serie gerettet!“ in der App selbst gibt es nur einmal, und das wartet, bis man sie öffnet: Im Hintergrund lädt die App ihre
+Seite nicht, und eine Seite, die noch offen ist, sieht erst nach dem neuen Tag, wenn sie wieder auf dem Bildschirm ist.
 
 **Vor iOS 26:** Sie startet, sobald die App nach 22 Uhr geöffnet wird und die Lektion noch fehlt. Damit sie auch
 ohne die App kommt, gibt es die Aktion **„Countdown starten“** für die Kurzbefehle-App (ab iOS 17). Einmalig
@@ -132,7 +143,8 @@ bleibt bis Mitternacht.
 
 In der App unter **Einstellungen → Erinnerungen**: an/aus, wie hartnäckig (sanft: 3 am Tag, normal: 6,
 hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), kleine Fragen an/aus, Countdown an/aus und **„Beispiel
-ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde).
+ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde, danach fünf
+Minuten lang, was aus der Serie geworden wäre).
 
 Nach der ersten geschafften Lektion zeigt eine Seite, was kommt: die Erinnerungen, die Warnung als Live-Aktivität und die
 kleinen Fragen. Erst nach ihrem Knopf „Weiter“ fragt iOS, ob Anatomin Mitteilungen senden darf – „Erlauben“ wählen. Die Seite

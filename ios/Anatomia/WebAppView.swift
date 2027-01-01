@@ -61,7 +61,7 @@ struct WebAppView: UIViewRepresentable {
         #endif
         Reminders.shared.webView = webView
         TalerStore.shared.webView = webView
-        webView.load(URLRequest(url: Self.startURL))
+        context.coordinator.load(webView)
         return webView
     }
 
@@ -78,10 +78,43 @@ struct WebAppView: UIViewRepresentable {
         private var lastRestart = Date.distantPast
         /// the ground the page reported last (dark in dark mode, a theme's colour)
         private var ground: UIColor?
+        /// the web view whose page waits until the app is opened, and since when (load)
+        private weak var waiting: WKWebView?
+        private var waitingSince = Date()
 
         init(splash: SplashModel) {
             self.splash = splash
             super.init()
+        }
+
+        /// Loads the page, but only for someone who is there. iOS also starts the app in the background (as a Live Activity begins, for
+        /// a notification's button), and may end the page's process while the app waits there: then the page waits until the app is
+        /// opened. Loaded at midnight, it would show to nobody what it shows only once: that a Serien-Schutz has saved the streak.
+        func load(_ webView: WKWebView) {
+            guard UIApplication.shared.applicationState == .background else { return loadNow(webView) }
+            waiting = webView
+            waitingSince = Date()
+            for name in [UIApplication.willEnterForegroundNotification, UIApplication.didBecomeActiveNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(opened), name: name, object: nil)
+            }
+        }
+
+        @objc private func opened() {
+            NotificationCenter.default.removeObserver(self)
+            guard let webView = waiting else { return }
+            waiting = nil
+            // the loading animation from its beginning (an ordinary start can count as in the background for its first moment, too:
+            // there it has just begun)
+            if Date().timeIntervalSince(waitingSince) > 1 { splash.show() }
+            loadNow(webView)
+        }
+
+        private func loadNow(_ webView: WKWebView) {
+            if webView.url != nil {
+                webView.reload()
+            } else {
+                webView.load(URLRequest(url: WebAppView.startURL))
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -119,11 +152,7 @@ struct WebAppView: UIViewRepresentable {
             lastRestart = Date()
             splash.show()
             webView.backgroundColor = Self.startColor
-            if webView.url != nil {
-                webView.reload()
-            } else {
-                webView.load(URLRequest(url: WebAppView.startURL))
-            }
+            load(webView)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
