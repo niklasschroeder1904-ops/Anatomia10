@@ -26,7 +26,7 @@ const fillExtra = async () => {
   }
 };
 // The app's page. Its beginning, up to the line PART, is the loading screen (index.html). It is kept by itself (START), so that
-// it can be shown at once when the app is opened: until then the iPhone shows nothing but white
+// it can be shown at once when the app is opened, however slow the line is
 const PAGE = "./index.html", START = "./start-of-the-page", PART = "<!-- /ana-splash -->", HTML = { headers: { "Content-Type": "text/html; charset=utf-8" } };
 // where the beginning of a page (bytes) ends; 0: this is not the app's page
 const cut = (b) => {

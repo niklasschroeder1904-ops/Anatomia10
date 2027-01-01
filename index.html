@@ -241,40 +241,42 @@ try { window.anaSplashWord = document.fonts.load('700 1em "Fredoka Start"', "A")
   // All of it appears in one go once its pictures and letters are ready: Safari would draw the line first, the head and the word some
   // moments later. That counts most when it is opened from the home screen: iOS shows its own picture until the page has laid
   // out something that can be seen, and takes it away then, whether that is drawn or not, and what comes to light is white. So there is
-  // nothing to be seen before everything is ready, the part of Safari that draws, too (a process of its own: getImageData
-  // waits for it), and then it is one plain picture, which is drawn quickly (as-still), in the same turn in which it is laid out
-  var pen = null, shown = 0, show = function () {
+  // nothing to be seen before everything is ready, and then it is one plain picture, which is drawn quickly (as-still). Everything:
+  // the part of Safari that draws, too. That is a process of its own, which gets each picture and font when it first needs them: it
+  // draws them here where nobody sees it, and getImageData waits for it. (Not in requestAnimationFrame: it does not come before there is
+  // something to be seen)
+  var shown = 0, show = function () {
     if (shown) return;
     shown = 1;
     sp.classList.remove("as-wait");
     requestAnimationFrame(function () { requestAnimationFrame(seen); });
-  }, go = function () {
-    if (shown) return;
-    try { pen && pen.getImageData(0, 0, 1, 1); } catch (e) {}
-    requestAnimationFrame(show);
   };
   if (wk) sp.classList.add("as-still");
   if (sw || home) {
     sp.classList.add("as-wait");
     setTimeout(show, home ? 1000 : 300);
     try {
-      pen = wk && document.createElement("canvas").getContext("2d");
+      var P = [].slice.call(sp.querySelectorAll("img")), pen = wk && document.createElement("canvas").getContext("2d");
       pen && pen.fillRect(0, 0, 1, 1);
-      Promise.all([window.anaSplashWord].concat([].map.call(sp.querySelectorAll("img"), function (p) { return p.decode(); }))).then(go, go);
-    } catch (e) { go(); }
+      Promise.all([window.anaSplashWord].concat(P.map(function (p) { return p.decode(); }))).then(function () {
+        if (!pen || shown) return;
+        P.forEach(function (p) { pen.drawImage(p, 0, 0); });
+        pen.font = "700 40px 'Fredoka Start'"; pen.fillText("A", 9, 40);
+        pen.getImageData(0, 0, 1, 1);
+      }).then(show, show);
+    } catch (e) { show(); }
   } else {
     // (its style now: Safari shows a new page only once there is enough to see)
     show();
     void sp.offsetWidth;
   }
   // the very first time no service worker waits with the big scripts: the page comes in one go, and Safari draws nothing before they
-  // have run. So it gets tiny scripts here that it has to wait for, one after the other until the loading screen is on
-  // the screen, two seconds at most
+  // have run. So it has to wait here for a tiny script from the net, and for the next one, until the loading screen is on the screen,
+  // two seconds at most
   if (wk && !sw) {
     var turn = 0;
-    window.anaHold = function (last) {
-      last && last.parentNode.removeChild(last);
-      if (!drawn && !document.hidden && Date.now() - t0 < 2000) document.write('<script src="data:text/javascript,anaHold(document.currentScript)//' + turn++ + '"><\/script>');
+    window.anaHold = function () {
+      if (!drawn && !document.hidden && Date.now() - t0 < 2000) document.write('<script src="./hold.js?' + turn++ + '"><\/script>');
     };
     window.anaHold();
   }
