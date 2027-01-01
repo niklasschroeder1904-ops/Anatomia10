@@ -10,29 +10,46 @@ import WidgetKit
 struct StreakLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StreakAttributes.self) { context in
-            StreakLockScreen(state: context.state, stale: context.isStale)
-                .activityBackgroundTint(LiveFace(context.state, stale: context.isStale).colors[1])
-                .activitySystemActionForegroundColor(.white)
+            Group {
+                if context.gone {
+                    StreakStrip(face: LiveFace(context.state, stale: true))
+                } else {
+                    StreakLockScreen(state: context.state, stale: context.over)
+                }
+            }
+            .activityBackgroundTint(LiveFace(context.state, stale: context.over).colors[1])
+            .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
-            let face = LiveFace(state, stale: context.isStale)
+            let face = LiveFace(state, stale: context.over)
+            let here = !context.gone
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { IslandPose(face: face) }
-                DynamicIslandExpandedRegion(.trailing) { IslandSide(face: face, state: state) }
-                DynamicIslandExpandedRegion(.center) { IslandTitle(face: face) }
-                DynamicIslandExpandedRegion(.bottom) { IslandBottom(face: face, state: state) }
+                DynamicIslandExpandedRegion(.leading) { if here { IslandPose(face: face) } }
+                DynamicIslandExpandedRegion(.trailing) { if here { IslandSide(face: face, state: state) } }
+                DynamicIslandExpandedRegion(.center) { if here { IslandTitle(face: face) } }
+                DynamicIslandExpandedRegion(.bottom) { if here { IslandBottom(face: face, state: state) } }
             } compactLeading: {
-                IslandDays(face: face, state: state)
+                if here { IslandDays(face: face, state: state) }
             } compactTrailing: {
-                Countdown(face: face, state: state, size: 13)
-                    .frame(maxWidth: 54)
+                if here {
+                    Countdown(face: face, state: state, size: 13)
+                        .frame(maxWidth: 54)
+                }
             } minimal: {
-                IslandRing(face: face, state: state)
+                if here { IslandRing(face: face, state: state) }
             }
             .keylineTint(face.accent)
             .widgetURL(LiveLink.learn)
         }
     }
+}
+
+private extension ActivityViewContext<StreakAttributes> {
+    /// midnight has passed (also for the card of midnight, which begins then)
+    var over: Bool { isStale || attributes.midnight == true }
+    /// what became of the streak stands until 00:05. Where the app was not there to take it away then (StreakActivityController),
+    /// only a slim strip is left on the lock screen, and nothing in the Dynamic Island
+    var gone: Bool { isStale && state.brief == true }
 }
 
 /// Where a tap leads (AnatomiaApp): to "Lernen", with the button straight into the next lesson.
@@ -244,6 +261,24 @@ struct StreakLockScreen: View {
                 .padding(.top, 8)
         }
         Spacer(minLength: 0)
+    }
+}
+
+/// What is left of it where nobody took it away in time: the mascot's face and the streak's days, as low as iOS lets it be.
+struct StreakStrip: View {
+    let face: LiveFace
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Mascot(size: 24, face: face.small)
+            Text(face.chip)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .lineLimit(1)
+        }
+        .foregroundColor(.white)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .widgetURL(LiveLink.learn)
     }
 }
 

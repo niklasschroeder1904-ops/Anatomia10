@@ -90,6 +90,47 @@ const film = async (p, n, T) => {
     }
     await shut(p);
   });
+  // ---- the day ends while the app is in the background, where the iPhone lets it run for a moment at midnight (and may close it later
+  // that night): that a Serien-Schutz has saved the streak is told when somebody is there to see it
+  const away = (now) => {
+      const h = () => !!sessionStorage.getItem("__away");
+      if (now && !sessionStorage.getItem("__was")) (sessionStorage.setItem("__away", "1"), sessionStorage.setItem("__was", "1"));
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (h() ? "hidden" : "visible") });
+      Object.defineProperty(document, "hidden", { configurable: true, get: h });
+      window.__anaFlame = 1;
+    },
+    clock = (h, m, s = 0) => new Date(new Date().setHours(h, m, s, 0)),
+    NIGHT = [
+      ["a day missed, the app in the background", "stays"],
+      ["a day missed, the app closed by the phone that night", "goes"],
+      ["a day missed, the page loaded in the background", "late"],
+    ];
+  await run("chain", NIGHT, 3, async ([name, how]) => {
+    const late = how === "late",
+      p = await open(b, { state: { ...GUEST, streak: 12, lastDay: ymd(1), freezes: 2 }, init: away, arg: late, now: late ? clock(24, 0, 20) : clock(23, 50) });
+    try {
+      if (!late) {
+        await p.waitForTimeout(700);
+        check(`${name}: the menu in the evening`, (await p.evaluate(at)) === "home", await p.evaluate(at));
+        await p.evaluate(() => (sessionStorage.setItem("__away", "1"), document.dispatchEvent(new Event("visibilitychange"))));
+        await p.clock.setFixedTime(clock(24, 0, 20));
+        // (what is checked each minute)
+        await p.clock.runFor(61000);
+      }
+      await p.waitForTimeout(700);
+      check(`${name}: nothing comes while nobody is looking`, (await p.evaluate(at)) === "home", await p.evaluate(at));
+      await p.clock.setFixedTime(clock(31, 0));
+      await p.evaluate((go) => (sessionStorage.removeItem("__away"), go && document.dispatchEvent(new Event("visibilitychange"))), how !== "goes");
+      how === "goes" && (await p.home());
+      await p.waitForTimeout(700);
+      const s = await p.evaluate(saved);
+      check(`${name}: in the morning it says so`, (await p.evaluate(at)) === "iced" && s.streak === 12 && s.freezes === 1, [await p.evaluate(at), s.streak, s.freezes]);
+      check(`${name}: no errors`, !p.err.filter((x) => !/navigator\.vibrate/.test(x)).length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 3)]);
+    } catch (e) {
+      check(`${name}: went through`, !1, String(e).slice(0, 300));
+    }
+    await shut(p);
+  });
   // ---- every page in every language: small and light, larger and dark; in German also sideways, on a tablet and a computer
   const PAGES = (i) => [
       ["level", { name: "levelup", n: 2 + (i % 9) }, [5]],

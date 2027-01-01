@@ -1,12 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// At the start (also when iOS starts the app in the background for a reminder's button): the reminders take over the
-/// notifications' taps and buttons, and the purchases are watched.
+/// At the start (also when iOS starts the app in the background, for a reminder's button or as a Live Activity begins): the
+/// reminders take over the notifications' taps and buttons, the countdown of a day that is over goes, and the purchases are watched.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Reminders.shared.start()
+        if #available(iOS 16.2, *) { StreakActivityController.watch() }
         TalerStore.shared.start()
         return true
     }
