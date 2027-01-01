@@ -37,6 +37,11 @@ class H(http.server.BaseHTTPRequestHandler):
     def text(self, s, code=200):
         b = s.encode(); self.send_response(code); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_HEAD(self): self.do_GET()
+    # what a page tells about its start
+    def do_POST(self):
+        u = urllib.parse.urlsplit(self.path); self.rfile.read(int(self.headers.get("Content-Length") or 0)); say("page", u.path, dict(urllib.parse.parse_qsl(u.query)))
+        if line["off"]: self.close_connection = True; return self.connection.close()
+        self.text("ok")
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path); q = dict(urllib.parse.parse_qsl(u.query)); p = urllib.parse.unquote(u.path)
         if p.startswith("/_"): return self.order(p, q)
@@ -71,8 +76,9 @@ class H(http.server.BaseHTTPRequestHandler):
         out('<!doctype html><html style="background:#ff8800"><head><meta charset="utf-8"><title>probe</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-title" content="probe"><link rel="apple-touch-icon" href="./icon-v2-180.png"><link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./startup/1206x2622.jpg">'
             '<!-- ' + "x" * 4000 + ' --></head><body style="margin:0">'
-            + {4: ground, 5: ground + '<svg width="300" height="44" viewBox="0 0 300 44"><path d="M0 22H300" stroke="#fff" stroke-width="3"/></svg><br>Anatomin. Loading', 2: ground + text + "<script>document.body.offsetWidth;" + busy + "</script>", 3: ground + text + "</div><script>" + busy + "</script>", 0: ground + text}.get(m, ""))
-        if m in (1, 4, 5): time.sleep(2.5); out((ground if m == 1 else "") + text + "</div>")
+            + {4: ground, 5: '<div id="x" style="display:none">' + ground + text + '</div></div><script>setTimeout(function () { document.getElementById("x").style.display = ""; }, 2500)</script>', 2: ground + text + "<script>document.body.offsetWidth;" + busy + "</script>", 3: ground + text + "</div><script>" + busy + "</script>", 0: ground + text}.get(m, ""))
+        if m in (1, 4): time.sleep(2.5); out((ground if m == 1 else "") + text + "</div>")
+        if m == 5: time.sleep(4)
         out("</body></html>"); self.wfile.write(b"0\r\n\r\n")
     def order(self, p, q):
         say("order", p, q)
@@ -85,6 +91,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 l = film["p"].stderr.readline().decode()
                 if not l or "started" in l: break
         elif p == "/_cut": stop()
+        # another version of the page is online from now on
+        elif p == "/_swap": SITES[q["site"]] = SITES[q["to"]]
         elif p == "/_photo": subprocess.run(["xcrun", "simctl", "io", SIM, "screenshot", f"{OUT}/{q['name']}.png"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif p == "/_look": subprocess.run(["xcrun", "simctl", "ui", SIM, "appearance", q["mode"]], stdout=subprocess.DEVNULL)
         # the web app's process goes: the next start is a cold one

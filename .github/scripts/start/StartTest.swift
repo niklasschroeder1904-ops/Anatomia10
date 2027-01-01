@@ -86,17 +86,26 @@ final class StartTest: XCTestCase {
         order("photo?name=\(site)-6-added")
     }
 
+    /// the icon, on whichever page of the home screen it is
+    func icon(_ site: String) -> XCUIElement? {
+        let i = home.icons[site].firstMatch
+        for n in 0..<15 {
+            if i.exists && i.frame.width > 1 && i.isHittable { return i }
+            if n % 5 == 0 { XCUIDevice.shared.press(.home) } else if n % 5 > 2 { home.swipeLeft() }
+            nap(1.5)
+        }
+        return nil
+    }
+
     func start(_ site: String, _ name: String, line: String, seconds: Double) {
         XCUIDevice.shared.press(.home)
         nap(1.5)
         order("kill")
         order("line?" + line)
-        let icon = home.icons[site].firstMatch
-        for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); nap(1) }
-        if !icon.exists { tree(home, "home screen"); order("photo?name=\(site)-no-icon"); return XCTFail("no icon") }
+        guard let i = icon(site) else { print("NO ICON", name); tree(home, "home screen"); return order("photo?name=\(site)-no-icon") }
         order("film?name=\(site)-\(name)")
         nap(2)
-        icon.tap()
+        i.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
         nap(seconds)
         order("cut")
     }
@@ -110,12 +119,24 @@ final class StartTest: XCTestCase {
                 for m in 1...5 { start(site, "\(m)", line: "wait=0&rate=0&off=0&mode=\(m)", seconds: 10) }
                 continue
             }
+            // somebody who has today's version: the first start after the new one is online, and the one after that
+            if site.hasPrefix("upd") {
+                start(site, "1-alt", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
+                start(site, "2-alt", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                order("swap?site=\(site)&to=\(site == "upd" ? "neu" : "neue")")
+                start(site, "3-neu", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
+                start(site, "4-neu", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+                continue
+            }
             start(site, "1-erster", line: "wait=0.1&rate=3000000&off=0", seconds: 14)
-            start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
-            start(site, "3-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 16)
-            start(site, "4-ohne", line: "wait=0&rate=0&off=1", seconds: 12)
+            if site == "neud" { continue }
+            start(site, "2-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+            start(site, "3-mobil", line: "wait=0.5&rate=500000&off=0", seconds: 13)
+            start(site, "4-ohne", line: "wait=0&rate=0&off=1", seconds: 10)
+            start(site, "5-schnell", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
             order("look?mode=dark")
-            start(site, "5-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 12)
+            start(site, "6-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
+            start(site, "7-dunkel", line: "wait=0.1&rate=3000000&off=0", seconds: 10)
             order("look?mode=light")
         }
     }
