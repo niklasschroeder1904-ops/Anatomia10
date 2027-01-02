@@ -208,7 +208,7 @@ const now = () => {
   for (let h = hit.memoizedState; h; h = h.next) H.push(h.memoizedState);
   const qs = H.find((x) => Array.isArray(x) && x.length && x[0] && x[0].prompt),
     q = qs[H[0]];
-  return { m: H[0], n: qs.length, kind: q.kind || "choice", retry: !!q.retry, la: q.item && q.item.la, de: q.item && q.item.de, id: q.item && q.item.id, prompt: q.prompt, pairs: q.pairs && q.pairs.length, steps: q.steps && q.steps.length, cards: q.cards && q.cards.length, a: q.mark && (q.mark.a || [q.mark.b[0] + q.mark.b[2] / 2, q.mark.b[1] + q.mark.b[3] / 2]), explain: q.explain };
+  return { m: H[0], n: qs.length, kind: q.kind || "choice", retry: !!q.retry, la: q.item && q.item.la, de: q.item && q.item.de, id: q.item && q.item.id, prompt: q.prompt, pairs: q.pairs && q.pairs.length, steps: q.steps && q.steps.length, cards: q.cards && q.cards.length, a: q.mark && (q.mark.a || [q.mark.b[0] + q.mark.b[2] / 2, q.mark.b[1] + q.mark.b[3] / 2]), mark: q.mark && { li: q.mark.li, b: q.mark.b }, explain: q.explain };
 };
 const tap = (p, sel, k = 0) =>
   p.evaluate(
@@ -264,7 +264,7 @@ async function answer(p, q, ok) {
     }
     await press(p, "Antwort prüfen");
   } else if (q.kind === "point") {
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate(([mark, at]) => {
       const im = [...document.querySelectorAll("#ana-screen img")].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
       im.closest('[style*="overflow"]').scrollIntoView({ block: "center" });
       const a = im.getBoundingClientRect(),
@@ -278,12 +278,23 @@ async function answer(p, q, ok) {
           f[2] = Math.min(f[2], b.right);
           f[3] = Math.min(f[3], b.bottom);
         }
-      return { l: a.left, t: a.top, w: a.width, h: a.height, f };
-    });
-    // (a wrong one: the corner of what is on show that is furthest away)
-    const T = [r.l + q.a[0] * r.w, r.t + q.a[1] * r.h],
-      far = [r.f[0] + 12, r.f[2] - 12].flatMap((x) => [r.f[1] + 12, r.f[3] - 12].map((y) => [x, y])).sort((a, b) => Math.hypot(b[0] - T[0], b[1] - T[1]) - Math.hypot(a[0] - T[0], a[1] - T[1]))[0],
-      pt = ok ? T : far;
+      // all that counts as the structure: the tips of its lines, its outlines (the layers of a wall stand in the artery and in the vein
+      // beside it) and its name in the picture
+      const G = pointTarget(im.getAttribute("src"), mark.li) || { tips: [], areas: [] },
+        W = G.areas.flat(),
+        [bx, by, bw, bh] = mark.b || [0, 0, -1, -1],
+        right = [at, ...G.tips, ...W.flat()].map((v) => [a.left + v[0] * a.width, a.top + v[1] * a.height]),
+        // a wrong place: of what is on show the one that is furthest from all of it
+        far = Array.from({ length: 81 }, (_, i) => [f[0] + 12 + ((f[2] - f[0] - 24) * (i % 9)) / 8, f[1] + 12 + ((f[3] - f[1] - 24) * Math.floor(i / 9)) / 8])
+          .filter(([x, y]) => {
+            const [u, v] = [(x - a.left) / a.width, (y - a.top) / a.height];
+            return !W.some((w) => inPoly(w, u, v)) && !(u > bx - 0.03 && u < bx + bw + 0.03 && v > by - 0.04 && v < by + bh + 0.04);
+          })
+          .map((v) => [Math.min(...right.map((u) => Math.hypot(u[0] - v[0], u[1] - v[1]))), v])
+          .sort((u, v) => v[0] - u[0])[0];
+      return { l: a.left, t: a.top, w: a.width, h: a.height, far: far[1] };
+    }, [q.mark, q.a]);
+    const pt = ok ? [r.l + q.a[0] * r.w, r.t + q.a[1] * r.h] : r.far;
     await p.mouse.click(...pt);
     // (a double tap would zoom: one tap counts a moment later)
     await wait(420);
