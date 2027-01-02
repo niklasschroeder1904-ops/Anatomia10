@@ -9,7 +9,7 @@ const MAIL = "lisa.beispiel@example.org",
   b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // the server of the accounts: what it was asked (log), and how it stands (o: code, confirmed, old: the account was there before, down: the
-// paths that fail, row: the account's progress, null for none yet, ...)
+// paths that fail, row: the account's progress, null for none yet, dead: no answer at all, ...)
 function server(o = {}) {
   const S = { code: CODE, confirmed: !1, log: [], pw: PW, ...o },
     now = () => new Date().toISOString(),
@@ -65,6 +65,7 @@ function server(o = {}) {
       body = r.request().postDataJSON();
     } catch {}
     S.log.push({ path: u.pathname, method, body });
+    if (S.dead) return new Promise(() => {});
     await wait(S.slow || 60);
     const [status, json] = S.down && S.down.test(u.pathname) ? [500, { code: "57014", message: "canceling statement due to statement timeout" }] : answer(u.pathname, method, body, r.request().headers(), u.searchParams.get("rev"));
     await r.fulfill({ status, headers: head, contentType: "application/json", body: JSON.stringify(json) }).catch(() => {});
@@ -751,6 +752,72 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
     S.off = !1;
     await p.evaluate(() => ((window.__off = !1), window.dispatchEvent(new Event("online")), document.dispatchEvent(new Event("visibilitychange"))));
     check(`${n}: signed in again by itself once it is back`, !!(await p.waitForSelector('[data-account="in"]', { timeout: 20000 }).catch(() => null)), [await msg(p), await p.evaluate(() => [!!CLOUD.user, CLOUD.status])]);
+    await p.ctx.close();
+  });
+  // (the long waits of the app and of the accounts' library ten times as fast)
+  const fast = "{ const T = window.setTimeout; window.setTimeout = (f, ms, ...a) => T(f, ms >= 200 ? ms / 10 : ms, ...a); }",
+    // signed in with a session that has run out
+    ran = (S) => JSON.stringify({ ...S.session(), expires_at: Math.floor(Date.now() / 1e3) - 60, expires_in: 0 });
+  // ... or there is one that leads nowhere, and the phone does not notice: the library gives up after half a minute, and then rests for a
+  // minute. By hand, or when the phone reports the connection, it goes at once
+  ["by hand", "by itself"].forEach((how) =>
+    way(`a dead connection, ${how}`, async () => {
+      const n = `a run-out session and a dead connection, on again ${how}`,
+        S = server({ confirmed: !0, off: !0 }),
+        p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 }, net: S.net, init: `${fast}; window.__anaFirst = window.__anaFlame = 1; localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", ${JSON.stringify(ran(S))})` }),
+        again = '[data-account-again="1"]';
+      await p.go({ name: "account" });
+      check(`${n}: the account's page says so, with a way to try again`, !!(await p.waitForSelector(again, { timeout: 15000 }).catch(() => null)) && (await says(p, "Keine Verbindung. Bitte prüfe dein Internet.", "bad")), [await msg(p), await p.evaluate(() => CLOUD.status)]);
+      if (how === "by hand") {
+        await p.click(again, { timeout: 2000 }).catch(() => {});
+        await p.waitForTimeout(150);
+        const busy = !!(await p.$('[data-account="wait"]'));
+        check(`${n}: still none: it says so once more`, busy && !!(await p.waitForSelector(again, { timeout: 5000 }).catch(() => null)) && (await msg(p))[0] === "bad", [busy, await msg(p)]);
+      }
+      S.off = !1;
+      await (how === "by hand" ? p.click(again, { timeout: 2000 }).catch(() => {}) : p.evaluate(() => window.dispatchEvent(new Event("online"))));
+      check(`${n}: signed in at once`, !!(await p.waitForSelector('[data-account="in"]', { timeout: 4000 }).catch(() => null)) && !(await msg(p)), [await msg(p), await p.evaluate(() => [!!CLOUD.user, CLOUD.status])]);
+      await p.ctx.close();
+    }),
+  );
+  way("no connection on the account's page, then signed in", async () => {
+    const n = "no connection on the account's page",
+      S = server({ confirmed: !0, off: !0 }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 }, net: S.net, stay: 1, init: `window.__anaFirst = window.__anaFlame = 1; localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", ${JSON.stringify(JSON.stringify(S.session()))})` });
+    await p.ctx.route(/\/supabase\.js/, (r) => (S.off ? r.abort() : r.continue()));
+    await p.home();
+    await p.go({ name: "account" });
+    check(`${n}: it says so`, await says(p, "Keine Verbindung. Bitte prüfe dein Internet.", "bad"), await msg(p));
+    S.off = !1;
+    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    await p.waitForSelector('[data-account="in"]', { timeout: 9000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    check(`${n}: signed in by itself, and nothing is said of it any more`, (await p.evaluate(() => !!CLOUD.user)) && !(await msg(p)), await msg(p));
+    await p.ctx.close();
+  });
+  // ---- put away for hours, then signed out in a dead spot: the session would have to be renewed for it. The library is not left trying, it
+  // signed out whoever was signed in by the time it got through
+  way("signed out in a dead spot, and in again", async () => {
+    const n = "a run-out session, signed out without any answer",
+      S = server({ confirmed: !0, row: { rev: 3, data: { ...INTRO, xp: 500, best: { "gl-lage": 1 } } } }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1, xp: 0, best: {} }, net: S.net, init: `${fast}; window.__anaFirst = window.__anaFlame = 1; sessionStorage.getItem("__in") || (sessionStorage.setItem("__in", "1"), localStorage.setItem("anatomia-auth", ${JSON.stringify(JSON.stringify(S.session()))}))` });
+    p.on("dialog", (d) => d.accept());
+    await agreed(p);
+    await p.go({ name: "account" });
+    S.dead = !0;
+    await p.evaluate((x) => localStorage.setItem("anatomia-auth", x), ran(S));
+    await p.click('[data-sign-out="1"]');
+    check(`${n}: the welcome page`, (await till(p, "welcome")) === "welcome", await at(p));
+    S.dead = !1;
+    S.log.length = 0;
+    await p.click('[data-welcome="in"]');
+    await p.fill('input[name="email"]', MAIL);
+    await p.fill('input[name="password"]', PW);
+    await p.click("[data-account-submit]");
+    check(`${n}: signed in again`, await inside(p), [await msg(p), await at(p)]);
+    // (what was asked without an answer is given up after a minute, here after six seconds, and then the library tries once more)
+    await p.waitForTimeout(8000);
+    check(`${n}: and it stays so`, (await p.evaluate(() => !!CLOUD.user && CLOUD.status === "ok")) && !S.asked("/auth/v1/logout").length, [await at(p), await p.evaluate(() => [!!CLOUD.user, CLOUD.status]), S.asked("/auth/v1/logout").length]);
     await p.ctx.close();
   });
   way("dark", async () => {

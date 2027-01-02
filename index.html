@@ -16832,14 +16832,14 @@ const cloudLoad = () =>
         (e.onerror = () => ((cloudLib = null), e.remove(), no(new Error("offline")))),
         document.head.appendChild(e));
     })),
-  // whatever is asked of the server goes through here. In a dead spot a question can stay without any answer: it is given up after a minute,
-  // and at once when signing out (cloudStop)
+  // whatever is asked of the server goes through here. In a dead spot a question can stay without any answer: it is given up after a minute
+  // (later when much is sent: a whole progress takes its time on a slow line), and at once when signing out (cloudStop)
   cloudRun = new Set(),
   cloudStop = () => cloudRun.forEach((f) => f()),
   cloudFetch = (u, o) => {
     const a = new AbortController(),
       f = () => a.abort();
-    (cloudRun.add(f), setTimeout(f, 6e4));
+    (cloudRun.add(f), setTimeout(f, 6e4 + ((o && typeof o.body == "string" && o.body.length) || 0) / 2));
     return fetch(u, { ...o, signal: a.signal }).finally(() => cloudRun.delete(f));
   },
   cloudClient = async () =>
@@ -16862,8 +16862,10 @@ const cloudLoad = () =>
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
         // (no answer for a while, in a dead spot: the menu comes then, and the progress when it is there)
         u && u.id !== was && setTimeout(() => CLOUD.user && CLOUD.user.id === u.id && !CLOUD.met && cloudSet({ met: 1 }), 1e4);
-        // (none, although one is kept: it has run out, and could not be renewed without a connection)
-        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: cloudKept() ? "offline" : "off" });
+        // what belongs to whoever was signed in goes, also when somebody else is now (by the link in a mail). None, although a session is kept:
+        // that has run out, and could not be renewed without a connection
+        (u && (!was || u.id === was)) ||
+          cloudSet({ profile: null, board: null, boardAt: 0, global: null, groups: null, reqs: null, reqsAt: 0, blocked: null, vs: null, prizes: null, ...(u ? {} : { status: cloudKept() ? "offline" : "off" }) });
       });
       return c;
     })().catch((e) => ((CLOUD.started = null), Promise.reject(e)))),
@@ -16975,21 +16977,33 @@ const cloudLoad = () =>
       { error: e } = await c.auth.signInWithPassword({ email, password: pw });
     if (e) throw e;
   },
-  // signing out: what was learnt here goes to the account first, also when it is being agreed just now. Without an answer that takes ten
-  // seconds at most. The progress stays on this device
+  // signing out: what was learnt here goes to the account first, also when it is being agreed just now. Without a connection, or when it has
+  // not got through after ten seconds, it is asked whether to sign out all the same. The progress stays on this device
   cloudSignOut = async () => {
     const off = navigator.onLine === !1,
-      wait = (ms) => new Promise((f) => setTimeout(f, ms));
-    try {
-      off || (await Promise.race([cloudNow(), wait(1e4)]));
-    } catch {}
+      wait = (ms) => new Promise((f) => setTimeout(f, ms)),
+      sure = () => window.confirm(_T("Noch ist nicht alles abgeglichen (keine Verbindung). Trotzdem abmelden? Der Fortschritt bleibt auf diesem Ger\xE4t.")),
+      known = off || CLOUD.status === "offline";
+    if (known && !sure()) return;
+    const sent = !off && (await Promise.race([cloudNow().then(() => !0, () => !1), wait(1e4)]));
+    // (nor is it asked when that was done in another tab meanwhile)
+    if (!sent && !known && CLOUD.user && !sure()) return;
     CLOUD.bye = !0;
     cloudStop();
     const c = await cloudClient().catch(() => null),
-      bye = () => c && c.auth.signOut({ scope: "local" }).catch(() => {});
+      bye = () => c && c.auth.signOut({ scope: "local" }).catch(() => {}),
+      // (a session that has run out would have to be renewed for it: the library would go on trying for a while, and then sign out whoever
+      // is signed in here by that time)
+      good = () => {
+        try {
+          return JSON.parse(localStorage.getItem(CLOUD_AUTH)).expires_at * 1e3 - Date.now() > 1e5;
+        } catch {
+          return !1;
+        }
+      };
     // the server hears of it, if it answers within five seconds. Then the session goes from this device in any case, and the library is told
     // once more: it keeps one that has run out and cannot be renewed just now, and the account would be back at the next start
-    off || (await Promise.race([bye(), wait(5e3)]));
+    off || !good() || (await Promise.race([bye(), wait(5e3)]));
     cloudStop();
     try {
       localStorage.removeItem(CLOUD_AUTH);
@@ -16997,6 +17011,19 @@ const cloudLoad = () =>
     await bye();
     CLOUD.bye = !1;
     cloudSet({ user: null, profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: "off" });
+  },
+  // signed in, only the session kept here has run out, and there was no connection to renew it: once more, now. (What is still on its way
+  // from before is given up, and the library's pause of a minute after a try that failed does not count. Ten seconds at most, it goes on
+  // trying by itself)
+  cloudBack = async () => {
+    const c = await cloudStart(),
+      late = new Promise((f) => setTimeout(f, 1e4));
+    cloudStop();
+    for (let i = 0; i < 2 && !CLOUD.user; i++) {
+      c.auth.lastRefreshFailure = null;
+      if (!(await Promise.race([c.auth.getSession(), late]))) break;
+    }
+    if (!CLOUD.user) throw { message: "offline" };
   },
   cloudForgot = async (email) => {
     const c = await cloudClient(),
@@ -17176,9 +17203,9 @@ const cloudLoad = () =>
       v = { duels: L(d && d.duels), teams: L(d && d.teams), off: (Date.parse(d && d.now) || Date.now()) - Date.now() };
     return (cloudSet({ vs: v, vsAt: Date.now() }), v);
   },
-  // the result of a duel just played: kept until the server has it
+  // the result of a duel just played: kept until the server has it (signed out meanwhile, in another tab: until the same account is back)
   vsSend = (id, r) => {
-    (vsMemSet("out", { ...vsMem("out"), [id]: { u: CLOUD.user && CLOUD.user.id, r } }), cloudSet({}));
+    (vsMemSet("out", { ...vsMem("out"), [id]: { u: CLOUD.user ? CLOUD.user.id : cloudMeta().uid, r } }), cloudSet({}));
     return cloudVersus(!0).catch(() => cloudSet({}));
   },
   // the Taler of a duel or a joint challenge (kind "duel", "team"), handed out by the server once. That they were asked for is
@@ -17523,7 +17550,8 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     if (isObj(l) && isObj(r) && syEq(syncPick(l), syncPick(r))) return l;
     const B = isObj(b) ? b : {},
       R = isObj(r) ? r : {},
-      one = !Object.keys(B).length && syMoved(l, r),
+      first = !Object.keys(B).length,
+      one = first && syMoved(l, r),
       L = one ? l : syOnce(B, isObj(l) ? l : {}, R),
       o = {},
       pair = (k1, k2) => [(x) => [x[k1], x[k2]], [k1, k2]];
@@ -17531,7 +17559,10 @@ const SYNC_LOCAL = ["voiceUri", "vibration", "vibK", "sound", "dark", "scheme", 
     ((syTwo = !one), (syOne = one));
     new Set([...Object.keys(B), ...Object.keys(L), ...Object.keys(R)]).forEach((k) => {
       if (SYNC_LOCAL.includes(k) || ["streak", "lastDay", "xpBoost", "xpBoostUntil"].includes(k)) return;
-      const v = sy3(B[k], L[k], R[k], SYNC_RULE[k] || syAuto, k);
+      // (they meet for the first time: what is still as the app begins with it, like the level "alle", was not chosen on this device. The
+      // account's counts then)
+      const here = first && typeof L[k] == "string" && L[k] === DEFAULT_STATE[k] && R[k] != null ? R[k] : L[k],
+        v = sy3(B[k], here, R[k], SYNC_RULE[k] || syAuto, k);
       v != null && (o[k] = v);
     });
     syTwo = syOne = !1;
@@ -17648,6 +17679,8 @@ const cloudMeta = () => {
       const ups = (row && isObj(row.data) && Array.isArray(row.data.ups) && row.data.ups) || [];
       ups.length && delete row.data.ups;
       let meta = cloudMeta();
+      // (what is on this device comes from somebody else's account)
+      const other = !!meta.uid && meta.uid !== uid;
       meta.uid === uid || (meta = {});
       // (at: the version of the account's progress this sync goes on from. Another tab of the app that was quicker has brought a later one
       // in meanwhile, and kept that. Nothing is brought in a second time then, and nothing set back: once more, from what is there now)
@@ -17686,8 +17719,9 @@ const cloudMeta = () => {
           L = cloudLocal();
         // (asked only when both have some: a guest's progress goes into a new account by itself. The very same on both: not asked either)
         // (nor when they are one progress that was moved by a file. Nothing learnt on both: an account that is still empty, because the link
-        // in its mail was opened in another browser, does not take away what the introduction has given here)
-        mine || syEq(syncPick(L), row.data) || syMoved(L, row.data) || (how = syFresh(R) ? (syFresh(L) && R.tut && !(L && L.tut) ? "take" : "merge") : syFresh(L) ? "take" : await cloudAsk(L, R));
+        // in its mail was opened in another browser, does not take away what the introduction has given here. But what it has given to somebody
+        // else on this device stays out of an account that has had its own)
+        mine || syEq(syncPick(L), row.data) || syMoved(L, row.data) || (how = syFresh(R) ? (syFresh(L) && R.tut && (other || !(L && L.tut)) ? "take" : "merge") : syFresh(L) ? "take" : await cloudAsk(L, R));
         // (still an older one: the account's progress was set back, from a backup. Nothing that was learnt since is taken back with it)
         const base = !mine ? {} : late(row) && syN(R.xp) < syN(meta.base.xp) ? R : meta.base,
           m = await cloudApply(
@@ -25893,15 +25927,16 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
     [pub, setPub] = useState(!1),
     [name, setName] = useState(""),
     [pw2, setPw2] = useState("");
+  const noNet = cloudErr({ message: "offline" });
   useEffect(() => {
-    cloudStart().catch(() => setBad(cloudErr({ message: "offline" })));
+    cloudStart().catch(() => setBad(noNet));
   }, []);
   useEffect(() => {
     cl.profile && setName(cl.profile.name);
   }, [cl.profile && cl.profile.name]);
-  // (signed in: the code is done with. Should the account go again from here, its form comes, not the field)
+  // (signed in: the code is done with. Should the account go again from here, its form comes, not the field. And there is a connection)
   useEffect(() => {
-    u && setMode("in");
+    u && (setMode("in"), setBad((b) => (b === noNet ? null : b)));
   }, [u && u.id]);
   // the people blocked, for their list
   useEffect(() => {
@@ -26012,8 +26047,10 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
       "div",
       { style: { minHeight: PAGE_H, paddingBottom: 30 } },
       React.createElement(TopBar, { onBack: r }, title),
-      React.createElement(CloudMsg, { good, bad: bad || (lost ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.") : null) }),
-      !lost && cloudBox({ "data-account": "wait", style: { padding: 14 } }, React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, _T("wird geladen …"))),
+      React.createElement(CloudMsg, { good, bad: bad || (lost && !busy ? noNet : null) }),
+      lost && !busy
+        ? React.createElement(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: () => run(cloudBack), "data-account-again": "1" }, _T("Nochmal versuchen"))
+        : cloudBox({ "data-account": "wait", style: { padding: 14 } }, React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, _T("wird geladen …"))),
     );
   if (!u && mode === "code")
     return React.createElement(
@@ -26240,9 +26277,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
           color: C.inkSoft,
           disabled: busy,
           "data-sign-out": "1",
-          onClick: () =>
-            (cl.status !== "offline" || window.confirm(_T("Noch ist nicht alles abgeglichen (keine Verbindung). Trotzdem abmelden? Der Fortschritt bleibt auf diesem Ger\xE4t."))) &&
-            run(() => cloudSignOut()).then(() => CLOUD.user || (so && so())),
+          onClick: () => run(() => cloudSignOut()).then(() => CLOUD.user || (so && so())),
         },
         _T("Abmelden"),
       ),
@@ -41205,7 +41240,7 @@ function AnatomiaApp() {
         }
       } catch {}
       const v = () => CLOUD.user && (document.visibilityState === "hidden" || Date.now() - (CLOUD.at || 0) > 6e4) && cloudSync(),
-        on = () => (CLOUD.user ? cloudSync() : cloudHas() && cloudStart().catch(() => {}), repFlush());
+        on = () => (CLOUD.user ? cloudSync() : cloudHas() && (cloudKept() ? cloudBack() : cloudStart()).catch(() => {}), repFlush());
       // reports written offline go out once the app is up
       setTimeout(repFlush, 4e3);
       return (
