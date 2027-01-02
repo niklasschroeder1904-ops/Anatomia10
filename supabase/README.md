@@ -75,8 +75,8 @@ vor dem Senden (`nameBad`). Die Wortliste steht an beiden Stellen und muss gleic
 
 ## Taler für die Ranglisten der Woche
 
-Abschnitt 12 in `schema.sql`. Wer am Ende einer Woche (Montag bis Sonntag) auf Platz 1 bis 5 steht, bekommt Taler, auf jeder
-der drei Ranglisten für sich:
+Abschnitt 12 in `schema.sql`, seit dem 2. Januar 2027 am echten Projekt (Migration `week_prizes`). Wer am Ende einer Woche
+(Montag bis Sonntag) auf Platz 1 bis 5 steht, bekommt Taler, auf jeder der drei Ranglisten für sich:
 
 | Platz | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
@@ -103,6 +103,7 @@ bekommt `took`.
 
 ### Einspielen
 
+Am echten Projekt ist das erledigt. Noch einmal nötig ist es nur, wenn sich der Abschnitt ändert, oder für ein neues Projekt.
 Am echten Projekt nur nach dem Ja des Inhabers, und **nur diesen Abschnitt**, nie die ganze Datei. Die Abschnitte 1 bis 11
 müssen schon da sein.
 
@@ -119,6 +120,9 @@ müssen schon da sein.
 
 4. Erst dann die App veröffentlichen, die die Taler zeigt. Findet sie die Funktionen trotzdem nicht (`PGRST202`):
    `notify pgrst, 'reload schema';`
+
+Zurück geht es mit dem SQL, das bei der Migration steht. Danach sind alle Plätze und die noch nicht abgeholten Taler weg:
+`select array_to_string(rollback, '') from supabase_migrations.schema_migrations where name = 'week_prizes';`
 
 Beim Einspielen werden die Zahlen aller Konten einmal neu berechnet. So lange warten Abgleich und Ranglisten (auf einem
 Testserver gut eine halbe Millisekunde je Konto, bei 50.000 Konten also etwa eine halbe Minute).
