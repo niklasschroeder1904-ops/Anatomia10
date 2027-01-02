@@ -90,10 +90,16 @@ index.html). Wer dann ein Konto anlegt, nimmt seinen Fortschritt mit.
 
 ## Mails
 
-Bestätigungs- und Passwort-Mails gehen über ein eigenes Gmail-Konto der App (SMTP mit
-App-Passwort, in Supabase unter Authentication → Emails → SMTP eingetragen). Die Texte stehen
+Bestätigungs- und Passwort-Mails gehen seit dem 1. Januar 2027 über Resend raus, Absender „Anatomin“
+`noreply@anatomin.app` (in Supabase unter Authentication → Emails → SMTP eingetragen). Davor war es
+das Gmail-Konto der App. Wer sie verschickt, steht auch in `datenschutz.html`, Punkt 7. Die Texte stehen
 in der Auth-Einstellung des Projekts (Authentication → Emails → Templates): Die App gibt beim
 Registrieren die Sprache mit, die Vorlagen wählen danach.
+
+**Grenzen:** Supabase verschickt über einen eigenen SMTP-Zugang zuerst höchstens 30 Mails in der Stunde
+(Authentication → Rate Limits), Resend im kostenlosen Paket 100 am Tag und 3000 im Monat; die Meldungen
+zählen dort mit. Darüber sagt die App „Gerade zu viele Versuche“, und neue Nutzer bekommen keinen Code.
+Vor dem Start im App Store beides anheben.
 
 **Bestätigungs-Mail** („Confirm sign up“): Neue Konten müssen ihre E-Mail-Adresse bestätigen, mit
 einem Code. Die Vorlage liegt hier in `mails/`, in allen acht Sprachen: `confirm-sign-up.subject.txt`
