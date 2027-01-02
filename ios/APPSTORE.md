@@ -134,12 +134,12 @@ Beschreibung:
 Anatomin hilft dir, Anatomie Schritt für Schritt zu lernen: mit beschrifteten Bildern, 3D-Modellen und kurzen Fragen.
 
 WAS DICH ERWARTET
-• 491 Lektionen mit rund 2.500 Strukturen: Knochen, Gelenke, Muskeln, Gefäße, Nerven, Organe und Gehirn
+• 479 Lektionen mit rund 2.500 Strukturen: Knochen, Gelenke, Muskeln, Gefäße, Nerven, Organe und Gehirn
 • Über 200 Abbildungen im Bildatlas, mit Suche und Selbsttest
 • 3D-Modelle zum Drehen und Vergrößern
 • Jeder Name zum Anhören, mit drei Stimmen zur Auswahl
 • Über 300 erfundene klinische Fälle zum Üben
-• Physikum-Training: 200 eigene Fragen im Prüfungsstil, dazu eine Probeprüfung auf Zeit
+• Physikum-Training: 160 eigene Fragen im Prüfungsstil, dazu eine Probeprüfung auf Zeit
 • Karteikarten, die wiederkommen, bevor du sie vergisst
 • Eselsbrücken, Prüfungsmodus und ein Fehlerbuch für alles, was noch nicht sitzt
 
@@ -180,12 +180,12 @@ Beschreibung:
 Anatomin helps you learn anatomy step by step: with labelled pictures, 3D models and short questions.
 
 WHAT YOU GET
-• 491 lessons with around 2,500 structures: bones, joints, muscles, vessels, nerves, organs and the brain
+• 479 lessons with around 2,500 structures: bones, joints, muscles, vessels, nerves, organs and the brain
 • More than 200 pictures in the picture atlas, with search and self-test
 • 3D models to turn and zoom
 • Hear every name, with three voices to choose from
 • More than 300 made-up clinical cases for practice
-• Physikum training: 200 questions of our own in the style of the German preclinical exam, plus a timed mock exam
+• Physikum training: 160 questions of our own in the style of the German preclinical exam, plus a timed mock exam
 • Flashcards that come back before you forget them
 • Memory aids, exam mode and an error log for everything that does not stick yet
 
@@ -226,12 +226,12 @@ Beschreibung:
 Anatomin te ayuda a aprender anatomía paso a paso: con imágenes rotuladas, modelos 3D y preguntas cortas.
 
 QUÉ TE ESPERA
-• 491 lecciones con unas 2.500 estructuras: huesos, articulaciones, músculos, vasos, nervios, órganos y cerebro
+• 479 lecciones con unas 2.500 estructuras: huesos, articulaciones, músculos, vasos, nervios, órganos y cerebro
 • Más de 200 imágenes en el atlas, con búsqueda y autoevaluación
 • Modelos 3D para girar y ampliar
 • Escucha cada nombre, con tres voces para elegir
 • Más de 300 casos clínicos inventados para practicar
-• Entrenamiento Physikum: 200 preguntas propias al estilo del examen preclínico alemán y un simulacro con reloj
+• Entrenamiento Physikum: 160 preguntas propias al estilo del examen preclínico alemán y un simulacro con reloj
 • Tarjetas que vuelven antes de que las olvides
 • Trucos para memorizar, modo examen y un registro de errores para lo que aún no dominas
 
@@ -272,12 +272,12 @@ Beschreibung:
 Anatomin t'aide à apprendre l'anatomie pas à pas : avec des images légendées, des modèles 3D et des questions courtes.
 
 CE QUI T'ATTEND
-• 491 leçons avec environ 2 500 structures : os, articulations, muscles, vaisseaux, nerfs, organes et cerveau
+• 479 leçons avec environ 2 500 structures : os, articulations, muscles, vaisseaux, nerfs, organes et cerveau
 • Plus de 200 illustrations dans l'atlas, avec recherche et auto-test
 • Des modèles 3D à tourner et à agrandir
 • Chaque nom à écouter
 • Plus de 300 cas cliniques fictifs pour t'exercer
-• Entraînement au Physikum : 200 questions maison dans le style de l'examen préclinique allemand, et un examen blanc chronométré
+• Entraînement au Physikum : 160 questions maison dans le style de l'examen préclinique allemand, et un examen blanc chronométré
 • Des cartes mémoire qui reviennent avant que tu les oublies
 • Astuces mémo, mode examen et un carnet d'erreurs pour tout ce qui n'est pas encore acquis
 
@@ -318,12 +318,12 @@ Beschreibung:
 Anatomin ti aiuta a imparare l'anatomia passo dopo passo: con figure etichettate, modelli 3D e domande brevi.
 
 COSA TI ASPETTA
-• 491 lezioni con circa 2.500 strutture: ossa, articolazioni, muscoli, vasi, nervi, organi e cervello
+• 479 lezioni con circa 2.500 strutture: ossa, articolazioni, muscoli, vasi, nervi, organi e cervello
 • Più di 200 figure nell'atlante, con ricerca e autotest
 • Modelli 3D da ruotare e ingrandire
 • Ogni nome da ascoltare
 • Più di 300 casi clinici inventati per esercitarti
-• Allenamento al Physikum: 200 domande originali nello stile dell'esame preclinico tedesco e un esame di prova a tempo
+• Allenamento al Physikum: 160 domande originali nello stile dell'esame preclinico tedesco e un esame di prova a tempo
 • Flashcard che tornano prima che tu le dimentichi
 • Trucchi di memoria, modalità esame e un quaderno degli errori per tutto ciò che non sai ancora bene
 
@@ -364,12 +364,12 @@ Beschreibung:
 Anatomin pomaga uczyć się anatomii krok po kroku: z opisanymi ilustracjami, modelami 3D i krótkimi pytaniami.
 
 CO CIĘ CZEKA
-• 491 lekcji z około 2500 strukturami: kości, stawy, mięśnie, naczynia, nerwy, narządy i mózg
+• 479 lekcji z około 2500 strukturami: kości, stawy, mięśnie, naczynia, nerwy, narządy i mózg
 • Ponad 200 ilustracji w atlasie, z wyszukiwarką i sprawdzianem
 • Modele 3D do obracania i powiększania
 • Każda nazwa do odsłuchania
 • Ponad 300 fikcyjnych przypadków klinicznych do ćwiczeń
-• Trening do Physikum: 200 własnych pytań w stylu niemieckiego egzaminu przedklinicznego i egzamin próbny na czas
+• Trening do Physikum: 160 własnych pytań w stylu niemieckiego egzaminu przedklinicznego i egzamin próbny na czas
 • Fiszki, które wracają, zanim je zapomnisz
 • Mnemotechniki, tryb egzaminu i zeszyt błędów na wszystko, co jeszcze sprawia trudność
 
@@ -410,12 +410,12 @@ Beschreibung:
 Appen Anatomin hjälper dig att lära dig anatomi steg för steg: med bilder med namn, 3D-modeller och korta frågor.
 
 DET HÄR FÅR DU
-• 491 lektioner med omkring 2 500 strukturer: skelett, leder, muskler, kärl, nerver, organ och hjärna
+• 479 lektioner med omkring 2 500 strukturer: skelett, leder, muskler, kärl, nerver, organ och hjärna
 • Mer än 200 bilder i bildatlasen, med sökning och självtest
 • 3D-modeller att vrida och zooma
 • Lyssna på varje namn, med tre röster att välja mellan
 • Mer än 300 påhittade kliniska fall att öva på
-• Physikum-träning: 200 egna frågor i stil med det tyska prekliniska provet och ett övningsprov på tid
+• Physikum-träning: 160 egna frågor i stil med det tyska prekliniska provet och ett övningsprov på tid
 • Kort som kommer tillbaka innan du glömmer dem
 • Minnesregler, provläge och en fellogg för allt som inte sitter än
 
@@ -456,12 +456,12 @@ Beschreibung:
 Anatomin hjelper deg med å lære anatomi steg for steg: med bilder med navn, 3D-modeller og korte spørsmål.
 
 DETTE FÅR DU
-• 491 leksjoner med rundt 2500 strukturer: knokler, ledd, muskler, kar, nerver, organer og hjernen
+• 479 leksjoner med rundt 2500 strukturer: knokler, ledd, muskler, kar, nerver, organer og hjernen
 • Mer enn 200 bilder i bildeatlaset, med søk og selvtest
 • 3D-modeller du kan snu og forstørre
 • Hør hvert navn lest opp
 • Mer enn 300 oppdiktede kliniske kasus å øve på
-• Physikum-trening: 200 egne spørsmål i stil med den tyske prekliniske eksamenen og en prøveeksamen på tid
+• Physikum-trening: 160 egne spørsmål i stil med den tyske prekliniske eksamenen og en prøveeksamen på tid
 • Kort som kommer tilbake før du glemmer dem
 • Huskeregler, eksamensmodus og en feilbok for alt som ikke sitter ennå
 
