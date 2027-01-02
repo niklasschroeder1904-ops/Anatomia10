@@ -90,8 +90,9 @@ index.html). Wer dann ein Konto anlegt, nimmt seinen Fortschritt mit.
 
 ## Mails
 
-Bestätigungs- und Passwort-Mails gehen über ein eigenes Gmail-Konto der App (SMTP mit
-App-Passwort, in Supabase unter Authentication → Emails → SMTP eingetragen). Die Texte stehen
+Bestätigungs- und Passwort-Mails gehen seit dem 1. Januar 2027 über Resend raus, Absender „Anatomin“
+`noreply@anatomin.app` (in Supabase unter Authentication → Emails → SMTP eingetragen). Davor war es
+das Gmail-Konto der App. Wer sie verschickt, steht auch in `datenschutz.html`, Punkt 7. Die Texte stehen
 in der Auth-Einstellung des Projekts (Authentication → Emails → Templates): Die App gibt beim
 Registrieren die Sprache mit, die Vorlagen wählen danach.
 
