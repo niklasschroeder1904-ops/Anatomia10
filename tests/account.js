@@ -1,13 +1,14 @@
 // a new account and the code from its mail: the field for it is there with the tap on "Konto anlegen", the code is checked as soon as
 // it is complete, and then one is signed in. The server is played here: no mail goes out. node account.js     PIC=folder: pictures
-const { LANGS, GUEST, open, start, check, end, pool, look } = require("./lib.js");
+const { LANGS, open, start, check, end, pool, look, ymd } = require("./lib.js");
 const MAIL = "lisa.beispiel@example.org",
   PW = "geheim-123",
   CODE = "482913",
   ID = "00000000-0000-4000-8000-000000000001",
   b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// the server of the accounts: what it was asked (log), and how it stands (o: code, confirmed, old: the account was there before, ...)
+// the server of the accounts: what it was asked (log), and how it stands (o: code, confirmed, old: the account was there before, down: the
+// paths that fail, ...)
 function server(o = {}) {
   const S = { code: CODE, confirmed: !1, log: [], pw: PW, ...o },
     now = () => new Date().toISOString(),
@@ -55,7 +56,7 @@ function server(o = {}) {
     } catch {}
     S.log.push({ path: u.pathname, method, body });
     await wait(S.slow || 60);
-    const [status, json] = answer(u.pathname, method, body, r.request().headers());
+    const [status, json] = S.down && S.down.test(u.pathname) ? [500, { code: "57014", message: "canceling statement due to statement timeout" }] : answer(u.pathname, method, body, r.request().headers());
     await r.fulfill({ status, headers: head, contentType: "application/json", body: JSON.stringify(json) }).catch(() => {});
   };
   return S;
@@ -346,6 +347,113 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
     S.off = !1;
     await p.click("[data-code-submit]");
     check("no connection: with it back, the button does it", await inside(p), await msg(p));
+    await p.ctx.close();
+  });
+  // signed out on a device where a page waits to be shown (it comes instead of the menu): not in place of the welcome page, where it took
+  // the way to the forms away. It comes once one is in, or goes on as a guest
+  const chest = `s/${ymd(1)}/1/5`,
+    days = (...n) => Object.fromEntries(n.map((k) => [ymd(k), 40])),
+    AWAY = {
+      "a Serien-Schutz": ["iced", { lastDay: ymd(2), freezes: 1, log: days(2, 3, 4) }],
+      "a new level": ["level", { lastDay: ymd(1), levelNote: 5, log: days(1, 2, 3) }],
+      "a chest": ["chest", { lastDay: ymd(1), chests: { [chest]: 0 }, chestNote: [chest], log: days(1, 2, 3) }],
+    },
+    away = (S, more, init) =>
+      open(b, { net: S.net, state: { needAccount: 1, tut: 1, level: "alle", xp: 1234, coins: 300, streak: 3, bestStreak: 9, ...more }, init: init || (() => (window.__anaFirst = window.__anaFlame = 1)), arg: MAIL }),
+    shown = (p) => p.waitForSelector("[data-scene]", { timeout: 15000 }).then((e) => e.getAttribute("data-scene"), () => "");
+  Object.entries(AWAY).forEach(([what, [id, more]]) =>
+    way(`${what} waits, signing in`, async () => {
+      const S = server({ confirmed: !0 }),
+        p = await away(S, more);
+      await p.waitForSelector("[data-welcome]");
+      await p.waitForTimeout(600);
+      check(`signed out, ${what} waits: the welcome page`, !(await p.$("[data-scene]")));
+      await p.click('[data-welcome="up"]');
+      check(`signed out, ${what} waits: the form of a new account opens`, !!(await p.waitForSelector('[data-account-form="up"]', { timeout: 3000 }).catch(() => null)));
+      await p.home();
+      await p.click('[data-welcome="in"]');
+      check(`signed out, ${what} waits: the form for signing in opens`, !!(await p.waitForSelector('[data-account-form="in"]', { timeout: 3000 }).catch(() => null)));
+      await p.waitForTimeout(600);
+      await p.fill('input[name="email"]', MAIL);
+      await p.fill('input[name="password"]', PW);
+      await p.click("[data-account-submit]");
+      check(`signed out, ${what} waits: signed in`, await inside(p), await msg(p));
+      const at = await shown(p);
+      check(`signed out, ${what} waits: its page comes then`, at.startsWith(id), at);
+      check(`signed out, ${what} waits: no errors`, !p.err.length, p.err);
+      await p.ctx.close();
+    }),
+  );
+  way("a page waits, and a new account for its code", async () => {
+    const S = server(),
+      p = await away(S, AWAY["a Serien-Schutz"][1], (m) => {
+        window.__anaFirst = window.__anaFlame = 1;
+        sessionStorage.getItem("__code") || (sessionStorage.setItem("__code", 1), localStorage.setItem("anatomia-code", JSON.stringify({ e: m, t: Date.now() - 2 * 6e4 })));
+      });
+    check("a new account waits for its code, and a page to be shown: the field for the code", !!(await sent(p).catch(() => null)));
+    await p.fill("[data-code]", CODE);
+    check("a new account waits for its code, and a page to be shown: signed in", await inside(p), await msg(p));
+    check("a new account waits for its code, and a page to be shown: it comes then", (await shown(p)).startsWith("iced"));
+    await p.ctx.close();
+  });
+  way("a page waits, on as a guest", async () => {
+    const p = await away(server(), AWAY["a Serien-Schutz"][1]);
+    await p.click('[data-welcome="guest"]');
+    check("signed out, a page waits, on as a guest: it comes", (await shown(p)).startsWith("iced"));
+    await p.ctx.close();
+  });
+  // a new device: after the code the account's progress is waited for once, then comes the introduction. (The menu came up in between and had
+  // it agreed again, which put the waiting page back in its place: a few times, and for ever when the server had trouble with the rankings)
+  const ROAD = () => {
+    window.__road = [];
+    const q = (x) => document.querySelector(x),
+      f = () => {
+        const at = q("[data-code-step]") ? "code" : q("[data-tut]") ? "introduction" : q('[data-tabbar]:not([data-tabbar="off"])') ? "menu" : q("[data-learn-step],[data-lesson]") ? "lesson" : "wait";
+        (at !== window.__road[window.__road.length - 1] && window.__road.push(at), requestAnimationFrame(f));
+      };
+    f();
+  };
+  [
+    ["a new device", {}],
+    ["a new device, the rankings fail", { down: /\/rpc\// }],
+  ].forEach(([what, o]) =>
+    way(what, async () => {
+      const S = server({ slow: 120, ...o }),
+        p = await form(b, S, { first: 1 });
+      await p.click("[data-account-submit]");
+      await sent(p);
+      await p.evaluate(ROAD);
+      await p.fill("[data-code]", CODE);
+      await p.waitForSelector("[data-tut]", { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(2500);
+      const road = await p.evaluate(() => window.__road.join(" > ")),
+        n = S.log.filter((x) => /^\/rest\//.test(x.path)).length;
+      check(`${what}: after the code the waiting page once, then the introduction`, road === "code > wait > introduction", road);
+      check(`${what}: the server is not asked on and on`, n < 30, n);
+      check(`${what}: no errors`, !p.err.length, p.err);
+      await p.ctx.close();
+    }),
+  );
+  way("a new device, the progress does not come", async () => {
+    const S = server({ down: /\/progress$/ }),
+      p = await form(b, S, { first: 1 });
+    await p.click("[data-account-submit]");
+    await sent(p);
+    await p.evaluate(ROAD);
+    await p.fill("[data-code]", CODE);
+    await p.waitForFunction(() => window.__road.includes("menu"), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(2000);
+    const road = await p.evaluate(() => window.__road.join(" > "));
+    check("the account's progress does not come: the menu, and it stays", road === "code > wait > menu", road);
+    // a lesson meanwhile, and the server works again: not out of it
+    await p.go({ name: "learn", lessonId: "gl-lage" });
+    S.down = null;
+    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    await p.waitForFunction(() => CLOUD.met > 1, null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    check("the account's progress comes later: a lesson goes on", !(await p.$("[data-tut]")) && (await p.evaluate(() => CLOUD.met)) === 2, await p.evaluate(() => [CLOUD.met, CLOUD.status]));
+    await p.go({ name: "home", tab: "learn" });
+    check("the account's progress comes later: the introduction in place of the menu", !!(await p.$("[data-tut]")));
     await p.ctx.close();
   });
   way("dark", async () => {

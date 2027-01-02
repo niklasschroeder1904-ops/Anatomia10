@@ -16796,7 +16796,8 @@ const CLOUD_URL = "https://avyswbycrbwbnqbdutho.supabase.co",
   },
   // user: the signed-in account; status: off | sync | ok | offline | error; ask: the question when this device and the
   // account both have progress; board: the leaderboard of me and my friends
-  CLOUD = { user: null, profile: null, status: "off", at: 0, ask: null, board: null, boardAt: 0, ready: !1, recovery: !1, ls: new Set() },
+  // (met: whether this device's progress has been brought together with the account's since it is signed in: 1 it was tried, 2 done)
+  CLOUD = { user: null, profile: null, status: "off", at: 0, met: 0, ask: null, board: null, boardAt: 0, ready: !1, recovery: !1, ls: new Set() },
   cloudSet = (o) => (Object.assign(CLOUD, o), CLOUD.ls.forEach((f) => f())),
   useCloud = () => {
     const [, f] = useState(0);
@@ -16841,7 +16842,7 @@ const cloudLoad = () =>
       c.auth.onAuthStateChange((ev, se) => {
         const u = (se && se.user) || null,
           was = CLOUD.user && CLOUD.user.id;
-        cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u) });
+        cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u), ...(u && u.id === was ? {} : { met: 0 }) });
         u && codeKeep(null);
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
@@ -17582,6 +17583,9 @@ const cloudMeta = () => {
   cloudSync = async () => {
     if (!CLOUD.user || !CLOUD.ready) return;
     if (CLOUD.busy) return void (CLOUD.again = !0);
+    const who = CLOUD.user.id,
+      // (another account may have signed in meanwhile)
+      met = (n) => (CLOUD.user && CLOUD.user.id === who && n > CLOUD.met ? { met: n } : {});
     (clearTimeout(syncT), (CLOUD.busy = !0), cloudSet({ status: "sync" }));
     try {
       const c = await cloudClient(),
@@ -17644,9 +17648,9 @@ const cloudMeta = () => {
       }
       // the Taler bought here before there was an account are in it now
       syN((cloudLocal() || {}).paidNew) && (await cloudApply((p) => ({ ...p, paidNew: 0 })));
-      cloudSet({ status: "ok", at: Date.now() });
+      cloudSet({ status: "ok", at: Date.now(), ...met(2) });
     } catch (e) {
-      cloudSet({ status: navigator.onLine === !1 || /fetch|network|offline/i.test(String((e && e.message) || "")) ? "offline" : "error" });
+      cloudSet({ status: navigator.onLine === !1 || /fetch|network|offline/i.test(String((e && e.message) || "")) ? "offline" : "error", ...met(1) });
     } finally {
       ((CLOUD.busy = !1), CLOUD.again && ((CLOUD.again = !1), setTimeout(cloudSync, 600)));
     }
@@ -41243,12 +41247,12 @@ function AnatomiaApp() {
       } catch {}
     }, [s && s.theme, s && s.pathSkin, !!s && schemeDark(s)]));
   // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account; for a
-  // new guest at once
-  useEffect(() => {
-    if (!s || s.tut || o.name === "tut" || TEST_NO_FIRST() || !(cl.user ? cl.status === "ok" : s.needAccount === 0 && cloudGuest())) return;
+  // new guest at once. In place of the menu or the account's page, not out of a lesson (begun while there was no connection)
+  useLayoutEffect(() => {
+    if (!s || s.tut || !(o.name === "home" || o.name === "account") || TEST_NO_FIRST() || !(cl.user ? cl.met > 1 : s.needAccount === 0 && cloudGuest())) return;
     if (syN(s.xp) > 0 || Object.keys(s.best || {}).length) return;
     go({ name: "tut", step: 0 });
-  }, [!!s, s && s.tut, s && s.xp, cl.user && cl.user.id, cl.status, o.name]);
+  }, [!!s, s && s.tut, s && s.xp, cl.user && cl.user.id, cl.met, o.name]);
   // the device's voices, fetched from the system once now rather than when the first name is spoken
   useEffect(() => {
     try {
@@ -41375,7 +41379,10 @@ function AnatomiaApp() {
   useEffect(() => {
     wk && !fn && wk.split(",").forEach((k) => scLoad(chestPics(+k)));
   }, [wk, !!fn]);
-  const notes = !!s && !!(fn || s.levelNote || s.iceNote || s.chestNote),
+  // new on this device and not signed in, or signed out: the app starts with the welcome page (o.gate: from there to an account's form)
+  const gate = !!s && !!s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
+    // (nothing of it in place of that page: it would take the way to the form away. It comes after signing in, or going on as a guest)
+    notes = !!s && !gate && !!(fn || s.levelNote || s.iceNote || s.chestNote),
     // the account may know of lessons on another device on the days missed here (then the Serien-Schutz comes back): its page waits for
     // the answer, a few seconds at most. 1: it waits, 2: long enough
     iceAsk = useRef(0);
@@ -41788,12 +41795,10 @@ function AnatomiaApp() {
     e({ name: "result", kind: "duel", duel: { ...D, me: R }, pct: R.r / R.s.length, xpGain: f, boosted: bx > 1, color: VS_COLOR, dark: VS_DARK, wrong: wr, bonus: bo * bx, back: { name: "versus", from }, backLabel: _T("Zu den Duellen") });
   };
   let A = null;
-  // new on this device and not signed in: the app starts with the welcome page (o.gate: from there to an account's form);
-  // just signed in, while the account's progress comes: a moment's wait before
-  // the tour or the menu
-  const gate = s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
-    // (only in place of the menu: a page opened by a link, like the account's with its note, stays)
-    first = s.needAccount && cl.user && !s.tut && cl.status === "sync" && !(syN(s.xp) > 0) && o.name === "home" && !TEST_NO_FIRST();
+  // just signed in, while the account's progress comes: a moment's wait before the tour or the menu. Only for the first answer, not
+  // whenever it is agreed again: the menu itself has that done as soon as it is there (cloudNews), and the two took turns
+  // (only in place of the menu: a page opened by a link, like the account's with its note, stays)
+  const first = s.needAccount && cl.user && !s.tut && !cl.met && !(syN(s.xp) > 0) && o.name === "home" && !TEST_NO_FIRST();
   if (gate)
     A =
       o.gate || o.name === "account"
