@@ -347,7 +347,7 @@ jobs:
             sleep 10
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
-          grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 4 || true
+          grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 8 || true
           echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"

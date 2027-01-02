@@ -277,7 +277,8 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   - `TalerStore` („store“, eigene Datei): Taler für echtes Geld über den App Store. Ausgeschaltet, siehe `APPSTORE.md`,
     Abschnitt 8. `AnatomiaTests` prüft die Käufe ohne Geld („Taler-Kasse prüfen“ bei GitHub, in Xcode Product → Test).
   - `NameVoice` („voice“, eigene Datei): liest die Namen vor, als Aufnahme einer Stimme der App (Ordner `stimme/`) oder mit
-    der Stimme des iPhones.
+    der Stimme des iPhones. Alles mit Ton macht darin `Speaker`, in einer eigenen Warteschlange neben dem Hauptthread: iOS lässt
+    den, der Ton will, warten, bis er bereit ist, und auf dem Hauptthread stünde so lange die ganze Seite still.
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).
