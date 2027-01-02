@@ -324,8 +324,10 @@ const later = async (b) => {
       async () => {
         const n = "three chests",
           p = await two();
-        (await p.mouse.click(180, 220), await done(p), await p.waitForTimeout(500));
-        check(`${n}: one is open, and there is a way to leave the others`, (await see(p)) === "100" && (await p.evaluate(() => { const e = document.querySelector("[data-scene-later]"); return !!e && !e.disabled && +getComputedStyle(e).opacity > 0.9; })), await see(p));
+        const way = () => { const e = document.querySelector("[data-scene-later]"); return !!e && !e.disabled && +getComputedStyle(e).opacity > 0.9; };
+        // (it comes a moment after the button; on a busy computer the film takes longer for that)
+        (await p.mouse.click(180, 220), await done(p), await p.waitForFunction(way, null, { timeout: 6000 }).catch(() => {}));
+        check(`${n}: one is open, and there is a way to leave the others`, (await see(p)) === "100" && (await p.evaluate(way)), [await see(p), await p.evaluate(() => { const e = document.querySelector("[data-scene-later]"); return e && [e.disabled, getComputedStyle(e).opacity]; })]);
         await tap(p, "[data-scene-later]", 500);
         check(`${n}: "Später": the others wait on, closed`, (await see(p)) === "100" && !(await has(p, "[data-scene]")), await see(p));
         await p.go({ name: "home", tab: "practice" }, 500);

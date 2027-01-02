@@ -250,7 +250,7 @@ const dates = [
   const B = await p.evaluate(() => [...document.querySelectorAll("#ana-screen [title]")].map((e) => (e.title.match(/\d{4}-\d\d-\d\d/) || [])[0]).filter(Boolean));
   check(`${n}: fourteen days, each of them once, up to today`, B.length === 14 && B.every((d, i) => Date.parse(d) === Date.parse(tomorrow) - (14 - i) * DAY), B);
   // 24 days to go, the last four of them without new lessons; with more than seven lessons a day there are new ones until the exam
-  for (const open of [100, 491]) {
+  for (const open of [100, 479]) {
     await p.evaluate(
       ([ex, open]) => {
         const k = "ana:anatomia-v1";

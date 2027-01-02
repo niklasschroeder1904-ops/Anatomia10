@@ -1,6 +1,6 @@
 ANATOMIN — OFFLINE-ANATOMIE-APP
 ===============================
-7 Koerperbereiche, 67 Themen, 491 Lektionen, rund 3100 Lernkarten, 325
+7 Koerperbereiche, 67 Themen, 479 Lektionen, rund 3000 Lernkarten, 324
 klinische Faelle, ueber 200 beschriftete Abbildungen im Bildatlas. Die App ist
 ganz auf Anatomie ausgerichtet.
 
@@ -144,7 +144,7 @@ LERNMODI
   Bein & Fuss 381.
 - Wiederholen: Spaced Repetition nach Leitner (1, 2, 4, 8, 16, 32 Tage).
 - Fehlerbuch: Alles falsch Beantwortete sammelt sich automatisch.
-- Faelle: 325 klinische Vignetten mit Aufloesung, 12 pro Durchgang.
+- Faelle: 324 klinische Vignetten mit Aufloesung, 12 pro Durchgang.
 - Bildatlas: Abbildung waehlen, Strukturen antippen, Beschriftung auf
   Latein, Deutsch oder ausblenden, Selbsttest mit bis zu 10 Fragen.
   Die Suche auf dem Startbildschirm findet auch Abbildungen.
@@ -269,12 +269,11 @@ Abbildungen: OpenStax, "Anatomy & Physiology" (J. Gordon Betts u. a., Rice
 University), CC BY 4.0, kostenlos unter
 https://openstax.org/details/books/anatomy-and-physiology. Die englische
 Beschriftung wurde entfernt und durch lateinische und deutsche Begriffe
-ersetzt. Mikroskop-Aufnahmen darin: Regents of the University of Michigan
-Medical School (c) 2012.
+ersetzt.
 Vorlagen anderer Urheber darin: Dermatome nach Mikael Haeggstroem
 (1611_Dermatomes-02.jpg), Sehnenfaeden und Papillarmuskeln nach einem Foto von
 "PV KS", flickr.com (2010_Chordae_Tendinae_Papillary_Muscles.jpg).
-Geprueft: Alle 198 Bilder mit Nummer stehen in der Ausgabe von 2017 (CC BY 4.0).
+Geprueft: Alle 194 Bilder mit Nummer stehen in der Ausgabe von 2017 (CC BY 4.0).
 Ausnahme: 1321b_Brachial_Plexus_Scheme.jpg ist eine eigene Schemazeichnung.
 Beleg: In der Ausgabe von 2013 (Internet Archive, Col114961.6) steht
 "Creative Commons Attribution License 3.0", in der von 2017
