@@ -5324,7 +5324,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <script>
 // the app's version, the same as the service worker's cache name (sw.js): the page asks for its script files with it,
 // so a service worker of another version (during an update) gives them from the network, not its own older copies
-window.ANA_V = "anatomia-v322";
+window.ANA_V = "anatomia-v326";
 // the languages before anything else: the app's (as chosen, else as the phone, else English) and the two of the terms;
 // the translation files they need are loaded here, ahead of the app
 (function () {
@@ -5858,6 +5858,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 }
 .ana-slide-up { animation: ana-slide-up 0.25s ease-out both; }
 .ana-shake { animation: ana-shake 0.3s ease-in-out; }
+/* the field for the code from the mail: its own ring in place of the browser's */
+.ana-code:focus { outline: none; box-shadow: 0 0 0 4px var(--ring); }
 /* the marked part of one of the app's own drawings */
 .ana-part-glow { animation: ana-pulse-part 1.6s ease-in-out infinite; }
 /* what is marked on a picture (MarkGlow) pulses: its stronger colours come and go. Where it rests (less motion wished, a picture made
@@ -16769,6 +16771,29 @@ const CLOUD_URL = "https://avyswbycrbwbnqbdutho.supabase.co",
   // the session and the progress last agreed with the account: no "ana:" keys, so they stay out of a backup file
   CLOUD_AUTH = "anatomia-auth",
   CLOUD_META = "anatomia-sync",
+  // a new account waits for the code from its confirmation mail: the address and when the code went out, kept here (no "ana:" key
+  // either), so that the field for it is there again when iOS has put the app away meanwhile
+  CLOUD_CODE = "anatomia-code",
+  // opened by the link in one of its mails: that says itself how it went
+  CLOUD_LINK = typeof location < "u" && /[#&](error_description|type)=/.test(location.hash || ""),
+  // the code: how many digits it has (at least; a longer one works, too) and how long it counts, as set on the server
+  // (supabase/README.md); how long until the server sends another one
+  CODE_LEN = 6,
+  CODE_LIFE = 36e5,
+  CODE_WAIT = 6e4,
+  codeKept = () => {
+    try {
+      const k = JSON.parse(localStorage.getItem(CLOUD_CODE) || "null");
+      return k && k.e && Date.now() - k.t < CODE_LIFE ? k : null;
+    } catch {
+      return null;
+    }
+  },
+  codeKeep = (e) => {
+    try {
+      e ? localStorage.setItem(CLOUD_CODE, JSON.stringify({ e, t: Date.now() })) : localStorage.removeItem(CLOUD_CODE);
+    } catch {}
+  },
   // user: the signed-in account; status: off | sync | ok | offline | error; ask: the question when this device and the
   // account both have progress; board: the leaderboard of me and my friends
   CLOUD = { user: null, profile: null, status: "off", at: 0, ask: null, board: null, boardAt: 0, ready: !1, recovery: !1, ls: new Set() },
@@ -16817,6 +16842,7 @@ const cloudLoad = () =>
         const u = (se && se.user) || null,
           was = CLOUD.user && CLOUD.user.id;
         cloudSet({ user: u, recovery: ev === "PASSWORD_RECOVERY" || (CLOUD.recovery && !!u) });
+        u && codeKeep(null);
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
         u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: "off" });
@@ -16858,6 +16884,14 @@ const cloudLoad = () =>
       s.split(/[^a-z]+/).some((t) => t && NAME_TOK.test(t))
     );
   },
+  // an account whose address is not confirmed yet; a code that is not the one from the last mail, or too old
+  notConfirmed = (e) => /email_not_confirmed|not confirmed/i.test(String((e && (e.code || e.message)) || "")),
+  codeWrong = (e) => /otp_expired|token has expired/i.test(String((e && e.code) || "") + String((e && e.message) || "")),
+  // the server sends no other code yet ("you can only request this after 37 seconds"): since when the last one is on its way, else 0
+  codeSince = (e) => {
+    const m = /after (\d+) sec/i.exec(String((e && e.message) || ""));
+    return m ? Date.now() - CODE_WAIT + m[1] * 1e3 : 0;
+  },
   // what an error of the account means, in words
   cloudErr = (e) => {
     const k = String((e && (e.code || e.error_code)) || ""),
@@ -16874,8 +16908,8 @@ const cloudLoad = () =>
             ? _T("Bitte eine g\xFCltige E-Mail-Adresse eingeben.")
             : /rate_limit|rate limit|429/i.test(k + m)
               ? _T("Gerade zu viele Versuche. Bitte warte kurz.")
-              : /email_not_confirmed|not confirmed/i.test(k + m)
-                ? _T("Bitte best\xE4tige zuerst deine E-Mail-Adresse (Link in der Mail).")
+              : codeWrong(e)
+                ? _T("Der Code stimmt nicht oder ist abgelaufen.")
                 : /fetch|network|offline|load failed/i.test(k + m) || navigator.onLine === !1
                   ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.")
                   : _T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
@@ -16889,6 +16923,20 @@ const cloudLoad = () =>
     // an address that already has an account comes back without a session (the service does not tell more)
     if (!d.session && d.user && !(d.user.identities || []).length) throw { code: "user_already_exists" };
     return d;
+  },
+  // the code from the confirmation mail: the address is confirmed and the account signed in
+  cloudConfirm = async (email, token) => {
+    const c = await cloudClient(),
+      { error: e } = await c.auth.verifyOtp({ email, token, type: "email" });
+    if (e) throw e;
+  },
+  // registered twice with one address before a code was used: the server keeps what was typed the first time. Now what was typed
+  // last counts: the password (nobody would notice before the next device) and how the account shows itself
+  cloudTyped = async (pw, o) => {
+    const c = await cloudClient();
+    await c.auth.updateUser({ password: pw });
+    const { data: d } = await c.from("profiles").update({ ...o, public_at: new Date().toISOString() }).eq("id", CLOUD.user.id).select(PROFILE_COLS).single();
+    d && cloudSet({ profile: d });
   },
   cloudResend = async (email) => {
     const c = await cloudClient(),
@@ -25651,12 +25699,102 @@ function LangPick() {
       ),
   );
 }
-// m0: the form to begin with, "up" (a new account) or "in" (signing in)
+// a new account's last step: the code from the mail. One field instead of a box for every digit: the iPhone's keyboard offers the
+// code from the mail only for a field of this kind ("one-time-code"), and puts it in all at once. A code that is complete is checked
+// without a tap on the button. sent: when the last one went out, 0 while it is being sent; late: asked for when signing in.
+// onCheck(code) gives back nothing when it was right, else the error; onSign: to signing in, where the app cannot do that by itself
+function CodeStep({ email: em, sent, late, busy, good, bad, say, onCheck: oc, onAgain: oa, onOther: oo, onSign: os }) {
+  const h = React.createElement,
+    ref = useRef(null),
+    val = useRef(""),
+    tm = useRef(0),
+    run = useRef(!1),
+    [v, setV] = useState(""),
+    [, tick] = useState(0),
+    left = sent ? Math.ceil((sent + CODE_WAIT - Date.now()) / 1e3) : 0,
+    put = (x) => ((val.current = x), setV(x)),
+    check = async (x) => {
+      clearTimeout(tm.current);
+      if (run.current || !sent || x.length < CODE_LEN) return;
+      run.current = !0;
+      const e = await oc(x);
+      run.current = !1;
+      if (!e || !ref.current) return;
+      // (more digits came meanwhile: the code is a longer one)
+      if (val.current !== x) return check(val.current);
+      (say(null, cloudErr(e)), haptic("bad"));
+      if (!codeWrong(e)) return;
+      const el = ref.current;
+      (put(""), el.focus(), el.classList.remove("ana-shake"), el.offsetWidth, el.classList.add("ana-shake"));
+    },
+    type = (ev) => {
+      const x = ev.target.value.replace(/\D/g, "").slice(0, 10),
+        // put in by the keyboard, or pasted
+        whole = x.length - val.current.length > 1;
+      (put(x), say(null, null), clearTimeout(tm.current));
+      x.length >= CODE_LEN && (tm.current = setTimeout(() => check(x), whole ? 0 : 600));
+    };
+  // the field has the keyboard from the beginning (with the tap that led here: iOS opens it only then)
+  useLayoutEffect(() => {
+    (window.scrollTo(0, 0), ref.current && ref.current.focus({ preventScroll: !0 }));
+    return () => clearTimeout(tm.current);
+  }, []);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => tick((n) => n + 1), 1e3);
+    return () => clearTimeout(t);
+  });
+  return h(
+    "form",
+    { onSubmit: (ev) => (ev.preventDefault(), check(v)), "data-code-step": sent ? "sent" : "sending", noValidate: !0, style: { textAlign: "center" } },
+    h("div", { style: { display: "flex", justifyContent: "center", margin: "2px 0 8px" } }, h(MascotFace, { mood: "cheer", size: 76 })),
+    h("div", { className: "ana-display", style: { fontSize: 22, fontWeight: 700, color: C.ink, lineHeight: 1.2 } }, _T("Fast geschafft!")),
+    h(
+      "div",
+      { className: "ana-body", style: { fontSize: 15, color: C.inkSoft, lineHeight: 1.45, maxWidth: 360, margin: "4px auto 14px", overflowWrap: "anywhere" } },
+      late && _T("Deine E-Mail-Adresse ist noch nicht best\xE4tigt.") + " ",
+      withEls(sent ? _T("Gib den Code ein, den wir an {0} geschickt haben.") : _T("Wir schicken dir gerade einen Code an {0} …"), h("b", { style: { color: C.ink } }, em)),
+    ),
+    h(
+      "label",
+      { style: { display: "block", maxWidth: 320, margin: "0 auto 12px" } },
+      h("span", { className: "ana-display", style: { display: "block", fontSize: 12.5, fontWeight: 700, color: C.inkSoft, marginBottom: 4 } }, _T("Code aus der Mail")),
+      h("input", {
+        ref,
+        value: v,
+        onChange: type,
+        type: "text",
+        inputMode: "numeric",
+        pattern: "[0-9]*",
+        autoComplete: "one-time-code",
+        name: "one-time-code",
+        id: "one-time-code",
+        enterKeyHint: "done",
+        "aria-invalid": !!bad,
+        "data-code": "1",
+        className: "ana-display ana-code",
+        style: { "--ring": bad ? "rgba(224,49,49,0.22)" : "rgba(34,139,230,0.28)", width: "100%", boxSizing: "border-box", height: 66, padding: "0 6px 0 calc(6px + 0.3em)", fontSize: 32, fontWeight: 700, letterSpacing: "0.3em", textAlign: "center", fontVariantNumeric: "tabular-nums", borderRadius: 16, border: `2px solid ${bad ? C.badText : inkOf(CLOUD_BLUE)}`, background: C.card, color: C.ink },
+      }),
+    ),
+    h(CloudMsg, { good, bad }),
+    h(Btn, { type: "button", color: CLOUD_BLUE, dark: "#1864AB", disabled: busy || !sent || v.length < CODE_LEN, "data-code-submit": "1", onClick: () => check(v) }, busy ? _T("Einen Moment …") : _T("Best\xE4tigen")),
+    linkBtn(
+      // (the field gets the keyboard back with the tap: only there the phone offers the new code)
+      { type: "button", disabled: busy || !sent || left > 0, onClick: () => (ref.current.focus({ preventScroll: !0 }), oa()), "data-code-again": "1", style: { padding: 8, margin: "10px auto 0", ...(sent && left <= 0 ? { fontWeight: 700 } : { color: C.inkSoft, cursor: "default" }) } },
+      left > 0 ? _T("Neuen Code schicken (in {0} s)", left) : _T("Neuen Code schicken"),
+    ),
+    linkBtn({ type: "button", onClick: oo, "data-code-other": "1", style: { padding: 8, margin: "0 auto" } }, _T("Andere E-Mail-Adresse")),
+    os && linkBtn({ type: "button", onClick: os, "data-code-sign": "1", style: { padding: 8, margin: "0 auto" } }, _T("Schon best\xE4tigt? Anmelden")),
+    h("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, maxWidth: 360, margin: "8px auto 0" } }, _T("Keine Mail da? Schau auch im Spam-Ordner nach. Du kannst auch auf den Link in der Mail tippen.")),
+  );
+}
+// m0: the form to begin with, "up" (a new account), "in" (signing in) or "code" (a new account waits for its code, codeKept)
 function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) {
   const cl = useCloud(),
     u = cl.user,
-    [mode, setMode] = useState(m0 || "up"),
-    [email, setEmail] = useState(""),
+    [kept] = useState(() => (m0 === "code" && codeKept()) || null),
+    [mode, setMode] = useState(m0 === "code" && !kept ? "in" : m0 || "up"),
+    [email, setEmail] = useState(kept ? kept.e : ""),
     [pw, setPw] = useState(""),
     [nick, setNick] = useState(""),
     [show, setShow] = useState(!1),
@@ -25668,7 +25806,10 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
     }),
     [bad, setBad] = useState(note.bad || null),
     [good, setGood] = useState(note.good || null),
-    [unconf, setUnconf] = useState(!1),
+    // the code: when it went out; the form it was asked for in; whether the account was there before what is typed here
+    [sent, setSent] = useState(kept ? kept.t : 0),
+    from = useRef("up"),
+    old = useRef(!1),
     [grp, setGrp] = useState(null),
     // joins the leaderboards of everyone and of the group (asked, not ticked beforehand)
     [pub, setPub] = useState(!1),
@@ -25685,17 +25826,66 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
     u && !cl.blocked && cloudBlocked().catch(() => {});
   }, [u && u.id, cl.blocked]);
   const run = async (f, ok) => {
-      (setBusy(!0), setBad(null), setGood(null), setUnconf(!1));
+      (setBusy(!0), setBad(null), setGood(null));
       try {
-        const v = await f();
-        ok && setGood(typeof ok == "function" ? ok(v) : ok);
+        (await f(), ok && setGood(ok));
       } catch (e) {
-        (setBad(cloudErr(e)), setUnconf(/email_not_confirmed|not confirmed/i.test(String((e && (e.code || e.message)) || ""))));
+        setBad(cloudErr(e));
       } finally {
         setBusy(!1);
       }
     },
     em = email.trim(),
+    say = (g, b) => (setGood(g), setBad(b)),
+    welcome = () => (haptic("ok"), say(_T("Deine E-Mail-Adresse ist best\xE4tigt. Willkommen bei Anatomin!"), null)),
+    // the code is on its way (t: since when)
+    wait = (t = Date.now()) => (codeKeep(em), setSent(t)),
+    // a new account: on to the code at once, while the account is made and the mail goes out. iOS opens the keyboard only for a
+    // field that is there with the tap itself. If it does not work, back to the form, where it was, with the reason
+    signUp = async () => {
+      const y = window.scrollY;
+      ((from.current = "up"), (old.current = !1));
+      ReactDOM.flushSync(() => (say(null, null), setSent(0), setMode("code")));
+      try {
+        const d = await cloudSignUp(em, pw, nick.trim().slice(0, 24), grp, pub);
+        if (d.session) return;
+        old.current = Date.parse(d.user.confirmation_sent_at) - Date.parse(d.user.created_at) > CODE_WAIT / 2;
+        wait();
+      } catch (e) {
+        // (back to the form and on again within a minute: the code from before still counts)
+        const t = codeSince(e);
+        if (t) return ((old.current = !0), wait(t));
+        ReactDOM.flushSync(() => (setMode("up"), setBad(cloudErr(e))));
+        window.scrollTo(0, y);
+      }
+    },
+    // signing in; an account that was never confirmed gets a new code (or has just got one)
+    signIn = async () => {
+      try {
+        await cloudSignIn(em, pw);
+      } catch (e) {
+        if (!notConfirmed(e)) throw e;
+        ((from.current = "in"), (old.current = !1), setSent(0), setMode("code"));
+        try {
+          (await cloudResend(em), wait());
+        } catch (x) {
+          // (not sent, and not a moment ago either: it can be asked for again at once)
+          codeSince(x) ? wait(codeSince(x)) : (setSent(1), setBad(cloudErr(x)));
+        }
+      }
+    },
+    checkCode = async (x) => {
+      setBusy(!0);
+      try {
+        await cloudConfirm(em, x);
+      } catch (e) {
+        // (the link in the mail was tapped, or opened by a mail scanner: then the code is used up, and the account confirmed)
+        if (!(codeWrong(e) && pw && (await cloudSignIn(em, pw).then(() => !0, () => !1)))) return (setBusy(!1), e);
+      }
+      (setBusy(!1), welcome());
+      old.current && cloudTyped(pw, { name: nick.trim().slice(0, 24), grp, public: pub }).catch(() => {});
+    },
+    leaveCode = (m) => (codeKeep(null), say(null, null), setMode(m || from.current)),
     submit = (ev) => {
       ev && ev.preventDefault();
       if (!/^\S+@\S+\.\S+$/.test(em)) return setBad(_T("Bitte eine g\xFCltige E-Mail-Adresse eingeben."));
@@ -25703,16 +25893,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
       if (mode === "up" && nick.trim().length < 2) return setBad(_T("Der Spitzname braucht mindestens 2 Zeichen."));
       if (mode === "up" && nameBad(nick)) return setBad(_T("Dieser Name ist nicht erlaubt. Bitte w\xE4hle einen anderen."));
       if (pw.length < 8) return setBad(_T("Das Passwort braucht mindestens 8 Zeichen."));
-      return mode === "up"
-        ? run(
-            () => cloudSignUp(em, pw, nick.trim().slice(0, 24), grp, pub),
-            // the account waits for its confirmation: on to signing in, the address stays
-            (d) =>
-              d && !d.session
-                ? (setMode("in"), setPw(""), _T("Fast geschafft! Wir haben dir eine Mail geschickt. Tippe auf den Link darin, um dein Konto zu best\xE4tigen. Danach meldest du dich hier an."))
-                : null,
-          )
-        : run(() => cloudSignIn(em, pw));
+      return mode === "up" ? signUp() : run(signIn);
     },
     tab = (k, t) =>
       React.createElement(
@@ -25735,6 +25916,34 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
         React.createElement("input", { type: "checkbox", checked: v, onChange: (e) => set(e.target.checked), style: { width: 22, height: 22, flex: "0 0 22px", margin: 0, accentColor: CLOUD_BLUE } }),
         React.createElement("span", { style: { paddingTop: 1 } }, t),
       );
+  // the link in the mail does it as well, in the browser: back in the app, what was typed signs in
+  useEffect(() => {
+    if (u || mode !== "code" || !sent || !pw) return;
+    const f = () => document.visibilityState === "visible" && cloudSignIn(em, pw).then(welcome, () => {});
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [!!u, mode, sent]);
+  if (!u && mode === "code")
+    return React.createElement(
+      "div",
+      { style: { minHeight: PAGE_H, paddingBottom: 30 } },
+      React.createElement(TopBar, { onBack: () => leaveCode() }, title),
+      React.createElement(CodeStep, {
+        email: em,
+        sent,
+        late: from.current === "in",
+        busy,
+        good,
+        bad,
+        say,
+        onCheck: checkCode,
+        onAgain: () => run(() => cloudResend(em).then(() => wait()), _T("Der neue Code ist unterwegs. Der alte gilt nicht mehr.")),
+        onOther: () => leaveCode(),
+        // (the app was put away since: the password is not known any more)
+        onSign: pw ? null : () => leaveCode("in"),
+      }),
+      React.createElement(LegalLinks, null),
+    );
   if (!u)
     return React.createElement(
       "div",
@@ -25794,18 +26003,6 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
             { "data-join-tick": pub ? "on" : "off" },
           ),
         React.createElement(CloudMsg, { good, bad }),
-        unconf &&
-          React.createElement(
-            "button",
-            {
-              type: "button",
-              onClick: () => run(() => cloudResend(em), _T("Die Mail ist unterwegs. Schau auch im Spam-Ordner nach.")),
-              "data-resend": "1",
-              className: "ana-body",
-              style: { display: "block", margin: "-4px 0 12px", background: "none", border: "none", color: inkOf(CLOUD_BLUE), fontSize: 14, textDecoration: "underline", cursor: "pointer", padding: 0 },
-            },
-            _T("Best\xE4tigungs-Mail noch einmal schicken"),
-          ),
         mode === "up" &&
           React.createElement(
             "div",
@@ -40885,6 +41082,10 @@ function AnatomiaApp() {
       (window.addEventListener("storage", f), window.addEventListener("focus", f), document.addEventListener("visibilitychange", f));
       return () => (window.removeEventListener("storage", f), window.removeEventListener("focus", f), document.removeEventListener("visibilitychange", f));
     }, []),
+    // the app was put away while a new account waited for its code: back to the field for it
+    useEffect(() => {
+      s && !CLOUD_LINK && !CLOUD.user && !cloudHas() && codeKept() && go(s.needAccount ? { name: "home", gate: "code" } : { name: "account", from: "home", mode: "code" });
+    }, [!!s]),
     // the account: a progress brought together with the account's goes into the app's state; a saved session signs in
     // again; an invitation link (?freund=CODE) opens the friends; the progress is sent when the app goes to the
     // background and fetched when it comes back (or the connection does)

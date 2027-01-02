@@ -25,6 +25,8 @@ node tests/sync.js                                   # one account on two or thr
 node tests/share.js                                  # the picture to share: it is drawn in every language, on every page that has the button
 node tests/rewards.js                                # every page of chests, goals, prizes and sharing on two small phones, in every language
 node tests/first.js                                  # the very first start: language, account, introduction and its gifts
+node tests/account.js                                # a new account: the code from its mail (the server is played, no mail goes out)
+go run tests/mails.go                                # that mail, as the server makes it from supabase/mails
 node tests/voice.js                                  # who says the names, also when they follow each other quickly
 node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
 node tests/marks3d.js                                # what is marked on the 3D models; ALL=1: on every card

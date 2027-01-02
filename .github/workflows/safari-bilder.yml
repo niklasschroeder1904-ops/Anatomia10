@@ -5,10 +5,11 @@ name: Bilder in Safari prüfen
 # this engine, the other tests use Chrome's. The same for the streak's page after the
 # day's first round, the burning flame (.github/scripts/flame.js), for the loading screen (.github/scripts/splash.js) and for the
 # small films of the app: a new level, a treasure chest, the results, the padlock … (tests/scenes.js); and the names said aloud
-# (tests/voice.js). Runs when a pull request changes the page; the photos are kept with the run ("safari-bilder").
+# (tests/voice.js), and the field for the code from the confirmation mail (tests/account.js). Runs when a pull request changes the
+# page; the photos are kept with the run ("safari-bilder").
 on:
   pull_request:
-    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/voice.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
+    paths: ["index.html", ".github/scripts/marks.js", ".github/scripts/flame.js", ".github/scripts/splash.js", "tests/scenes.js", "tests/voice.js", "tests/account.js", "tests/lib.js", ".github/workflows/safari-bilder.yml"]
   workflow_dispatch:
 
 permissions:
@@ -70,6 +71,16 @@ jobs:
           LANGS: de,fr
           OK: 1
         run: mkdir -p bilder && node tests/scenes.js
+
+      - name: Code aus der Mail eingeben
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+          ENGINE: webkit
+          PORT: 8080
+          PIC: bilder
+          LANGS: de,fr
+          OK: 1
+        run: mkdir -p bilder && node tests/account.js
 
       - name: Fotos aufheben
         if: always()
