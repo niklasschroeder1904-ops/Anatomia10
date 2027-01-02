@@ -278,7 +278,9 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
     Abschnitt 8. `AnatomiaTests` prüft die Käufe ohne Geld („Taler-Kasse prüfen“ bei GitHub, in Xcode Product → Test).
   - `NameVoice` („voice“, eigene Datei): liest die Namen vor, als Aufnahme einer Stimme der App (Ordner `stimme/`) oder mit
     der Stimme des iPhones. Alles mit Ton macht darin `Speaker`, in einer eigenen Warteschlange neben dem Hauptthread: iOS lässt
-    den, der Ton will, warten, bis er bereit ist, und auf dem Hauptthread stünde so lange die ganze Seite still.
+    den, der Ton will, warten, bis er bereit ist, und auf dem Hauptthread stünde so lange die ganze Seite still. Ist die
+    Karte inzwischen weg (die Seite schickt dann `{}`) oder ein anderer Name gewünscht, wird der wartende nicht mehr gesagt: Er
+    käme über der nächsten Frage und verriete womöglich die Antwort.
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).

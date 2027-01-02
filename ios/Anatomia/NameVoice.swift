@@ -10,7 +10,8 @@ import WebKit
 /// The page posts { say: "Musculus biceps brachii", lang: "de-DE", voice: the identifier of the iPhone voice chosen or "", rate:
 /// 0.82 (1: as fast as usual), quiet: true when the mute switch is to count (a switch in the page's settings) }; with one of the
 /// app's voices also play: the recording (Apple's CAF with Opus, as base64). Can it not be opened, the iPhone's voice speaks.
-/// { stop: true } ends it.
+/// { stop: true } ends it. {} says that the name asked for last is no longer wanted (its card is gone): one that is not heard yet
+/// falls away, one being said goes on to its end.
 final class NameVoice: NSObject, WKScriptMessageHandler {
     static let shared = NameVoice()
     static let name = "voice"
@@ -29,15 +30,17 @@ final class NameVoice: NSObject, WKScriptMessageHandler {
 /// What is heard of it. All of it is done on a queue of its own, never on the main thread: iOS lets whoever asks for the sound wait
 /// until it is ready - mostly for a moment, with some headphones for seconds -, and the whole page would stand still for as long.
 final class Speaker: NSObject, @unchecked Sendable {
-    /// What the page asks for: that it is quiet, or a name (its recording as base64, its text for the iPhone's voice).
+    /// What the page asks for: that it is quiet, or a name (its recording as base64, its text for the iPhone's voice), or nothing any
+    /// more.
     struct Wish {
-        let stop: Bool, recording: String?, text: String?, language: String, voice: String?, rate: Double, quiet: Bool
+        var stop = false, recording: String?, text: String?, language = "de-DE", voice: String?, rate = 1.0, quiet = false
     }
 
     /// everything below happens here, one after the other
     let queue = DispatchQueue(label: "de.anatomia.app.voice", qos: .userInitiated)
-    /// the number of the page's newest wish
+    /// the number of the page's newest wish, and of the one being fulfilled
     private let newest = OSAllocatedUnfairLock(initialState: 0)
+    private var current = 0
     private let synthesizer = AVSpeechSynthesizer()
     /// the recording being played
     private(set) var player: AVAudioPlayer?
@@ -45,6 +48,10 @@ final class Speaker: NSObject, @unchecked Sendable {
     private var ending: DispatchWorkItem?
     /// how many names were begun, and how often it was quiet again after them (for the tests)
     private(set) var begun = 0, ended = 0
+    #if DEBUG
+    /// what happens while iOS gets the sound ready (the tests use it: that the page asks for something else)
+    var meanwhile: (() -> Void)?
+    #endif
 
     override init() {
         super.init()
@@ -57,6 +64,7 @@ final class Speaker: NSObject, @unchecked Sendable {
         let number = newest.withLock { $0 += 1; return $0 }
         queue.async { [self] in
             guard newest.withLock({ $0 }) == number else { return }
+            current = number
             let start = Date()
             fulfil(wish)
             let wait = Date().timeIntervalSince(start)
@@ -69,6 +77,7 @@ final class Speaker: NSObject, @unchecked Sendable {
     private func fulfil(_ wish: Wish) {
         if wish.stop {
             stop()
+            rest()
         }
         if let recording = wish.recording.flatMap({ Data(base64Encoded: $0) }), play(recording, quiet: wish.quiet) {
             return
@@ -78,14 +87,15 @@ final class Speaker: NSObject, @unchecked Sendable {
         }
     }
 
-    /// Plays a recorded name; one still being heard stops for it. False if iOS cannot open the recording.
+    /// Plays a recorded name; one still being heard stops for it. False if iOS cannot open the recording: then the iPhone's voice is to
+    /// say the name.
     @discardableResult
     func play(_ recording: Data, quiet: Bool) -> Bool {
         guard let next = try? AVAudioPlayer(data: recording, fileTypeHint: AVFileType.caf.rawValue), next.duration > 0 else {
             Self.log("Voice: a recording that cannot be opened (\(recording.count) bytes)")
             return false
         }
-        begin(quiet: quiet)
+        guard begin(quiet: quiet, with: next) else { return true }
         stop()
         next.delegate = self
         player = next
@@ -102,7 +112,7 @@ final class Speaker: NSObject, @unchecked Sendable {
     func say(_ text: String, language: String, voice: String?, rate: Double, quiet: Bool) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return }
-        begin(quiet: quiet)
+        guard begin(quiet: quiet) else { return }
         stop()
         let utterance = AVSpeechUtterance(string: words)
         utterance.voice = Self.voice(voice, language: language)
@@ -119,9 +129,9 @@ final class Speaker: NSObject, @unchecked Sendable {
         }
     }
 
-    /// The audio session for a name.
-    private func begin(quiet: Bool) {
-        begun += 1
+    /// Gets the sound ready for a name (next: its recording). False if the page wants something else by the time iOS is through with
+    /// it: the name would come too late, over the next card or over a question that it gives away.
+    private func begin(quiet: Bool, with next: AVAudioPlayer? = nil) -> Bool {
         ending?.cancel()
         ending = nil
         let session = AVAudioSession.sharedInstance()
@@ -138,6 +148,18 @@ final class Speaker: NSObject, @unchecked Sendable {
             // (during a call: iOS gives no sound now)
             Self.log("Voice: no audio session, \(error)")
         }
+        // (starting the hardware can take as long as the session)
+        next?.prepareToPlay()
+        #if DEBUG
+        meanwhile?()
+        #endif
+        guard newest.withLock({ $0 }) == current else {
+            Self.log("Voice: too late for a name")
+            rest()
+            return false
+        }
+        begun += 1
+        return true
     }
 
     /// The chosen voice if the iPhone still has it and it speaks the language, else the iPhone's voice for the language.
@@ -162,6 +184,8 @@ final class Speaker: NSObject, @unchecked Sendable {
             ending?.cancel()
             let work = DispatchWorkItem { [self] in
                 guard !synthesizer.isSpeaking, player?.isPlaying != true else { return }
+                // (stopped before it is let go: iOS may still be busy with its end)
+                player?.stop()
                 player = nil
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 ended += 1

@@ -34420,7 +34420,8 @@ const LA_ABBR = [
   // cannot be loaded is said by the first one if it is at hand; the iPhone app has it with it in most languages
   speakVoice = (o, r) => {
     if (!o) return;
-    if (!recOn()) return void sayDevice(o, r);
+    // (a recording still loading is no longer wanted either)
+    if (!recOn()) return (REC.n++, void sayDevice(o, r));
     const l = r.slice(0, 2),
       first = recSet(l, VOICES[0]),
       go = (k, w) => {
@@ -34457,11 +34458,19 @@ const LA_ABBR = [
     } catch {}
   },
   speakTerm = (s, r = termVoice()) => speakVoice(speakText(s), r),
+  // the card or the question is gone: a name of it that is not heard yet - its recording still loading, the iPhone not ready with the
+  // sound - is not said any more, it would come over the next one. One being said goes on to its end
+  unsay = () => {
+    REC.n++;
+    const A = appVoice();
+    A && A.postMessage({});
+  },
   // a lesson card's name, read out once as the card appears (k: the card). In a layout effect: it runs within the tap
   // that brought the card ("Weiter", the lesson in the menu), and an iPhone plays sound only from a tap
   useAutoSay = (k, t) =>
     useLayoutEffect(() => {
       VOICE.auto && t && speakTerm(t);
+      return unsay;
     }, [k]);
 function SpeakBtn({ text: s, color: r = C.inkSoft, size: o = 30, lang: e = termVoice(), label: t = _T("Aussprechen") }) {
   return speechOk() || recOn()
@@ -36094,6 +36103,7 @@ function HearBox({ q: s, color: r, done: e, onDeaf: o }) {
   // in a layout effect: within the tap that brought the question (an iPhone plays sound only from a tap)
   useLayoutEffect(() => {
     play();
+    return unsay;
   }, []);
   if (e)
     return React.createElement(
@@ -41046,7 +41056,7 @@ function AnatomiaApp() {
   }, []);
   // the voice for the names, for speakTerm, which every screen calls
   useEffect(() => {
-    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1), (VOICE.quiet = !!s.sayQuiet), (VOICE.rec = s.voiceRec == null ? null : !!s.voiceRec));
+    s && ((VOICE.uri = s.voiceUri || ""), (VOICE.auto = s.autoSay !== !1), (VOICE.quiet = !!s.sayQuiet), (VOICE.rec = s.voiceRec == null ? null : s.voiceRec));
   }, [s && s.voiceUri, s && s.autoSay, s && s.sayQuiet, s && s.voiceRec]);
   // save a finished round (u: the progress as the round leaves it, worked out from s), then count it for the daily
   // challenges (ev). Laid over the latest progress: an answer saved in the same moment (the last flashcard) stays, and

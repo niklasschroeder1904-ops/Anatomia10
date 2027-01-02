@@ -33,6 +33,21 @@ final class VoiceTests: XCTestCase {
         NameVoice.shared.userContentController(WKUserContentController(), didReceive: Message(content))
     }
 
+    /// What was said before is over, and its end as well.
+    private func calm() async throws {
+        there { $0.stop() }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+    }
+
+    /// Waits for the end of a name: other apps get their full volume back (ended: how often they had before it).
+    private func end(after ended: Int, within limit: TimeInterval) async throws {
+        let start = Date()
+        while there({ $0.ended }) == ended, Date().timeIntervalSince(start) < limit {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertEqual(there { $0.ended }, ended + 1)
+    }
+
     override func tearDown() async throws {
         there { $0.stop() }
     }
@@ -66,29 +81,25 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.category, .ambient)
     }
 
+    /// Begun as the page has it begun: on the queue itself, not (as with "there") on the main thread. iOS has to report the end there, too.
     func testARecordedNameComesToItsEnd() async throws {
-        let sound = try recording()
+        let sound = try recording().base64EncodedString()
+        try await calm()
+        let ended = there { $0.ended }
         let start = Date()
-        XCTAssertTrue(there { $0.play(sound, quiet: false) })
-        while there({ $0.player }) != nil, Date().timeIntervalSince(start) < 20 {
-            try await Task.sleep(nanoseconds: 100_000_000)
-        }
+        post(["say": "Os sacrum", "lang": "de-DE", "play": sound])
+        XCTAssertTrue(there { $0.player?.isPlaying == true })
+        try await end(after: ended, within: 20)
         XCTAssertNil(there { $0.player })
         XCTAssertGreaterThan(Date().timeIntervalSince(start), 1.9)
     }
 
-    /// Other apps get their full volume back after a name of the iPhone's voice, too.
     func testANameOfTheIPhonesVoiceComesToItsEnd() async throws {
-        // (what was said before is over)
-        there { $0.stop() }
-        try await Task.sleep(nanoseconds: 1_500_000_000)
-        let before = there { $0.ended }
+        try await calm()
+        let ended = there { $0.ended }
         let start = Date()
-        there { $0.say("Os sacrum", language: "de-DE", voice: "", rate: 1, quiet: false) }
-        while there({ $0.ended }) == before, Date().timeIntervalSince(start) < 60 {
-            try await Task.sleep(nanoseconds: 100_000_000)
-        }
-        XCTAssertEqual(there { $0.ended }, before + 1)
+        post(["say": "Os sacrum", "lang": "de-DE", "rate": 1])
+        try await end(after: ended, within: 60)
         print("Die Stimme des iPhones: fertig nach \(Date().timeIntervalSince(start)) s")
     }
 
@@ -107,6 +118,52 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(there { $0.begun }, before + 1)
         // (only the last one was to follow the mute switch)
         XCTAssertEqual(session.category, .ambient)
+    }
+
+    /// iOS was ready with the sound only when the learner was already further on: the name would come over the next card, or over a
+    /// question that it gives away.
+    func testANameThatComesTooLateIsNotSaid() async throws {
+        let sound = try recording().base64EncodedString()
+        // the page asks for something else while iOS gets the sound ready for the name
+        func meanwhile(_ wish: Speaker.Wish) {
+            there { speaker in
+                speaker.meanwhile = {
+                    speaker.meanwhile = nil
+                    speaker.take(wish)
+                }
+            }
+        }
+        try await calm()
+        // another name: only that one is heard (it is to follow the mute switch)
+        var (begun, ended) = there { ($0.begun, $0.ended) }
+        meanwhile(Speaker.Wish(text: "Ulna", quiet: true))
+        post(["say": "Os sacrum", "lang": "de-DE", "play": sound])
+        there { XCTAssertNil($0.player) }
+        XCTAssertEqual(there { $0.begun }, begun + 1)
+        XCTAssertEqual(session.category, .ambient)
+        try await calm()
+        // nothing any more: it stays quiet, and other apps get their full volume back
+        (begun, ended) = there { ($0.begun, $0.ended) }
+        meanwhile(Speaker.Wish())
+        post(["say": "Os sacrum", "lang": "de-DE", "play": sound])
+        there { XCTAssertNil($0.player) }
+        try await end(after: ended, within: 20)
+        XCTAssertEqual(there { $0.begun }, begun)
+    }
+
+    /// The page says so when a card or a question is gone ({}).
+    func testANameBeingSaidGoesOnWhenItsCardIsGoneButOneThatWaitsDoesNotBegin() throws {
+        post(["say": "Os sacrum", "lang": "de-DE", "play": try recording().base64EncodedString()])
+        let begun = there { $0.begun }
+        post([:])
+        XCTAssertTrue(there { $0.player?.isPlaying == true })
+        let busy = DispatchSemaphore(value: 0)
+        NameVoice.shared.speaker.queue.async { busy.wait() }
+        post(["say": "Radius", "lang": "de-DE"])
+        post([:])
+        busy.signal()
+        XCTAssertEqual(there { $0.begun }, begun)
+        XCTAssertTrue(there { $0.player?.isPlaying == true })
     }
 
     func testWhatThePagePosts() throws {

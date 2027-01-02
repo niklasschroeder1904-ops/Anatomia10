@@ -95,10 +95,11 @@ jobs:
                 d.textContent += " · " + hv.length + " Vibrationen";
               } catch (e) { d.textContent += " · haptic Fehler " + e; }
               // a name read aloud by the app: the recording that comes with it, then the iPhone's voice (NameVoice writes into the
-              // log what it plays, and that it is heard on silent)
+              // log what it plays, that it is heard on silent, and its end). The second one late: on a slow Mac iOS once took 18 s for the
+              // first sound, and a name is no longer said when another one is asked for meanwhile
               try {
                 speakTerm("Musculus biceps brachii"); d.textContent += " · gesprochen";
-                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 6000);
+                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 30000);
               } catch (e) { d.textContent += " · voice Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
@@ -336,19 +337,21 @@ jobs:
             # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND (eventMessage BEGINSWITH "Haptics:" OR eventMessage BEGINSWITH "Voice:")' > vibration.txt 2>/dev/null || true
             VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
-            # a name read aloud: the app's recording and, six seconds or on a slow Mac much more after it, the iPhone's voice
+            # a name read aloud: the app's recording and, half a minute after it, the iPhone's voice; after both it is over, and other
+            # apps get their full volume back
             SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
             SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
+            VORBEI=$(grep -c "Voice: done" vibration.txt || true)
             # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
             PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
-            [ "$VIB" -lt 40 ] || [ "$PLAN$SPRICHT$SPIELT" != jajaja ] || break
+            [ "$VIB" -lt 40 ] || [ "$PLAN$SPRICHT$SPIELT" != jajaja ] || [ "$VORBEI" -lt 2 ] || break
             [ $((SECONDS - T0)) -lt 300 ] || break
             sleep 10
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
           grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 8 || true
-          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
+          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT, zu Ende: $VORBEI von 2"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
@@ -409,6 +412,7 @@ jobs:
           test "$VIB" -ge 40 && test "$VIBBAD" = 0 || { echo "Vibrationen fehlen oder sind fehlerhaft"; exit 1; }
           test "$SPRICHT" = ja || { echo "Die App liest den Namen nicht selbst vor"; exit 1; }
           test "$SPIELT" = ja || { echo "Die App spielt die Aufnahme des Namens nicht"; exit 1; }
+          test "$VORBEI" -ge 2 || { echo "Nach einem Namen ist es für die App nicht vorbei: Die Musik anderer Apps bliebe leise"; exit 1; }
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here
       - name: Abstürze

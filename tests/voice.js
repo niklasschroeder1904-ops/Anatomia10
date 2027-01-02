@@ -1,6 +1,6 @@
 // who says the names: the app's own recordings where there are any for the language, else the device's voice right away, without
-// asking for files that are not there; the choice of the voice in the settings; what the iPhone app has with it; and names that follow
-// each other quickly. node voice.js
+// asking for files that are not there; the choice of the voice in the settings; what the iPhone app has with it; names that follow
+// each other quickly; and names that come too late. node voice.js
 const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessonsOf, fs, path } = require("./lib.js");
 (async () => {
   const b = await start(),
@@ -61,7 +61,8 @@ const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessons
           init: () => {
             window.__anaVoice = 2;
             window.__app = [];
-            window.webkit = { messageHandlers: { voice: { postMessage: (m) => window.__app.push([!!m.play && m.play.length > 2000, m.say]) } } };
+            // (a message without a name only says that the one before is no longer wanted)
+            window.webkit = { messageHandlers: { voice: { postMessage: (m) => m.say && window.__app.push([!!m.play && m.play.length > 2000, m.say]) } } };
           },
           net: (r) => {
             const f = /\/Anatomia10\/stimme\/([\w./-]+)/.exec(r.request().url());
@@ -98,6 +99,128 @@ const { LANGS, GUEST, open, start, shut, within, check, end, pool, rich, lessons
       await p.ctx.close();
     },
   );
+  // the voice chosen in the settings: it says the example, the names in the lessons, too, and also after a new start
+  await pool(
+    LANGS.filter((ui) => REC[0].includes(ui)).flatMap((ui) => (ui === LANGS[0] ? [...REC[1], "dev"] : REC[1].slice(-1)).map((v) => [ui, v])),
+    4,
+    async ([ui, v]) => {
+      const id = `${ui}, voice ${v}`,
+        p = await open(b, { ui, state: rich(L) }),
+        // who said the next name: the set of recordings, or "dev"
+        who = async (f) => {
+          await p.evaluate(() => ((window.__said = []), (window.__rec = [])));
+          await f();
+          await p.waitForFunction(() => window.__rec.length + window.__said.length, null, { timeout: 15000 }).catch(() => {});
+          return p.evaluate(() => (window.__said.length ? "dev" : (window.__rec[0] || [])[0]));
+        },
+        lesson = () => p.go({ name: "learn", lessonId: "oberarmmuskeln" }, 0),
+        ok = (r) => r && r.split("/")[0] === v;
+      await p.go({ name: "settings" }, 500);
+      let r = await who(() => p.click(`[data-voicesrc-opt="${v}"]`));
+      check(`${id}: says the example`, ok(r), r);
+      await p.waitForTimeout(300);
+      r = await p.getAttribute("[data-voicesrc]", "data-voicesrc");
+      check(`${id}: stays chosen`, r === v, r);
+      r = await who(lesson);
+      check(`${id}: says the names in a lesson`, ok(r), r);
+      await p.home();
+      r = await who(lesson);
+      check(`${id}: after a new start, too`, ok(r), r);
+      check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
+      await shut(p);
+    },
+  );
+  // a name that comes too late is not said: the recording still on its way, or the iPhone not ready with the sound (some headphones take
+  // seconds), and the learner already at the next card or at a question, which the name might even give away
+  await pool(
+    LANGS.slice(0, 2).flatMap((ui) => [0, 1].map((app) => [ui, app])),
+    4,
+    async ([ui, app]) => {
+      const id = `${ui}, too late, ${app ? "iPhone app" : "website"}`;
+      let slow = 0;
+      const p = await open(b, {
+        ui,
+        state: { ...rich(L), autoSay: !0 },
+        init: app
+          ? () => {
+              // stands in for the app, by the rules of NameVoice.swift: one wish after the other, of those that wait only the newest, and a name for
+              // which the sound is ready only when the page wants something else is not said
+              const S = (window.__S = { newest: 0, slow: 0, heard: [], turn: Promise.resolve() });
+              window.__anaVoice = 2;
+              const say = (m) => {
+                const n = ++S.newest;
+                S.turn = S.turn.then(async () => {
+                  if (n !== S.newest || !m.say) return;
+                  await new Promise((r) => setTimeout(r, S.slow));
+                  n === S.newest && S.heard.push(m.say);
+                });
+              };
+              window.webkit = { messageHandlers: { voice: { postMessage: say } } };
+            }
+          : undefined,
+      });
+      // (on the website the recordings come slowly)
+      await p.route(/\/stimme\/.*\.(bin|opus|pack|json)/, async (r) => (slow && (await new Promise((f) => setTimeout(f, slow))), r.continue().catch(() => {})));
+      const heard = () => p.evaluate((a) => (a ? window.__S.heard.slice() : (window.__rec || []).map((x) => x[1])), app),
+        clear = () => p.evaluate((a) => (a ? (window.__S.heard = []) : (window.__rec = [])), app),
+        // (the lesson's own names, in order)
+        N = await p.evaluate((a) => ALL_LESSONS.find((l) => l.id === "gl-gewebe").items.map((x) => (a ? sayAs(speakText(x.la), termVoice().slice(0, 2)) : speakText(x.la))), app),
+        // the button that leads on: to the next card (1), from the last one to the questions (2)
+        on = () =>
+          p.evaluate(() => {
+            const f = (s) => [...document.querySelectorAll("button")].find((x) => x.getClientRects().length && x.textContent.trim() === _T(s)),
+              [a, b] = [f("Weiter"), f("Quiz starten")];
+            return a ? (a.click(), 1) : b ? (b.click(), 2) : 0;
+          });
+      // at an easy pace each name is said, once
+      await p.go({ name: "learn", lessonId: "gl-gewebe" }, 0);
+      for (let i = 0; i < 40 && !(await heard()).length; i++) await p.waitForTimeout(150);
+      await on();
+      for (let i = 0; i < 40 && (await heard()).length < 2; i++) await p.waitForTimeout(150);
+      let r = await heard();
+      check(`${id}: at an easy pace each name is said`, r.join() === N.slice(0, 2).join(), [r, N.slice(0, 3)]);
+      await p.home();
+      await clear();
+      // slowly: through all the cards and into the questions before the first name could be heard
+      app ? await p.evaluate(() => (window.__S.slow = 1500)) : (slow = 1000);
+      await p.go({ name: "learn", lessonId: "gl-gewebe" }, 0);
+      const way = [];
+      for (let i = 0; i < N.length; i++) (await p.waitForTimeout(60), way.push(await on()));
+      check(`${id}: through the cards to the questions`, way.join("") === "1".repeat(N.length - 1) + "2", way);
+      await p.waitForTimeout(4500);
+      r = await heard();
+      check(`${id}: none is said over the questions`, !r.length, r);
+      // a listening question that goes away again ("Kann gerade nicht hören")
+      await clear();
+      await p.evaluate(() => {
+        const d = document.body.appendChild(document.createElement("div"));
+        window.__root = ReactDOM.createRoot(d);
+        window.__root.render(React.createElement(HearBox, { q: { say: "Musculus biceps brachii" }, color: "#1CB0F6", done: !1, onDeaf: () => 0 }));
+      });
+      await p.waitForSelector("[data-hear]");
+      await p.waitForTimeout(300);
+      await p.evaluate(() => window.__root.unmount());
+      await p.waitForTimeout(4500);
+      r = await heard();
+      check(`${id}: nor the name of a listening question that is gone`, !r.length, r);
+      check(`${id}: no errors`, !p.err.length, p.err.slice(0, 2));
+      await shut(p);
+    },
+  );
+  // another voice chosen while the example of the one before is still loading: only the new one is heard
+  await pool(LANGS.slice(0, 1), 1, async (ui) => {
+    const p = await open(b, { ui, state: rich(L) });
+    await p.route(/\/stimme\/mann\//, async (r) => (await new Promise((f) => setTimeout(f, 900)), r.continue().catch(() => {})));
+    await p.go({ name: "settings" }, 500);
+    await p.evaluate(() => ((window.__said = []), (window.__rec = [])));
+    await p.click("[data-voicesrc-opt=mann]");
+    await p.waitForTimeout(250);
+    await p.click("[data-voicesrc-opt=dev]");
+    await p.waitForTimeout(3500);
+    const r = await p.evaluate(() => [window.__said.length, window.__rec]);
+    check(`${ui}: the example of the voice before does not come later`, r[0] === 1 && !r[1].length, r);
+    await shut(p);
+  });
   // the first name of a new page, at once and then another one while it is still being opened: the page goes on, and the last one is said.
   // On Linux, Safari's engine stands still for good when a sound is taken away while it is being opened (recCalm)
   LANGS.includes("de") &&
