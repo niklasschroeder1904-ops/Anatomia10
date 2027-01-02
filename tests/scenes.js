@@ -6,7 +6,7 @@ const http = require("http");
 // node tests/scenes.js [chain|pages|less|small]: only that part. PIC=folder: also photos of the moments in FILM
 const part = process.argv[2],
   PIC = process.env.PIC,
-  FILM = { level: [0.6, 1.25, 1.6, 2.2], gift: [0.5, 1.25, 1.6, 2.4], iced: [0.6, 1.3, 1.6, 2.4], "three stars": [0.5, 1.1, 1.7], "one star": [1.1], exam: [0.5, 0.9, 1.3], heart: [0.7, 1.5, 2.6], lock: [0.3, 0.62, 0.9, 1.4, 1.75], medal: [0.3, 0.8, 1.4, 2.4] },
+  FILM = { level: [0.6, 1.25, 1.6, 2.2], chest: [0.5, 1.25, 1.9, 2.6], iced: [0.6, 1.3, 1.6, 2.4], "three stars": [0.5, 1.1, 1.7], "one star": [1.1], exam: [0.5, 0.9, 1.3], heart: [0.7, 1.5, 2.6], lock: [0.3, 0.62, 0.9, 1.4, 1.75], medal: [0.3, 0.8, 1.4, 2.4] },
   run = (n, L, k, f) => pool(!part || part === n ? L : [], k, async (x) => (await within(180000, f(x))) === "late" && check(`${n}, ${[].concat(x).filter((y) => typeof y != "function" && typeof y != "object").join(" ")}: comes to an end`, !1)),
   ON = () => (window.__anaFlame = 1),
   // which of the pages is on show
@@ -35,7 +35,13 @@ const part = process.argv[2],
   FAIL = { name: "fail", lessonId: "oberarmmuskeln", xpGain: 12, right: 3, total: 8 },
   EXAM = { name: "examresult", result: { correct: 18, total: 20, answers: [], seconds: 400 }, cfg: {}, xpGain: 120, coins: 40 },
   PHYS = { name: "physresult", result: { L: [1, 1, 1, 0].map((ok, i) => ({ ok: !!ok, a: ok ? 0 : 1, q: { id: "t" + i, t: "herz", q: "?", o: ["a", "b", "c", "d", "e"], r: 0, x: "x" } })), s: 200, timed: 0 }, xpGain: 40, coins: 10 },
-  today = ymd(0);
+  today = ymd(0),
+  // chests that wait: of a streak of five, ten and fifty days, and a wooden one of a challenge; word: what is in them
+  C5 = `s/${today}/1/5`,
+  C10 = `s/${today}/2/10`,
+  C50 = `s/${today}/3/50`,
+  C0 = `d/${today}/0/e-lesson`,
+  chests = (...L) => ({ salt: "a", chests: Object.fromEntries(L.map((k) => [k, 0])) });
 // photos of some moments; then its clock goes on
 const film = async (p, n, T) => {
   if (!PIC || !T) return;
@@ -50,13 +56,14 @@ const film = async (p, n, T) => {
   console.log(b.browserType().name(), b.version());
   // ---- the pages after a round, and on the menu
   const CHAIN = [
-    ["a round with everything", { streak: 10, lastDay: today, xp: 13000, coins: 900 }, RES, { streakNote: { days: 10, daily: 30, pack: 100, packDay: 10 }, levelNote: 7 }, "flame gift level home"],
+    ["a round with everything", { streak: 10, lastDay: today, xp: 13000, coins: 900 }, RES, { ...chests(C10), streakNote: { days: 10, daily: 30, chests: [C10] }, chestNote: [C10], levelNote: 7 }, "flame chest level home"],
     ["a round with nothing", { streak: 10, lastDay: today }, RES, null, "home"],
     ["hearts used up, a new level", { streak: 3, lastDay: ymd(1) }, FAIL, { levelNote: 5 }, "level home"],
     ["the menu after a missed day", { streak: 12, lastDay: ymd(2), freezes: 2 }, null, null, "iced home"],
     ["the menu after two missed days", { streak: 12, lastDay: ymd(3), freezes: 2 }, null, null, "iced home"],
-    ["the menu, an old flame and a level", { streak: 12, lastDay: ymd(1), streakNote: { days: 12, daily: 30, pack: 0 }, levelNote: 4 }, null, null, "level home"],
-    ["the menu, the flame of today", { streak: 5, lastDay: today, streakNote: { days: 5, daily: 20, pack: 50, packDay: 5 } }, null, null, "flame gift home"],
+    ["the menu, an old flame and a level", { streak: 12, lastDay: ymd(1), streakNote: { days: 12, daily: 30 }, levelNote: 4 }, null, null, "level home"],
+    ["the menu, two chests of a round that was broken off", { streak: 12, lastDay: ymd(1), ...chests(C5, C10), chestNote: [C5, C10] }, null, null, "chest home"],
+    ["the menu, the flame of today", { streak: 5, lastDay: today, ...chests(C5), streakNote: { days: 5, daily: 20, chests: [C5] }, chestNote: [C5] }, null, null, "flame chest home"],
   ];
   await run("chain", CHAIN, 3, async ([name, state, route, late, want]) => {
     const p = await open(b, { state: { ...GUEST, ...state }, init: ON }),
@@ -72,17 +79,17 @@ const film = async (p, n, T) => {
         await p.waitForTimeout(500);
         const k = await p.evaluate(at);
         seen.push(k);
-        if (k === "home" || !/^(flame|gift|level|iced)$/.test(k)) break;
+        if (k === "home" || !/^(flame|chest|level|iced)$/.test(k)) break;
         await p.waitForTimeout(1900);
-        // (a tap opens the package or jumps to the end, the next one goes on)
-        for (let j = 0; j < 5 && (await p.evaluate(at)) === k; j++) {
+        // (a tap opens the chest or jumps to the end, the next one goes on; two chests come one after the other)
+        for (let j = 0; j < 12 && (await p.evaluate(at)) === k; j++) {
           await p.evaluate(() => (document.querySelector("[data-scene-go],[data-flame-go]") || document.body).click());
           await p.waitForTimeout(350);
         }
       }
       check(`${name}: ${want}`, seen.join(" ") === want, seen);
       const s = await p.evaluate(saved);
-      check(`${name}: nothing is left to show`, !s.streakNote && !s.levelNote && !s.iceNote, [s.streakNote, s.levelNote, s.iceNote]);
+      check(`${name}: nothing is left to show`, !s.streakNote && !s.levelNote && !s.iceNote && !s.chestNote && !Object.values(s.chests || {}).includes(0), [s.streakNote, s.levelNote, s.iceNote, s.chestNote, s.chests]);
       if (/missed/.test(name)) check(`${name}: the streak is kept`, s.streak === 12 && s.freezes === (/two/.test(name) ? 0 : 1), [s.streak, s.freezes]);
       check(`${name}: no errors`, !p.err.length && !p.miss.length, [p.err.slice(0, 2), p.miss.slice(0, 3)]);
     } catch (e) {
@@ -134,7 +141,7 @@ const film = async (p, n, T) => {
   // ---- every page in every language: small and light, larger and dark; in German also sideways, on a tablet and a computer
   const PAGES = (i) => [
       ["level", { name: "levelup", n: 2 + (i % 9) }, [5]],
-      ["gift", { name: "gift", note: { days: 10 * (1 + (i % 9)), pack: 150, packDay: 10 * (1 + (i % 9)) } }, [1.25, 5.4]],
+      ["chest", { name: "chest", ids: [[C0, C5, C10, C50][i % 4]] }, [1.25, 7]],
       ["iced", { name: "iced", note: { days: 112, miss: 1 + (i % 3), left: i % 3 } }, [0.6, 5]],
       ["three stars", RES, [3]],
       ["one star", { ...RES, pct: 0.4, wrong: [{ lessonId: "oberarmmuskeln", itemId: "biceps" }] }, [3]],
@@ -146,7 +153,7 @@ const film = async (p, n, T) => {
     SIZES = [[320, 568, 0], [390, 844, 1], [844, 390, 0], [820, 1180, 1], [1280, 800, 0]],
     jobs = LANGS.flatMap((ui, u) => SIZES.slice(0, ui === "de" ? 5 : 2).flatMap(([w, h, dark], z) => PAGES(u * 2 + z).map((x) => [ui, w, h, dark, ...x])));
   await run("pages", jobs, 4, async ([ui, w, h, dark, name, route, times]) => {
-    const p = await open(b, { state: GUEST, ui, w, h, dark, init: ON }),
+    const p = await open(b, { state: { ...GUEST, ...chests(C0, C5, C10, C50) }, ui, w, h, dark, init: ON }),
       id = `${ui} ${w}x${h} ${name}`;
     try {
       await p.evaluate(() => (window.__scT = 0));
@@ -176,8 +183,8 @@ const film = async (p, n, T) => {
     await shut(p);
   });
   // ---- less motion: the end at once, one tap goes on; what is heard is heard once
-  await run("less", [["level", { name: "levelup", n: 7 }], ["gift", { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }]], 3, async ([k, route]) => {
-    const p = await open(b, { state: GUEST, still: 1, init: ON });
+  await run("less", [["level", { name: "levelup", n: 7 }], ["chest", { name: "chest", ids: [C10] }], ["iced", { name: "iced", note: { days: 12, miss: 1, left: 2 } }]], 3, async ([k, route]) => {
+    const p = await open(b, { state: { ...GUEST, ...chests(C10) }, still: 1, init: ON });
     await p.go(route, 200);
     // (a tap in its first half second still belongs to the page before)
     await p.waitForFunction(() => { const c = document.querySelector("[data-scene] canvas"); return c && c.width !== 300; }, null, { timeout: 9000 });
@@ -209,7 +216,7 @@ const film = async (p, n, T) => {
     slowly = async (p) => {
       await up;
       const k = halves.push([]) - 1;
-      await p.route(/\/(mg|an)-[a-z-]+\.webp/, (r) => r.continue({ url: `http://127.0.0.1:${line.address().port}/${k}/${r.request().url().split("/").pop()}` }));
+      await p.route(/\/(mg|an)-[a-z0-9-]+\.webp/, (r) => r.continue({ url: `http://127.0.0.1:${line.address().port}/${k}/${r.request().url().split("/").pop()}` }));
       return () => {
         const L = halves[k];
         ((halves[k] = null), L.forEach((f) => f()));
@@ -287,6 +294,29 @@ const film = async (p, n, T) => {
         const z = await p.evaluate(flame);
         check("the streak, a slow line: the flame's picture at first, then the one that moves", a === "hidden,visible" && z === "visible,hidden", [a, z]);
       }),
+      // what is to be tapped has to be seen: the chest's film waits for its picture, but not for ever
+      ...[["on its way", 1], ["never comes", 0]].map(([m, comes]) => () => small(`a chest, its picture ${m}`, { state: chests(C10), set: { stay: 1 } }, async (p) => {
+        const n = `a chest, its picture ${m}`,
+          see = () => p.evaluate(() => [+getComputedStyle(document.querySelector("[data-sc=hint]")).opacity, !!scThere(scImg("an-chest-2"))]);
+        let rest = () => {};
+        // (it is asked for as soon as a chest waits, so the line is slow from the start)
+        comes ? (rest = await slowly(p)) : await p.route(/an-chest-2\.webp/, () => {});
+        await p.home();
+        await p.evaluate(() => (window.__anaFlame = 1));
+        await p.go({ name: "chest", ids: [C10] }, 2600);
+        const a = await see();
+        check(`${n}: nothing to tap yet`, a[0] < 0.1 && !a[1], a);
+        // (a tap on the empty page does not open it)
+        await p.mouse.click(195, 400);
+        check(`${n}: nor is it opened unseen`, (await p.evaluate(saved)).chests[C10] === 0);
+        rest();
+        await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 9000 });
+        const z = await see();
+        check(`${n}: ${comes ? "then it stands there" : "after a while it goes on without it"}`, z[1] === !!comes, z);
+        await p.mouse.click(195, 400);
+        await p.waitForTimeout(400);
+        check(`${n}: a tap opens it`, typeof (await p.evaluate(saved)).chests[C10] == "string");
+      })),
       // a picture that did not come is asked for again the next time
       () => small("the streak, first without its picture", {}, async (p) => {
         const F = /mg-flame\.webp/;
@@ -302,13 +332,13 @@ const film = async (p, n, T) => {
       // left again before its pictures are there. One drawing surface serves them all (the flame in the ice has one of its own): Safari
       // counts also those that were given back until it has tidied up, and when there are more than 16 it takes away the oldest. (Kept in
       // __gl, so that none is tidied up here: what comes out does not depend on when that happens)
-      () => small("left at once", {}, async (p) => {
+      () => small("left at once", { state: chests(C10) }, async (p) => {
         await p.evaluate(() => {
           const f = HTMLCanvasElement.prototype.getContext;
           window.__gl = new Set();
           HTMLCanvasElement.prototype.getContext = function (k, ...a) { const g = f.call(this, k, ...a); return (/webgl/.test(k) && g && __gl.add(g), g); };
         });
-        const L = [FAIL, EXAM, RES, { name: "levelup", n: 7 }, { name: "gift", note: { days: 10, pack: 150, packDay: 10 } }, { name: "iced", note: { days: 12, miss: 1, left: 2 } }];
+        const L = [FAIL, EXAM, RES, { name: "levelup", n: 7 }, { name: "chest", ids: [C10] }, { name: "iced", note: { days: 12, miss: 1, left: 2 } }];
         for (let i = 0; i < 48; i++) {
           await p.go(L[(i + (i >> 3)) % 6], [0, 3, 8, 15, 25, 40, 70, 5][i % 8]);
           await p.go({ name: "settings" }, 0);

@@ -1,8 +1,8 @@
 ANATOMIN — OFFLINE-ANATOMIE-APP
 ===============================
-9 Bereiche, 67 Themen, 594 Lektionen, rund 4100 Lernkarten, 108 klinische
-Faelle, 195 beschriftete Abbildungen im Bildatlas. Die App ist ganz auf
-Anatomie ausgerichtet.
+7 Koerperbereiche, 67 Themen, 479 Lektionen, rund 3000 Lernkarten, 324
+klinische Faelle, ueber 200 beschriftete Abbildungen im Bildatlas. Die App ist
+ganz auf Anatomie ausgerichtet.
 
 NEU IN DIESER VERSION: NUR NOCH ANATOMIE
 - Radiologie und Schnittbilder sind entfernt: der Bereich "Radiologie", die
@@ -82,11 +82,14 @@ FRUEHERE NEUERUNGEN
   das Handy das naechste Mal wechselt (spaetestens nach 12 Stunden).
   Dauerhaft: Einstellungen > Darstellung > Automatisch / Hell / Dunkel.
 - iPhone-App: Erinnerungen vom Maskottchen (der Figur von "Alle"), solange
-  die Lektion des Tages fehlt - morgens freundlich, abends immer draengender
-  bis kurz vor Mitternacht. Ab etwa 22 Uhr zaehlt eine Live-Aktivitaet auf dem
-  Sperrbildschirm die Zeit bis Mitternacht herunter. Ab und zu kommt eine
-  kleine Frage, hoechstens eine am Tag. Einstellungen > Erinnerungen:
-  an/aus, kleine Fragen an/aus, Countdown an/aus, "Beispiel ansehen".
+  die Lektion des Tages fehlt - morgens freundlich, abends immer draengender.
+  Voreingestellt sind bis zu 6 am Tag, auf Wunsch 3 oder bis zu 11. Nach der
+  ersten Lektion fragt die App "Wann willst du morgen lernen?": Mit einer
+  festen Zeit kommt jeden Tag eine Erinnerung genau dann. Ab etwa 22 Uhr
+  zaehlt eine Live-Aktivitaet auf dem Sperrbildschirm die Zeit bis Mitternacht
+  herunter. Ab und zu kommt eine kleine Frage, hoechstens eine am Tag.
+  Einstellungen > Erinnerungen: an/aus, Lernzeit, wie viele, Ton, kleine
+  Fragen an/aus, Countdown an/aus, "Beispiel ansehen".
 - Updates erscheinen sofort beim naechsten Oeffnen mit Internet.
 - 381 neue Bildatlas-Lektionen in 22 Einheiten: Jede beschriftete Struktur
   auf jeder Abbildung hat jetzt eine eigene Lernkarte mit
@@ -105,7 +108,7 @@ FRUEHERE NEUERUNGEN
 - Alle Abbildungen sind textfrei: Die englische Originalbeschriftung wurde
   entfernt, die Hinweislinien bleiben stehen. Die Beschriftung legt die App
   selbst darueber, umschaltbar Latein / Deutsch / aus.
-- Bildatlas: 195 Abbildungen in 12 Bereichen, mit Suche nach Strukturen,
+- Bildatlas: 210 Abbildungen in 12 Bereichen, mit Suche nach Strukturen,
   Vollbild mit Zoom und einem Selbsttest pro Abbildung.
 - Quiz und Karteikarten nehmen jetzt die echten Abbildungen: Die gesuchte
   Beschriftung ist durch ein Fragezeichen ersetzt. Bei Abbildungen mit
@@ -141,23 +144,58 @@ LERNMODI
   Bein & Fuss 381.
 - Wiederholen: Spaced Repetition nach Leitner (1, 2, 4, 8, 16, 32 Tage).
 - Fehlerbuch: Alles falsch Beantwortete sammelt sich automatisch.
-- Faelle: 108 klinische Vignetten mit Aufloesung, 12 pro Durchgang.
+- Faelle: 324 klinische Vignetten mit Aufloesung, 12 pro Durchgang.
 - Bildatlas: Abbildung waehlen, Strukturen antippen, Beschriftung auf
   Latein, Deutsch oder ausblenden, Selbsttest mit bis zu 10 Fragen.
   Die Suche auf dem Startbildschirm findet auch Abbildungen.
 
 BELOHNUNGEN UND LADEN
+Zum Start gibt es 150 Taler und einen Serien-Schutz geschenkt.
 Taler gibt es fuer abgeschlossene Lektionen, fehlerfreie Quizze, bestandene
 Themen-Tests, gewusste Karteikarten, geloeste Faelle und Selbsttests im
-Bildatlas. Fuer Erfolge (z. B. 10 Lektionen, 7-Tage-Serie, bestandene Tests)
-gibt es Extra-Taler zum Abholen; ein roter Punkt am Taler-Knopf zeigt sie an.
+Bildatlas. Wie viele es waren, steht auf der Ergebnis-Seite. Fuer Erfolge
+(z. B. 10 Lektionen, 7-Tage-Serie, bestandene Tests) gibt es Extra-Taler zum
+Abholen; ein roter Punkt am Taler-Knopf zeigt sie an.
 Im Laden: Hintergruende, Lernpfad-Farben, Avatare, Erfolgs-Effekte, viertes
 Herz, Joker, Serien-Schutz, Doppel-XP und Titel. Alles Gekaufte laesst sich
 mit "einschalten" / "aus" jederzeit an- und abschalten.
 
+TRUHEN
+Fuer geschaffte Aufgaben gibt es Truhen: Je schwerer, desto besser.
+- Taegliche Challenges: leicht = Holztruhe, mittel = Silbertruhe, schwer =
+  Goldtruhe, alle drei an einem Tag = dazu eine Kristalltruhe.
+- Serie: an Tag 5 eine Silbertruhe, an Tag 10, 20, 30 ... eine Goldtruhe, an
+  Tag 50, 100 ... eine Kristalltruhe.
+- Wochenziel, "Erste Schritte" und gemeinsame Challenges mit Freunden.
+Darin sind immer Taler, manchmal eine Hilfe (Joker, Buchstaben-Joker,
+Serien-Schutz, Token) und manchmal eines von 26 Kleidungsstuecken, die es nur
+in Truhen gibt. Auch in einer Holztruhe kann etwas Wertvolles sein. Alle
+Chancen stehen in der App (Shop > Avatar > "Nur aus Truhen", und solange
+Challenges offen sind auch Ueben > "i" > "Was kann drin sein?"). Jede Truhe
+hat ihre eigene Vibration. Kaufen kann man Truhen nicht.
+
+WOCHENZIEL
+Unter "Lernen" waehlt man, an wie vielen Tagen und wie viele Lektionen man in
+der Woche lernen will; die App schlaegt etwas Passendes vor. Geschafft gibt es
+eine Truhe. Aendern oder ausschalten: Profil > Einstellungen.
+
+TALER FUER DIE WOCHEN-RANGLISTEN (mit Konto)
+Jeden Montag ab 12 Uhr gibt es Taler fuer die Plaetze 1 bis 5 der letzten
+Woche: weltweit 500, 350, 250, 150, 100; in der eigenen Gruppe 300, 200, 150,
+100, 50; unter Freunden 150, 100, 75, 50, 25. Noetig sind mindestens 100 XP in
+der Woche und drei Leute auf der Rangliste, die so viel haben. Der letzte
+Platz bekommt nichts.
+
+BILD ZUM TEILEN
+Im Profil, bei der Serie, einer neuen Stufe, einem gewonnenen Duell, dem
+geschafften Wochenziel, einem neuen Kleidungsstueck aus einer Truhe und einem
+Platz auf der Wochen-Rangliste macht "Teilen" ein Bild mit der eigenen Figur.
+
 NAVIGATION
 Unten eine feste Leiste mit vier Bereichen:
-- Lernen: Suche, naechste Lektion, faellige Karten, darunter alle Lektionen.
+- Lernen: Suche, naechste Lektion (mit "Noch 2 Lektionen, dann ist ...
+  fertig"), faellige Karten, Erste Schritte, Wochenziel, darunter alle
+  Lektionen.
 - Ueben: Wiederholen, taegliche Challenges, Karteikarten, Faelle, Pruefung,
   Fehlerbuch.
 - Atlas: Bildatlas und Eselsbruecken.
@@ -171,7 +209,8 @@ Koerper, Kopf & Hals, Gehirn & Rueckenmark, Ruecken, Thorax, Abdomen &
 Becken, Arm & Hand, Bein & Fuss); Antippen klappt einen Bereich
 auf. Alle Themen sind von Anfang an frei waehlbar; innerhalb eines Themas
 schaltet sich die naechste Lektion frei, sobald die vorherige mit dem Quiz
-abgeschlossen ist. Am Ende jedes Themas steht ein Themen-Test (12 Fragen).
+abgeschlossen ist. Am Ende jedes Themas steht ein Themen-Test (je nach
+Thema bis zu 40 Fragen); wer ihn besteht, dem steht das ganze Thema offen.
 
 DATEIEN
 Alle Dateien liegen auf einer Ebene, keine Unterordner, nichts umbenennen.
@@ -209,9 +248,10 @@ Physikum-Trainings stehen in physikum-<Sprache>.js. Ob ueberall alles
 uebersetzt ist, prueft python3 tests/texts.py.
 
 FORTSCHRITT
-XP, Sterne, Wiederholungsplan und Fehlerbuch liegen lokal auf dem Geraet.
-Sie gehen verloren, wenn die App vom Home-Bildschirm geloescht oder die
-Safari-Websitedaten geleert werden. Ein Cloud-Backup gibt es nicht.
+Ohne Konto liegen XP, Sterne, Wiederholungsplan und Fehlerbuch nur auf dem
+Geraet. Sie gehen verloren, wenn die App vom Home-Bildschirm geloescht oder die
+Safari-Websitedaten geleert werden. Mit Konto sind sie auf jedem Geraet da,
+auf dem man sich anmeldet.
 
 RECHTLICHES
 Impressum, Datenschutzerklaerung, Nutzungsbedingungen, Quellen und Lizenzen

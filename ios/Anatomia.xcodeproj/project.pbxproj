@@ -22,6 +22,7 @@
 		A10000000000000000000114 /* AnatomiaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000214 /* AnatomiaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000158 /* NameVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000248 /* NameVoice.swift */; };
 		A10000000000000000000159 /* VoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000249 /* VoiceTests.swift */; };
+		A10000000000000000000161 /* ShareTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000251 /* ShareTests.swift */; };
 		A10000000000000000000109 /* TalerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000217 /* TalerStore.swift */; };
 		A10000000000000000000121 /* TalerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000219 /* TalerStoreTests.swift */; };
 		A10000000000000000000122 /* Taler.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000218 /* Taler.storekit */; };
@@ -31,6 +32,7 @@
 		A10000000000000000000134 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000230 /* Localizable.strings */; };
 		A100000000000000000001D0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000002D0 /* Localizable.strings */; };
 		A100000000000000000001E0 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000002E0 /* AppShortcuts.strings */; };
+		A100000000000000000001F0 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000002F0 /* InfoPlist.strings */; };
 		A10000000000000000000135 /* WidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000225 /* WidgetTests.swift */; };
 		A10000000000000000000136 /* WidgetPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000221 /* WidgetPlan.swift */; };
 		A10000000000000000000137 /* StreakWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000222 /* StreakWidget.swift */; };
@@ -100,6 +102,7 @@
 		A10000000000000000000215 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000248 /* NameVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameVoice.swift; sourceTree = "<group>"; };
 		A10000000000000000000249 /* VoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000251 /* ShareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000217 /* TalerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000218 /* Taler.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Taler.storekit; sourceTree = "<group>"; };
 		A10000000000000000000219 /* TalerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalerStoreTests.swift; sourceTree = "<group>"; };
@@ -134,6 +137,14 @@
 		A100000000000000000002E6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		A100000000000000000002E7 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		A100000000000000000002E8 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A100000000000000000002F1 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F3 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F4 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F5 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F7 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A100000000000000000002F8 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A10000000000000000000236 /* StreakLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakLiveActivity.swift; sourceTree = "<group>"; };
 		A10000000000000000000240 /* Mitteilungen */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Mitteilungen; sourceTree = "<group>"; };
 		A10000000000000000000241 /* ana-tag.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "ana-tag.wav"; path = "Klang/ana-tag.wav"; sourceTree = "<group>"; };
@@ -207,6 +218,7 @@
 				A10000000000000000000223 /* Anatomia.entitlements */,
 				A100000000000000000002D0 /* Localizable.strings */,
 				A100000000000000000002E0 /* AppShortcuts.strings */,
+				A100000000000000000002F0 /* InfoPlist.strings */,
 			);
 			path = Anatomia;
 			sourceTree = "<group>";
@@ -251,6 +263,7 @@
 				A10000000000000000000225 /* WidgetTests.swift */,
 				A10000000000000000000246 /* ReminderTests.swift */,
 				A10000000000000000000249 /* VoiceTests.swift */,
+				A10000000000000000000251 /* ShareTests.swift */,
 				A10000000000000000000226 /* widgets.json */,
 				A10000000000000000000247 /* plan.json */,
 				A10000000000000000000250 /* name.caf */,
@@ -377,6 +390,7 @@
 				A10000000000000000000155 /* ana-still.wav in Resources */,
 				A100000000000000000001D0 /* Localizable.strings in Resources */,
 				A100000000000000000001E0 /* AppShortcuts.strings in Resources */,
+				A100000000000000000001F0 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,6 +477,7 @@
 				A10000000000000000000135 /* WidgetTests.swift in Sources */,
 				A10000000000000000000156 /* ReminderTests.swift in Sources */,
 				A10000000000000000000159 /* VoiceTests.swift in Sources */,
+				A10000000000000000000161 /* ShareTests.swift in Sources */,
 				A10000000000000000000136 /* WidgetPlan.swift in Sources */,
 				A10000000000000000000137 /* StreakWidget.swift in Sources */,
 				A10000000000000000000141 /* StreakLiveActivity.swift in Sources */,
@@ -529,6 +544,21 @@
 				A100000000000000000002E8 /* pl */,
 			);
 			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		A100000000000000000002F0 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A100000000000000000002F1 /* de */,
+				A100000000000000000002F2 /* en */,
+				A100000000000000000002F3 /* es */,
+				A100000000000000000002F4 /* sv */,
+				A100000000000000000002F5 /* nb */,
+				A100000000000000000002F6 /* fr */,
+				A100000000000000000002F7 /* it */,
+				A100000000000000000002F8 /* pl */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

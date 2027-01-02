@@ -31,5 +31,10 @@
 	<!-- the folder that the app and its widget share (Signing.xcconfig, WidgetStore) -->
 	<key>AnatomiaAppGroup</key>
 	<string>$(ANATOMIA_APP_GROUP)</string>
+	<!-- "Save Image" in the share sheet, for the picture that the page shares (ShareBridge): iOS offers it only with this
+	     text, and shows the text when it asks for the permission (only to add, not to look). The other languages:
+	     InfoPlist.strings -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Anatomin sichert dein Bild in deinen Fotos, wenn du das möchtest. Deine anderen Fotos kann die App nicht sehen.</string>
 </dict>
 </plist>

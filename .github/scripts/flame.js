@@ -19,7 +19,7 @@ const RUNS = [["hell", 393, 852, 12, 0, "de"], ["dunkel", 393, 852, 30, 1, "de"]
       const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-"); }, log = {};
       for (let i = 0; i < Math.min(days, 40); i++) log[day(i)] = 40;
       ((window.__flameT = 0), localStorage.setItem("ana:lang", JSON.stringify({ ui })));
-      localStorage.setItem("ana:anatomia-v1", JSON.stringify({ needAccount: 0, guest: { d: Math.floor(Date.now() / 864e5), off: Math.floor(Date.now() / 864e5), pop: 99999 }, tut: 1, level: "alle", xp: 900, coins: 200, plan: { off: 1 }, streak: days, streakGift: days, lastDay: day(0), log, sound: true, streakNote: { days, daily: 30, pack: days % 10 ? 0 : 150, packDay: days } }));
+      localStorage.setItem("ana:anatomia-v1", JSON.stringify({ needAccount: 0, guest: { d: Math.floor(Date.now() / 864e5), off: Math.floor(Date.now() / 864e5), pop: 99999 }, tut: 1, level: "alle", xp: 900, coins: 200, plan: { off: 1 }, streak: days, streakGift: days, lastDay: day(0), log, sound: true, streakNote: { days, daily: 30, chests: days % 10 ? [] : [`s/${day(0)}/${days % 50 ? 2 : 3}/${days}`] } }));
     }, [days, ui]);
     await p.goto((process.env.URL || "http://127.0.0.1:8080") + "/index.html");
     await p.waitForSelector("[data-flame-page]", { timeout: 90000 });
@@ -44,7 +44,7 @@ const RUNS = [["hell", 393, 852, 12, 0, "de"], ["dunkel", 393, 852, 30, 1, "de"]
     const z = await p.evaluate(() => { const P = document.querySelector("[data-flame-page]"), q = (w) => P.querySelector(`[data-fl="${w}"]`), g = q("go").getBoundingClientRect(), out = [...P.querySelectorAll("[data-fl=title],[data-fl=say],[data-fl=week] *,[data-fl=gold] *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > innerWidth + 0.5); }).length; return { title: q("title").innerText, say: q("say").innerText, gold: q("gold").innerText.replace(/\s+/g, " "), num: [...P.querySelectorAll("[data-roll]")].map((e) => { const b = e.parentElement.getBoundingClientRect(); return ([...e.children].find((c) => Math.abs(c.getBoundingClientRect().top - b.top) < 3) || {}).innerText; }).join(""), go: g.bottom <= innerHeight + 0.5 && g.top > 0, out }; });
     z.title.includes(String(days)) || bad.push("Titel"); z.num === String(days) || bad.push("Zahl " + z.num); z.say && z.gold || bad.push("Text fehlt"); z.go || bad.push("Knopf nicht im Bild"); z.out && bad.push("Text ragt hinaus");
     // now with its clock running: a tap jumps to the end, the button leads on
-    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ana:anatomia-v1")); s.streakNote = { days: s.streak, daily: 30, pack: 0 }; localStorage.setItem("ana:anatomia-v1", JSON.stringify(s)); });
+    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ana:anatomia-v1")); s.streakNote = { days: s.streak, daily: 30, chests: [] }; localStorage.setItem("ana:anatomia-v1", JSON.stringify(s)); });
     await p.reload(); await p.waitForSelector("[data-flame-page]", { timeout: 90000 }); await begun();
     const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(), f = () => { n++; const t = performance.now() - t0; t > 1500 ? r(Math.round((n * 1e3) / t)) : requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     await p.evaluate(() => document.querySelector("[data-flame-page]").click()); await p.waitForTimeout(250);

@@ -4,7 +4,8 @@ Konten, Fortschritt-Abgleich zwischen Geräten, Freunde und Rangliste laufen üb
 Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).
 
 - `schema.sql`: Tabellen, Regeln (Row Level Security) und Funktionen der Datenbank.
-  Eingespielt über die Management-API als Migration `anatomia_init`.
+  Eingespielt über die Management-API als Migration `anatomia_init`. Ein neuer Abschnitt wird für sich
+  eingespielt, nie die ganze Datei noch einmal.
 - Die App spricht den Server mit der Bibliothek `supabase.js` (supabase-js 2.118.0, MIT)
   an. Sie wird erst geladen, wenn jemand ein Konto benutzt.
 - In `index.html` stehen die Adresse des Projekts und der **öffentliche** Schlüssel
@@ -21,9 +22,11 @@ Supabase-Projekt („Anatomia“, Region Frankfurt, kostenloser Tarif).
 | `friend_requests` | Freundschaftsanfragen (von, an, wann), bis sie angenommen, abgelehnt oder zurückgezogen sind | niemand direkt, nur über die Funktionen |
 | `blocks` | wer wen blockiert hat | niemand direkt, nur über die Funktionen |
 | `name_reports` | gemeldete Spitznamen (wer, wen, welchen Namen, wann) | niemand |
-| `stats` | XP gesamt, XP der Woche, Serie, Avatar (`look`: Aussehen und Kleidung) – bei jedem Abgleich aus dem Fortschritt berechnet | niemand direkt, nur über die Ranglisten |
+| `stats` | XP gesamt, XP der Woche, Serie, Avatar (`look`: Aussehen und Kleidung), die XP der letzten, dieser und der kommenden Wochen einzeln (`weeks`: für die Taler der Ranglisten; in kommenden Wochen steht nur etwas, wenn das Datum eines Geräts vorgeht) – bei jedem Abgleich aus dem Fortschritt berechnet | niemand direkt, nur über die Ranglisten |
 | `duels` | Duelle: wer gegen wen, Thema, die zehn Fragen (nur die Kürzel der Karten), was jeder erreicht hat, ob die Taler abgeholt sind – ein Monat | niemand direkt, nur über die Funktionen |
 | `teams` | gemeinsame Challenges: wer mit wem, Art, Ziel, Tage, Taler, von wann bis wann – zwei Monate | niemand direkt, nur über die Funktionen |
+| `week_places` | Plätze mit Talern: wer in welcher Woche auf welcher Rangliste welchen Platz hatte, mit wie viel XP und unter wie vielen, die Taler und ob sie abgeholt sind – 60 Tage nach der Abrechnung | niemand direkt, nur über die Funktionen (jeder nur die eigenen) |
+| `week_closed` | welche Wochen abgerechnet sind (nur der Montag der Woche, nichts über Personen) – bleibt | niemand |
 
 Funktionen: `add_friend(code)` (schickt eine Freundschaftsanfrage; hat die andere Person mich schon angefragt, gilt das als Ja), `friend_requests()` (die Anfragen an mich und von mir), `answer_friend(id, yes)` (annehmen: beide werden Freunde; ablehnen: die Anfrage verschwindet), `remove_friend(id)` (Freund entfernen, auch eine offene Anfrage in beide Richtungen zurückziehen), `leaderboard(week_start, today)`
 (Spitzname, XP gesamt, XP der Woche, Serie und Avatar von mir und meinen Freunden),
@@ -50,15 +53,15 @@ die andere Person hat nicht rechtzeitig gespielt 10), `duel_drop(duel)`, `team_s
 
 In den Ranglisten „Weltweit“ und „Gruppen“ steht nur, wer mitmacht (`profiles.public`, bei neuen Konten aus, bis man es
 ankreuzt; `public_at`: wann man sich entschieden hat, leer: noch nicht gefragt, dann fragt die App dort einmal). Wer nicht
-mitmacht, sieht aber den eigenen Platz.
+mitmacht, sieht aber den eigenen Platz. Taler gibt es dafür nicht.
 
 Blockieren: Beide sind keine Freunde mehr, sehen sich nicht mehr in den Ranglisten und können sich keine Anfrage schicken
 (der Code der anderen Person gilt dann als unbekannt). Die Plätze der anderen ändern sich dadurch nicht.
 
 Der Avatar: Die App speichert die Figur (männlich/weiblich), die Pose (elf zur Wahl, zum Beispiel stehen, winken,
 jubeln oder Peace: `avPose`), Hautfarbe, Augen, Frisur, Haarfarbe, Bart
-und die angezogenen Sachen aus dem Shop im Fortschritt (`avBody`, `avSkin`, `avTop`, …). Ein Kleidungsstück in einer anderen
-Farbe hat ihr Kürzel hinter dem Namen (`hoodie--re`: rot). `avatar_of(d)` nimmt daraus nur die
+und die angezogenen Sachen aus dem Shop im Fortschritt (`avBody`, `avSkin`, `avTop`, …, auf dem Rücken `avBack`). Ein
+Kleidungsstück in einer anderen Farbe hat ihr Kürzel hinter dem Namen (`hoodie--re`: rot). `avatar_of(d)` nimmt daraus nur die
 bekannten Teile, jeder ein kurzer Name aus Kleinbuchstaben, Ziffern und Bindestrichen; die
 Ranglisten (`leaderboard`, `global_board`, `group_board`) geben ihn als `look` mit. Was die App
 nicht kennt, zeichnet sie in der Grundform.
@@ -70,6 +73,106 @@ mit Punkten, Leerzeichen oder doppelten Buchstaben dazwischen oder in einem län
 `name_not_allowed`), bei der Anmeldung wird daraus „Anatomie-Fan“. Die App prüft dieselbe Liste schon
 vor dem Senden (`nameBad`). Die Wortliste steht an beiden Stellen und muss gleich bleiben.
 
+## Taler für die Ranglisten der Woche
+
+Abschnitt 12 in `schema.sql`, seit dem 2. Januar 2027 am echten Projekt (Migration `week_prizes`). Wer am Ende einer Woche
+(Montag bis Sonntag) auf Platz 1 bis 5 steht, bekommt Taler, auf jeder der drei Ranglisten für sich:
+
+| Platz | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| Weltweit | 500 | 350 | 250 | 150 | 100 |
+| in der eigenen Gruppe | 300 | 200 | 150 | 100 | 50 |
+| unter Freunden | 150 | 100 | 75 | 50 | 25 |
+
+- Abgerechnet wird jede Woche einmal, ab dem Montag danach um 12:00 Uhr deutscher Zeit. Bis dahin zählt noch, was jemand am
+  Sonntag ohne Internet gelernt hat. Danach ändert sich an der Woche nichts mehr. Das erledigt ein Auftrag, der jeden Tag um
+  12:07 Uhr nachsieht (pg_cron, `anatomia-week`), oder, wenn jemand schneller ist, der erste Aufruf von `week_prizes()`.
+- Wer auf einer Rangliste steht, mit wie viel XP und auf welchem Platz, ist dasselbe wie in der App. Weltweit und in der
+  Gruppe zählt nur, wer mitmacht (`profiles.public`). Unter Freunden zählen ich und alle meine Freunde, auch wer sonst nicht
+  mitmacht. Wer blockiert ist, behält seinen Platz.
+- Eine Rangliste zahlt nur, wenn mindestens drei Leute darauf 100 XP oder mehr haben. Taler bekommt, wer selbst 100 XP oder
+  mehr hat und jemanden mit weniger XP unter sich: Der letzte Platz geht leer aus. Wer gleich viel XP hat, teilt sich den
+  Platz, und jeder bekommt die vollen Taler.
+- Konten, die erst nach der Woche angelegt wurden, zählen nicht. Gruppe, Freunde und „mitmachen“ gelten so, wie sie beim
+  Abrechnen sind.
+
+`week_prizes()` gibt einem Konto seine Plätze mit Talern zurück, offene und abgeholte (`weeks`), dazu, ab wann die letzte Woche
+abgerechnet wird (`from`), ob das noch aussteht (`open`), und die Beträge (`pay`). `week_take(week)` gibt die Taler einer Woche
+(ihr Montag) heraus, für alle Ranglisten zusammen und nur einmal: Von zwei Geräten bekommt sie nur das erste, das andere
+bekommt `took`.
+
+### Einspielen
+
+Am echten Projekt ist das erledigt. Noch einmal nötig ist es nur, wenn sich der Abschnitt ändert, oder für ein neues Projekt.
+Am echten Projekt nur nach dem Ja des Inhabers, und **nur diesen Abschnitt**, nie die ganze Datei. Die Abschnitte 1 bis 11
+müssen schon da sein.
+
+1. Den Abschnitt herausholen: `sed -n '/^-- ---- 12\. /,$p' supabase/schema.sql`
+2. Alles auf einmal ausführen: im Dashboard unter SQL Editor einfügen und starten, oder über die Management-API als eigene
+   Migration (`week_prizes`). Geht dabei etwas schief, bleibt nichts davon zurück. Ein zweites Mal schadet nicht: Abgerechnete
+   Wochen und abgeholte Taler bleiben, wie sie sind.
+3. Nachsehen, ob alles da ist (zwei Aufträge, und `weeks` ist bei allen gefüllt, die letzte oder diese Woche gelernt haben):
+
+   ```sql
+   select jobname, schedule from cron.job order by jobname;
+   select count(*) as konten, count(*) filter (where weeks <> '{}') as mit_xp from public.stats;
+   ```
+
+4. Erst dann die App veröffentlichen, die die Taler zeigt. Findet sie die Funktionen trotzdem nicht (`PGRST202`):
+   `notify pgrst, 'reload schema';`
+
+Zurück geht es mit dem SQL, das bei der Migration steht. Danach sind alle Plätze und die noch nicht abgeholten Taler weg:
+`select array_to_string(rollback, '') from supabase_migrations.schema_migrations where name = 'week_prizes';`
+
+Beim Einspielen werden die Zahlen aller Konten einmal neu berechnet. So lange warten Abgleich und Ranglisten (auf einem
+Testserver gut eine halbe Millisekunde je Konto, bei 50.000 Konten also etwa eine halbe Minute).
+
+Die erste Abrechnung gilt der letzten Woche, auch wenn da noch niemand von den Talern wusste. Soll sie erst mit der laufenden
+Woche anfangen, gleich nach dem Einspielen:
+
+```sql
+insert into public.week_closed (week) values (date_trunc('week', public.berlin_today())::date - 7) on conflict do nothing;
+```
+
+### Beträge ändern
+
+In `week_coins()` die Zahlen ändern und nur diese Funktion neu einspielen. Eine längere Liste zahlt mehr Plätze, eine kürzere
+weniger. Das gilt ab der nächsten Abrechnung, also schon für die laufende Woche; abgerechnete Wochen behalten ihre Taler. Die
+App bekommt die Beträge mit `week_prizes()` (`pay`), sie stehen also nur hier.
+
+### Eine Woche ansehen oder wiederholen
+
+Im SQL Editor. Eine Woche heißt immer nach ihrem Montag.
+
+```sql
+-- welche Wochen abgerechnet sind, mit wie vielen Plätzen und Talern
+select c.week, c.at, count(p.week) as plaetze, sum(p.coins) as taler, sum(p.coins) filter (where p.took) as abgeholt
+  from public.week_closed c left join public.week_places p on p.week = c.week
+ group by c.week, c.at order by c.week desc;
+
+-- die Plätze einer Woche, weltweit und in den Gruppen
+select p.board, p.grp, p.place, f.name, p.xp, p.n as von, p.coins, p.took
+  from public.week_places p join public.profiles f on f.id = p.user_id
+ where p.week = '2026-12-28' and p.board <> 'friends'
+ order by p.board desc, p.grp, p.place, f.name;
+```
+
+Wiederholen nur, wenn beim Abrechnen etwas falsch war. Wer seine Taler der Woche schon abgeholt hat, behält sie und bekommt
+nichts dazu. Gerechnet wird mit dem Fortschritt, den Gruppen und den Freunden von jetzt. Klappt es nicht, bleibt alles, wie
+es war:
+
+```sql
+do $$
+declare w date := '2026-12-28'; had uuid[];
+begin
+  with d as (delete from public.week_places p where p.week = w returning p.user_id, p.took)
+  select array_agg(d.user_id) into had from d where d.took;
+  delete from public.week_closed c where c.week = w;
+  if not public.week_close(w) then raise exception 'not closed, nothing was changed'; end if;
+  update public.week_places p set took = true where p.week = w and p.user_id = any (had);
+end $$;
+```
+
 ## Abgleich
 
 Jedes Gerät merkt sich den zuletzt mit dem Konto abgestimmten Stand. Beim Abgleich wird
@@ -78,6 +181,14 @@ besseren, Listen (Käufe, Tage) behalten, was eine Seite hinzugefügt hat, bei e
 Karteikarte gilt die Wiederholung, die früher fällig ist. Ein neues Gerät ohne Fortschritt
 übernimmt den Stand des Kontos, ein Konto ohne Fortschritt den des Geräts; haben beide welchen,
 fragt die App einmal.
+
+Was es nur einmal gibt, zählt auch nur einmal, wenn zwei Geräte es ohne Verbindung beide gemacht haben: das Startgeschenk,
+der Inhalt einer Truhe, ein Kauf, ein Serien-Schutz für denselben Tag. Das Wochenziel gilt so, wie es zuletzt eingestellt
+wurde.
+
+Jeder Stand, den ein Gerät hochlädt, trägt eine Nummer; die letzten zwölf stehen mit im Fortschritt (`ups`). Geht die Antwort
+des Servers verloren oder wird die App währenddessen geschlossen, erkennt das Gerät daran beim nächsten Abgleich, dass sein
+Stand schon angekommen ist, und rechnet nichts doppelt.
 
 ## Ohne Konto
 
@@ -157,8 +268,12 @@ löschen: im Supabase-Dashboard unter Authentication → Users.
 Jede Nacht räumt `tidy()` auf (pg_cron, Auftrag `anatomia-tidy`): Prüfsummen der IP-Adresse nach einem Tag, Meldungen nach
 einem Jahr, Konten mit nie bestätigter E-Mail-Adresse nach 30 Tagen. So steht es auch in der Datenschutzerklärung
 (`datenschutz.html`). Die E-Mails im Postfach löscht niemand von selbst: spätestens nach einem Jahr von Hand löschen.
+Die Plätze mit Talern (`week_places`) löscht `tidy()` 60 Tage nach der Abrechnung
+(67 Tage nach dem Montag, mit dem die Woche begann), abgeholt oder nicht.
 
 ## Noch offen
 
+- Abschnitt 12 in `schema.sql` (Taler für die Ranglisten der Woche, Avatar: Rücken) ist am echten Projekt noch nicht
+  eingespielt.
 - Anmeldung mit Google (Google-Cloud-Projekt) und Apple (Apple-Entwicklerkonto).
 - Tägliche Erinnerung per Push.

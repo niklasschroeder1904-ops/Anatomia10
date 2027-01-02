@@ -1,7 +1,8 @@
 // days and reviews: a card goes on only when it is new or due, a new day begins at midnight where the learner is, "yesterday" is right
-// on the days the clocks change, too (the streak, its Serien-Schutz), the flashcards tell what was known in their first round, and an
-// exam handed in without a single answer is no day of the streak. node days.js [cards|clock|rounds]
-const { LANGS, GUEST, open, start, check, end, pool, now, tap, press, answer } = require("./lib.js");
+// on the days the clocks change, too (the streak, its Serien-Schutz), a clock that was wrong for a while costs no streak, the flashcards
+// tell what was known in their first round, and an exam handed in without a single answer is no day of the streak.
+// node days.js [cards|clock|rounds]
+const { LANGS, GUEST, open, start, check, end, pool, now, tap, press, answer, round } = require("./lib.js");
 const PART = process.argv[2] || "",
   ui = LANGS[0],
   DAY = 864e5,
@@ -107,6 +108,130 @@ const days = ZONES.flatMap(([tz, ...L]) =>
     await p.ctx.close();
   }),
 );
+// a clock that was wrong for a while (another date set by hand, a tablet that had run out of power): once it is right again the streak is
+// what the days learnt say, and no Serien-Schutz is gone for it
+const T0 = "2027-01-15",
+  day = (k) => new Date(Date.parse(T0) + k * DAY).toISOString().slice(0, 10),
+  SIX = { streak: 6, bestStreak: 6, freezes: 2, xp: 600, lastDay: day(-1), log: Object.fromEntries([-6, -5, -4, -3, -2, -1].map((k) => [day(k), 100])), iced: [], iceNote: null };
+const wrong = [
+  // the clock's day, and whether something is learnt; then streak, Serien-Schutz and days covered
+  ["ten days ahead, looked only", SIX, [[10, 0, 0, 2, 0], [0, 0, 6, 2, 0], [0, 1, 7, 2, 0]]],
+  ["ten days ahead and learnt there", SIX, [[10, 1, 1, 2, 0], [0, 0, 6, 2, 0], [0, 1, 7, 2, 0], [0, 1, 7, 2, 0], [1, 1, 8, 2, 0]]],
+  // (today was covered then, and may stay so: once it is learnt, its Serien-Schutz comes back)
+  ["two days ahead, looked only", SIX, [[2, 0, 6, 0, 2], [0, 0, 6, 1, 1], [0, 1, 7, 2, 0]]],
+  // (tomorrow's comes back tomorrow: something was learnt on a day after it)
+  ["two days ahead and learnt there", SIX, [[2, 1, 7, 0, 2], [0, 0, 7, 0, 2], [0, 1, 8, 1, 1], [0, 1, 8, 1, 1], [1, 1, 9, 2, 0], [2, 1, 9, 2, 0], [3, 1, 10, 2, 0]]],
+  // (without a Serien-Schutz the streak seems lost, and begins again tomorrow: once it is today again, it is the one from before)
+  ["a day ahead and learnt there, no Serien-Schutz", { ...SIX, freezes: 0 }, [[1, 1, 1, 0, 0], [0, 0, 6, 0, 0], [0, 1, 7, 0, 0], [1, 1, 8, 0, 0], [2, 1, 9, 0, 0]]],
+  // (and nothing more on that day: it was learnt on, whatever the clock said)
+  ["a day ahead and learnt there, then only looked", { ...SIX, freezes: 0 }, [[1, 1, 1, 0, 0], [0, 0, 6, 0, 0], [1, 0, 6, 0, 0], [2, 1, 7, 0, 0]]],
+  ["in 1970", SIX, [[-20833, 1, 1, 2, 0], [0, 0, 6, 2, 0], [0, 1, 7, 2, 0]]],
+  ["two days behind", SIX, [[-2, 1, 6, 2, 0], [0, 0, 6, 2, 0], [0, 1, 7, 2, 0]]],
+  ["twenty days behind, something learnt long before that", { ...SIX, log: { ...SIX.log, [day(-30)]: 10 } }, [[-20, 0, 6, 2, 0], [0, 0, 6, 2, 0], [0, 1, 7, 2, 0]]],
+  ["four hundred days behind", SIX, [[-400, 0, 6, 2, 0], [-400, 1, 1, 2, 0], [0, 1, 7, 2, 0]]],
+  // another device is a day ahead and has covered today; or the date has gone back with a flight
+  ["today covered already", { ...SIX, freezes: 1, lastDay: T0, iced: [T0] }, [[0, 0, 6, 1, 1], [0, 1, 7, 2, 0], [0, 1, 7, 2, 0], [1, 1, 8, 2, 0]]],
+  ["learnt tomorrow, today covered", { ...SIX, streak: 7, freezes: 1, lastDay: day(1), iced: [T0], log: { ...SIX.log, [day(1)]: 50 } }, [[0, 1, 8, 2, 0], [0, 1, 8, 2, 0], [1, 1, 8, 2, 0], [2, 1, 9, 2, 0]]],
+].map(([n, s, L]) => async (b) => {
+  const p = await open(b, { ui, tz: "Europe/Berlin", now: T0 + "T12:00:00Z" });
+  let q = { ...s };
+  const got = [],
+    both = [];
+  for (const [k, learn] of L) {
+    await clock(p, Date.parse(T0) + k * DAY + 12 * 36e5);
+    q = await p.evaluate(([s, learn]) => { const u = settleStreak(s); return withMeta(s, learn ? { ...u, ...learnDay(u), xp: (u.xp || 0) + 50 } : u); }, [q, learn]);
+    got.push([k, learn, q.streak, q.freezes, q.iced.length]);
+    q.iced.forEach((d) => q.log[d] != null && both.push(d));
+  }
+  check(`the clock ${n}`, `${got}` === `${L}` && !both.length, { got: got.join(" | "), want: L.join(" | "), both });
+  calm(p, `the clock ${n}`);
+  await p.ctx.close();
+});
+// the same at random: four weeks, on every fourth day the clock is wrong
+wrong.push(async (b) => {
+  const p = await open(b, { ui, tz: "Europe/Berlin", now: "2027-01-04T12:00:00Z" }),
+    bad = await p.evaluate((DAY) => {
+      const D0 = Date,
+        bad = [];
+      let T = 0;
+      Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(T); } static now() { return T; } };
+      for (let seed = 1; seed <= 400; seed++) {
+        let x = seed * 7919,
+          s = { ...DEFAULT_STATE, freezes: 50, streak: 0, lastDay: null, log: {}, iced: [] };
+        const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648,
+          right = new Set();
+        for (let d = 0; d < 28; d++) {
+          const off = d < 2 || d === 27 || rnd() < 0.75 ? 0 : [1, -1, 10, -5, null][Math.floor(rnd() * 5)];
+          T = off === null ? (0.5 + (d % 2)) * DAY : Date.UTC(2027, 0, 10 + d + off, 12);
+          for (let k = Math.floor(rnd() * 3); k >= 0; k--) {
+            s = settleStreak(s);
+            if (d && d < 27 && rnd() > 0.6) continue;
+            s = withMeta(s, { ...s, ...learnDay(s), xp: (s.xp || 0) + 50 });
+            off === 0 && right.add(d);
+          }
+        }
+        s = settleStreak(s);
+        (s.streak < right.size || s.freezes + s.iced.length !== 50 || s.iced.some((d) => s.log[d] != null) || s.lastDay !== todayStr()) && bad.push([seed, s.streak, right.size, s.freezes, s.iced.length, s.lastDay]);
+      }
+      Date = D0;
+      return bad;
+    }, DAY);
+  check("the clock wrong now and then, 400 times four weeks: no day learnt and no Serien-Schutz is lost", !bad.length, [bad.length, ...bad.slice(0, 4)]);
+  calm(p, "the clock wrong now and then");
+  await p.ctx.close();
+});
+// something is learnt on every single day, with no or hardly any Serien-Schutz, and now and then the app is opened once more with a wrong
+// clock, sometimes for a lesson: not one of the days is lost
+wrong.push(async (b) => {
+  const p = await open(b, { ui, tz: "Europe/Berlin", now: "2027-01-04T12:00:00Z" }),
+    bad = await p.evaluate((DAY) => {
+      const D0 = Date,
+        bad = [];
+      let T = 0;
+      Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(T); } static now() { return T; } };
+      for (let seed = 1; seed <= 1000; seed++) {
+        let x = seed * 7919,
+          s = { ...DEFAULT_STATE, freezes: seed % 3, streak: 0, lastDay: null, log: {}, iced: [] };
+        const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648,
+          way = [];
+        for (let d = 0; d < 21; d++) {
+          const more = rnd() < 0.3 ? 1 : 0,
+            at = Math.floor(rnd() * 2);
+          for (let k = 0; k <= more; k++) {
+            const no = more && k === at,
+              off = no ? [1, 2, -1, -2, 10, -5, null][Math.floor(rnd() * 7)] : 0;
+            T = off === null ? (0.5 + (d % 2)) * DAY : Date.UTC(2027, 0, 10 + d + off, 12);
+            s = settleStreak(s);
+            const learn = !no || rnd() < 0.5;
+            learn && (s = withMeta(s, { ...s, ...learnDay(s), xp: (s.xp || 0) + 50 }));
+            no && way.push(`${d}:${off}${learn ? " learnt" : ""}`);
+          }
+        }
+        T = Date.UTC(2027, 0, 30, 20);
+        s = settleStreak(s);
+        (s.streak < 21 || s.freezes + s.iced.length < seed % 3) && bad.push([seed, s.streak, s.freezes, s.iced.length, way.join(", ")]);
+      }
+      Date = D0;
+      return bad;
+    }, DAY);
+  check("learnt on every day, and now and then opened with a wrong clock: 1,000 times three weeks, no day is lost", !bad.length, [bad.length, ...bad.slice(0, 4)]);
+  calm(p, "learnt on every day, the clock wrong now and then");
+  await p.ctx.close();
+});
+// and with a real lesson, the day covered already: it counts, the Serien-Schutz comes back, the reminders still come before it
+wrong.push(async (b) => {
+  const p = await open(b, { ui, tz: "Europe/Berlin", now: T0 + "T12:00:00Z", state: { ...GUEST, ...SIX, freezes: 1, lastDay: T0, iced: [T0], week: { off: 1, t: 1 } } }),
+    n = "a lesson on a day covered already",
+    done = () => p.evaluate(() => new Promise((ok) => cloudApply((q) => (ok([dayDone(q), liveStreak(q)]), q)))),
+    a = await done();
+  await round(p, "gl-ebenen", !0);
+  const s = await saved(p),
+    z = await done();
+  check(`${n}: not done before, done after it`, `${a}|${z}` === "false,6|true,7", [a, z]);
+  check(`${n}: a day of the streak, and the Serien-Schutz is back`, s.streak === 7 && s.freezes === 2 && !s.iced.length && s.log[T0] > 0, [s.streak, s.freezes, s.iced, s.log]);
+  calm(p, n);
+  await p.ctx.close();
+});
 // what else counts days: the first day an exam can be on, the last one with new lessons, the bars of the last 14 days
 const dates = [
   ["2027-10-31T00:30:00+02:00", "2027-11-01"],
@@ -124,15 +249,20 @@ const dates = [
   await p.go({ name: "stats" }, 300);
   const B = await p.evaluate(() => [...document.querySelectorAll("#ana-screen [title]")].map((e) => (e.title.match(/\d{4}-\d\d-\d\d/) || [])[0]).filter(Boolean));
   check(`${n}: fourteen days, each of them once, up to today`, B.length === 14 && B.every((d, i) => Date.parse(d) === Date.parse(tomorrow) - (14 - i) * DAY), B);
-  // (24 days to go, the last four of them without new lessons)
-  await p.evaluate((ex) => {
-    const k = "ana:anatomia-v1";
-    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), plan: { ex, r: 4 } }));
-  }, ex);
-  await p.home();
-  await p.go({ name: "plan" }, 400);
-  const x = await p.evaluate((d) => [document.querySelector("[data-exam-text]").textContent, fmtDay(d)], last);
-  check(`${n}: the last day with new lessons`, x[0].includes(x[1]), x);
+  // 24 days to go, the last four of them without new lessons; with more than seven lessons a day there are new ones until the exam
+  for (const open of [100, 479]) {
+    await p.evaluate(
+      ([ex, open]) => {
+        const k = "ana:anatomia-v1";
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), best: Object.fromEntries(ALL_LESSONS.slice(open).map((l) => [l.id, 1])), plan: { ex, r: 4 } }));
+      },
+      [ex, open],
+    );
+    await p.home();
+    await p.go({ name: "plan" }, 400);
+    const x = await p.evaluate((d) => [document.querySelector("[data-exam-text]").textContent, fmtDay(d), _T("Jeden Tag neue Lektionen bis zur Prüfung.")], last);
+    check(`${n}: the last day with new lessons, ${open} open`, x[0].includes(x[1]) === (open < 200) && x[0].includes(x[2]) === (open > 200), x);
+  }
   calm(p, n);
   await p.ctx.close();
 });
@@ -198,6 +328,35 @@ const rounds = [
     calm(p, t);
     await p.ctx.close();
   }),
+  // learnt in Tokyo on the 3rd, then it is the 2nd in Honolulu: the streak stays, and goes on two days later
+  async (b) => {
+    const n = "the date goes back by a day",
+      F = { ...GUEST, autoSay: !1, bestStreak: 48, streakGift: 48, freezes: 0 };
+    let s = { ...F, streak: 48, lastDay: "2027-02-03", log: { "2027-02-02": 50, "2027-02-03": 50 } };
+    for (const [day, want, last] of [["02", 48, "2027-02-03"], ["03", 48, "2027-02-03"], ["04", 49, "2027-02-04"]]) {
+      const p = await open(b, { ui, tz: "Pacific/Honolulu", now: `2027-02-${day}T12:00:00-10:00`, still: 1, state: s });
+      await p.waitForTimeout(300);
+      const live = await p.evaluate(() => liveStreak(JSON.parse(localStorage.getItem("ana:anatomia-v1"))));
+      await play(p, "atl-1105-7");
+      const z = await saved(p);
+      check(`${n}: on the ${+day}th`, live === 48 && z.streak === want && z.lastDay === last, [live, z.streak, z.lastDay]);
+      // (the Taler for the streak come once for each of its days, and the day's XP count as learnt)
+      check(`${n}: the Taler and the XP of the ${+day}th`, !z.streakCoins && !!z.streakNote === (want > 48) && z.log[`2027-02-${day}`] > (s.log[`2027-02-${day}`] || 0) && !(z.xlog || {})[`2027-02-${day}`], [z.streakNote, z.log, z.xlog]);
+      calm(p, n);
+      (await p.ctx.close(), (s = { ...s, streak: z.streak, lastDay: z.lastDay, log: z.log }));
+    }
+  },
+  // the page of a Serien-Schutz tells of yesterday: when it was not seen on its day, it does not come later on
+  ...[["yesterday was covered", "2027-01-10", 1], ["the day before yesterday was covered, and its page was not seen then", "2027-01-09", 0]].map(([n, iced, want]) => async (b) => {
+    const D = (k) => new Date(Date.parse("2027-01-11") - k * DAY).toISOString().slice(0, 10),
+      p = await open(b, { ui, tz: "Europe/Berlin", now: "2027-01-11T18:00:00+01:00", still: 1, init: "window.__anaFlame = 1", state: { ...GUEST, autoSay: !1, streak: 6, bestStreak: 9, streakGift: 99, freezes: 1, lastDay: "2027-01-10", log: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(D).filter((v) => v !== iced).map((v) => [v, 50])), iced: [iced], iceNote: { days: 6, miss: 1, left: 1 }, week: { off: 1, t: 1 }, stepsOff: 1 } });
+    await p.waitForTimeout(900);
+    const at = await p.evaluate(() => (document.querySelector("[data-scene]") || { dataset: {} }).dataset.scene || ""),
+      z = await saved(p);
+    check(`${n}: ${want ? "the page tells it" : "no page, and nothing waits any more"}`, at === (want ? "iced" : "") && (want ? 1 : !z.iceNote) && z.streak === 6, [at, z.iceNote, z.streak]);
+    calm(p, n);
+    await p.ctx.close();
+  }),
   // five flashcards: two of them not known at first, one of these not in the second round either
   async (b) => {
     const p = await open(b, { ui, still: 1, tz: "Europe/Berlin", now: "2027-01-11T18:00:00+01:00", state: { ...GUEST, autoSay: !1, streakGift: 5, lastDay: "2027-01-11" } }),
@@ -260,7 +419,7 @@ const rounds = [
 ];
 (async () => {
   const b = await start(),
-    all = { cards, clock: [...days, ...dates], rounds };
+    all = { cards, clock: [...days, ...wrong, ...dates], rounds };
   await pool(
     Object.keys(all).flatMap((k) => (!PART || PART === k ? all[k] : [])),
     4,

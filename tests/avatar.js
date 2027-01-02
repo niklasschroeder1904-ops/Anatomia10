@@ -22,6 +22,7 @@ const { open, start, check, end } = require("./lib.js");
         ["face", two(AV_FACES)],
         ["neck", two(AV_NECKS)],
         ["hand", two(AV_HANDS)],
+        ["back", two(AV_BACKS)],
         ["beard", two(AV_BEARDS)],
         ["hair", two(AV_HAIRS[body] || AV_HAIRS)],
         ["skin", two(AV_SKINS)],
@@ -29,6 +30,8 @@ const { open, start, check, end } = require("./lib.js");
         for (const v of l) all && k === "top" ? AV_POSES.forEach((q) => add(body, k, v, q)) : add(body, k, v, next());
       // the tall and the closed hats on the largest hairstyles
       for (const h of two(AV_HATS)) for (const f of body === "f" ? ["long", "afro", "spacebuns"] : ["curly", "afro", "long"]) o.push([{ ...AV_DEFAULT, body, head: h, hair: f }, next()]);
+      // wings and cape behind long hair and under a coat, in every pose
+      for (const v of two(AV_BACKS)) for (const q of AV_POSES) o.push([{ ...AV_DEFAULT, body, back: v, hair: "long", top: "coat" }, q]);
     }
     const t = performance.now();
     for (const [L, pose] of o)

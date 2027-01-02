@@ -39,6 +39,8 @@ const V = [
   ["reset", { name: "reset" }],
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ["tut" + i, { name: "tut", step: i }]),
 ];
+// (what goes on for ever, like the mascot's breath, does not count)
+const CALM = () => [...document.images].every((i) => i.complete || i.loading === "lazy") && !document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
 (async () => {
   const b = await start(),
     p0 = await open(b),
@@ -54,7 +56,14 @@ const V = [
         if (typeof v === "function") await p.evaluate(v);
         else await p.evaluate((x) => window.__anaGo(x), v);
         await p.waitForTimeout(n === "phys" || n === "physquiz" ? 900 : 450);
-        const r = await p.evaluate(look);
+        // (a busy computer takes longer: once the pictures are there and nothing comes in any more, until a second look sees the same)
+        await p.waitForFunction(CALM, null, { timeout: 6000 }).catch(() => {});
+        let r = await p.evaluate(look);
+        for (let i = 0, q = null; i < 10; i++, r = q) {
+          await p.waitForTimeout(120);
+          q = await p.evaluate(look);
+          if (q.cut.length === r.cut.length && q.len === r.len) break;
+        }
         r.err = p.err.slice(e0);
         if (r.len < 20) r.err.push("page empty");
         bad[n] = r;

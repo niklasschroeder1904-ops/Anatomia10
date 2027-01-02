@@ -98,8 +98,14 @@ for l in LANGS:
     check(f"{l}: the widget's example in the page's words", [[k, v, T[l]["t"][k]] for k, v in x.items() if k in T[l]["t"] and k != "Herzklappen" and v != T[l]["t"][k]])
 p = read("ios/Anatomia/Info.plist")
 check("ios Info.plist: every language", [l for l in ["de"] + LANGS if f"<string>{l}</string>" not in p])
+# what iOS shows when it asks for a permission (adding a picture to the photos): the German in Info.plist, each language in its own file
+asks = dict(re.findall(r"<key>(NS\w+UsageDescription)</key>\s*<string>([^<]*)</string>", p))
+why = {l: strings(f"Anatomia/{l}.lproj/InfoPlist.strings") for l in ["de"] + LANGS}
+check("ios permissions: German", [] if asks and why["de"] == asks else [asks, why["de"]])
+for l in LANGS:
+    check(f"ios permissions: {l}", sorted(set(asks) ^ set(why[l])) + [[k, v] for k, v in why[l].items() if v == asks.get(k) or "Anatomin" not in v])
 p = read("ios/Anatomia.xcodeproj/project.pbxproj")
-check("ios project: every language", [l for l in ["de"] + LANGS if p.count(f"path = {l}.lproj/") != 3 or not re.search(r"knownRegions = \([^)]*\b" + l + ",", p)])
+check("ios project: every language", [l for l in ["de"] + LANGS if p.count(f"path = {l}.lproj/") != 4 or not re.search(r"knownRegions = \([^)]*\b" + l + ",", p)])
 v = re.search(r'ANA_V = "([^"]+)"', page).group(1)
 check("the same version in index.html and sw.js", [] if f'CACHE = "{v}"' in read("sw.js") else [v])
 print(good, "ok,", bad, "failed")

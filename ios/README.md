@@ -80,14 +80,20 @@ beim nächsten Mal auf.
 ## Erinnerungen und Countdown auf dem Sperrbildschirm
 
 Solange die Lektion des Tages fehlt, erinnert das Maskottchen an die Serie: morgens freundlich,
-abends immer drängender, kurz vor Mitternacht alle paar Minuten (bis zu 11 Erinnerungen am Tag, über 160
-verschiedene Texte in allen acht Sprachen). Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt
-ungefähr zu ihrer Zeit, tagsüber bis zu einer halben Stunde früher oder später, vor Mitternacht nur
-wenige Minuten – jeden Tag etwas anders. Lernst du meistens um dieselbe Zeit, kommt eine davon genau dann.
+abends immer drängender (über 160 verschiedene Texte in allen acht Sprachen). Voreingestellt sind bis zu 6 Erinnerungen
+am Tag, die letzte gegen 23:30 Uhr. Wer möchte, nimmt nur 3 oder „hartnäckig“ mit bis zu 11, kurz vor Mitternacht alle
+paar Minuten. Die Uhrzeiten sind nicht fest: Jede Erinnerung kommt ungefähr zu ihrer Zeit, tagsüber bis zu einer halben
+Stunde früher oder später, vor Mitternacht nur wenige Minuten – jeden Tag etwas anders.
+
+Nach der ersten Lektion fragt die App einmal: **„Wann willst du morgen lernen?“** Mit einer festen Zeit kommt jeden Tag
+eine Erinnerung auf die Minute genau dann, mit eigenen Texten, und 20 Minuten davor und danach keine andere. Die Zeit
+bleibt auf dem Gerät und lässt sich in den Einstellungen ändern. Ohne feste Zeit gilt: Lernst du meistens um
+dieselbe Zeit, kommt eine davon dann.
+
 Jeder Text hat sein eigenes Bild: das Maskottchen in einer passenden Haltung, vor Morgensonne, blauem Himmel,
 Abendrot, Nacht oder rotem Alarm (88 Bilder in `Anatomia/Mitteilungen`), und die App hat vier eigene Töne
 (`Anatomia/Klang`). Manche Texte sind persönlich: die nächste Lektion mit Namen, ein Level oder Thema kurz
-vor dem Ziel, sonntags am Abend die Woche in Zahlen. Ist die Lektion gemacht, verschwinden die Erinnerungen
+vor dem Ziel, sonntags am Abend die Woche in Zahlen – mit einem Wochenziel, was noch fehlt oder dass es geschafft ist. Ist die Lektion gemacht, verschwinden die Erinnerungen
 des Tages samt rotem Punkt am App-Symbol. Fällt ein Tag aus, rettet ein Serien-Schutz die Serie,
 sonst kommen Nachrichten zum Neustart und später zum Wiederkommen. Jede Erinnerung hat die Knöpfe
 „Jetzt lernen“ (führt direkt in die nächste Lektion) und „In 30 Min. erinnern“.
@@ -141,12 +147,12 @@ vom letzten Öffnen der App (die App plant sie für zwei Wochen im Voraus). Ist 
 tut sie nichts. Wer will, wählt eine andere Uhrzeit: Ein Countdown, den die Automation früher startet,
 bleibt bis Mitternacht.
 
-In der App unter **Einstellungen → Erinnerungen**: an/aus, wie hartnäckig (sanft: 3 am Tag, normal: 6,
-hartnäckig: bis zu 11), der Ton (Herzschlag, iPhone-Ton, lautlos), kleine Fragen an/aus, Countdown an/aus und **„Beispiel
-ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine Viertelstunde, danach fünf
-Minuten lang, was aus der Serie geworden wäre).
+In der App unter **Einstellungen → Erinnerungen**: an/aus, die feste Lernzeit, wie hartnäckig (sanft: 3 am Tag, normal: 6,
+hartnäckig: bis zu 11; „normal“ ist voreingestellt), der Ton (Herzschlag, iPhone-Ton, lautlos), kleine Fragen an/aus, Countdown
+an/aus und **„Beispiel ansehen“** (eine Erinnerung nach 5 Sekunden, jedes Mal eine andere, und ein Countdown für eine
+Viertelstunde, danach fünf Minuten lang, was aus der Serie geworden wäre).
 
-Nach der ersten geschafften Lektion zeigt eine Seite, was kommt: die Erinnerungen, die Warnung als Live-Aktivität und die
+Nach der ersten geschafften Lektion kommt zuerst die Frage nach der Lernzeit. Danach zeigt eine Seite, was kommt: die Erinnerungen, die Warnung als Live-Aktivität und die
 kleinen Fragen. Erst nach ihrem Knopf „Weiter“ fragt iOS, ob Anatomin Mitteilungen senden darf – „Erlauben“ wählen. Die Seite
 kommt nur einmal, und nur, solange iOS noch nicht gefragt hat.
 
@@ -206,6 +212,13 @@ Jedes Muster läuft im Takt mit dem Ton und mit dem, was sich auf dem Bildschirm
 | Erste Runde des Tages (Serie +1) | die Flamme wächst, zündet und flackert |
 | Neue Stufe erreicht | schwillt an, ein Schlag, Feuerwerk |
 | Taler abgeholt | die Münzen fliegen heraus und fallen klimpernd in den Beutel |
+| Eine Truhe kommt | sie schlägt auf und hüpft noch einmal nach; beim Schütteln klappern die Münzen darin |
+| Holztruhe | zwei dumpfe Schläge und ein Knarren |
+| Silbertruhe | drei klare Schläge aufwärts, dann klingt es nach |
+| Goldtruhe | ein Wirbel, immer schneller und lauter, ein schwerer Schlag mit Echo, dann prasseln die Münzen |
+| Kristalltruhe | nur sie hat das: ein Herz schlägt, alles schwillt an, bis es platzt, drei Glockentöne, Glitzer, der leiser wird, und ein letzter Herzschlag |
+| Kleidungsstück in einer Truhe | ein Anlauf und ein Schlag; ein seltenes zwei, ein legendäres mit Feuerwerk |
+| Taler für Platz 1 bis 5 | drei Stufen (Platz 4 und 5: eine), jede mit einem kräftigeren Schlag, Trommelwirbel, Landung auf dem Podest, dann regnet es Taler |
 | Erfolg abgeholt | ein Stempel |
 | Karteikarte | Umdrehen, „Gewusst“ (aufwärts), „Nochmal“ (dumpf); beim Wischen ein Klick, sobald Loslassen zählt |
 | Im Shop | Kasse; Anziehen: Reißverschluss; zu wenig Taler: Kopfschütteln |
@@ -241,11 +254,33 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
 - `Anatomia/WebAppView.swift`: das Fenster mit der Web-App (WKWebView). Die Dateien kommen
   aus dem Ordner „Web“ in der App (Adresse `anatomia://app/`). Dazu:
   - `HapticBridge` („haptic“) und `Haptics`: spielen die Vibrationen der Seite mit Core Haptics.
-  - `ShareBridge` („share“): gibt die Sicherungsdatei an das Teilen-Menü.
+  - `ShareBridge` („share“): öffnet das Teilen-Menü von iOS, für die Sicherungsdatei (`{ name, text }`) und für ein Bild
+    der Seite (die Karte mit Figur, Serie und Stufe):
+    `{ image: "data:image/png;base64,…", name: "anatomin-serie-12.png", title: "…", text: "…", url: "https://…" }`
+    - Bilder gehen nur, wenn `window.__anaShare` mindestens 2 ist. Die Seite muss vorher nachsehen: Eine ältere App würde den
+      Text in eine Datei mit dem Namen des Bildes schreiben.
+    - Das Bild geht allein hinaus, als Datei mit diesem Namen. Mit einem Text oder Link daneben kann Instagram im Menü fehlen,
+      und WhatsApp schickt oft nur eins von beiden. Was alle sehen sollen, steht deshalb auf dem Bild selbst: das Symbol und
+      der Name der App. `title` steht oben im
+      Menü und ist der Betreff einer Mail. Nur „Kopieren“, Threads und Bluesky bekommen das Bild ohne Datei: Die beiden Apps
+      können eine Datei für einen Link halten und zeigen dann ihren Speicherort als Text.
+    - `text` und `url` werden nur geteilt, wenn das Bild nicht zu gebrauchen ist: kaputt, größer als 12 MB oder kein PNG oder
+      JPEG.
+    - Ist das Menü wieder zu, ruft die App `window.__anaShared({ ok: true, type: "com.apple.UIKit.activity.Mail" })` auf.
+      `type` ist das Ziel, leer heißt: ohne Auswahl geschlossen. Bleibt das Menü nach dem Teilen offen, kommt die Antwort
+      erst, wenn es zu ist, mit dem letzten Ziel, das geklappt hat. Auf `ok` ist kein Verlass: Manche Apps melden auch nach
+      „Abbrechen“, es sei geteilt. Eine Belohnung darf also nicht daran hängen.
+    - Solange das Menü offen ist, tut ein zweiter Tipp auf „Teilen“ nichts und bekommt auch keine Antwort. Die Bilddatei
+      löscht die App eine Minute, nachdem das Menü zu ist.
+    - `AnatomiaTests/ShareTests.swift` prüft bei GitHub, was ohne Menü geht: das Lesen des Bildes, den Dateinamen, was die
+      Ziele bekommen, die Antwort und die Sätze für die Fotos (`InfoPlist.strings`).
   - `TalerStore` („store“, eigene Datei): Taler für echtes Geld über den App Store. Ausgeschaltet, siehe `APPSTORE.md`,
     Abschnitt 8. `AnatomiaTests` prüft die Käufe ohne Geld („Taler-Kasse prüfen“ bei GitHub, in Xcode Product → Test).
   - `NameVoice` („voice“, eigene Datei): liest die Namen vor, als Aufnahme einer Stimme der App (Ordner `stimme/`) oder mit
-    der Stimme des iPhones.
+    der Stimme des iPhones. Alles mit Ton macht darin `Speaker`, in einer eigenen Warteschlange neben dem Hauptthread: iOS lässt
+    den, der Ton will, warten, bis er bereit ist, und auf dem Hauptthread stünde so lange die ganze Seite still. Ist die
+    Karte inzwischen weg (die Seite schickt dann `{}`) oder ein anderer Name gewünscht, wird der wartende nicht mehr gesagt: Er
+    käme über der nächsten Frage und verriete womöglich die Antwort.
   - `SplashBridge` („splash“): die App ist auf dem Bildschirm, die Ladeanimation geht.
   - `Coordinator`: zeigt `alert()`/`confirm()` der Seite als iOS-Dialoge (sonst würde z. B.
     „Prüfung abbrechen?“ nie gefragt).
@@ -274,4 +309,6 @@ geschrieben hat, landen in `ios/Local.xcconfig` und gelten dann für beide Teile
   `git pull --ff-only` die neueste Version und öffnet Xcode.
 - `Anatomia/Info.plist`: nennt die Sprachen der Web-App (Deutsch, Englisch, Spanisch, Schwedisch,
   Norwegisch, Französisch, Italienisch, Polnisch). Nur dann meldet die Web-Ansicht der App die Sprache des iPhones, und die App
-  startet von selbst in dieser Sprache. Den Rest der Info.plist erzeugt Xcode.
+  startet von selbst in dieser Sprache. Dazu der Satz, mit dem iOS fragt, ob die App ein Bild in den Fotos sichern darf
+  (`NSPhotoLibraryAddUsageDescription`). Ohne ihn fehlt „Bild sichern“ im Teilen-Menü. In den anderen Sprachen steht er in
+  `Anatomia/*.lproj/InfoPlist.strings`, `python3 tests/texts.py` prüft, dass keine fehlt. Den Rest der Info.plist erzeugt Xcode.

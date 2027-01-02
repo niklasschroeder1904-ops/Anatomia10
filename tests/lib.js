@@ -113,6 +113,45 @@ const rich = (L, more = {}) => {
   return { ...s, ...more };
 };
 const lessonsOf = (p) => p.evaluate(() => ALL_LESSONS.map((l) => ({ id: l.id, unit: l.unitId, items: l.items.map((i) => i.id) })));
+// a made-up server of the accounts with one account that several pages may share: its progress (with the number the real table gives each
+// version) and answers to the app's calls. rpc: { name: (arguments, server) => the answer, or [status, error] }; lose: names of calls whose
+// answer gets lost on the way, once each. A page is signed in with net: srv.net and init: srv.login
+const server = (rpc = {}) => {
+  const S = { row: null, rpc, calls: [], lose: [] },
+    uid = "00000000-0000-4000-8000-000000000001",
+    user = { id: uid, aud: "authenticated", role: "authenticated", email: "test@example.org", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  S.profile = { name: "Test", friend_code: "ABCD2345", public: true, public_at: "2026-01-01T00:00:00Z", grp: "medstud" };
+  S.login = `localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", ${JSON.stringify(JSON.stringify({ access_token: "a.b.c", refresh_token: "r", token_type: "bearer", expires_in: 360000, expires_at: Math.round(Date.now() / 1000) + 360000, user }))})`;
+  S.net = async (r) => {
+    const q = r.request(),
+      u = new URL(q.url()),
+      m = q.method(),
+      one = /object\+json/.test(q.headers().accept || ""),
+      body = q.postData() ? JSON.parse(q.postData()) : {},
+      send = (v, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, body: JSON.stringify(v) });
+    if (!/supabase\.co$/.test(u.hostname)) return r.abort();
+    if (m === "OPTIONS") return send({});
+    const fn = (u.pathname.match(/\/rpc\/(\w+)$/) || [])[1];
+    if (fn) {
+      S.calls.push([fn, body]);
+      const f = S.rpc[fn],
+        a = f ? f(body, S) : [404, { code: "PGRST202", message: "no function " + fn }];
+      if (S.lose.includes(fn)) return ((S.lose = S.lose.filter((x) => x !== fn)), r.abort());
+      return Array.isArray(a) && typeof a[0] === "number" ? send(a[1], a[0]) : send(a);
+    }
+    if (/\/auth\/v1\/user/.test(u.pathname)) return send(user);
+    if (/\/profiles$/.test(u.pathname)) return (m === "PATCH" && Object.assign(S.profile, body), send(one ? S.profile : [S.profile]));
+    if (/\/progress$/.test(u.pathname)) {
+      if (m === "GET") return one && !S.row ? send({ code: "PGRST116", message: "0 rows", details: "The result contains 0 rows" }, 406) : send(one ? S.row : S.row ? [S.row] : []);
+      // written only on top of the version the page knows
+      if (m === "PATCH" && (!S.row || u.searchParams.get("rev") !== "eq." + S.row.rev)) return send([]);
+      if (m === "POST" && S.row) return send({ code: "23505", message: "duplicate key" }, 409);
+      return ((S.row = { rev: (S.row ? S.row.rev : 0) + 1, data: body.data }), send([{ rev: S.row.rev }], m === "POST" ? 201 : 200));
+    }
+    return send({}, 404);
+  };
+  return S;
+};
 // what is wrong on the page as it stands: forms, placeholders or the sign of a Taler left over (its coin takes its place), wider than the screen, cut off (in the page: p.evaluate(look))
 const look = () => {
   const T = [],
@@ -169,7 +208,7 @@ const now = () => {
   for (let h = hit.memoizedState; h; h = h.next) H.push(h.memoizedState);
   const qs = H.find((x) => Array.isArray(x) && x.length && x[0] && x[0].prompt),
     q = qs[H[0]];
-  return { m: H[0], n: qs.length, kind: q.kind || "choice", retry: !!q.retry, la: q.item && q.item.la, de: q.item && q.item.de, id: q.item && q.item.id, prompt: q.prompt, pairs: q.pairs && q.pairs.length, steps: q.steps && q.steps.length, cards: q.cards && q.cards.length, a: q.mark && (q.mark.a || [q.mark.b[0] + q.mark.b[2] / 2, q.mark.b[1] + q.mark.b[3] / 2]), explain: q.explain };
+  return { m: H[0], n: qs.length, kind: q.kind || "choice", retry: !!q.retry, la: q.item && q.item.la, de: q.item && q.item.de, id: q.item && q.item.id, prompt: q.prompt, pairs: q.pairs && q.pairs.length, steps: q.steps && q.steps.length, cards: q.cards && q.cards.length, a: q.mark && (q.mark.a || [q.mark.b[0] + q.mark.b[2] / 2, q.mark.b[1] + q.mark.b[3] / 2]), mark: q.mark && { li: q.mark.li, b: q.mark.b }, explain: q.explain };
 };
 const tap = (p, sel, k = 0) =>
   p.evaluate(
@@ -225,7 +264,7 @@ async function answer(p, q, ok) {
     }
     await press(p, "Antwort prüfen");
   } else if (q.kind === "point") {
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate(([mark, at]) => {
       const im = [...document.querySelectorAll("#ana-screen img")].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
       im.closest('[style*="overflow"]').scrollIntoView({ block: "center" });
       const a = im.getBoundingClientRect(),
@@ -239,12 +278,23 @@ async function answer(p, q, ok) {
           f[2] = Math.min(f[2], b.right);
           f[3] = Math.min(f[3], b.bottom);
         }
-      return { l: a.left, t: a.top, w: a.width, h: a.height, f };
-    });
-    // (a wrong one: the corner of what is on show that is furthest away)
-    const T = [r.l + q.a[0] * r.w, r.t + q.a[1] * r.h],
-      far = [r.f[0] + 12, r.f[2] - 12].flatMap((x) => [r.f[1] + 12, r.f[3] - 12].map((y) => [x, y])).sort((a, b) => Math.hypot(b[0] - T[0], b[1] - T[1]) - Math.hypot(a[0] - T[0], a[1] - T[1]))[0],
-      pt = ok ? T : far;
+      // all that counts as the structure: the tips of its lines, its outlines (the layers of a wall stand in the artery and in the vein
+      // beside it) and its name in the picture
+      const G = pointTarget(im.getAttribute("src"), mark.li) || { tips: [], areas: [] },
+        W = G.areas.flat(),
+        [bx, by, bw, bh] = mark.b || [0, 0, -1, -1],
+        right = [at, ...G.tips, ...W.flat()].map((v) => [a.left + v[0] * a.width, a.top + v[1] * a.height]),
+        // a wrong place: of what is on show the one that is furthest from all of it
+        far = Array.from({ length: 81 }, (_, i) => [f[0] + 12 + ((f[2] - f[0] - 24) * (i % 9)) / 8, f[1] + 12 + ((f[3] - f[1] - 24) * Math.floor(i / 9)) / 8])
+          .filter(([x, y]) => {
+            const [u, v] = [(x - a.left) / a.width, (y - a.top) / a.height];
+            return !W.some((w) => inPoly(w, u, v)) && !(u > bx - 0.03 && u < bx + bw + 0.03 && v > by - 0.04 && v < by + bh + 0.04);
+          })
+          .map((v) => [Math.min(...right.map((u) => Math.hypot(u[0] - v[0], u[1] - v[1]))), v])
+          .sort((u, v) => v[0] - u[0])[0];
+      return { l: a.left, t: a.top, w: a.width, h: a.height, far: far[1] };
+    }, [q.mark, q.a]);
+    const pt = ok ? [r.l + q.a[0] * r.w, r.t + q.a[1] * r.h] : r.far;
     await p.mouse.click(...pt);
     // (a double tap would zoom: one tap counts a moment later)
     await wait(420);
@@ -267,4 +317,31 @@ async function answer(p, q, ok) {
   }
   await wait(140);
 }
-module.exports = { now, tap, press, answer, within, shut, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, check, end, pool, rich, lessonsOf, look, fs, path };
+// a whole round of a lesson, as a learner plays it: every answer right, or none
+async function round(p, id, ok) {
+  await p.evaluate((id) => window.__anaQuiz(id), id);
+  await p.waitForTimeout(450);
+  for (let i = 0, q; i < 90 && (q = await p.evaluate(now)); i++) {
+    if (!(await press(p, "Weiter", "Fertig", "Ergebnis ansehen"))) await answer(p, q, ok);
+    await p.waitForTimeout(110);
+  }
+  await p.waitForTimeout(600);
+}
+// a round of questions with answers to choose from (a topic's test, cases), until its result: the right one each time, or another
+async function choose(p, right) {
+  for (let i = 0; i < 140; i++) {
+    const r = await p.evaluate((right) => {
+      if (document.querySelector("[data-round-coins],[data-stars]")) return "end";
+      const on = (e) => e.offsetWidth && !e.disabled,
+        go = [...document.querySelectorAll("button")].filter(on).reverse().find((x) => ["Weiter", "Nächste Frage", "Zum Ergebnis", "Ergebnis ansehen", "Fertig", "Los geht's", "Nächster Fall"].some((t) => x.textContent.trim() === _T(t)));
+      if (go) return (go.click(), "on");
+      const o = [...document.querySelectorAll('[data-ok="1"]')].find(on);
+      if (!o) return "";
+      const q = right ? o : [...o.parentElement.querySelectorAll("button")].find((x) => on(x) && x !== o);
+      return ((q || o).click(), "answer");
+    }, right);
+    if (r === "end") break;
+    await p.waitForTimeout(r ? 130 : 260);
+  }
+}
+module.exports = { now, tap, press, answer, round, choose, within, shut, BASE, ALL, LANGS, LOC, GUEST, D, ymd, start, open, server, check, end, pool, rich, lessonsOf, look, fs, path };

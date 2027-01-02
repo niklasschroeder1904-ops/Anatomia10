@@ -8,10 +8,11 @@ name: iPhone-App prüfen
 # screenshots and a video of the first start are kept with the run ("Artifacts"). A second Mac checks the widget
 # (WidgetTests): its moments over the days and a picture of it in every size, mood, pose and language, and of the Live
 # Activity ("widget-bilder"), the notifications (ReminderTests): every one with its picture and sound, the small question,
-# and the countdown planned for the next evenings with what stands for five minutes after midnight, and the names read aloud
-# (VoiceTests): heard on silent, a voice for each language, a recording of the app's own voices. A third one goes through the
-# first steps of a new app to its first lesson ("einfuehrung", there also films of the streak's burning flame up to the page
-# before iOS's question about notifications, of a start in dark mode and of marked structures on cards).
+# and the countdown planned for the next evenings with what stands for five minutes after midnight, the names read aloud
+# (VoiceTests): heard on silent, a voice for each language, a recording of the app's own voices, and the picture that the page
+# shares (ShareTests). A third one goes through the first steps of a new app to its first lesson ("einfuehrung", there also films of
+# the streak's burning flame up to the page before iOS's question about notifications, of a start in dark mode and of marked
+# structures on cards).
 on:
   push:
     branches: [main]
@@ -94,10 +95,11 @@ jobs:
                 d.textContent += " · " + hv.length + " Vibrationen";
               } catch (e) { d.textContent += " · haptic Fehler " + e; }
               // a name read aloud by the app: the recording that comes with it, then the iPhone's voice (NameVoice writes into the
-              // log what it plays, and that it is heard on silent)
+              // log what it plays, that it is heard on silent, and its end). The second one late: on a slow Mac iOS once took 18 s for the
+              // first sound, and a name is no longer said when another one is asked for meanwhile
               try {
                 speakTerm("Musculus biceps brachii"); d.textContent += " · gesprochen";
-                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 6000);
+                setTimeout(function () { VOICE.rec = false; speakTerm("Musculus biceps brachii"); VOICE.rec = null; }, 30000);
               } catch (e) { d.textContent += " · voice Fehler " + e; }
               setTimeout(function () { try { h.share.postMessage({ name: "ci-test.json", text: "{\"ci\":1}" }); } catch (e) { d.textContent += " · share Fehler " + e; } }, 1500);
               // a confirm() while another window is just opening (as after the choice of a file): it waits for that
@@ -335,19 +337,21 @@ jobs:
             # the vibrations: Core Haptics takes every pattern of the page (a simulator cannot vibrate, but it makes them)
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND (eventMessage BEGINSWITH "Haptics:" OR eventMessage BEGINSWITH "Voice:")' > vibration.txt 2>/dev/null || true
             VIB=$(grep -c "Haptics: [0-9]* strokes" vibration.txt || true); VIBBAD=$(grep -c "Haptics: failed" vibration.txt || true)
-            # a name read aloud: the app's recording and, six seconds or on a slow Mac much more after it, the iPhone's voice
+            # a name read aloud: the app's recording and, half a minute after it, the iPhone's voice; after both it is over, and other
+            # apps get their full volume back
             SPRICHT=nein; ! grep -q "Voice: com.apple.*AVAudioSessionCategoryPlayback .*biceps" vibration.txt || SPRICHT=ja
             SPIELT=nein; ! grep -q "Voice: recording, [1-9].* AVAudioSessionCategoryPlayback" vibration.txt || SPIELT=ja
+            VORBEI=$(grep -c "Voice: done" vibration.txt || true)
             # the countdown planned for the next evenings (iOS 26), from the plan of someone with a streak
             xs 120 spawn "$UDID" log show --last 9m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Countdown:"' > countdown.txt 2>/dev/null || true
             PLAN=nein; ! grep -q "Countdown: planned for 20" countdown.txt || PLAN=ja
-            [ "$VIB" -lt 40 ] || [ "$PLAN$SPRICHT$SPIELT" != jajaja ] || break
+            [ "$VIB" -lt 40 ] || [ "$PLAN$SPRICHT$SPIELT" != jajaja ] || [ "$VORBEI" -lt 2 ] || break
             [ $((SECONDS - T0)) -lt 300 ] || break
             sleep 10
           done
           echo "Vibrationen: $VIB gebaut, $VIBBAD fehlgeschlagen (nach $((SECONDS - T0)) s)"; grep "Haptics: failed" vibration.txt | cut -c1-400 | head -n 5 || true
-          grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 4 || true
-          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT"
+          grep -o "Voice: .*" vibration.txt | cut -c1-200 | head -n 8 || true
+          echo "Ein Name, auch bei lautlos zu hören: mit der Stimme der App: $SPIELT, mit der Stimme des iPhones: $SPRICHT, zu Ende: $VORBEI von 2"
           grep -o "Countdown: .*" countdown.txt | cut -c1-300 | tail -n 6 || true
           echo "Countdown für den Abend geplant: $PLAN"
           xs 60 terminate "$UDID" de.anatomia.app || echo "App war schon beendet"
@@ -408,6 +412,7 @@ jobs:
           test "$VIB" -ge 40 && test "$VIBBAD" = 0 || { echo "Vibrationen fehlen oder sind fehlerhaft"; exit 1; }
           test "$SPRICHT" = ja || { echo "Die App liest den Namen nicht selbst vor"; exit 1; }
           test "$SPIELT" = ja || { echo "Die App spielt die Aufnahme des Namens nicht"; exit 1; }
+          test "$VORBEI" -ge 2 || { echo "Nach einem Namen ist es für die App nicht vorbei: Die Musik anderer Apps bliebe leise"; exit 1; }
 
       # a crash of the app in one of the starts fails the check; what its report says is shown here
       - name: Abstürze
@@ -495,13 +500,13 @@ jobs:
         timeout-minutes: 35
         run: |
           TEST_RUNNER_WIDGET_SHOTS="$PWD/widget" xcodebuild test -project ios/Anatomia.xcodeproj -scheme Anatomia -destination "id=$UDID" \
-            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests -only-testing:AnatomiaTests/VoiceTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
+            -derivedDataPath dd -only-testing:AnatomiaTests/WidgetTests -only-testing:AnatomiaTests/ReminderTests -only-testing:AnatomiaTests/VoiceTests -only-testing:AnatomiaTests/ShareTests CODE_SIGN_IDENTITY=- > test.log 2>&1 || E=$?
           grep -E "Test Case|: error:|: warning:|Executed|TEST (SUCCEEDED|FAILED)|xcodebuild: error" test.log | cut -c1-300 || true
           [ -z "${E:-}" ] || { tail -n 60 test.log | cut -c1-300; exit "$E"; }
           grep "^Trennung:" test.log || true
           grep -E "^(Von selbst gestartet|Die Karte um Mitternacht):" test.log || true
-          # as many as there are in the three files
-          N=$(cat ios/AnatomiaTests/WidgetTests.swift ios/AnatomiaTests/ReminderTests.swift ios/AnatomiaTests/VoiceTests.swift | grep -cE '^ *func test')
+          # as many as there are in the four files
+          N=$(cat ios/AnatomiaTests/WidgetTests.swift ios/AnatomiaTests/ReminderTests.swift ios/AnatomiaTests/VoiceTests.swift ios/AnatomiaTests/ShareTests.swift | grep -cE '^ *func test')
           grep -q "Executed $N tests, with 0 failures" test.log || { echo "nicht alle $N Prüfungen gelaufen"; exit 1; }
           ls widget | wc -l; test "$(ls widget | wc -l)" -ge 150
 
@@ -601,7 +606,7 @@ jobs:
             SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
           tail -n 2 build.log
           # the mascot's poses and the objects of the small films: every one that the page names for offline use (sw.js)
-          L=$(grep -oE '(mg|an)-[a-z-]+\.webp' sw.js | sort -u); test "$(echo "$L" | wc -l)" -ge 30 || { echo "zu wenige Bilder in sw.js: $L"; exit 1; }
+          L=$(grep -oE '(mg|an)-[a-z0-9-]+\.webp' sw.js | sort -u); test "$(echo "$L" | wc -l)" -ge 30 || { echo "zu wenige Bilder in sw.js: $L"; exit 1; }
           for f in $L; do test -f "build/Debug-iphonesimulator/Anatomia.app/Web/$f" || { echo "$f fehlt in der App"; exit 1; }; done
 
       # (in the film a grey rectangle could lie over a card: a mistake of the simulator, not of the app. It came when the clock on
@@ -642,6 +647,19 @@ jobs:
           start() { two 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE; }
           # what keeps the Mac busy
           wer() { uptime; sysctl -n vm.swapusage; lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13; }
+          # where the page, WebKit's other processes, the app, iOS's and the simulator's drawing are at that moment: three seconds of each, all
+          # of them at once (in the folder next to the film)
+          stapel() {
+            local n p P=""
+            mkdir -p "$1"
+            for n in com.apple.WebKit. Anatomia.app/Anatomia backboardd SpringBoard SimRenderServer SimMetalHost; do
+              for p in $(pgrep -f "$n" | head -n 4); do
+                sudo perl -e 'alarm shift; exec @ARGV' 150 sample "$p" 3 10 -mayDie -file "$PWD/$1/$(basename "$n")-$p.txt" > /dev/null 2>&1 & P="$P $!"
+              done
+            done
+            for p in $P; do wait "$p" || true; done
+            sudo chmod -R a+rX "$1"; ls "$1"
+          }
           start
           # the page writes each of its steps into its storage (a database of WebKit, its texts in UTF-16): the newest one, if it is
           # newer than the time given
@@ -672,6 +690,7 @@ jobs:
             case "$R" in STECKT*) ;; *) [ $STILL -ge 24 ] || continue;; esac
             echo "Nach $((SECONDS - T0)) s: ${R:-noch kein Schritt}, seit $((SECONDS - T1)) s nicht weiter"
             wer || true
+            stapel "tour/haengt-$((NEU + 1))" || true
             [ $NEU -lt 2 ] || break
             NEU=$((NEU + 1)); STILL=0; LAST="-"; AB=${Z:-$AB}; T1=$SECONDS
             echo "Noch einmal von vorn ($NEU)"
@@ -693,8 +712,8 @@ jobs:
           [ "$R" = FERTIG ] || { echo "Die ersten Schritte führen nicht bis zur ersten Lektion"; exit 1; }
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      # the pages that come after a round, as the app shows them: a streak saved by a Streak Freeze, the day's flame, its package of
-      # Taler, a new level, and what comes before iOS asks about notifications - twelve days, written into its storage before the
+      # the pages that come after a round, as the app shows them: a streak saved by a Streak Freeze, the day's flame, a gold chest, a
+      # new level, the learning time, and what comes before iOS asks about notifications - twelve days, written into its storage before the
       # page starts (only here, in the simulator's copy of the app). A film and a photo to look at, nothing fails: whether the pages
       # work is checked in Safari's engine (safari-bilder.yml) and in tests/hint.js
       - name: Flamme filmen
@@ -714,17 +733,18 @@ jobs:
               localStorage.removeItem("ana:ci-tour");
               s.log = {}; for (i = 0; i < 12; i++) s.log[day(i)] = 40;
               s.tut = 1; s.needAccount = 0; s.guest = s.guest || { d: Math.floor(Date.now() / 864e5) };
-              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, pack: 100, packDay: 10 };
+              s.streak = s.streakGift = 12; s.lastDay = day(0); s.streakNote = { days: 12, daily: 30, chests: [] };
+              var c = "s/" + day(0) + "/2/10"; s.chests = {}; s.chests[c] = 0; s.chestNote = [c]; s.remindAsk = s.remindTime = null;
               s.iceNote = { days: 12, miss: 1, left: 1 }; s.levelNote = 7; s.xp = Math.max(s.xp || 0, 12400);
               localStorage.setItem(k, JSON.stringify(s));
               // from one page to the next, a moment after its button has come (the last one stays: its button makes iOS ask, and that
-              // question would lie over the films after this one)
+              // question would lie over the films after this one; the page for the learning time stands still for a while)
               var b0 = null, n = 0;
               setInterval(function () {
-                var b = document.querySelector("[data-scene-go],[data-flame-go]");
+                var b = document.querySelector("[data-scene-go],[data-flame-go],[data-when-go]");
                 if (!b || +getComputedStyle(b).opacity < 0.98) return;
                 n = b === b0 ? n + 1 : 0; b0 = b;
-                if (n === 3) b.click();
+                if (n === (b.dataset.whenGo ? 9 : 3)) b.click();
               }, 500);
             } catch (e) {}
           })();

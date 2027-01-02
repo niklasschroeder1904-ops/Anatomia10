@@ -1,0 +1,2 @@
+/* what iOS shows when it asks whether the app may add a picture to the photos ("Save Image" in the share sheet); the German is also in Info.plist */
+"NSPhotoLibraryAddUsageDescription" = "Anatomin sichert dein Bild in deinen Fotos, wenn du das möchtest. Deine anderen Fotos kann die App nicht sehen.";

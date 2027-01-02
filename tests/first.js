@@ -1,6 +1,9 @@
 // the very first start: no language chosen, nothing saved, the browser's language. The first page, its choice of the language, the
-// whole introduction by hand up to the first lesson, and the forms of the account. node first.js     PIC=folder: pictures
+// whole introduction by hand up to the first lesson with its gifts, the same when it is left out, and the forms of the account. node first.js     PIC=folder: pictures
 const { ALL, LANGS, LOC, open, start, check, end, pool, look } = require("./lib.js");
+// Taler, the gift that was noted, Serien-Schutz: what someone who begins has
+const GIFTS = "150,150,1",
+  gifts = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ana:anatomia-v1")) || {}; return [s.coins, s.tutGift, s.freezes].join(); });
 (async () => {
   const b = await start();
   await pool(LANGS, 4, async (ui) => {
@@ -67,6 +70,7 @@ const { ALL, LANGS, LOC, open, start, check, end, pool, look } = require("./lib.
       }
       check(`${ui}: the introduction has all its pages`, seen.length >= 6, seen);
       await at("after");
+      check(`${ui}: its gift is there, once, and one Serien-Schutz`, (await gifts(p)) === GIFTS, await gifts(p));
       const miss = await p.evaluate(() => [...(window.__i18nMiss || [])]);
       check(`${ui}: every text has a translation`, !miss.length, miss.slice(0, 12));
       check(`${ui}: no errors`, !p.err.length, p.err.slice(0, 2));
@@ -74,6 +78,30 @@ const { ALL, LANGS, LOC, open, start, check, end, pool, look } = require("./lib.
     } catch (e) {
       check(`${ui}: first start`, !1, String(e).slice(0, 400));
       await p.shot(`first-${ui}-stuck`);
+    }
+    await p.ctx.close();
+  });
+  // left out on its first page, in the middle of it, and the app closed and opened again on the gift's page
+  await pool([["at once", 0, 0], ["in the middle", 3, 0], ["opened again", 3, 1]], 3, async ([m, pages, again]) => {
+    const p = await open(b, { lang: null, state: null, w: 360, h: 640, stay: 1, init: () => (window.__anaFirst = 1) }),
+      n = `left out, ${m}`;
+    try {
+      await p.home();
+      await p.waitForSelector("[data-gate]", { timeout: 9000 });
+      await p.click('[data-welcome="guest"]');
+      await p.waitForTimeout(600);
+      for (let i = 0; i < pages; i++) {
+        if (await p.$("[data-goal]")) await p.click("[data-goal]");
+        await ((await p.$("[data-tut-next]:not([disabled])")) || (await p.$("[data-tut-go]")) || (await p.$("[data-tut-skip]"))).click();
+        await p.waitForTimeout(500);
+      }
+      again && (await p.home(), await p.waitForTimeout(900));
+      (await p.$("[data-tut-skip]")) && (await p.click("[data-tut-skip]"));
+      await p.waitForTimeout(700);
+      check(`${n}: the gifts are there all the same, once`, (await gifts(p)) === GIFTS, await gifts(p));
+      check(`${n}: no errors`, !p.err.length, p.err.slice(0, 2));
+    } catch (e) {
+      check(`${n}: goes through`, !1, String(e).slice(0, 400));
     }
     await p.ctx.close();
   });
