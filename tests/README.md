@@ -19,6 +19,8 @@ node tests/reminders.js                              # the words of the reminder
 node tests/hint.js                                   # what comes before iOS asks about notifications; one question a day at most
 node tests/scenes.js                                 # the small films: a new level, a package, the results, the padlock ...
 node tests/first.js                                  # the very first start: language, account, introduction
+node tests/account.js                                # a new account: the code from its mail (the server is played, no mail goes out)
+go run tests/mails.go                                # that mail, as the server makes it from supabase/mails
 node tests/voice.js                                  # who says the names, also when they follow each other quickly
 node tests/avatar.js                                 # the avatars: all clothes, and a drawing step that is left out
 node tests/marks3d.js                                # what is marked on the 3D models; ALL=1: on every card

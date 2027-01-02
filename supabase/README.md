@@ -92,13 +92,28 @@ index.html). Wer dann ein Konto anlegt, nimmt seinen Fortschritt mit.
 
 Bestätigungs- und Passwort-Mails gehen über ein eigenes Gmail-Konto der App (SMTP mit
 App-Passwort, in Supabase unter Authentication → Emails → SMTP eingetragen). Die Texte stehen
-in der Auth-Einstellung des Projekts, in fünf Sprachen: Die App gibt beim Registrieren die
-Sprache mit (`lang` in den Nutzerdaten), die Vorlagen wählen danach (`{{ if eq .Data.lang "en" }}`).
-Für Französisch, Italienisch und Polnisch gibt es noch keine Vorlagen: Dafür meldet die App `lang: "en"`, die Sprache der
-App steht daneben in `ui`.
-Neue Konten müssen ihre E-Mail-Adresse bestätigen. Ein Link aus der Mail öffnet die App:
-bestätigt → Konto-Seite mit Begrüßung; Passwort vergessen → Formular für ein neues Passwort;
-abgelaufen → Hinweis.
+in der Auth-Einstellung des Projekts (Authentication → Emails → Templates): Die App gibt beim
+Registrieren die Sprache mit, die Vorlagen wählen danach.
+
+**Bestätigungs-Mail** („Confirm sign up“): Neue Konten müssen ihre E-Mail-Adresse bestätigen, mit
+einem Code. Die Vorlage liegt hier in `mails/`, in allen acht Sprachen: `confirm-sign-up.subject.txt`
+gehört in „Subject“, `confirm-sign-up.html` in „Body“ (als Quelltext). Nach einer Änderung prüft
+`go run tests/mails.go` beides so, wie der Server es zusammensetzt; danach von Hand in Supabase einfügen.
+
+- Der Betreff beginnt mit dem Code. So steht er schon in der Mitteilung am Handy, und das iPhone kann
+  ihn über der Tastatur vorschlagen: Dafür ist er die einzige Zahl der Mail, steht allein in seiner
+  Zeile und gleich nach dem Wort „Bestätigungscode“.
+- Die App zeigt das Feld dafür sofort nach „Konto anlegen“ (`CodeStep` in index.html) und auch beim
+  Anmelden mit einer Adresse, die noch nicht bestätigt ist.
+- Der Link in der Mail geht genauso (ältere Fassungen der App kennen nur ihn). Er öffnet die App im
+  Browser mit einer Begrüßung, ein abgelaufener mit einem Hinweis.
+- Code und Link gelten eine Stunde (`CODE_LIFE`), einen neuen schickt der Server frühestens nach
+  60 Sekunden (`CODE_WAIT`). Der Code hat mindestens sechs Ziffern (`CODE_LEN`, „Email OTP length“ beim
+  Anbieter „Email“); mit bis zu zehn kommt die App auch zurecht.
+
+**Passwort-Mail** („Reset password“): ein Link, er öffnet das Formular für ein neues Passwort. Ihre
+Vorlage gibt es in fünf Sprachen (`{{ if eq .Data.lang "en" }}`). Für Französisch, Italienisch und
+Polnisch meldet die App deshalb `lang: "en"`, die Sprache der App steht daneben in `ui`.
 
 ## Meldungen
 
