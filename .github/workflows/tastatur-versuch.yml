@@ -1,0 +1,90 @@
+name: Versuch Tastatur
+# once, for one question: after "Konto anlegen" in the iPhone app, does the keyboard come up by itself, and does iOS offer the code
+# from a notification above it? The server's answers are in the page (versuch/einbau.py): no account is made, no mail goes out.
+on:
+  pull_request:
+    paths: ["versuch/**", ".github/workflows/tastatur-versuch.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tastatur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tastatur:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-26-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Antworten des Servers in die Seite
+        run: python3 versuch/einbau.py
+
+      - name: App bauen (Simulator)
+        timeout-minutes: 20
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
+          tail -n 2 build.log
+
+      - name: Probe bauen
+        timeout-minutes: 20
+        run: |
+          brew install xcodegen > brew.log 2>&1 || { tail -n 20 brew.log; exit 1; }
+          cd versuch && xcodegen generate
+          xcodebuild build-for-testing -project Probe.xcodeproj -scheme Probe -destination "generic/platform=iOS Simulator" -derivedDataPath "$PWD/../dd" \
+            CODE_SIGN_IDENTITY=- > ../probe.log 2>&1 || { grep -E ': (error|warning):' ../probe.log; tail -n 60 ../probe.log; exit 1; }
+          tail -n 2 ../probe.log
+
+      - name: Versuch
+        timeout-minutes: 45
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep -B30 "$UDID" | grep -E -- "-- iOS|$UDID" | tail -n 2
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          # a German iPhone, whose keyboard shows no introduction of its own
+          P="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"; mkdir -p "$P"
+          python3 - "$P/.GlobalPreferences.plist" <<'EOF'
+          import os, plistlib, sys
+          f = sys.argv[1]
+          d = plistlib.load(open(f, "rb")) if os.path.exists(f) else {}
+          d.update(AppleLanguages=["de-DE"], AppleLocale="de_DE", AppleKeyboards=["de_DE@sw=QWERTZ;hw=Automatic"])
+          plistlib.dump(d, open(f, "wb"))
+          EOF
+          # the Mac's own keyboard must not stand in for the one on the screen
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null || { lim 60 xcrun simctl shutdown "$UDID" || true; lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null; }
+          for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do lim 60 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences $k -bool true || true; done
+          lim 300 xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
+          mkdir -p shots
+          de='{"aps":{"alert":{"title":"Anatomin","subtitle":"482913 ist dein Bestätigungscode für Anatomin","body":"Dein Bestätigungscode für Anatomin: 482913 Gib ihn in der App ein. Er gilt eine Stunde."},"sound":"default"}}'
+          en='{"aps":{"alert":{"title":"Anatomin","subtitle":"605172 is your verification code for Anatomin","body":"Your verification code for Anatomin: 605172 Enter it in the app. It is valid for one hour."},"sound":"default"}}'
+          printf '%s' "$de" > de.json; printf '%s' "$en" > en.json
+          ( while :; do for f in shots/push-*; do [ -e "$f" ] || continue; k=${f#shots/push-}; rm -f "$f"; echo "$(date +%T) Mitteilung $k"; lim 60 xcrun simctl push "$UDID" de.probe.Post "${k%-*}.json"; done; sleep 0.5; done ) & W=$!
+          e=0
+          TEST_RUNNER_SHOTS="$PWD/shots" lim 2400 xcodebuild test-without-building -project versuch/Probe.xcodeproj -scheme Probe -destination "id=$UDID" -derivedDataPath "$PWD/dd" > test.log 2>&1 || e=$?
+          kill $W || true
+          grep -E "Test Case|error:|TEST |VERSUCH" test.log | cut -c1-300 || true
+          echo "== log"; cat shots/log.txt || true
+          [ "$e" = 0 ] || tail -n 40 test.log
+          exit $e
+
+      - name: Bilder aufheben
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tastatur-${{ matrix.os }}
+          path: |
+            shots
+            test.log
+          retention-days: 5

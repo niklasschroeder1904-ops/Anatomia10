@@ -1,0 +1,25 @@
+name: Probe
+options:
+  bundleIdPrefix: de.probe
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base: { CODE_SIGN_IDENTITY: "-", CODE_SIGN_STYLE: Manual, SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1" }
+targets:
+  # stands for a mail program: may send notifications, and has a field of its own for a code
+  Post:
+    type: application
+    platform: iOS
+    sources: [Post]
+    info:
+      path: Post/Info.plist
+      properties: { CFBundleDisplayName: Post, UILaunchScreen: {} }
+  Tests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Post }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: "YES" } }
+schemes:
+  Probe:
+    build: { targets: { Post: all, Tests: [test] } }
+    test: { targets: [Tests] }
