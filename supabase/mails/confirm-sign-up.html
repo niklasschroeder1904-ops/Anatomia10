@@ -1,0 +1,17 @@
+{{ $l := printf "%v" (or .Data.ui .Data.lang "de") }}
+{{ $was := "Dein Bestätigungscode für Anatomin:" }}{{ $tun := "Gib ihn in der App ein. Er gilt eine Stunde." }}{{ $auch := "Du kannst auch auf diesen Link tippen:" }}{{ $link := "E-Mail-Adresse bestätigen" }}{{ $nicht := "Du hast kein Konto bei Anatomin angelegt? Dann kannst du diese Mail ignorieren." }}
+{{ if eq $l "en" }}{{ $was = "Your verification code for Anatomin:" }}{{ $tun = "Enter it in the app. It is valid for one hour." }}{{ $auch = "You can also tap this link:" }}{{ $link = "Confirm email address" }}{{ $nicht = "Didn't create an account with Anatomin? Then you can ignore this email." }}
+{{ else if eq $l "es" }}{{ $was = "Tu código de verificación de Anatomin:" }}{{ $tun = "Introdúcelo en la app. Vale durante una hora." }}{{ $auch = "También puedes pulsar este enlace:" }}{{ $link = "Confirmar el correo" }}{{ $nicht = "¿No has creado una cuenta en Anatomin? Entonces puedes ignorar este correo." }}
+{{ else if eq $l "fr" }}{{ $was = "Ton code de vérification pour Anatomin :" }}{{ $tun = "Saisis-le dans l'app. Il est valable une heure." }}{{ $auch = "Tu peux aussi toucher ce lien :" }}{{ $link = "Confirmer l'adresse e-mail" }}{{ $nicht = "Tu n'as pas créé de compte sur Anatomin ? Alors tu peux ignorer ce mail." }}
+{{ else if eq $l "it" }}{{ $was = "Il tuo codice di verifica per Anatomin:" }}{{ $tun = "Inseriscilo nell'app. Vale un'ora." }}{{ $auch = "Puoi anche toccare questo link:" }}{{ $link = "Conferma l'indirizzo e-mail" }}{{ $nicht = "Non hai creato un account su Anatomin? Allora puoi ignorare questa mail." }}
+{{ else if eq $l "pl" }}{{ $was = "Twój kod weryfikacyjny do Anatomin:" }}{{ $tun = "Wpisz go w aplikacji. Jest ważny przez godzinę." }}{{ $auch = "Możesz też dotknąć tego linku:" }}{{ $link = "Potwierdź adres e-mail" }}{{ $nicht = "Nie zakładasz konta w Anatomin? Zignoruj tę wiadomość." }}
+{{ else if eq $l "sv" }}{{ $was = "Din verifieringskod för Anatomin:" }}{{ $tun = "Skriv in den i appen. Den gäller i en timme." }}{{ $auch = "Du kan också trycka på den här länken:" }}{{ $link = "Bekräfta e-postadressen" }}{{ $nicht = "Har du inte skapat något konto hos Anatomin? Då kan du ignorera det här mejlet." }}
+{{ else if eq $l "nb" }}{{ $was = "Bekreftelseskoden din for Anatomin:" }}{{ $tun = "Skriv den inn i appen. Den gjelder i én time." }}{{ $auch = "Du kan også trykke på denne lenken:" }}{{ $link = "Bekreft e-postadressen" }}{{ $nicht = "Har du ikke opprettet en konto hos Anatomin? Da kan du se bort fra denne e-posten." }}
+{{ end }}
+<div style="max-width:440px;margin:0 auto;padding:16px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;text-align:center">
+<p style="margin:0 0 10px;font-size:18px;font-weight:600">{{ $was }}</p>
+<p style="margin:0 0 14px;padding:14px 0 14px 8px;border-radius:14px;background:#E7F1FB;color:#12507F;font-size:38px;line-height:1.2;font-weight:700;letter-spacing:8px">{{ .Token }}</p>
+<p style="margin:0 0 24px">{{ $tun }}</p>
+<p style="margin:0 0 24px;font-size:14px">{{ $auch }}<br><a href="{{ .ConfirmationURL }}">{{ $link }}</a></p>
+<p style="margin:0;font-size:13px;color:#757575">{{ $nicht }}</p>
+</div>
