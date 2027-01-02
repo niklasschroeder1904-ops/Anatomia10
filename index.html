@@ -16748,13 +16748,14 @@ async function loadProgress() {
   return { ...DEFAULT_STATE, ...START_GIFT, curV: (CURRICULUM && CURRICULUM.version) || 0, needAccount: 1 };
 }
 // quiet: a progress that came from the account (nothing new to send back). KEPT: the text this page has kept or read last; UNKEPT: the
-// progress while the browser keeps nothing (no room left, or not allowed): it goes to the account all the same
+// progress while the browser keeps nothing (no room left, or not allowed): it goes to the account all the same. At once, so that
+// whoever comes next in the same step knows whether it was kept (cloudApply)
 let KEPT = null,
   UNKEPT = null;
-async function saveProgress(s, quiet) {
+function saveProgress(s, quiet) {
   const v = JSON.stringify(s);
   try {
-    await window.storage.set(STORAGE_KEY, v);
+    localStorage.setItem("ana:" + STORAGE_KEY, v);
     ((KEPT = v), (UNKEPT = null));
   } catch {
     UNKEPT = s;
@@ -16797,7 +16798,7 @@ const CLOUD_URL = "https://avyswbycrbwbnqbdutho.supabase.co",
   // user: the signed-in account; status: off | sync | ok | offline | error; ask: the question when this device and the
   // account both have progress; board: the leaderboard of me and my friends
   // (met: whether this device's progress has been brought together with the account's since it is signed in: 1 it was tried, 2 done)
-  CLOUD = { user: null, profile: null, status: "off", at: 0, met: 0, ask: null, board: null, boardAt: 0, ready: !1, recovery: !1, ls: new Set() },
+  CLOUD = { user: null, profile: null, status: "off", at: 0, met: 0, profileAt: 0, ask: null, board: null, boardAt: 0, ready: !1, recovery: !1, ls: new Set() },
   cloudSet = (o) => (Object.assign(CLOUD, o), CLOUD.ls.forEach((f) => f())),
   useCloud = () => {
     const [, f] = useState(0);
@@ -16807,13 +16808,15 @@ const CLOUD_URL = "https://avyswbycrbwbnqbdutho.supabase.co",
     }, []);
     return CLOUD;
   },
-  cloudHas = () => {
+  // (a session kept on this device: it signs in again at the start, a run-out one only once there is a connection)
+  cloudKept = () => {
     try {
-      return !!localStorage.getItem(CLOUD_AUTH) || /[#&?](access_token|error_description|code)=/.test(location.href);
+      return !!localStorage.getItem(CLOUD_AUTH);
     } catch {
       return !1;
     }
   },
+  cloudHas = () => cloudKept() || /[#&?](access_token|error_description|code)=/.test(location.href),
   // a guest: nobody is signed in here, nor about to be (a kept session signs in again a moment after the start). All the
   // learning works, the progress stays on the device; the leaderboards, groups and friends need an account
   cloudGuest = () => !CLOUD.user && !cloudHas();
@@ -16829,10 +16832,21 @@ const cloudLoad = () =>
         (e.onerror = () => ((cloudLib = null), e.remove(), no(new Error("offline")))),
         document.head.appendChild(e));
     })),
+  // whatever is asked of the server goes through here. In a dead spot a question can stay without any answer: it is given up after a minute,
+  // and at once when signing out (cloudStop)
+  cloudRun = new Set(),
+  cloudStop = () => cloudRun.forEach((f) => f()),
+  cloudFetch = (u, o) => {
+    const a = new AbortController(),
+      f = () => a.abort();
+    (cloudRun.add(f), setTimeout(f, 6e4));
+    return fetch(u, { ...o, signal: a.signal }).finally(() => cloudRun.delete(f));
+  },
   cloudClient = async () =>
     cloudC ||
     (cloudC = (await cloudLoad()).createClient(CLOUD_URL, CLOUD_KEY, {
       auth: { storageKey: CLOUD_AUTH, persistSession: !0, autoRefreshToken: !0, detectSessionInUrl: !0 },
+      global: { fetch: cloudFetch },
     })),
   // the account's state follows the session; a new sign-in brings the profile and the progress
   cloudStart = () =>
@@ -16846,18 +16860,30 @@ const cloudLoad = () =>
         u && codeKeep(null);
         // (calls to the library from inside this callback wait for each other: after it)
         u && u.id !== was && setTimeout(() => (cloudProfile(), cloudSync()), 0);
-        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: "off" });
+        // (no answer for a while, in a dead spot: the menu comes then, and the progress when it is there)
+        u && u.id !== was && setTimeout(() => CLOUD.user && CLOUD.user.id === u.id && !CLOUD.met && cloudSet({ met: 1 }), 1e4);
+        // (none, although one is kept: it has run out, and could not be renewed without a connection)
+        u || cloudSet({ profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: cloudKept() ? "offline" : "off" });
       });
       return c;
     })().catch((e) => ((CLOUD.started = null), Promise.reject(e)))),
+  // the answer to a question about me (q). It counts only while I am still the one signed in: whoever signs in here after me does not get to
+  // see my friends
+  cloudOwn = async (q) => {
+    const who = CLOUD.user && CLOUD.user.id,
+      a = await q;
+    if (!who || !CLOUD.user || CLOUD.user.id !== who) throw { code: "gone" };
+    return a;
+  },
   // what the app reads of the account's profile (public: in the leaderboards of everyone and of its group; public_at: when it
   // chose that, for or against)
   PROFILE_COLS = "name,friend_code,public,public_at,grp",
   cloudProfile = async () => {
     if (!CLOUD.user) return;
+    CLOUD.profileAt = Date.now();
     try {
       const c = await cloudClient(),
-        { data: d } = await c.from("profiles").select(PROFILE_COLS).eq("id", CLOUD.user.id).maybeSingle();
+        { data: d } = await cloudOwn(c.from("profiles").select(PROFILE_COLS).eq("id", CLOUD.user.id).maybeSingle());
       d && cloudSet({ profile: d });
     } catch {}
   },
@@ -16911,14 +16937,14 @@ const cloudLoad = () =>
               ? _T("Gerade zu viele Versuche. Bitte warte kurz.")
               : codeWrong(e)
                 ? _T("Der Code stimmt nicht oder ist abgelaufen.")
-                : /fetch|network|offline|load failed/i.test(k + m) || navigator.onLine === !1
+                : /fetch|network|offline|load failed|abort/i.test(k + m) || navigator.onLine === !1
                   ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.")
                   : _T("Das hat nicht geklappt. Bitte versuche es noch einmal.");
   },
   // grp: the group, or null; pub: joins the leaderboards
   // lang: of the server's mails (supabase/README.md), which there are in five languages; ui: the app's
   cloudSignUp = async (email, pw, nick, grp, pub) => {
-    const c = await cloudClient(),
+    const c = await cloudStart(),
       { data: d, error: e } = await c.auth.signUp({ email, password: pw, options: { data: { nickname: nick, lang: /fr|it|pl/.test(UI_LANG) ? "en" : UI_LANG, ui: UI_LANG, grp, public: !!pub }, emailRedirectTo: CLOUD_SITE } });
     if (e) throw e;
     // an address that already has an account comes back without a session (the service does not tell more)
@@ -16927,7 +16953,7 @@ const cloudLoad = () =>
   },
   // the code from the confirmation mail: the address is confirmed and the account signed in
   cloudConfirm = async (email, token) => {
-    const c = await cloudClient(),
+    const c = await cloudStart(),
       { error: e } = await c.auth.verifyOtp({ email, token, type: "email" });
     if (e) throw e;
   },
@@ -16945,17 +16971,32 @@ const cloudLoad = () =>
     if (e) throw e;
   },
   cloudSignIn = async (email, pw) => {
-    const c = await cloudClient(),
+    const c = await cloudStart(),
       { error: e } = await c.auth.signInWithPassword({ email, password: pw });
     if (e) throw e;
   },
-  // signing out: what was learnt here goes to the account first; the progress stays on this device
+  // signing out: what was learnt here goes to the account first, also when it is being agreed just now. Without an answer that takes ten
+  // seconds at most. The progress stays on this device
   cloudSignOut = async () => {
+    const off = navigator.onLine === !1,
+      wait = (ms) => new Promise((f) => setTimeout(f, ms));
     try {
-      await cloudSync();
+      off || (await Promise.race([cloudNow(), wait(1e4)]));
     } catch {}
-    const c = await cloudClient();
-    (await c.auth.signOut({ scope: "local" }), cloudSet({ user: null, profile: null, board: null, global: null, groups: null, blocked: null, vs: null, prizes: null, status: "off" }));
+    CLOUD.bye = !0;
+    cloudStop();
+    const c = await cloudClient().catch(() => null),
+      bye = () => c && c.auth.signOut({ scope: "local" }).catch(() => {});
+    // the server hears of it, if it answers within five seconds. Then the session goes from this device in any case, and the library is told
+    // once more: it keeps one that has run out and cannot be renewed just now, and the account would be back at the next start
+    off || (await Promise.race([bye(), wait(5e3)]));
+    cloudStop();
+    try {
+      localStorage.removeItem(CLOUD_AUTH);
+    } catch {}
+    await bye();
+    CLOUD.bye = !1;
+    cloudSet({ user: null, profile: null, board: null, global: null, groups: null, reqs: null, blocked: null, vs: null, prizes: null, status: "off" });
   },
   cloudForgot = async (email) => {
     const c = await cloudClient(),
@@ -16997,7 +17038,7 @@ const cloudLoad = () =>
     if (!force && CLOUD.board && Date.now() - CLOUD.boardAt < 6e4) return CLOUD.board;
     await cloudSync();
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("leaderboard", { week_start: weekStartStr(), today: todayStr() });
+      { data: d, error: e } = await cloudOwn(c.rpc("leaderboard", { week_start: weekStartStr(), today: todayStr() }));
     if (e) throw e;
     return (cloudSet({ board: d || [], boardAt: Date.now() }), d || []);
   },
@@ -17008,7 +17049,7 @@ const cloudLoad = () =>
     if (!force && h && Date.now() - h.at < 6e4) return h;
     await cloudSync();
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("global_board", { period, lim: 50 });
+      { data: d, error: e } = await cloudOwn(c.rpc("global_board", { period, lim: 50 }));
     if (e) throw e;
     return (cloudSet({ global: { ...(CLOUD.global || {}), [period]: { ...(d || {}), at: Date.now() } } }), CLOUD.global[period]);
   },
@@ -17019,7 +17060,7 @@ const cloudLoad = () =>
     if (!force && h && Date.now() - h.at < 6e4) return h;
     await cloudSync();
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("group_board", { period });
+      { data: d, error: e } = await cloudOwn(c.rpc("group_board", { period }));
     if (e) throw e;
     return (cloudSet({ groups: { ...(CLOUD.groups || {}), [period]: { ...(d || {}), at: Date.now() } } }), CLOUD.groups[period]);
   },
@@ -17055,7 +17096,7 @@ const cloudLoad = () =>
     if (!CLOUD.user) return null;
     if (!force && CLOUD.reqs && Date.now() - CLOUD.reqsAt < 6e4) return CLOUD.reqs;
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("friend_requests");
+      { data: d, error: e } = await cloudOwn(c.rpc("friend_requests"));
     if (e) throw e;
     const r = { in: (d && d.in) || [], out: (d && d.out) || [] };
     return (cloudSet({ reqs: r, reqsAt: Date.now() }), r);
@@ -17083,7 +17124,7 @@ const cloudLoad = () =>
   // the people I blocked, each { id, name, at }
   cloudBlocked = async () => {
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("blocked_users");
+      { data: d, error: e } = await cloudOwn(c.rpc("blocked_users"));
     if (e) throw e;
     cloudSet({ blocked: Array.isArray(d) ? d : [] });
   },
@@ -17128,7 +17169,7 @@ const cloudLoad = () =>
     await cloudSync();
     await vsFlush();
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("versus");
+      { data: d, error: e } = await cloudOwn(c.rpc("versus"));
     if (e && e.code === "PGRST202") return (cloudSet({ vs: null, vsOff: !0 }), null);
     if (e) throw e;
     const L = (x) => (Array.isArray(x) ? x.filter((y) => isObj(y) && y.id && y.name) : []),
@@ -17176,7 +17217,7 @@ const cloudLoad = () =>
     // (what I learnt on Sunday without a connection goes first: it counts until the week is closed)
     await cloudSync();
     const c = await cloudClient(),
-      { data: d, error: e } = await c.rpc("week_prizes");
+      { data: d, error: e } = await cloudOwn(c.rpc("week_prizes"));
     if (e && e.code === "PGRST202") return (cloudSet({ prizes: null, prizesOff: !0 }), null);
     if (e) throw e;
     const v = {
@@ -17560,12 +17601,13 @@ const cloudMeta = () => {
       return null;
     }
   },
-  // a progress worked out from the latest one in the app (f), kept and shown
-  cloudApply = (f) =>
+  // a progress worked out from the latest one in the app (f), kept and shown. then: what has to be kept together with it, in the same
+  // step: another tab of the app may look at both at any moment
+  cloudApply = (f, then) =>
     new Promise((ok) => {
       const run = (p) => {
         const m = fixProgress(f(p || cloudLocal() || { ...DEFAULT_STATE }));
-        return (saveProgress(m, !0), ok(m), m);
+        return (saveProgress(m, !0), then && then(), ok(m), m);
       };
       CLOUD.apply ? CLOUD.apply(run) : run(null);
     }),
@@ -17581,7 +17623,7 @@ const cloudMeta = () => {
     CLOUD.user && CLOUD.ready && (clearTimeout(syncT), (syncT = setTimeout(() => cloudSync(), 12e3)));
   },
   cloudSync = async () => {
-    if (!CLOUD.user || !CLOUD.ready) return;
+    if (!CLOUD.user || !CLOUD.ready || CLOUD.bye) return;
     if (CLOUD.busy) return void (CLOUD.again = !0);
     const who = CLOUD.user.id,
       // (another account may have signed in meanwhile)
@@ -17607,6 +17649,13 @@ const cloudMeta = () => {
       ups.length && delete row.data.ups;
       let meta = cloudMeta();
       meta.uid === uid || (meta = {});
+      // (at: the version of the account's progress this sync goes on from. Another tab of the app that was quicker has brought a later one
+      // in meanwhile, and kept that. Nothing is brought in a second time then, and nothing set back: once more, from what is there now)
+      let at = meta.rev,
+        gone = !1,
+        redo = !1;
+      const passed = () => ((m) => m.uid === uid && m.rev !== at)(cloudMeta()),
+        retry = () => ((redo = !0), (CLOUD.again = (CLOUD.tries = (CLOUD.tries || 0) + 1) < 4));
       // (sent: all those without an answer, with the version of the account's progress each was made for: one on its way can arrive late,
       // after the next was sent. last: the number of the last one that is known to be there)
       const sent = Array.isArray(meta.sent) ? meta.sent : [],
@@ -17615,6 +17664,7 @@ const cloudMeta = () => {
       hit && (meta = { uid, rev: -1, base: hit.up, last: hit.id });
       let mine = isObj(meta.base);
       const put = async (up, rev) => {
+        if (passed()) return void retry();
         const id = newSalt(),
           // (one number for each device: what its earlier ones brought is part of this upload)
           all = { ...up, ups: [...ups.filter((v) => !own.includes(v)), id].slice(-300) };
@@ -17625,32 +17675,41 @@ const cloudMeta = () => {
           { data: d, error: e } = await q.select("rev");
         // written by another device in between: once more (it is merged then)
         if (e && e.code !== "23505") throw e;
-        e || !d || !d.length ? (CLOUD.again = (CLOUD.tries = (CLOUD.tries || 0) + 1) < 4) : (cloudMetaSet({ uid, rev: d[0].rev, base: up, last: id }), (CLOUD.tries = 0));
+        if (e || !d || !d.length) return void retry();
+        // (the other tab may have seen this one arrive, and gone on from it)
+        ((m) => m.uid === uid && m.rev >= d[0].rev)(cloudMeta()) || cloudMetaSet({ uid, rev: d[0].rev, base: up, last: id });
       };
       if (row && !(mine && row.rev === meta.rev)) {
         // the account's progress changed elsewhere, or this device meets the account for the first time
         let how = "merge";
-        // (asked only when both have some: a guest's progress goes into a new account by itself. The very same on both: not asked either)
-        // (nor when they are one progress that was moved by a file)
-        mine || syEq(syncPick(cloudLocal()), row.data) || syMoved(cloudLocal(), row.data) || (how = syFresh(cloudLocal()) ? "take" : syFresh(row.data) ? "merge" : await cloudAsk(cloudLocal(), row.data));
         const R = isObj(row.data) ? row.data : {},
-          // (still an older one: the account's progress was set back, from a backup. Nothing that was learnt since is taken back with it)
-          base = !mine ? {} : late(row) && syN(R.xp) < syN(meta.base.xp) ? R : meta.base,
-          m = await cloudApply((p) => (how === "take" ? kasseKeep({ ...syncPick(R), ...Object.fromEntries(SYNC_LOCAL.filter((k) => p && p[k] != null).map((k) => [k, p[k]])) }, p, syN(p && p.paidNew)) : syncMerge(base, p, R))),
+          L = cloudLocal();
+        // (asked only when both have some: a guest's progress goes into a new account by itself. The very same on both: not asked either)
+        // (nor when they are one progress that was moved by a file. Nothing learnt on both: an account that is still empty, because the link
+        // in its mail was opened in another browser, does not take away what the introduction has given here)
+        mine || syEq(syncPick(L), row.data) || syMoved(L, row.data) || (how = syFresh(R) ? (syFresh(L) && R.tut && !(L && L.tut) ? "take" : "merge") : syFresh(L) ? "take" : await cloudAsk(L, R));
+        // (still an older one: the account's progress was set back, from a backup. Nothing that was learnt since is taken back with it)
+        const base = !mine ? {} : late(row) && syN(R.xp) < syN(meta.base.xp) ? R : meta.base,
+          m = await cloudApply(
+            (p) => ((gone = passed()) ? cloudLocal() || p : how === "take" ? kasseKeep({ ...syncPick(R), ...Object.fromEntries(SYNC_LOCAL.filter((k) => p && p[k] != null).map((k) => [k, p[k]])) }, p, syN(p && p.paidNew)) : syncMerge(base, p, R)),
+            // (all that the account had is in this device's progress from here on, also if the upload fails)
+            () => gone || (cloudMetaSet((meta = { uid, rev: row.rev, base: R, last: meta.last })), (at = row.rev)),
+          ),
           up = syncPick(m);
-        // (all that the account had is in this device's progress from here on, also if the upload fails)
-        cloudMetaSet((meta = { uid, rev: row.rev, base: R, last: meta.last }));
         mine = !0;
-        syEq(up, R) || (await put(up, row.rev));
+        gone ? retry() : syEq(up, R) || (await put(up, row.rev));
       } else {
         const up = syncPick(cloudLocal() || {});
         row ? syEq(up, meta.base) || (await put(up, meta.rev)) : await put(up, 0);
       }
       // the Taler bought here before there was an account are in it now
       syN((cloudLocal() || {}).paidNew) && (await cloudApply((p) => ({ ...p, paidNew: 0 })));
+      redo || (CLOUD.tries = 0);
       cloudSet({ status: "ok", at: Date.now(), ...met(2) });
+      // (it did not come at the start, there was no connection: once more. Not while it is still on its way)
+      CLOUD.profile || Date.now() - CLOUD.profileAt < 1e4 || cloudProfile();
     } catch (e) {
-      cloudSet({ status: navigator.onLine === !1 || /fetch|network|offline/i.test(String((e && e.message) || "")) ? "offline" : "error", ...met(1) });
+      cloudSet({ status: navigator.onLine === !1 || /fetch|network|offline|abort/i.test(String((e && e.message) || "")) ? "offline" : "error", ...met(1) });
     } finally {
       ((CLOUD.busy = !1), CLOUD.again && ((CLOUD.again = !1), setTimeout(cloudSync, 600)));
     }
@@ -25479,12 +25538,14 @@ const cloudBox = (p, ...k) =>
 function AccountCard({ onOpen: op }) {
   const cl = useCloud(),
     u = cl.user,
+    // (signed in, but the session has run out and there is no connection to renew it)
+    off = !u && cloudKept(),
     nm = (cl.profile && cl.profile.name) || "";
   return React.createElement(
     "button",
     {
       onClick: op,
-      "data-account-card": u ? "in" : "out",
+      "data-account-card": u ? "in" : off ? "off" : "out",
       className: "ana-body",
       style: { display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "12px 14px", marginBottom: 12, cursor: "pointer", color: C.ink },
     },
@@ -25499,11 +25560,11 @@ function AccountCard({ onOpen: op }) {
     React.createElement(
       "span",
       { style: { flex: 1, minWidth: 0 } },
-      React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700 } }, u ? nm || _T("Dein Konto") : _T("Anmelden oder registrieren")),
+      React.createElement("span", { className: "ana-display", style: { display: "block", fontSize: 15.5, fontWeight: 700 } }, u || off ? nm || _T("Dein Konto") : _T("Anmelden oder registrieren")),
       React.createElement(
         "span",
         { style: { display: "block", fontSize: 12.5, color: C.inkSoft, lineHeight: 1.35, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: u ? "nowrap" : "normal" } },
-        u ? `${u.email || ""} \xB7 ${syncLine(cl)}` : _T("Fortschritt auf allen Ger\xE4ten und Rangliste mit Freunden"),
+        u ? `${u.email || ""} \xB7 ${syncLine(cl)}` : off ? syncLine(navigator.onLine === !1 ? { status: "offline" } : cl) : _T("Fortschritt auf allen Ger\xE4ten und Rangliste mit Freunden"),
       ),
     ),
     React.createElement("span", { className: "ana-display", style: { fontSize: 22, color: C.inkSoft } }, "›"),
@@ -25521,12 +25582,17 @@ function DeleteAccount() {
       if (!cloudDeleteAsk()) return;
       (setBusy(!0), setMsg(null));
       try {
-        (await cloudDelete(), setMsg({ good: _T("Dein Konto ist gel\xF6scht.") }));
+        await cloudDelete();
+        // (with the account the settings may be gone: the welcome page says it then)
+        setMsg((CLOUD.notice = { good: _T("Dein Konto ist gel\xF6scht.") }));
       } catch (e) {
         setMsg({ bad: cloudErr(e) });
       }
       setBusy(!1);
     };
+  useEffect(() => {
+    msg && (CLOUD.notice = null);
+  }, [msg]);
   if (!cl.user && !msg) return null;
   return React.createElement(
     React.Fragment,
@@ -25636,7 +25702,12 @@ const linkBtn = (p, t) =>
 // the first page of an app that is new on this device: an account, or first a look without one (cloudGuest). been: there
 // is progress on this device already (signed out)
 function WelcomeScreen({ been, onAccount: ac, onGuest: gu }) {
-  const h = React.createElement;
+  const h = React.createElement,
+    // (the account was deleted in the settings: said here, where its page has gone)
+    [note] = useState(() => {
+      const n = CLOUD.notice || {};
+      return ((CLOUD.notice = null), n.good);
+    });
   return h(
     TutPoster,
     {
@@ -25659,9 +25730,11 @@ function WelcomeScreen({ been, onAccount: ac, onGuest: gu }) {
     h(
       "div",
       { className: "ana-body", style: { fontSize: 15.5, color: C.inkSoft, lineHeight: 1.45, maxWidth: 340, margin: "4px auto 14px" } },
-      cloudInvite()
-        ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
-        : _T("Lern Anatomie mit Bildern, 3D-Modellen und kurzen Fragen."),
+      note
+        ? h("span", { role: "status", "data-cloud-msg": "good" }, note)
+        : cloudInvite()
+          ? _T("Du wurdest eingeladen! Leg ein Konto an oder melde dich an, dann kannst du deinen Freund mit seinem Code hinzuf\xFCgen.")
+          : _T("Lern Anatomie mit Bildern, 3D-Modellen und kurzen Fragen."),
     ),
     h(Btn, { color: CLOUD_BLUE, dark: "#1864AB", onClick: () => ac("up"), "data-welcome": "up" }, _T("Konto anlegen")),
     h(Btn, { ghost: !0, color: CLOUD_BLUE, onClick: gu, "data-welcome": "guest", style: { marginTop: 10 } }, been ? _T("Ohne Konto weiterlernen") : _T("Ohne Konto ausprobieren")),
@@ -25792,12 +25865,13 @@ function CodeStep({ email: em, sent, late, busy, good, bad, say, onCheck: oc, on
     h("div", { className: "ana-body", style: { fontSize: 13, color: C.inkSoft, lineHeight: 1.45, maxWidth: 360, margin: "8px auto 0" } }, _T("Keine Mail da? Schau auch im Spam-Ordner nach. Du kannst auch auf den Link in der Mail tippen.")),
   );
 }
-// m0: the form to begin with, "up" (a new account), "in" (signing in) or "code" (a new account waits for its code, codeKept)
+// m0: the form to begin with, "up" (a new account), "in" (signing in) or "code" (a new account waits for its code, codeKept: the field for it
+// comes however this page is opened, only not for who says to have an account)
 function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) {
   const cl = useCloud(),
     u = cl.user,
-    [kept] = useState(() => (m0 === "code" && codeKept()) || null),
-    [mode, setMode] = useState(m0 === "code" && !kept ? "in" : m0 || "up"),
+    [kept] = useState(() => (m0 !== "in" && !u && !cloudHas() && codeKept()) || null),
+    [mode, setMode] = useState(kept ? "code" : m0 === "code" ? "in" : m0 || "up"),
     [email, setEmail] = useState(kept ? kept.e : ""),
     [pw, setPw] = useState(""),
     [nick, setNick] = useState(""),
@@ -25825,6 +25899,10 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
   useEffect(() => {
     cl.profile && setName(cl.profile.name);
   }, [cl.profile && cl.profile.name]);
+  // (signed in: the code is done with. Should the account go again from here, its form comes, not the field)
+  useEffect(() => {
+    u && setMode("in");
+  }, [u && u.id]);
   // the people blocked, for their list
   useEffect(() => {
     u && !cl.blocked && cloudBlocked().catch(() => {});
@@ -25927,6 +26005,16 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
     document.addEventListener("visibilitychange", f);
     return () => document.removeEventListener("visibilitychange", f);
   }, [!!u, mode, sent]);
+  // signed in, only the session has run out meanwhile: without a connection it cannot be renewed. No form for a new account then
+  const lost = cl.status === "offline" || navigator.onLine === !1;
+  if (!u && cloudKept())
+    return React.createElement(
+      "div",
+      { style: { minHeight: PAGE_H, paddingBottom: 30 } },
+      React.createElement(TopBar, { onBack: r }, title),
+      React.createElement(CloudMsg, { good, bad: bad || (lost ? _T("Keine Verbindung. Bitte pr\xFCfe dein Internet.") : null) }),
+      !lost && cloudBox({ "data-account": "wait", style: { padding: 14 } }, React.createElement("div", { className: "ana-body", style: { fontSize: 14, color: C.inkSoft } }, _T("wird geladen …"))),
+    );
   if (!u && mode === "code")
     return React.createElement(
       "div",
@@ -40892,6 +40980,9 @@ function TourSpots({ at, fresh, onStep: go, onEnd: end, onStart }) {
 }
 // the pages with a round's result; the pages it has earned follow them (notePages). Tests of other things go without those
 const RESULTS = ["result", "examresult", "physresult", "fail"],
+  NOTE_PAGES = ["iced", "flame", "chest", "levelup", "when", "remind"],
+  // u, after those of them that are on show or still to come (v: the page now)
+  notesThen = (v, u) => (v && NOTE_PAGES.includes(v.name) ? { ...v, next: notesThen(v.next, u) } : u),
   TEST_NO_FLAME = () => typeof window < "u" && !!window.__anaTest && !window.__anaFlame,
   // the page of a Serien-Schutz says "yesterday": seen later than that (the app was closed on the result), or with the streak lost since,
   // it would not be true
@@ -40942,6 +41033,8 @@ function AnatomiaApp() {
       if (s && RESULTS.includes(o.name) && !RESULTS.includes(u.name) && !TEST_NO_FLAME()) u = notePages(s, u);
       ((pg.current.y[pgKey] = window.scrollY || 0), (pg.current.from = o.name), u.name === "home" && (u.tab || u.q || u.unlock) && setTab(u.tab || "learn"), go(u));
     },
+    // opened from outside (a tap on a notification or the widget, a link in a mail)
+    goAfter = (u) => go((v) => notesThen(v, u)),
     toTab = (k) => {
       ((pg.current.y[pgKey] = window.scrollY || 0), (pg.current.from = o.name));
       if (k === tab) ((pg.current.again = !0), (area.current[k] = k === "learn" ? { h: area.current.learn.h } : {}), setAgain((n) => n + 1));
@@ -41075,7 +41168,9 @@ function AnatomiaApp() {
     // progress over it
     useEffect(() => {
       const f = (ev) => {
-        if (ev.type === "storage" ? ev.key !== "ana:" + STORAGE_KEY : document.visibilityState === "hidden") return;
+        if (ev.type === "storage" ? ev.key !== "ana:" + STORAGE_KEY && ev.key !== CLOUD_META : document.visibilityState === "hidden") return;
+        // (the question which progress counts: answered over there, it goes here, too)
+        CLOUD.ask && CLOUD.user && ((m) => m.uid === CLOUD.user.id && isObj(m.base))(cloudMeta()) && CLOUD.ask.done("gone");
         try {
           const v = localStorage.getItem("ana:" + STORAGE_KEY);
           if (!v || UNKEPT || v === KEPT) return;
@@ -41097,9 +41192,9 @@ function AnatomiaApp() {
       CLOUD.apply = (f) => r(f);
       const h = location.hash || "";
       /[#&]error_description=/.test(h)
-        ? ((CLOUD.notice = { bad: _T("Der Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir eine neue Mail schicken.") }), go({ name: "account", mode: "in" }))
+        ? (history.replaceState(null, "", location.pathname + location.search), (CLOUD.notice = { bad: _T("Der Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir eine neue Mail schicken.") }), go({ name: "account", mode: "in" }))
         : /[#&]type=signup/.test(h) && ((CLOUD.notice = { good: _T("Deine E-Mail-Adresse ist best\xE4tigt. Willkommen bei Anatomin!") }), go({ name: "account" }));
-      const rec = () => CLOUD.recovery && !CLOUD.recShown && ((CLOUD.recShown = !0), go({ name: "account" }));
+      const rec = () => CLOUD.recovery && !CLOUD.recShown && ((CLOUD.recShown = !0), goAfter({ name: "account" }));
       CLOUD.ls.add(rec);
       cloudHas() && cloudStart().catch(() => {});
       try {
@@ -41110,7 +41205,7 @@ function AnatomiaApp() {
         }
       } catch {}
       const v = () => CLOUD.user && (document.visibilityState === "hidden" || Date.now() - (CLOUD.at || 0) > 6e4) && cloudSync(),
-        on = () => (CLOUD.user && cloudSync(), repFlush());
+        on = () => (CLOUD.user ? cloudSync() : cloudHas() && cloudStart().catch(() => {}), repFlush());
       // reports written offline go out once the app is up
       setTimeout(repFlush, 4e3);
       return (
@@ -41167,14 +41262,15 @@ function AnatomiaApp() {
       window.__anaOpen = (k) => {
         if (k === "account") return cloudGuest() && go({ name: "account", from: "home", mode: "up" });
         const S = REM.s;
-        if (!S || !S.tut || REM_STAY.includes(REM.at)) return;
-        if (k === "versus") return cloudHas() && go({ name: "versus" });
-        if (k === "stats" || k === "plan") return go({ name: k });
+        // (nor in place of the welcome page or the introduction, for who has that still to come)
+        if (!S || REM_STAY.includes(REM.at) || (cloudGuest() ? S.needAccount || (S.needAccount === 0 && !S.tut && syFresh(S)) : !S.tut && syFresh(S))) return;
+        if (k === "versus") return cloudHas() && goAfter({ name: "versus" });
+        if (k === "stats" || k === "plan") return goAfter({ name: k });
         // "Jetzt lernen" on a notification or on the lock screen: straight into the next lesson
         const z = k === "lesson" && nextOf(S);
-        if (z) return go({ name: "learn", lessonId: z.lesson.id });
+        if (z) return goAfter({ name: "learn", lessonId: z.lesson.id });
         const c = k === "review" ? dueCards(S, 10) : [];
-        c.length ? go({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), go({ name: "home" }));
+        c.length ? goAfter({ name: "flash", cards: c, title: _T("F\xE4llige Wiederholungen"), color: C.gold, dark: "#C99A04", back: "home" }) : (setTab(k === "review" ? "practice" : "learn"), goAfter({ name: "home" }));
       };
       // the answers to small questions given in a notification: the XP of the right ones, each day once
       window.__anaMini = (L) => {
@@ -41247,9 +41343,10 @@ function AnatomiaApp() {
       } catch {}
     }, [s && s.theme, s && s.pathSkin, !!s && schemeDark(s)]));
   // a new account (nothing learnt, the tour not seen): the tour, as soon as its progress is agreed with the account; for a
-  // new guest at once. In place of the menu or the account's page, not out of a lesson (begun while there was no connection)
+  // new guest at once. In place of the menu or the account's page, not out of a lesson (begun while there was no connection), nor in place
+  // of the forms on that page: a guest's, and the one for a new password (what it says after that stays, too, until the page is left)
   useLayoutEffect(() => {
-    if (!s || s.tut || !(o.name === "home" || o.name === "account") || TEST_NO_FIRST() || !(cl.user ? cl.met > 1 : s.needAccount === 0 && cloudGuest())) return;
+    if (!s || s.tut || !(o.name === "home" || (o.name === "account" && cl.user && !cl.recovery)) || TEST_NO_FIRST() || !(cl.user ? cl.met > 1 : s.needAccount === 0 && cloudGuest())) return;
     if (syN(s.xp) > 0 || Object.keys(s.best || {}).length) return;
     go({ name: "tut", step: 0 });
   }, [!!s, s && s.tut, s && s.xp, cl.user && cl.user.id, cl.met, o.name]);
@@ -41380,7 +41477,8 @@ function AnatomiaApp() {
     wk && !fn && wk.split(",").forEach((k) => scLoad(chestPics(+k)));
   }, [wk, !!fn]);
   // new on this device and not signed in, or signed out: the app starts with the welcome page (o.gate: from there to an account's form)
-  const gate = !!s && !!s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST(),
+  // (signed out somewhere else, in the middle of a round: it comes after the result, and after what that has earned)
+  const gate = !!s && !!s.needAccount && !cl.user && !cloudHas() && !TEST_NO_FIRST() && ![...REM_STAY, ...RESULTS, ...NOTE_PAGES].includes(o.name),
     // (nothing of it in place of that page: it would take the way to the form away. It comes after signing in, or going on as a guest)
     notes = !!s && !gate && !!(fn || s.levelNote || s.iceNote || s.chestNote),
     // the account may know of lessons on another device on the days missed here (then the Serien-Schutz comes back): its page waits for
@@ -41392,7 +41490,8 @@ function AnatomiaApp() {
     // the background, where they would come and be over unseen: the iPhone lets the app run there for a moment at midnight. schemeTick
     // counts up whenever the app is on screen again)
     // (nor under chests that are being opened over the page: what has come of them waits until they are through)
-    if (!notes || chestQ || document.visibilityState === "hidden" || o.name !== "home" || o.spot != null) return;
+    // (and a new account's code goes first: its field is about to come)
+    if (!notes || chestQ || document.visibilityState === "hidden" || o.name !== "home" || o.spot != null || (!CLOUD_LINK && cloudGuest() && codeKept())) return;
     if (TEST_NO_FLAME()) return void (streakShown(), levelShown(), icedShown(), chestShown());
     if (s.iceNote && iceFresh(s) && iceAsk.current < 2 && cloudHas() && Date.now() - (CLOUD.at || 0) > 6e4 && !/offline|error/.test(CLOUD.status) && navigator.onLine !== !1)
       return void (iceAsk.current || ((iceAsk.current = 1), cloudSync(), setTimeout(() => iceAsk.current && ((iceAsk.current = 2), setSchemeTick((n) => n + 1)), 8e3)));

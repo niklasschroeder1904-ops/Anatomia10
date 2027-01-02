@@ -1,10 +1,11 @@
 // one account on several devices, and what can go wrong on the way to its server (a made-up one, lib.js): the progress arrives there but
 // the answer does not, the app is closed while it sends, two devices learn and open chests without a connection, a joint challenge is
 // collected and the answer gets lost; then an account and a progress that has grown without it, one that was moved by a file or a guest's,
-// and the streak of both; two tabs, also with an answer that comes too late, an account set back from a backup, a browser without room, a
-// file loaded while signed in; an upload that arrives late, three devices, a progress that cannot be read, a new start while signed in.
-// Nothing is counted twice and nothing is lost.
-// node sync.js [answer|closed|joint|two|merge|meet|keep|late|broken]
+// and the streak of both; two tabs, also with an answer that comes too late, both at the same moment or with the same question, an account
+// set back from a backup, a browser without room, a file loaded while signed in; an upload that arrives late, three devices, a progress that
+// cannot be read, a new start while signed in; signing out while it is being agreed, without a connection or without any answer, and who
+// signs in after that. Nothing is counted twice and nothing is lost.
+// node sync.js [answer|closed|joint|two|merge|meet|keep|late|broken|out]
 const { LANGS, GUEST, open, server, start, check, end, pool, shut, ymd, round, press } = require("./lib.js");
 const ui = LANGS[0],
   TODAY = ymd(0),
@@ -64,6 +65,14 @@ const ui = LANGS[0],
   learnt = (q, n) => ({ ...q, coins: q.coins + n, xp: q.xp + n }),
   opens = (q, k) => chestOpen({ ...q, coins: q.coins + 500, xp: q.xp + 500 }, k, q.salt),
   buys = (q, k) => { const x = SHOP.filter((v) => v.price >= 300 && v.win == null)[0]; return chestOpen({ ...q, coins: q.coins - x.price, owned: [...(q.owned || []), x.id] }, k, q.salt); },
+  // the app opened in a second tab beside it
+  beside = async (p) => {
+    const q = await p.ctx.newPage();
+    await q.addInitScript("window.__anaTest = 1");
+    await q.goto(p.url());
+    await q.waitForFunction(() => typeof window.__anaGo === "function" && CLOUD.user, null, { timeout: 30000 });
+    return q;
+  },
   quiet = (p, n) => check(`${n}: no errors`, !p.err.length && !p.forms, p.err.slice(0, 2));
 
 // ---- the upload arrives, its answer does not; then it goes on
@@ -410,6 +419,56 @@ const keep = async (b) => {
     check(`${n}: nor later on`, NUMS.every((k) => z[k] === mid[k] + ({ coins: 30, xp: 100 }[k] || 0)) && nums(z) === nums(srv.row.data) && Object.keys(z.best).length === 3, [nums(mid), nums(z), nums(srv.row.data)]);
     (quiet(p, n), await shut(p));
   }
+  // two tabs at the same moment, after another device has learnt: both hold the same answer, one of them is quicker and brings it in. The
+  // other one does not bring it in a second time
+  {
+    const n = "two tabs at the same moment",
+      srv = account(),
+      p = await device(b, srv),
+      q = await beside(p);
+    (await ready(q), await sync(q));
+    const was = await saved(p);
+    srv.row = { rev: srv.row.rev + 1, data: { ...srv.row.data, xp: srv.row.data.xp + 100, coins: srv.row.data.coins + 10 } };
+    await change(p, learnt, 5);
+    await q.waitForTimeout(300);
+    // (the second tab stands still right before what came goes into its progress)
+    await q.evaluate(() => {
+      const f = CLOUD.apply,
+        on = new Promise((ok) => (window.__on = ok));
+      CLOUD.apply = (g) => ((CLOUD.apply = f), (window.__held = 1), on.then(() => f(g)));
+      cloudSync();
+    });
+    await q.waitForFunction(() => window.__held);
+    await sync(p);
+    await q.evaluate(() => window.__on());
+    await q.waitForTimeout(900);
+    (await sync(q), await sync(p));
+    const z = await saved(p);
+    check(`${n}: what the other device has learnt is added once`, [z.xp - was.xp, z.coins - was.coins, srv.row.data.xp - was.xp].join() === "105,15,105", [nums(was), nums(z), nums(srv.row.data)]);
+    check(`${n}: nor does it ask on and on`, (await q.evaluate(() => [CLOUD.again, CLOUD.busy, CLOUD.tries])).every((v) => !v), await q.evaluate(() => [CLOUD.again, CLOUD.busy, CLOUD.tries]));
+    (quiet(p, n), await shut(p));
+  }
+  // two tabs, and both ask which progress counts: answered in one of them, the question goes in the other one, too. (Answered there as well,
+  // the account's progress came in twice)
+  for (const how of ["merge", "take"]) {
+    const n = `two tabs, the question in both, ${how === "merge" ? "brought together" : "the account's taken"}`,
+      srv = account();
+    srv.row = { rev: 7, data: { ...STATE, xp: 5000, coins: 800, salt: "zz", best: { "gl-ebenen": 1 }, log: { [ymd(3)]: 400 }, lastDay: ymd(3), chests: {} } };
+    const p = await open(b, { ui, state: STATE, net: srv.net, init: srv.login }),
+      q = await beside(p),
+      asks = (t) => t.waitForFunction(() => !!CLOUD.ask, null, { timeout: 15000 }).then(() => !0, () => !1);
+    check(`${n}: asked in both`, (await asks(p)) && (await asks(q)));
+    await q.evaluate((a) => CLOUD.ask.done(a), how);
+    await q.waitForFunction(() => CLOUD.status === "ok" && !CLOUD.busy && !CLOUD.again, null, { timeout: 15000 });
+    const gone = await p.waitForFunction(() => !CLOUD.ask, null, { timeout: 4000 }).then(() => !0, () => !1);
+    check(`${n}: answered in one, it is gone in the other`, gone);
+    gone || (await p.evaluate((a) => CLOUD.ask.done(a), how));
+    (await sync(p), await sync(q));
+    const z = await saved(p),
+      want = how === "merge" ? 6000 : 5000;
+    check(`${n}: counted once, here and in the account`, z.xp === want && srv.row.data.xp === want && z.coins === srv.row.data.coins && z.coins <= 1800, [want, nums(z), nums(srv.row.data)]);
+    (quiet(p, n), await shut(p));
+  }
   // the account's progress is set back, from a backup: what was learnt since is on the device, and comes back to the account. Another
   // device that was quicker has brought its own part back already: then both count
   for (const other of [0, 1]) {
@@ -686,8 +745,149 @@ const broken = async (b) => {
   }
 };
 
+// ---- signing out, a server that does not answer, and two people on one device
+const out = async (b) => {
+  // (the long waits of the app ten times as fast)
+  const fast = "; { const T = window.setTimeout; window.setTimeout = (f, ms, ...a) => T(f, ms >= 5e3 ? ms / 10 : ms, ...a); }",
+    dead = () => {
+      const srv = account(),
+        L = { no: !1, hold: null };
+      L.srv = srv;
+      L.net = async (r) => {
+        const q = r.request(),
+          up = q.method() === "PATCH" && /\/progress$/.test(new URL(q.url()).pathname);
+        if (L.no && q.method() !== "OPTIONS") return new Promise(() => {});
+        if (up && L.hold) await L.hold;
+        return srv.net(r).catch(() => {});
+      };
+      return L;
+    },
+    // signs out; whether that came to an end within this time
+    leave = (p, ms) => Promise.race([p.evaluate(() => cloudSignOut().then(() => !0)), new Promise((f) => setTimeout(() => f(!1), ms))]),
+    left = (p) => p.evaluate(() => [!!CLOUD.user, localStorage.getItem("anatomia-auth")].join());
+  // the last lesson is done while the one before is still on its way, then at once "Abmelden"
+  {
+    const n = "signed out while it is being agreed",
+      L = dead(),
+      p = await device(b, L.srv, L);
+    let go = null;
+    L.hold = new Promise((ok) => (go = ok));
+    await change(p, learnt, 50);
+    await p.evaluate(() => void cloudSync());
+    await p.waitForFunction(() => CLOUD.busy && JSON.parse(localStorage.getItem("anatomia-sync")).sent, null, { timeout: 9000 });
+    await change(p, learnt, 100);
+    const end = leave(p, 15000);
+    await p.waitForTimeout(500);
+    (go(), (L.hold = null));
+    check(`${n}: signed out`, (await end) && (await left(p)) === "false,", await left(p));
+    check(`${n}: the last lesson is in the account`, [L.srv.row.data.xp, (await saved(p)).xp].join() === "1150,1150", [nums(L.srv.row.data), nums(await saved(p))]);
+    (quiet(p, n), await shut(p));
+  }
+  // in a dead spot nothing is answered any more: signed out all the same, and what could not be sent goes the next time
+  {
+    const n = "signed out without any answer",
+      L = dead(),
+      p = await device(b, L.srv, L, { init: L.srv.login + fast });
+    await change(p, learnt, 100);
+    L.no = !0;
+    check(`${n}: it comes to an end`, await leave(p, 9000));
+    check(`${n}: signed out, and it stays so`, (await left(p)) === "false,", await left(p));
+    check(`${n}: nothing of it is left running`, (await p.evaluate(() => [!!CLOUD.busy, cloudRun.size, CLOUD.status].join())) === "false,0,off", await p.evaluate(() => [!!CLOUD.busy, CLOUD.status]));
+    check(`${n}: the progress is still on the device`, (await saved(p)).xp === 1100 && L.srv.row.data.xp === 1000, [(await saved(p)).xp, L.srv.row.data.xp]);
+    L.no = !1;
+    await p.home();
+    (await ready(p), await sync(p));
+    check(`${n}: signed in again, it goes to the account`, [(await saved(p)).xp, L.srv.row.data.xp].join() === "1100,1100", [(await saved(p)).xp, L.srv.row.data.xp]);
+    (quiet(p, n), await shut(p));
+  }
+  // the session has run out and there is no connection to renew it: the library would keep it, and the account would be back at the next start
+  {
+    const n = "signed out with a run-out session, no connection",
+      srv = account(),
+      L = line(srv),
+      p = await device(b, srv, L, { init: srv.login + fast });
+    L.off = !0;
+    await p.evaluate(() => {
+      const a = JSON.parse(localStorage.getItem("anatomia-auth"));
+      localStorage.setItem("anatomia-auth", JSON.stringify({ ...a, expires_at: Math.round(Date.now() / 1000) - 60, expires_in: 0 }));
+    });
+    check(`${n}: it comes to an end`, await leave(p, 9000));
+    check(`${n}: signed out, and it stays so`, (await left(p)) === "false,", await left(p));
+    await shut(p);
+  }
+  // no answer to the very first question: the menu comes after a while, and the progress when there is an answer
+  {
+    const n = "a new device, no answer",
+      L = dead(),
+      a = await device(b, L.srv, L);
+    await change(a, learnt, 500);
+    (await sync(a), await shut(a));
+    L.no = !0;
+    const p = await open(b, { ui, state: null, net: L.net, init: L.srv.login + fast + "; window.__anaFirst = 1" }),
+      menu = () => p.evaluate(() => !!document.querySelector('[data-tabbar]:not([data-tabbar="off"])'));
+    await p.waitForFunction(() => CLOUD.user, null, { timeout: 15000 });
+    check(`${n}: it waits for the progress at first`, !(await menu()));
+    await p.waitForFunction(() => document.querySelector('[data-tabbar]:not([data-tabbar="off"])'), null, { timeout: 5000 }).catch(() => {});
+    check(`${n}: then the menu, without an end to the waiting`, await menu(), await p.evaluate(() => [CLOUD.met, CLOUD.status, document.body.innerText.slice(0, 80)]));
+    L.no = !1;
+    // (the question without an answer is given up after a minute, here six seconds)
+    await p.waitForFunction(() => !CLOUD.busy, null, { timeout: 9000 }).catch(() => {});
+    await sync(p, !1);
+    check(`${n}: and the progress once there is an answer`, ((await saved(p)) || {}).xp === 1500, [nums((await saved(p)) || {}), await p.evaluate(() => [CLOUD.busy, CLOUD.status])]);
+    (quiet(p, n), await shut(p));
+  }
+  // the account's name and friend code did not come at the start: they are asked for again, not only at the next start
+  {
+    const n = "the name did not come at the start",
+      srv = account();
+    let fail = !0;
+    const net = (r) => (fail && /\/profiles$/.test(new URL(r.request().url()).pathname) && r.request().method() === "GET" ? r.abort() : srv.net(r)),
+      p = await open(b, { ui, state: STATE, net, init: srv.login + "; { const now = Date.now; Date.now = () => now() + (window.__later || 0); }" });
+    await p.waitForFunction(() => (CLOUD.ask && CLOUD.ask.done("take"), CLOUD.status === "ok"), null, { timeout: 30000 });
+    // (the library itself asks four times, with a rest in between)
+    await p.waitForTimeout(8000);
+    check(`${n}: it is missing`, !(await p.evaluate(() => CLOUD.profile)));
+    fail = !1;
+    await p.evaluate(() => (window.__later = 2e4));
+    await change(p, learnt, 5);
+    await sync(p);
+    check(`${n}: it is there after the next time`, (await p.waitForFunction(() => CLOUD.profile && CLOUD.profile.friend_code, null, { timeout: 5000 }).then((h) => h.jsonValue(), () => "")) === "ABCD2345");
+    (quiet(p, n), await shut(p));
+  }
+  // two people, one device: what the first one's friends page still waited for does not show up for the second one
+  {
+    const n = "another person signs in",
+      srv = account(),
+      late = [],
+      HERS = { leaderboard: [{ id: "x", name: "Freundin der Ersten", me: !1, look: null, streak: 1, xp: 9000, week_xp: 950 }], friend_requests: { in: [{ id: "x", name: "Freundin der Ersten", at: ymd(0) }], out: [] } },
+      net = async (r) => {
+        const fn = (new URL(r.request().url()).pathname.match(/\/rpc\/(\w+)$/) || [])[1];
+        if (r.request().method() === "OPTIONS" || !HERS[fn] || late.done) return srv.net(r);
+        await new Promise((f) => late.push(f));
+        return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(HERS[fn]) }).catch(() => {});
+      },
+      p = await device(b, srv, { net }),
+      names = () => p.evaluate(() => JSON.stringify([CLOUD.board, CLOUD.reqs]));
+    await p.evaluate(() => void [cloudBoard(!0), cloudRequests(!0)].forEach((v) => v.catch(() => {})));
+    await p.waitForTimeout(600);
+    // (signed out by the server or in another tab: what is on its way is not stopped then)
+    late.done = !0;
+    await p.evaluate(() => {
+      const u = CLOUD.user;
+      (cloudSet({ user: null, board: null, reqs: null }), cloudSet({ user: { ...u, id: "00000000-0000-4000-8000-000000000002" } }));
+      [cloudBoard(!0), cloudRequests(!0)].forEach((v) => v.catch(() => {}));
+    });
+    await p.waitForFunction(() => CLOUD.board && CLOUD.reqs, null, { timeout: 9000 });
+    const own = await names();
+    late.forEach((f) => f());
+    await p.waitForTimeout(600);
+    check(`${n}: sees the own friends, not those of the one before`, late.length > 1 && own.includes("Lernfreund") && (await names()) === own, [late.length, own.slice(0, 200), (await names()).slice(0, 200)]);
+    await shut(p);
+  }
+};
+
 (async () => {
-  const T = { answer: answers, closed, joint, two, merge, meet, keep, late, broken };
+  const T = { answer: answers, closed, joint, two, merge, meet, keep, late, broken, out };
   for (const k of process.argv[2] ? [process.argv[2]] : Object.keys(T)) {
     const b = await start();
     await T[k](b);

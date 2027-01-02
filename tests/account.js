@@ -1,6 +1,7 @@
 // a new account and the code from its mail: the field for it is there with the tap on "Konto anlegen", the code is checked as soon as
-// it is complete, and then one is signed in. The server is played here: no mail goes out. node account.js     PIC=folder: pictures
-const { LANGS, open, start, check, end, pool, look, ymd } = require("./lib.js");
+// it is complete, and then one is signed in. Then the other ways in and out: the links of the mails, pages that wait to be shown, taps on
+// notifications, a session that ends or has run out. The server is played here: no mail goes out. node account.js     PIC=folder: pictures
+const { LANGS, GUEST, D, open, start, check, end, pool, look, ymd, now, answer, press } = require("./lib.js");
 const MAIL = "lisa.beispiel@example.org",
   PW = "geheim-123",
   CODE = "482913",
@@ -8,7 +9,7 @@ const MAIL = "lisa.beispiel@example.org",
   b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // the server of the accounts: what it was asked (log), and how it stands (o: code, confirmed, old: the account was there before, down: the
-// paths that fail, ...)
+// paths that fail, row: the account's progress, null for none yet, ...)
 function server(o = {}) {
   const S = { code: CODE, confirmed: !1, log: [], pw: PW, ...o },
     now = () => new Date().toISOString(),
@@ -30,19 +31,28 @@ function server(o = {}) {
       return { access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: ID, exp: t, aud: "authenticated", role: "authenticated" })}.x`, token_type: "bearer", expires_in: 3600, expires_at: t, refresh_token: "r", user: user() };
     },
     bad = (status, error_code, msg) => [status, { code: status, error_code, msg }],
-    answer = (path, method, body, q) => {
+    answer = (path, method, body, q, rev) => {
       if (path === "/auth/v1/signup") return S.soon ? bad(429, "over_email_send_rate_limit", `For security purposes, you can only request this after ${S.soon} seconds.`) : [200, user()];
       if (path === "/auth/v1/verify") return body.token === S.code && body.email === MAIL ? [200, session()] : bad(403, "otp_expired", "Token has expired or is invalid");
       if (path === "/auth/v1/resend") return S.soon ? bad(429, "over_email_send_rate_limit", `For security purposes, you can only request this after ${S.soon} seconds.`) : [200, {}];
+      if (path === "/auth/v1/token" && body.refresh_token) return [200, session()];
       if (path === "/auth/v1/token") return body.password !== S.pw ? bad(400, "invalid_credentials", "Invalid login credentials") : S.confirmed ? [200, session()] : bad(400, "email_not_confirmed", "Email not confirmed");
       if (path === "/auth/v1/user") return [200, user()];
       if (path === "/rest/v1/profiles") {
         const p = { name: (body && body.name) || "Lisa", friend_code: "ABCD1234", public: !1, public_at: null, grp: null };
         return [200, /object/.test(q.accept || "") ? p : [p]];
       }
+      // (written only on top of the version the page knows)
+      if (path === "/rest/v1/progress" && "row" in S) {
+        if (method === "GET") return [200, S.row ? [S.row] : []];
+        if (method === "PATCH" && (!S.row || rev !== "eq." + S.row.rev)) return [200, []];
+        return ((S.row = { rev: (S.row ? S.row.rev : 0) + 1, data: body.data }), [200, [{ rev: S.row.rev }]]);
+      }
       return [200, []];
     };
   S.session = session;
+  // the address one of its mails leads to: its link is opened (kind: signup, recovery)
+  S.link = (kind) => ((t) => `#access_token=${t.access_token}&expires_in=3600&expires_at=${t.expires_at}&refresh_token=r&token_type=bearer&type=${kind}`)(session());
   S.asked = (p) => S.log.filter((x) => x.path === p);
   S.net = async (r) => {
     const u = new URL(r.request().url()),
@@ -56,7 +66,7 @@ function server(o = {}) {
     } catch {}
     S.log.push({ path: u.pathname, method, body });
     await wait(S.slow || 60);
-    const [status, json] = S.down && S.down.test(u.pathname) ? [500, { code: "57014", message: "canceling statement due to statement timeout" }] : answer(u.pathname, method, body, r.request().headers());
+    const [status, json] = S.down && S.down.test(u.pathname) ? [500, { code: "57014", message: "canceling statement due to statement timeout" }] : answer(u.pathname, method, body, r.request().headers(), u.searchParams.get("rev"));
     await r.fulfill({ status, headers: head, contentType: "application/json", body: JSON.stringify(json) }).catch(() => {});
   };
   return S;
@@ -359,7 +369,7 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
       "a chest": ["chest", { lastDay: ymd(1), chests: { [chest]: 0 }, chestNote: [chest], log: days(1, 2, 3) }],
     },
     away = (S, more, init) =>
-      open(b, { net: S.net, state: { needAccount: 1, tut: 1, level: "alle", xp: 1234, coins: 300, streak: 3, bestStreak: 9, ...more }, init: init || (() => (window.__anaFirst = window.__anaFlame = 1)), arg: MAIL }),
+      open(b, { net: S.net, state: { needAccount: 1, tut: 1, level: "alle", xp: 1234, coins: 300, streak: 3, bestStreak: 9, ...more }, init: init || (() => (window.__anaFirst = window.__anaFlame = 1)), arg: typeof init === "string" ? void 0 : MAIL }),
     shown = (p) => p.waitForSelector("[data-scene]", { timeout: 15000 }).then((e) => e.getAttribute("data-scene"), () => "");
   Object.entries(AWAY).forEach(([what, [id, more]]) =>
     way(`${what} waits, signing in`, async () => {
@@ -454,6 +464,293 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
     check("the account's progress comes later: a lesson goes on", !(await p.$("[data-tut]")) && (await p.evaluate(() => CLOUD.met)) === 2, await p.evaluate(() => [CLOUD.met, CLOUD.status]));
     await p.go({ name: "home", tab: "learn" });
     check("the account's progress comes later: the introduction in place of the menu", !!(await p.$("[data-tut]")));
+    await p.ctx.close();
+  });
+  // ---- a guest who has done the introduction (a figure, a plan, bought something with the present) makes an account, and taps the link in the
+  // mail instead of typing the code: it opens in the browser, which is a new device with nothing in it
+  const INTRO = { needAccount: 0, guest: { d: D }, tut: 1, tutGift: 150, figOk: 1, coins: 30, xp: 0, freezes: 1, iceGift: 1, level: "alle", avBody: "w", avSkin: "s5", owned: ["av-top-red"], plan: { ex: ymd(-60) }, remindAsk: 1 },
+    first = () => (window.__anaFirst = window.__anaFlame = 1),
+    // an address that is there only at the first start, as after a tap on a link
+    byLink = (h) => `window.__anaFirst = window.__anaFlame = 1; sessionStorage.getItem("__link") || (sessionStorage.setItem("__link", "1"), history.replaceState(null, "", location.pathname + ${JSON.stringify(h)}))`,
+    saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("ana:anatomia-v1") || "{}")),
+    gifts = (s) => [s.coins, s.freezes, s.tutGift, !!s.iceGift, s.avBody, (s.owned || []).join("+"), !!(s.plan && s.plan.ex)].join(),
+    agreed = (p) => p.waitForFunction(() => CLOUD.user && CLOUD.met > 1 && !CLOUD.busy && !CLOUD.again, null, { timeout: 15000 }).then(() => !0, () => !1),
+    at = (p) => p.evaluate(() => (document.querySelector("[data-welcome]") ? "welcome" : document.querySelector("[data-code-step]") ? "code" : document.querySelector("[data-tut]") ? "introduction" : document.querySelector("[data-scene]") ? "waiting page" : REM.at)),
+    // the page one is on once it is this one, or what there is instead after eight seconds; what it says, in the same way
+    till = async (p, want, f = at) => {
+      for (let i = 0; i < 40 && JSON.stringify(await f(p)) !== JSON.stringify(want); i++) await p.waitForTimeout(200);
+      return f(p);
+    },
+    says = async (p, text, how = "good") => ((await till(p, [how, text], msg)) || [])[1] === text,
+    // the arrow back
+    back = (p) => p.evaluate(() => ([...document.querySelectorAll("button")].find((x) => /^Zurück/.test(x.getAttribute("aria-label") || "")).click(), new Promise((f) => setTimeout(f, 500)))),
+    // a page that waited to be seen is left (a tap jumps to its end, the next one goes on)
+    past = async (p) => {
+      for (let i = 0; i < 25 && (await p.$("[data-scene]")); i++) {
+        await p.evaluate(() => (document.querySelector("[data-scene-go]") || document.body).click());
+        await p.waitForTimeout(350);
+      }
+    };
+  way("the introduction as a guest, then the link", async () => {
+    const n = "a guest after the introduction, the link in the mail",
+      S = server({ row: null }),
+      p = await form(b, S, { state: INTRO, init: first });
+    await p.click("[data-account-submit]");
+    await sent(p);
+    S.confirmed = !0;
+    const w = await open(b, { state: null, net: S.net, init: byLink(S.link("signup")) });
+    check(`${n}: the browser signs in, with nothing in the account yet`, (await agreed(w)) && S.row && !S.row.data.tut && !S.row.data.coins, S.row);
+    await w.ctx.close();
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    check(`${n}: back in the app one is signed in`, (await inside(p)) && (await agreed(p)), await msg(p));
+    const want = "30,1,150,true,w,av-top-red,true";
+    check(`${n}: figure, plan, what was bought and the presents are still there`, gifts(await saved(p)) === want && gifts(S.row.data) === want, [gifts(await saved(p)), gifts(S.row.data)]);
+    check(`${n}: no second introduction`, (await at(p)) === "account", await at(p));
+    await p.ctx.close();
+  });
+  way("the introduction on both sides", async () => {
+    // the introduction was gone through in the browser, too: its present counts once
+    const there = { xp: 0, coins: 150, tut: 1, tutGift: 150, freezes: 1, iceGift: 1, level: "alle", avBody: "m" },
+      S = server({ confirmed: !0, row: { rev: 2, data: there } }),
+      p = await open(b, { state: INTRO, net: S.net, init: first });
+    await p.go({ name: "account", from: "home", mode: "in" });
+    await p.fill('input[name="email"]', MAIL);
+    await p.fill('input[name="password"]', PW);
+    await p.click("[data-account-submit]");
+    check("the introduction on both sides: signed in", await agreed(p), await msg(p));
+    const s = await saved(p);
+    check("the introduction on both sides: the presents count once", [s.coins, s.freezes, S.row.data.coins, S.row.data.freezes].join() === "30,1,30,1" && (s.owned || []).includes("av-top-red"), [gifts(s), gifts(S.row.data)]);
+    await p.ctx.close();
+    // and a new device takes what was chosen there
+    const X = server({ confirmed: !0, row: { rev: 2, data: there } }),
+      q = await open(b, { state: null, net: X.net, init: first });
+    await q.click('[data-welcome="in"]');
+    await q.fill('input[name="email"]', MAIL);
+    await q.fill('input[name="password"]', PW);
+    await q.click("[data-account-submit]");
+    await agreed(q);
+    const there2 = await till(q, "home"),
+      z = await saved(q);
+    check("the introduction only in the account: a new device takes it, figure and presents", [z.coins, z.freezes, z.avBody, z.tut].join() === "150,1,m,1" && there2 === "home", [gifts(z), there2]);
+    await q.ctx.close();
+  });
+  // ---- the links of the other mails
+  way("a new password", async () => {
+    const n = "a new password, nothing learnt yet",
+      S = server({ confirmed: !0, row: { rev: 1, data: {} } }),
+      p = await open(b, { state: null, net: S.net, init: byLink(S.link("recovery")) });
+    await p.waitForSelector("[data-new-pw]", { timeout: 9000 }).catch(() => {});
+    await agreed(p);
+    await p.waitForTimeout(700);
+    check(`${n}: the form for it stays`, !!(await p.$("[data-new-pw]")) && (await at(p)) === "account", await at(p));
+    await p.fill("[data-new-pw] input", "ganz-neu-123").catch(() => {});
+    await press(p, "Passwort speichern");
+    const NEW = "Dein neues Passwort ist gespeichert.";
+    await says(p, NEW);
+    await p.waitForTimeout(700);
+    check(`${n}: it is saved, and says so`, (((S.asked("/auth/v1/user").find((x) => x.method === "PUT") || {}).body || {}).password || "") === "ganz-neu-123" && (await says(p, NEW)), [await msg(p), await at(p)]);
+    await back(p);
+    await p.go({ name: "home", tab: "learn" });
+    check(`${n}: the introduction comes after that`, (await till(p, "introduction")) === "introduction", await at(p));
+    await p.ctx.close();
+  });
+  way("a new password, and a page waits", async () => {
+    const n = "a new password while a new level waits to be shown",
+      S = server({ confirmed: !0 }),
+      p = await away(S, AWAY["a new level"][1], byLink(S.link("recovery")));
+    check(`${n}: the page comes`, (await shown(p)).startsWith("level"));
+    await p.waitForFunction(() => CLOUD.recovery, null, { timeout: 9000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    check(`${n}: it stays`, !!(await p.$("[data-scene]")), await at(p));
+    await past(p);
+    check(`${n}: then the form`, !!(await p.waitForSelector("[data-new-pw]", { timeout: 5000 }).catch(() => null)), await at(p));
+    await p.ctx.close();
+  });
+  way("a used-up link, nobody signed in", async () => {
+    const n = "a used-up link, nobody signed in",
+      S = server({ confirmed: !0 }),
+      p = await open(b, { state: null, net: S.net, init: byLink("#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired") });
+    await p.waitForSelector('[data-cloud-msg="bad"]', { timeout: 9000 }).catch(() => {});
+    check(`${n}: says so, above the form for signing in`, /abgelaufen/.test(((await msg(p)) || [])[1]) && !!(await p.$('[data-account-form="in"]')), await msg(p));
+    await back(p);
+    check(`${n}: the arrow leads to the welcome page`, (await till(p, "welcome")) === "welcome", [await at(p), await p.evaluate(() => location.hash)]);
+    await p.home();
+    check(`${n}: the next start is an ordinary one`, (await till(p, "welcome")) === "welcome" && !(await p.$("[data-cloud-msg]")), await at(p));
+    await p.ctx.close();
+  });
+  // ---- taps on a notification or the widget (the iPhone app calls __anaOpen a moment after the start)
+  way("a notification while a page waits", async () => {
+    const n = "a tap on a notification, a Serien-Schutz was used",
+      p = await away(server(), { needAccount: 0, guest: GUEST.guest, ...AWAY["a Serien-Schutz"][1] });
+    await shown(p);
+    await p.evaluate(() => window.__anaOpen("lesson"));
+    await p.waitForTimeout(900);
+    check(`${n}: its page is not taken away`, (await at(p)) === "waiting page", await at(p));
+    await past(p);
+    check(`${n}: then comes what the notification leads to`, (await till(p, "learn")) === "learn", await at(p));
+    await p.ctx.close();
+  });
+  way("a notification, who it opens something for", async () => {
+    const OLD = { ...GUEST, tut: void 0, remindAsk: 1 },
+      to = async (what, state, k, want, more) => {
+        const p = await open(b, { state, net: server().net, init: first });
+        await p.waitForTimeout(500);
+        await p.evaluate((x) => window.__anaOpen(x), k);
+        await p.waitForTimeout(400);
+        check(`a tap on a notification (${k}), ${what}: ${want}`, (await till(p, want)) === want, await at(p));
+        await p.ctx.close();
+      };
+    await to("learnt with a version before the introduction", OLD, "stats", "stats");
+    await to("learnt with a version before the introduction", OLD, "lesson", "learn");
+    await to("the introduction still to come", { needAccount: 0, guest: { d: D }, xp: 0, coins: 0, freezes: 1, iceGift: 1, level: "alle" }, "stats", "introduction");
+    await to("signed out", { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 }, "lesson", "welcome");
+  });
+  way("a notification while the code is waited for", async () => {
+    const n = "a tap on a notification while a code is waited for",
+      S = server(),
+      p = await form(b, S, { init: first });
+    await p.click("[data-account-submit]");
+    await sent(p);
+    await p.evaluate(() => window.__anaOpen("stats"));
+    check(`${n}: it opens`, (await till(p, "stats")) === "stats", await at(p));
+    await p.go({ name: "account" });
+    const field = await sent(p).then(() => !0, () => !1);
+    check(`${n}: the account's page has the field for the code again`, field && (await p.textContent("[data-code-step]")).includes(MAIL), await at(p));
+    field && (await p.fill("[data-code]", CODE));
+    check(`${n}: and it still signs in`, await inside(p), await msg(p));
+    await p.ctx.close();
+  });
+  way("a page waits for a guest, and the code", async () => {
+    const S = server(),
+      p = await away(S, { needAccount: 0, guest: GUEST.guest, ...AWAY["a new level"][1] }, (m) => {
+        window.__anaFirst = window.__anaFlame = 1;
+        sessionStorage.getItem("__code") || (sessionStorage.setItem("__code", 1), localStorage.setItem("anatomia-code", JSON.stringify({ e: m, t: Date.now() - 2 * 6e4 })));
+      });
+    check("a guest's new account waits for its code, and a page to be shown: the field for the code", !!(await sent(p).then(() => !0, () => !1)));
+    check("a guest's new account waits for its code, and a page to be shown: that is still to come", (await saved(p)).levelNote === 5, (await saved(p)).levelNote);
+    await p.fill("[data-code]", CODE);
+    await inside(p);
+    await p.go({ name: "home", tab: "learn" });
+    check("a guest's new account waits for its code, and a page to be shown: it comes then", (await shown(p)).startsWith("level"));
+    await p.ctx.close();
+  });
+  way("an invitation before the introduction", async () => {
+    const p = await open(b, { state: { needAccount: 0, guest: { d: D }, xp: 0, coins: 0, freezes: 1, iceGift: 1, level: "alle" }, net: server().net, init: first, stay: 1 });
+    await p.home("?freund=ABCD2345");
+    await p.click('[data-friends-login="up"]');
+    await p.waitForSelector('[data-account-form="up"]', { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    check("a friend's invitation before the introduction: the button opens the form", !!(await p.$('[data-account-form="up"]')) && (await at(p)) === "account", await at(p));
+    await p.ctx.close();
+  });
+  // ---- the library of the accounts did not come when the form was opened (a moment without a connection)
+  ["up", "in"].forEach((how) =>
+    way(`the library late, ${how}`, async () => {
+      const n = `no connection when the form was opened, then ${how === "up" ? "a new account" : "signing in"}`,
+        S = server({ confirmed: how === "in" }),
+        p = await open(b, { state: null, net: S.net, init: first, stay: 1 });
+      let gone = !0;
+      await p.ctx.route(/\/supabase\.js/, (r) => (gone ? r.abort() : r.continue()));
+      await p.home();
+      await p.click(`[data-welcome="${how}"]`);
+      await p.waitForSelector('[data-cloud-msg="bad"]', { timeout: 5000 });
+      gone = !1;
+      how === "up" && (await p.fill('input[name="nickname"]', "Lisa"));
+      await p.fill('input[name="email"]', MAIL);
+      await p.fill('input[name="password"]', PW);
+      await p.click("[data-account-submit]");
+      how === "up" && (await sent(p), await p.fill("[data-code]", CODE));
+      check(`${n}: signed in`, await inside(p), [await msg(p), await at(p)]);
+      check(`${n}: and on to the introduction`, !!(await p.waitForSelector("[data-tut]", { timeout: 8000 }).catch(() => null)), await at(p));
+      await p.ctx.close();
+    }),
+  );
+  // ---- the account deleted: where its page goes with it, the next one says so
+  way("deleted right after it was made", async () => {
+    const S = server(),
+      p = await form(b, S);
+    p.on("dialog", (d) => d.accept());
+    await p.click("[data-account-submit]");
+    await sent(p);
+    await p.fill("[data-code]", CODE);
+    await inside(p);
+    await p.click('[data-delete-account="1"]');
+    await p.waitForFunction(() => !CLOUD.user, null, { timeout: 8000 });
+    check("an account deleted right after it was made: says so, and asks for no code", (await says(p, "Dein Konto ist gelöscht.")) && !(await p.$("[data-code-step]")), [await msg(p), await at(p)]);
+    await p.ctx.close();
+  });
+  way("deleted in the settings", async () => {
+    const S = server({ confirmed: !0 }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1 }, net: S.net, init: byLink(S.link("signup")) });
+    p.on("dialog", (d) => d.accept());
+    await agreed(p);
+    await p.go({ name: "settings" });
+    await p.click('[data-delete-account="settings"]');
+    await p.waitForFunction(() => !CLOUD.user, null, { timeout: 8000 });
+    check("an account deleted in the settings: the welcome page says so", (await till(p, "welcome")) === "welcome" && (await says(p, "Dein Konto ist gelöscht.")), [await msg(p), await at(p)]);
+    const r = await p.evaluate(look);
+    check("an account deleted in the settings: nothing cut off", !r.cut.length && r.over <= 0, r);
+    await p.click('[data-welcome="guest"]');
+    await p.go({ name: "account" });
+    check("an account deleted in the settings: said once", !(await msg(p)), await msg(p));
+    await p.ctx.close();
+  });
+  // ---- signed out in another tab in the middle of a round: it goes on to its end, then the welcome page comes
+  way("signed out in the middle of a round", async () => {
+    const n = "signed out in another tab in the middle of a round",
+      S = server({ confirmed: !0 }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1, autoSay: !1 }, net: S.net, init: byLink(S.link("signup")) });
+    await agreed(p);
+    await p.evaluate(() => window.__anaQuiz("gl-lage"));
+    await p.waitForFunction(now, null, { timeout: 8000 });
+    const q = await p.ctx.newPage();
+    await q.addInitScript("window.__anaTest = 1");
+    await q.goto(p.url());
+    await q.waitForFunction(() => typeof window.__anaGo === "function" && CLOUD.user, null, { timeout: 20000 });
+    await q.evaluate(() => cloudSignOut());
+    await p.waitForFunction(() => !CLOUD.user, null, { timeout: 9000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    check(`${n}: the questions stay`, !(await p.evaluate(() => CLOUD.user)) && !!(await p.evaluate(now)) && (await at(p)) === "quiz", await at(p));
+    for (let i = 0, x; i < 90 && (x = await p.evaluate(now)); i++) {
+      if (!(await press(p, "Weiter", "Fertig", "Ergebnis ansehen"))) await answer(p, x, !0);
+      await p.waitForTimeout(110);
+    }
+    check(`${n}: its result is shown`, (await till(p, "result")) === "result", await at(p));
+    await p.waitForTimeout(600);
+    await press(p, "Zur Übersicht", "Weiter");
+    await p.waitForTimeout(700);
+    await past(p);
+    const home = await till(p, "welcome");
+    check(`${n}: then the welcome page`, home === "welcome", home);
+    home === "welcome" && (await p.click('[data-welcome="in"]'));
+    check(`${n}: the first tap there opens the form`, !!(await p.waitForSelector('[data-account-form="in"]', { timeout: 3000 }).catch(() => null)), await at(p));
+    await p.ctx.close();
+  });
+  // ---- signed in, but the session has run out since, and there is no connection to renew it
+  way("a run-out session, no connection", async () => {
+    const n = "started without a connection, the session has run out",
+      S = server({ confirmed: !0 }),
+      t = { ...S.session(), expires_at: Math.floor(Date.now() / 1e3) - 60, expires_in: 0 };
+    S.off = !0;
+    const p = await open(b, {
+        state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 },
+        net: S.net,
+        init: (x) => {
+          window.__anaFirst = window.__anaFlame = 1;
+          window.__off = !0;
+          Object.defineProperty(navigator, "onLine", { get: () => !window.__off });
+          localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", x);
+        },
+        arg: JSON.stringify(t),
+      });
+    check(`${n}: the menu, as always`, (await till(p, "home")) === "home", await at(p));
+    await p.go({ name: "settings" });
+    check(`${n}: the settings name the account`, (await p.textContent("[data-account-card]")).includes("Dein Konto") && !!(await p.$('[data-account-card="off"]')), await p.textContent("[data-account-card]"));
+    await p.go({ name: "account" });
+    check(`${n}: the account's page says that there is no connection, without a form for another one`, (await says(p, "Keine Verbindung. Bitte prüfe dein Internet.", "bad")) && !(await p.$("[data-account-form]")), await msg(p));
+    S.off = !1;
+    await p.evaluate(() => ((window.__off = !1), window.dispatchEvent(new Event("online")), document.dispatchEvent(new Event("visibilitychange"))));
+    check(`${n}: signed in again by itself once it is back`, !!(await p.waitForSelector('[data-account="in"]', { timeout: 20000 }).catch(() => null)), [await msg(p), await p.evaluate(() => [!!CLOUD.user, CLOUD.status])]);
     await p.ctx.close();
   });
   way("dark", async () => {
