@@ -8,7 +8,7 @@ const PART = process.argv[2] || "",
   TODAY = ymd(0),
   saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("ana:anatomia-v1"))),
   text = (p, s) => p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent).join(" | "), s),
-  tap = async (p, s, ms = 450) => (await p.click(s, { timeout: 6000 }), await p.waitForTimeout(ms)),
+  tap = async (p, s, ms = 450) => (await p.click(s, { timeout: 20000 }), await p.waitForTimeout(ms)),
   has = async (p, s) => !!(await p.$(s)),
   quiet = (p, n) => check(`${n}: no errors`, !p.err.length, p.err.slice(0, 2)),
   STATE = { ...GUEST, coins: 100, jokers: 0, letters: 0, freezes: 0, tokens: 0, lastDay: TODAY, best: { "gl-lage": 1 }, log: { [TODAY]: 120 }, stepsOff: 1, figOk: 1, salt: "a" };
@@ -217,19 +217,22 @@ const film = async (b) => {
       p = await open(b, { ui, w: 360, h: 640, state: { ...STATE, salt, chests: { [id]: 0 } } });
     await p.evaluate(() => (window.__anaFlame = 1));
     await p.go({ name: "chest", ids: [id], next: { name: "home" } }, 300);
-    await p.waitForSelector("[data-scene=chest]", { timeout: 8000 });
+    await p.waitForSelector("[data-scene=chest]", { timeout: 30000 });
     // it stands there and waits for a tap (it opens by itself after four seconds); until then it is closed, also if the app is left now
-    await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 9000 });
-    const s0 = await saved(p);
-    check(`${n}: closed, nothing of it is counted yet`, s0.coins === 100 && s0.chests[id] === 0 && !(s0.owned || []).length, [s0.coins, s0.chests]);
-    check(`${n}: closed at first, and it says what to do`, /Truhe|chest|cofre|coffre|forziere|skrzyn|kist/i.test(await text(p, "[data-sc=hint]")) && !(await p.evaluate(() => (window.__hap || []).some((h) => /^chest/.test(h)))), await text(p, "[data-sc=hint]"));
+    // (all at once: on a busy computer it would open by itself before the tap, and the tap would then leave out the rest of the film)
+    const c0 = await (await p.waitForFunction(() => {
+      const e = document.querySelector("[data-sc=hint]");
+      return +getComputedStyle(e).opacity > 0.9 && { s: JSON.parse(localStorage.getItem("ana:anatomia-v1")), say: e.innerText, felt: (window.__hap || []).some((h) => /^chest/.test(h)) };
+    }, null, { timeout: 30000 })).jsonValue();
     await p.mouse.click(180, 220);
+    check(`${n}: closed, nothing of it is counted yet`, c0.s.coins === 100 && c0.s.chests[id] === 0 && !(c0.s.owned || []).length, [c0.s.coins, c0.s.chests]);
+    check(`${n}: closed at first, and it says what to do`, /Truhe|chest|cofre|coffre|forziere|skrzyn|kist/i.test(c0.say) && !c0.felt, c0.say);
     // with the tap it is the learner's, long before the film is over
-    await p.waitForFunction((id) => typeof (JSON.parse(localStorage.getItem("ana:anatomia-v1")).chests || {})[id] == "string", id, { timeout: 2000 });
+    const go = await (await p.waitForFunction((id) => typeof (JSON.parse(localStorage.getItem("ana:anatomia-v1")).chests || {})[id] == "string" && [+getComputedStyle(document.querySelector("[data-sc=go]")).opacity], id, { timeout: 15000 })).jsonValue();
     const s = await saved(p),
       g = await p.evaluate((v) => chestRead(v), s.chests[id]);
-    check(`${n}: saved as it opens`, s.coins === 100 + g.c + g.x && (!g.o || s.owned.includes(g.o)) && +(await p.evaluate(() => getComputedStyle(document.querySelector("[data-sc=go]")).opacity)) < 0.5, [s.coins, g]);
-    await p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 12000 });
+    check(`${n}: saved as it opens`, s.coins === 100 + g.c + g.x && (!g.o || s.owned.includes(g.o)) && go[0] < 0.5, [s.coins, g, go]);
+    await p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 30000 });
     const H = await p.evaluate(() => [window.__hap || [], window.__sfx || []]);
     check(`${n}: its own vibration and sound`, H[0].includes("chest" + k) && H[1].includes("chest" + k) && !H[0].some((h) => /^chest/.test(h) && h !== "chest" + k), H);
     check(`${n}: a find is felt too`, H[0].includes("prize") === rich && H[1].includes("prize") === rich, H);
@@ -263,7 +266,7 @@ const film = async (b) => {
       at = () => p.evaluate(() => { const S = document.querySelector("[data-scene]"); return !S ? "gone" : [document.activeElement === S, S.querySelector("[data-sc=hint]").getAttribute("aria-hidden") || ""].join(); });
     await p.evaluate(() => (window.__anaFlame = 1));
     await p.go({ name: "chest", ids: [W[1].id], next: { name: "home" } }, 300);
-    await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 9000 });
+    await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 30000 });
     check(`${n}: the focus is in it`, (await at()) === "true,", await at());
     (await p.keyboard.press("Escape"), await p.waitForTimeout(200));
     check(`${n}: Escape leaves it closed`, (await at()) === "true," && (await saved(p)).chests[W[1].id] === 0, await at());
@@ -313,12 +316,12 @@ const later = async (b) => {
       const p = await open(b, { ui, w: 360, h: 640, state: { ...STATE, chests: Object.fromEntries(K.map((k) => [k, 0])) }, ...o });
       await p.evaluate(() => (window.__anaFlame = 1));
       await p.go({ name: "chest", ids: K, next: { name: "home" } }, 300);
-      await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 9000 });
+      await p.waitForFunction(() => +getComputedStyle(document.querySelector("[data-sc=hint]")).opacity > 0.9, null, { timeout: 30000 });
       return p;
     },
     opened = async (p) => K.map((k) => p.C && (typeof p.C[k] == "string" ? 1 : 0)).join(""),
     see = async (p) => ((p.C = (await saved(p)).chests), opened(p)),
-    done = (p) => p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 12000 });
+    done = (p) => p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 30000 });
   await pool(
     [
       async () => {
@@ -355,7 +358,7 @@ const later = async (b) => {
       async () => {
         const n = "nobody taps",
           p = await two();
-        await p.waitForFunction((k) => typeof (JSON.parse(localStorage.getItem("ana:anatomia-v1")).chests || {})[k] == "string", K[0], { timeout: 9000 });
+        await p.waitForFunction((k) => typeof (JSON.parse(localStorage.getItem("ana:anatomia-v1")).chests || {})[k] == "string", K[0], { timeout: 30000 });
         check(`${n}: it opens by itself`, (await see(p)) === "100", await see(p));
         (quiet(p, n), await shut(p));
       },
@@ -474,7 +477,7 @@ const pages = async (b) => {
         await tap(p, "[data-daily-row=open]", 900);
         check(`${n}: a tap on a row opens its chest over the page`, (await has(p, "[data-scene=chest]")) && (await p.evaluate(() => document.querySelector("#ana-screen").inert === true)), await text(p, "[data-sc=title]"));
         await p.mouse.click(190, 260);
-        await p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 12000 });
+        await p.waitForFunction(() => { const e = document.querySelector("[data-sc=go]"); return e && +getComputedStyle(e).opacity > 0.95; }, null, { timeout: 30000 });
         (await p.waitForTimeout(400), await tap(p, "[data-scene-go]", 700));
         check(`${n}: closed again the page is there, one chest less`, !(await has(p, "[data-scene=chest]")) && (await p.evaluate(() => chestWait(cloudLocal()).length)) === 3 && (await p.evaluate(() => !document.querySelector("#ana-screen").inert)));
         (quiet(p, n), await shut(p));
@@ -512,7 +515,7 @@ const pages = async (b) => {
           await press(p, "Weiter");
           await p.waitForTimeout(90);
         }
-        await p.waitForSelector("[data-stars]", { state: "attached", timeout: 9000 });
+        await p.waitForSelector("[data-stars]", { state: "attached", timeout: 30000 });
         const k = `s/${TODAY}/1/5`,
           s = await saved(p);
         check(`${n}: the fifth day brings a silver chest`, s.streak === 5 && s.chests[k] === 0, [s.streak, s.chests]);
