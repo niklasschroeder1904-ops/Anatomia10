@@ -96,6 +96,11 @@ das Gmail-Konto der App. Wer sie verschickt, steht auch in `datenschutz.html`, P
 in der Auth-Einstellung des Projekts (Authentication → Emails → Templates): Die App gibt beim
 Registrieren die Sprache mit, die Vorlagen wählen danach.
 
+**Grenzen:** Supabase verschickt über einen eigenen SMTP-Zugang zuerst höchstens 30 Mails in der Stunde
+(Authentication → Rate Limits), Resend im kostenlosen Paket 100 am Tag und 3000 im Monat; die Meldungen
+zählen dort mit. Darüber sagt die App „Gerade zu viele Versuche“, und neue Nutzer bekommen keinen Code.
+Vor dem Start im App Store beides anheben.
+
 **Bestätigungs-Mail** („Confirm sign up“): Neue Konten müssen ihre E-Mail-Adresse bestätigen, mit
 einem Code. Die Vorlage liegt hier in `mails/`, in allen acht Sprachen: `confirm-sign-up.subject.txt`
 gehört in „Subject“, `confirm-sign-up.html` in „Body“ (als Quelltext). Nach einer Änderung prüft
