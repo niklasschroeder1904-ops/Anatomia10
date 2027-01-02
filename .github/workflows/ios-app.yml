@@ -647,6 +647,19 @@ jobs:
           start() { two 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE; }
           # what keeps the Mac busy
           wer() { uptime; sysctl -n vm.swapusage; lim 60 top -l 2 -s 2 -n 12 -o cpu -stats command,cpu,mem | tail -n 13; }
+          # where the page, WebKit's other processes, the app, iOS's and the simulator's drawing are at that moment: three seconds of each, all
+          # of them at once (in the folder next to the film)
+          stapel() {
+            local n p P=""
+            mkdir -p "$1"
+            for n in com.apple.WebKit. Anatomia.app/Anatomia backboardd SpringBoard SimRenderServer SimMetalHost; do
+              for p in $(pgrep -f "$n" | head -n 4); do
+                sudo perl -e 'alarm shift; exec @ARGV' 150 sample "$p" 3 10 -mayDie -file "$PWD/$1/$(basename "$n")-$p.txt" > /dev/null 2>&1 & P="$P $!"
+              done
+            done
+            for p in $P; do wait "$p" || true; done
+            sudo chmod -R a+rX "$1"; ls "$1"
+          }
           start
           # the page writes each of its steps into its storage (a database of WebKit, its texts in UTF-16): the newest one, if it is
           # newer than the time given
@@ -677,6 +690,7 @@ jobs:
             case "$R" in STECKT*) ;; *) [ $STILL -ge 24 ] || continue;; esac
             echo "Nach $((SECONDS - T0)) s: ${R:-noch kein Schritt}, seit $((SECONDS - T1)) s nicht weiter"
             wer || true
+            stapel "tour/haengt-$((NEU + 1))" || true
             [ $NEU -lt 2 ] || break
             NEU=$((NEU + 1)); STILL=0; LAST="-"; AB=${Z:-$AB}; T1=$SECONDS
             echo "Noch einmal von vorn ($NEU)"
