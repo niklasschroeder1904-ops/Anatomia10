@@ -1,0 +1,231 @@
+name: Hänger suchen (vorübergehend)
+
+# Only until it is known why the introduction sometimes stands still on its last page ("Dein Plan steht!"): the page is opened again and
+# again in the simulator, and when it does not go on, it is written down where the page, the app and iOS are. Never fails; will be
+# taken out again
+on:
+  pull_request:
+    paths: [".github/workflows/haenger.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haenger-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suchen:
+    name: Hänger ${{ matrix.v }}
+    if: github.head_ref == 'claude/admiring-franklin-68shei'
+    runs-on: macos-26-intel
+    continue-on-error: true
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        # the page as it is; its three topics without their delay; without the field for the date; as it is, but without the film
+        v: [wie, ohne-warten, ohne-datum, ohne-film]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Schleife in die Seite
+        env:
+          V: ${{ matrix.v }}
+        run: |
+          cat > schleife.js <<'EOS'
+          // (only for the search of the standstill) the introduction once as in the tour, then its last page again and again: back to the
+          // figure, on to the plan. For each opening: the longest pause of the page's script and of its drawing in the first seconds
+          addEventListener("load", function () {
+            var q = function (s) { return document.querySelector(s); },
+              click = function (s) { return function () { q(s).click(); }; },
+              next = click("[data-tut-next]"),
+              body = function (x, y) {
+                return function () {
+                  var r = q("[data-tut-map]").getBoundingClientRect();
+                  q("[data-tut-body]").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: r.left + (x / 1105) * r.width, clientY: r.top + (y / 1890) * r.height }));
+                };
+              },
+              pairs = function () {
+                [["Cor", "Herz"], ["Hepar", "Leber"], ["Pulmo", "Lunge"]].forEach(function (p) {
+                  p.forEach(function (t, i) { setTimeout(function () { [].forEach.call(document.querySelectorAll("[data-pair]"), function (b) { b.innerText.trim() === t && b.click(); }); }, ["Cor", "Hepar", "Pulmo"].indexOf(p[0]) * 900 + i * 400); });
+                });
+              },
+              W = [
+                ["[data-welcome=guest]", 2500, click("[data-welcome=guest]")], ["[data-tut-go]", 2500, click("[data-tut-go]")], ["[data-goal=med]", 1500, click("[data-goal=med]")],
+                ["[data-tut=goal] [data-tut-next]:not([disabled])", 1500, next], ["[data-tut-name=Cor]", 3000, next], ["[data-tut-turn] button", 8000, next], ["[data-tut-body=belly]", 2500, body(650, 1520)],
+                ["[data-tut=tap] [data-tut-say=think]", 2000, body(430, 1500)], ["[data-tut-name=Hepar]", 2500, next], ["[data-pair]", 2000, pairs], ["[data-tut=pairs] [data-tut-next]:not([disabled])", 2000, next],
+                ["[data-tut=prize]", 3500, next], ["[data-tut-figure=f]", 2500, click("[data-tut-figure=f]")],
+              ],
+              tell = function (t) { try { localStorage.setItem("ana:ci-tour", "TOUR-" + Date.now() + "-" + t + ";"); } catch (e) {} },
+              now = function () { return performance.now(); },
+              t0 = 0, js = now(), jg = 0, ja = 0, rf = now(), rg = 0, ra = 0, n = 0, L = [],
+              // the longest pause since the page was opened, and when it began (both in ms)
+              open = function () {
+                if (!q("[data-tut-figure=f][aria-checked=true]")) return setTimeout(open, 100);
+                setTimeout(function () {
+                  (next(), (t0 = js = rf = now()), (jg = ja = rg = ra = 0));
+                  setTimeout(function () {
+                    var t = q("[data-tut-topic]"), o = t ? Math.round(+getComputedStyle(t).opacity * 100) : -1;
+                    L.push([Math.round(jg), Math.round(ja), Math.round(rg), Math.round(ra), o].join("/"));
+                    t0 = 0; n++;
+                    try { localStorage.setItem("ana:ci-liste", L.join(" ")); } catch (e) {}
+                    tell("OFFEN " + n);
+                    q("[data-topbar] button").click();
+                    open();
+                  }, 2400);
+                }, 900);
+              },
+              go = function (i) {
+                if (i === W.length) return open();
+                tell("SCHRITT " + (i + 1) + " " + W[i][0]);
+                var k = setInterval(function () { if (q(W[i][0])) (clearInterval(k), setTimeout(function () { W[i][2](); go(i + 1); }, W[i][1])); }, 200);
+              };
+            setInterval(function () { var t = now(); if (t0 && t - js > jg) ((jg = t - js), (ja = js - t0)); js = t; }, 10);
+            (function f() { var t = now(); if (t0 && t - rf > rg) ((rg = t - rf), (ra = rf - t0)); rf = t; requestAnimationFrame(f); })();
+            go(0);
+          });
+          EOS
+          python3 - <<'EOS'
+          import os
+          p = "index.html"; t = open(p, encoding="utf-8").read(); v = os.environ["V"]
+          def sub(a, b):
+              global t
+              assert t.count(a) == 1, (a, t.count(a)); t = t.replace(a, b)
+          sub("<head>", '<head><script>try { localStorage.getItem("ana:ci-tour") && localStorage.clear(); } catch (e) {}</script>')
+          if v == "ohne-warten": sub('animationDelay: 0.12 * i + 0.1 + "s"', 'animationDelay: "0s"')
+          if v == "ohne-datum": sub('h(DateField, {\n              id: "ana-tut-exam",', 'h("div", {\n              id: "ana-tut-exam",')
+          open(p, "w", encoding="utf-8").write(t + "\n<script>\n" + open("schleife.js", encoding="utf-8").read() + "</script>\n")
+          EOS
+
+      - name: App bauen (Simulator)
+        timeout-minutes: 20
+        run: |
+          xcodebuild -project ios/Anatomia.xcodeproj -target Anatomia -configuration Debug -sdk iphonesimulator \
+            SYMROOT="$PWD/build" CODE_SIGN_IDENTITY=- build > build.log 2>&1 || { grep -E ': (error|warning):' build.log; tail -n 60 build.log; exit 1; }
+          grep -E ': warning:' build.log | sort -u | head -n 20 || true
+          tail -n 2 build.log
+          # may the sound be used from any thread?
+          H="$(xcrun --sdk iphonesimulator --show-sdk-path)/System/Library/Frameworks/AVFAudio.framework/Headers"
+          grep -nEi 'blocking|main thread|main queue|UI_ACTOR|SENDABLE|MainActor' "$H"/AVAudioSession.h "$H"/AVAudioPlayer.h "$H"/AVSpeechSynthesis.h | sed 's/.*Headers.//' | cut -c1-260 | head -n 40 || true
+
+      - name: Öffnen, bis es steht
+        timeout-minutes: 70
+        env:
+          V: ${{ matrix.v }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          print(next(x["udid"] for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")))')
+          xcrun simctl list devices | grep "$UDID"
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          two() { lim "$@" || { echo "noch einmal: $*" >&2; sleep 10; lim "$@"; }; }
+          if ! lim 480 xcrun simctl bootstatus "$UDID" -b > /dev/null; then
+            lim 60 xcrun simctl shutdown "$UDID" || true
+            killall -9 com.apple.CoreSimulator.CoreSimulatorService || true
+            sleep 5
+            lim 120 xcrun simctl erase "$UDID" || true
+            lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null
+          fi
+          two 300 xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
+          mkdir -p tour
+          cat > stand.py <<'EOS'
+          import os, re, sys
+          best = (int(sys.argv[2]), "")
+          for d, _, fs in os.walk(sys.argv[1]):
+              for f in fs:
+                  if "sqlite" in f or "localstorage" in f.lower():
+                      try: b = open(os.path.join(d, f), "rb").read()
+                      except OSError: continue
+                      for m in re.finditer(re.escape("TOUR-".encode("utf-16-le")), b):
+                          k = re.match(r"TOUR-(\d{13})-([^;]{1,80});", b[m.start():m.start() + 240].decode("utf-16-le", "ignore"))
+                          if k and int(k[1]) > best[0]: best = (int(k[1]), k[2])
+          print(*best)
+          EOS
+          # what the page measured at each opening: pause of its script / when / pause of its drawing / when (ms) / how visible the topics are
+          cat > liste.py <<'EOS'
+          import os, shutil, sqlite3, sys, tempfile
+          for d, _, fs in os.walk(sys.argv[1]):
+              for f in fs:
+                  if f.lower().endswith(".sqlite3") and "localstorage" in f.lower():
+                      t = tempfile.mkdtemp()
+                      for x in ("", "-wal", "-shm"):
+                          if os.path.exists(os.path.join(d, f + x)): shutil.copy(os.path.join(d, f + x), t)
+                      try:
+                          for (v,) in sqlite3.connect(os.path.join(t, f)).execute("select value from ItemTable where key = 'ana:ci-liste'"):
+                              print(v.decode("utf-16-le") if isinstance(v, bytes) else v)
+                      except Exception as e: print("Fehler:", e)
+          EOS
+          DATA=$(two 120 xcrun simctl get_app_container "$UDID" de.anatomia.app data)
+          # where everything is that has to do with the picture
+          stapel() {
+            local d="tour/steht-$1" n p P=""
+            mkdir -p "$d"
+            lim 40 ps -axo pid,ppid,stat,pri,%cpu,time,comm > "$d/ps-1.txt" 2>&1 || true
+            for n in com.apple.WebKit.WebContent com.apple.WebKit.GPU com.apple.WebKit.Networking Anatomia.app/Anatomia backboardd SpringBoard SimRenderServer SimMetalHost; do
+              for p in $(pgrep -f "$n" | head -n 3); do
+                sudo perl -e 'alarm shift; exec @ARGV' 150 sample "$p" 3 10 -mayDie -file "$d/$(basename "$n")-$p.txt" > /dev/null 2>&1 & P="$P $!"
+              done
+            done
+            for p in $P; do wait "$p" || true; done
+            lim 40 ps -axo pid,ppid,stat,pri,%cpu,time,comm > "$d/ps-2.txt" 2>&1 || true
+            sudo perl -e 'alarm shift; exec @ARGV' 200 spindump -notarget 3 10 -file "$PWD/$d/spindump.txt" > /dev/null 2>&1 || true
+            sudo chmod -R a+rX "$d" || true
+            lim 120 xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'subsystem BEGINSWITH "com.apple.WebKit" OR process == "Anatomia"' > "$d/log.txt" 2>/dev/null || true
+            ls -la "$d" | awk '{print $5, $9}'
+          }
+          T0=$SECONDS; RUNDE=0; H=0; VID=""
+          while [ $((SECONDS - T0)) -lt 2700 ] && [ $H -lt 5 ]; do
+            RUNDE=$((RUNDE + 1)); TR=$SECONDS; AB=$(($(date +%s) * 1000)); LAST="-"; T1=$SECONDS; STEHT=""
+            if [ "$V" != ohne-film ]; then
+              xcrun simctl io "$UDID" recordVideo --codec=h264 --force "tour/runde-$RUNDE.mp4" > /dev/null 2>&1 & VID=$!
+              sleep 2
+            fi
+            lim 180 xcrun simctl launch "$UDID" de.anatomia.app -AppleLanguages "(de)" -AppleLocale de_DE > /dev/null || true
+            while :; do
+              sleep 4
+              read -r Z R <<< "$(python3 stand.py "$DATA" "$AB" || true)"
+              [ "$R" = "$LAST" ] || { LAST=$R; T1=$SECONDS; }
+              [ "$R" != "OFFEN 10" ] || break
+              S=$((SECONDS - T1))
+              case "$R" in "SCHRITT 13"*|OFFEN*) [ $S -gt 45 ] || continue;; *) [ $S -gt 200 ] || continue;; esac
+              H=$((H + 1)); STEHT=ja
+              echo "Runde $RUNDE steht seit $S s nach: ${R:-noch kein Schritt} ($(date +%T), Aufnahme $H)"; uptime
+              stapel "$H"
+              # does it go on by itself?
+              for i in $(seq 1 20); do
+                sleep 5
+                read -r Z R2 <<< "$(python3 stand.py "$DATA" "$AB" || true)"
+                [ "$R2" = "$R" ] || { echo "  geht weiter nach $((SECONDS - T1)) s: $R2"; break; }
+              done
+              [ "$R2" != "$R" ] || echo "  steht nach $((SECONDS - T1)) s noch immer"
+              break
+            done
+            echo "Runde $RUNDE ($((SECONDS - TR)) s${STEHT:+, stand}): $(python3 liste.py "$DATA" | tail -n 1)" | tee -a tour/liste.txt
+            if [ -n "$VID" ]; then
+              kill -INT "$VID" 2>/dev/null || true
+              for i in $(seq 1 20); do kill -0 "$VID" 2>/dev/null || break; sleep 1; done
+              kill -9 "$VID" 2>/dev/null || true; VID=""
+              [ -n "$STEHT" ] || [ $RUNDE -eq 1 ] || rm -f "tour/runde-$RUNDE.mp4"
+            fi
+            lim 60 xcrun simctl terminate "$UDID" de.anatomia.app > /dev/null 2>&1 || true
+            sleep 2
+          done
+          echo "$V: $RUNDE Runden, $H-mal gestanden, $((SECONDS - T0)) s"
+          uptime
+          # how long iOS let the app wait for the sound of the names
+          lim 300 xcrun simctl spawn "$UDID" log show --last 75m --style compact --predicate 'process == "Anatomia" AND eventMessage BEGINSWITH "Voice:"' > tour/stimme.txt 2>/dev/null || true
+          grep -c "Voice: recording" tour/stimme.txt || true
+          grep -o "Voice: iOS needed.*" tour/stimme.txt | sort | uniq -c | sort -rn | head -n 30 || true
+
+      - name: Aufheben
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: haenger-${{ matrix.v }}
+          path: tour/
+          retention-days: 7
