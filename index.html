@@ -16978,11 +16978,13 @@ const cloudLoad = () =>
     if (e) throw e;
   },
   // signing out: what was learnt here goes to the account first, also when it is being agreed just now. Without a connection, or when it has
-  // not got through after ten seconds, it is asked whether to sign out all the same. The progress stays on this device
+  // not got through after ten seconds, it is asked whether to sign out all the same (not when the account has all of it already). The progress
+  // stays on this device
   cloudSignOut = async () => {
     const off = navigator.onLine === !1,
       wait = (ms) => new Promise((f) => setTimeout(f, ms)),
-      sure = () => window.confirm(_T("Noch ist nicht alles abgeglichen (keine Verbindung). Trotzdem abmelden? Der Fortschritt bleibt auf diesem Ger\xE4t.")),
+      same = () => ((m) => !!CLOUD.user && m.uid === CLOUD.user.id && isObj(m.base) && syEq(syncPick(cloudLocal() || {}), m.base))(cloudMeta()),
+      sure = () => same() || window.confirm(_T("Noch ist nicht alles abgeglichen (keine Verbindung). Trotzdem abmelden? Der Fortschritt bleibt auf diesem Ger\xE4t.")),
       known = off || CLOUD.status === "offline";
     if (known && !sure()) return;
     const sent = !off && (await Promise.race([cloudNow().then(() => !0, () => !1), wait(1e4)]));
@@ -17018,12 +17020,14 @@ const cloudLoad = () =>
   cloudBack = async () => {
     const c = await cloudStart(),
       late = new Promise((f) => setTimeout(f, 1e4));
-    cloudStop();
+    // (not while the link of a mail is being checked: it works only once)
+    /[#&?](access_token|code)=/.test(location.href) || cloudStop();
     for (let i = 0; i < 2 && !CLOUD.user; i++) {
       c.auth.lastRefreshFailure = null;
       if (!(await Promise.race([c.auth.getSession(), late]))) break;
     }
-    if (!CLOUD.user) throw { message: "offline" };
+    // (gone when the server does not know it any more, after a new password for instance: then it is the form's turn)
+    if (!CLOUD.user && cloudKept()) throw { message: "offline" };
   },
   cloudForgot = async (email) => {
     const c = await cloudClient(),
@@ -25905,7 +25909,7 @@ function AccountScreen({ onExit: r, onFriends: fr, onSignedOut: so, mode: m0 }) 
   const cl = useCloud(),
     u = cl.user,
     [kept] = useState(() => (m0 !== "in" && !u && !cloudHas() && codeKept()) || null),
-    [mode, setMode] = useState(kept ? "code" : m0 === "code" ? "in" : m0 || "up"),
+    [mode, setMode] = useState(kept ? "code" : m0 === "code" || (!m0 && !u && cloudKept()) ? "in" : m0 || "up"),
     [email, setEmail] = useState(kept ? kept.e : ""),
     [pw, setPw] = useState(""),
     [nick, setNick] = useState(""),

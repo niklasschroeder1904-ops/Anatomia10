@@ -831,7 +831,7 @@ const out = async (b) => {
       srv = account(),
       L = line(srv),
       p = await device(b, srv, L, { init: srv.login + fast });
-    asks(p);
+    const asked = asks(p);
     L.off = !0;
     await p.evaluate(() => {
       const a = JSON.parse(localStorage.getItem("anatomia-auth"));
@@ -839,6 +839,8 @@ const out = async (b) => {
     });
     check(`${n}: it comes to an end`, await leave(p, 9000));
     check(`${n}: signed out, and it stays so`, (await left(p)) === "false,", await left(p));
+    // (the account has all of it already)
+    check(`${n}: not asked about anything that is missing`, !asked.length, asked);
     await shut(p);
   }
   // a slow line: after ten seconds the last lesson is still on its way. It is asked whether to sign out all the same, and who stays has it in

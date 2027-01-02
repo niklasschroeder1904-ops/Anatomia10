@@ -9,7 +9,8 @@ const MAIL = "lisa.beispiel@example.org",
   b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // the server of the accounts: what it was asked (log), and how it stands (o: code, confirmed, old: the account was there before, down: the
-// paths that fail, row: the account's progress, null for none yet, dead: no answer at all, ...)
+// paths that fail, row: the account's progress, null for none yet, dead: no answer at all, gone: the session is not
+// known any more, ...)
 function server(o = {}) {
   const S = { code: CODE, confirmed: !1, log: [], pw: PW, ...o },
     now = () => new Date().toISOString(),
@@ -35,7 +36,7 @@ function server(o = {}) {
       if (path === "/auth/v1/signup") return S.soon ? bad(429, "over_email_send_rate_limit", `For security purposes, you can only request this after ${S.soon} seconds.`) : [200, user()];
       if (path === "/auth/v1/verify") return body.token === S.code && body.email === MAIL ? [200, session()] : bad(403, "otp_expired", "Token has expired or is invalid");
       if (path === "/auth/v1/resend") return S.soon ? bad(429, "over_email_send_rate_limit", `For security purposes, you can only request this after ${S.soon} seconds.`) : [200, {}];
-      if (path === "/auth/v1/token" && body.refresh_token) return [200, session()];
+      if (path === "/auth/v1/token" && body.refresh_token) return S.gone ? bad(400, "refresh_token_not_found", "Invalid Refresh Token: Refresh Token Not Found") : [200, session()];
       if (path === "/auth/v1/token") return body.password !== S.pw ? bad(400, "invalid_credentials", "Invalid login credentials") : S.confirmed ? [200, session()] : bad(400, "email_not_confirmed", "Email not confirmed");
       if (path === "/auth/v1/user") return [200, user()];
       if (path === "/rest/v1/profiles") {
@@ -555,6 +556,18 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
     check(`${n}: the introduction comes after that`, (await till(p, "introduction")) === "introduction", await at(p));
     await p.ctx.close();
   });
+  // the phone is back online while the link is being checked (it works only once), and a session from before has run out
+  way("a new password, online again meanwhile", async () => {
+    const n = "a new password, and the phone is back online while the link is checked",
+      S = server({ confirmed: !0, slow: 2500 }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 }, net: S.net, stay: 1, init: `localStorage.getItem("anatomia-auth") || localStorage.setItem("anatomia-auth", ${JSON.stringify(ran(S))}); ${byLink(S.link("recovery"))}` });
+    await p.home();
+    for (let i = 0; i < 300 && !S.asked("/auth/v1/user").length; i++) await p.waitForTimeout(20);
+    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    S.slow = 60;
+    check(`${n}: its field comes`, !!(await p.waitForSelector("[data-new-pw]", { timeout: 9000 }).catch(() => null)), [await at(p), await p.evaluate(() => [!!CLOUD.user, CLOUD.recovery, location.hash.length])]);
+    await p.ctx.close();
+  });
   way("a new password, and a page waits", async () => {
     const n = "a new password while a new level waits to be shown",
       S = server({ confirmed: !0 }),
@@ -780,6 +793,18 @@ const say = (p, t) => p.evaluate((x) => _T(x), t);
       await p.ctx.close();
     }),
   );
+  // ... and back to a server that does not know the session any more (a new password was chosen elsewhere): that is no missing connection
+  way("a dead connection, then the session is gone", async () => {
+    const n = "a run-out session and a dead connection, then the session is gone",
+      S = server({ confirmed: !0, off: !0 }),
+      p = await open(b, { state: { ...GUEST, guest: void 0, needAccount: 1, remindAsk: 1 }, net: S.net, init: `${fast}; window.__anaFirst = window.__anaFlame = 1; sessionStorage.getItem("__in") || (sessionStorage.setItem("__in", "1"), localStorage.setItem("anatomia-auth", ${JSON.stringify(ran(S))}))` });
+    await p.go({ name: "account" });
+    await p.waitForSelector('[data-account-again="1"]', { timeout: 15000 }).catch(() => {});
+    ((S.off = !1), (S.gone = !0));
+    await p.click('[data-account-again="1"]', { timeout: 2000 }).catch(() => {});
+    check(`${n}: the form to sign in, and nothing of a missing connection`, !!(await p.waitForSelector('[data-account-form="in"]', { timeout: 4000 }).catch(() => null)) && !(await msg(p)), [await msg(p), await at(p)]);
+    await p.ctx.close();
+  });
   way("no connection on the account's page, then signed in", async () => {
     const n = "no connection on the account's page",
       S = server({ confirmed: !0, off: !0 }),
