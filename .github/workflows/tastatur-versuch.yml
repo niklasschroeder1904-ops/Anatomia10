@@ -16,7 +16,7 @@ jobs:
   tastatur:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-26-intel] }
+      matrix: { os: [macos-26] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     steps:
@@ -66,14 +66,17 @@ jobs:
           lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null || { lim 60 xcrun simctl shutdown "$UDID" || true; lim 600 xcrun simctl bootstatus "$UDID" -b > /dev/null; }
           for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do lim 60 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences $k -bool true || true; done
           lim 300 xcrun simctl install "$UDID" build/Debug-iphonesimulator/Anatomia.app
+          lim 120 xcrun simctl install "$UDID" dd/Build/Products/Debug-iphonesimulator/Feld.app
           mkdir -p shots
           de='{"aps":{"alert":{"title":"Anatomin","subtitle":"482913 ist dein Bestätigungscode für Anatomin","body":"Dein Bestätigungscode für Anatomin: 482913 Gib ihn in der App ein. Er gilt eine Stunde."},"sound":"default"}}'
           en='{"aps":{"alert":{"title":"Anatomin","subtitle":"605172 is your verification code for Anatomin","body":"Your verification code for Anatomin: 605172 Enter it in the app. It is valid for one hour."},"sound":"default"}}'
           printf '%s' "$de" > de.json; printf '%s' "$en" > en.json
-          ( while :; do for f in shots/push-*; do [ -e "$f" ] || continue; k=${f#shots/push-}; rm -f "$f"; echo "$(date +%T) Mitteilung $k"; lim 60 xcrun simctl push "$UDID" de.probe.Post "${k%-*}.json"; done; sleep 0.5; done ) & W=$!
+          ( while :; do for f in shots/push-*; do [ -e "$f" ] || continue; k=${f#shots/push-}; rm -f "$f"; echo "$(date +%T) Mitteilung $k"; lim 60 xcrun simctl push "$UDID" de.probe.Post "${k%%-*}.json"; done; sleep 0.5; done ) & W=$!
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/film.mp4 > /dev/null 2>&1 & VID=$!
           e=0
           TEST_RUNNER_SHOTS="$PWD/shots" lim 2400 xcodebuild test-without-building -project versuch/Probe.xcodeproj -scheme Probe -destination "id=$UDID" -derivedDataPath "$PWD/dd" > test.log 2>&1 || e=$?
           kill $W || true
+          kill -INT $VID || true; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 $VID 2> /dev/null || break; sleep 1; done
           grep -E "Test Case|error:|TEST |VERSUCH" test.log | cut -c1-300 || true
           echo "== log"; cat shots/log.txt || true
           [ "$e" = 0 ] || tail -n 40 test.log

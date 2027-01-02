@@ -22,6 +22,16 @@ js = """<head><script>
     if (path === "/rest/v1/profiles") return say(200, { name: "Lisa", friend_code: "ABCD1234", public: false, public_at: null, grp: null });
     return say(200, []);
   };
+  // the form fills itself in: no keyboard is open when the button is tapped
+  setInterval(function () {
+    var f = document.querySelector('[data-account-form="up"]');
+    f && [["input[name=nickname]", "Lisa"], ["input[name=email]", mail], ["input[type=password]", "geheim-123"]].forEach(function (x) {
+      var e = f.querySelector(x[0]);
+      if (!e || e.value) return;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, x[1]);
+      e.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }, 500);
 })();
 </script>"""
 open(p, "w", encoding="utf-8").write(t.replace("<head>", js))

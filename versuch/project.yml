@@ -5,7 +5,6 @@ options:
 settings:
   base: { CODE_SIGN_IDENTITY: "-", CODE_SIGN_STYLE: Manual, SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1" }
 targets:
-  # stands for a mail program: may send notifications, and has a field of its own for a code
   Post:
     type: application
     platform: iOS
@@ -13,6 +12,13 @@ targets:
     info:
       path: Post/Info.plist
       properties: { CFBundleDisplayName: Post, UILaunchScreen: {} }
+  Feld:
+    type: application
+    platform: iOS
+    sources: [Feld]
+    info:
+      path: Feld/Info.plist
+      properties: { CFBundleDisplayName: Feld, UILaunchScreen: {} }
   Tests:
     type: bundle.ui-testing
     platform: iOS
@@ -21,5 +27,5 @@ targets:
     settings: { base: { GENERATE_INFOPLIST_FILE: "YES" } }
 schemes:
   Probe:
-    build: { targets: { Post: all, Tests: [test] } }
+    build: { targets: { Post: all, Feld: all, Tests: [test] } }
     test: { targets: [Tests] }
