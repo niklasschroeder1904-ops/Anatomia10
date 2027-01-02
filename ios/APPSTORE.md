@@ -9,9 +9,8 @@ Stand der Regeln: Dezember 2026.
   („Individual“). Nötig sind ein Apple-Account mit Zwei-Faktor-Anmeldung und **Volljährigkeit** (sonst meldet ein
   Elternteil sich an). Der echte Name steht später als Anbieter im App Store.
 - In App Store Connect unter **Geschäftliches** den Vertrag für kostenlose Apps annehmen.
-- **Händlerstatus (EU, DSA):** „Dies ist kein Händlerkonto“ passt, solange die App ein Hobby ist: kostenlos, ohne
-  Werbung, ohne Käufe. Soll sie Geld verdienen, muss es „Händler“ sein; dann zeigt Apple Anschrift, Telefonnummer und
-  E-Mail auf der App-Store-Seite.
+- **Händlerstatus (EU, DSA):** Die App verkauft Taler, also „Händler“ angeben. Apple zeigt dann Anschrift (oder
+  Postfach), Telefonnummer und E-Mail auf der App-Store-Seite (Abschnitt 8).
 
 ## 2. App hochladen (am Mac, Xcode 26 oder neuer)
 
@@ -59,6 +58,8 @@ in `ios/bilder/README.md`.
 | Kennungen → Benutzer-ID | ja | Spitzname und Kontonummer |
 | Benutzerinhalte → Kundensupport | nein | Fehlermeldungen |
 
+**Käufe** gehören nicht in die Liste: Was gekauft wurde, bleibt auf dem Gerät und geht nicht an uns.
+
 Dasselbe steht in `PrivacyInfo.xcprivacy` und in `datenschutz.html`. Ändert sich etwas, alle drei anpassen.
 
 ## 5. Altersfreigabe (Fragebogen)
@@ -103,6 +104,8 @@ No account is needed: on the first screen tap "Try it without an account" ("Ohne
 An account is only needed to sync progress and for friends and leaderboards. Test account: see the sign-in information above. Account deletion: Profile > Settings > Delete account (at the bottom).
 
 The only content from users is the nickname on the leaderboards. New accounts are not listed until they choose to join. Offensive words are filtered. Tap a person on a leaderboard to report the name or to block the person. After three reports a name is replaced automatically, and we review every report. Contact: Profile > Settings > Help and contact.
+
+In-app purchases: four consumable packages of coins ("Taler") for the avatar shop. Profile > Shop > "+" next to the number of coins. All lessons are free, and coins are also earned by learning. A signed-in account is not needed to buy.
 
 Native features: local notifications with the mascot, a Live Activity countdown (lock screen and Dynamic Island), a widget for the Home Screen and the Lock Screen (streak, cards due, next lesson, exam), a Shortcuts action ("Start countdown"), haptic patterns, share sheet.
 
@@ -153,7 +156,7 @@ IN DEINER SPRACHE
 App und Begriffe auf Deutsch, Englisch, Spanisch, Französisch, Italienisch, Polnisch, Schwedisch und Norwegisch, dazu die lateinischen Namen.
 
 SOFORT LOSLEGEN
-Du brauchst kein Konto, und nach dem Laden geht das Lernen auch ohne Internet. Keine Werbung, kein Tracking, keine Käufe.
+Du brauchst kein Konto, und nach dem Laden geht das Lernen auch ohne Internet. Keine Werbung, kein Tracking. Kaufen musst du nichts; wer mag, kann Taler für den Shop kaufen.
 
 Für Studium, Ausbildung und alle, die wissen wollen, wie der Körper aufgebaut ist.
 
@@ -199,7 +202,7 @@ IN YOUR LANGUAGE
 App and terms in English, German, Spanish, French, Italian, Polish, Swedish and Norwegian, plus the Latin names.
 
 START RIGHT AWAY
-You do not need an account, and once downloaded, learning also works without internet. No ads, no tracking, no purchases.
+You do not need an account, and once downloaded, learning also works without internet. No ads, no tracking. You never have to buy anything; if you like, you can buy coins for the shop.
 
 For students, trainees and everyone who wants to know how the body is built.
 
@@ -245,7 +248,7 @@ EN TU IDIOMA
 App y términos en español, alemán, inglés, francés, italiano, polaco, sueco y noruego, además de los nombres en latín.
 
 EMPIEZA ENSEGUIDA
-No necesitas cuenta y, una vez descargada, también puedes aprender sin internet. Sin publicidad, sin seguimiento, sin compras.
+No necesitas cuenta y, una vez descargada, también puedes aprender sin internet. Sin publicidad y sin seguimiento. No tienes que comprar nada; si quieres, puedes comprar monedas para la tienda.
 
 Para estudiantes y para todas las personas que quieren saber cómo está hecho el cuerpo.
 
@@ -291,7 +294,7 @@ DANS TA LANGUE
 L'app et les termes en français, allemand, anglais, espagnol, italien, polonais, suédois et norvégien, avec les noms latins.
 
 COMMENCE TOUT DE SUITE
-Pas besoin de compte, et une fois l'app téléchargée, tu peux apprendre même sans internet. Pas de publicité, pas de suivi, pas d'achats.
+Pas besoin de compte, et une fois l'app téléchargée, tu peux apprendre même sans internet. Pas de publicité, pas de suivi. Tu n'as rien à acheter ; si tu veux, tu peux acheter des pièces pour la boutique.
 
 Pour les études, la formation et toutes les personnes qui veulent savoir comment le corps est fait.
 
@@ -337,7 +340,7 @@ NELLA TUA LINGUA
 App e termini in italiano, tedesco, inglese, spagnolo, francese, polacco, svedese e norvegese, più i nomi latini.
 
 INIZIA SUBITO
-Non ti serve un account e, una volta scaricata l'app, puoi imparare anche senza internet. Niente pubblicità, niente tracciamento, niente acquisti.
+Non ti serve un account e, una volta scaricata l'app, puoi imparare anche senza internet. Niente pubblicità, niente tracciamento. Non devi comprare nulla; se vuoi, puoi acquistare monete per il negozio.
 
 Per lo studio, la formazione e tutte le persone che vogliono sapere com'è fatto il corpo.
 
@@ -383,7 +386,7 @@ W TWOIM JĘZYKU
 Aplikacja i terminy po polsku, niemiecku, angielsku, hiszpańsku, francusku, włosku, szwedzku i norwesku, a do tego nazwy łacińskie.
 
 ZACZNIJ OD RAZU
-Nie potrzebujesz konta, a po pobraniu aplikacji można uczyć się także bez internetu. Bez reklam, bez śledzenia, bez zakupów.
+Nie potrzebujesz konta, a po pobraniu aplikacji można uczyć się także bez internetu. Bez reklam, bez śledzenia. Niczego nie musisz kupować; jeśli chcesz, możesz kupić monety do sklepu.
 
 Na studia, do szkoły i dla każdego, kto chce wiedzieć, jak zbudowane jest ciało.
 
@@ -429,7 +432,7 @@ PÅ DITT SPRÅK
 App och begrepp på svenska, tyska, engelska, spanska, franska, italienska, polska och norska, plus de latinska namnen.
 
 BÖRJA DIREKT
-Du behöver inget konto, och när appen är nedladdad kan du lära dig även utan internet. Ingen reklam, ingen spårning, inga köp.
+Du behöver inget konto, och när appen är nedladdad kan du lära dig även utan internet. Ingen reklam, ingen spårning. Du behöver inte köpa något; den som vill kan köpa mynt till butiken.
 
 För studenter och alla som vill veta hur kroppen är uppbyggd.
 
@@ -475,26 +478,27 @@ PÅ DITT SPRÅK
 App og begreper på norsk, tysk, engelsk, spansk, fransk, italiensk, polsk og svensk, i tillegg til de latinske navnene.
 
 BEGYNN MED EN GANG
-Du trenger ingen konto, og når appen er lastet ned, kan du lære også uten internett. Ingen reklame, ingen sporing, ingen kjøp.
+Du trenger ingen konto, og når appen er lastet ned, kan du lære også uten internett. Ingen reklame, ingen sporing. Du trenger ikke å kjøpe noe; den som vil, kan kjøpe mynter til butikken.
 
 For studenter og alle som vil vite hvordan kroppen er bygd opp.
 
 Anatomin er bare til for å lære og erstatter ikke råd fra lege. Spør alltid en lege hvis du har plager.
 ```
 
-## 8. Taler verkaufen (nur, wenn du möchtest)
+## 8. Taler verkaufen
 
-Die Kasse ist eingebaut, aber **ausgeschaltet**. Solange sie aus ist, erscheint sie nur, wenn du die App aus Xcode
-startest: mit Testpaketen aus `ios/Taler.storekit`, ohne echtes Geld.
+Die Kasse ist **eingeschaltet**. Sie erscheint in der iPhone- und iPad-App, sobald Apple die Pakete freigegeben hat. Startest
+du die App aus Xcode, siehst du Testpakete aus `ios/Taler.storekit`, ohne echtes Geld.
 
 **Ausprobieren:** die App wie immer aus Xcode auf dem iPhone starten, dann Shop → oben rechts auf das **+**. Fehlt das +:
 in Xcode Product → Scheme → Edit Scheme → Run → Options → StoreKit Configuration → `Taler.storekit` wählen.
 
-**Vorher zu entscheiden und zu erledigen:**
+**Vor dem Hochladen zu erledigen:**
 
 1. **Händlerstatus.** Mit Käufen bist du nach EU-Recht in der Regel „Händler“. Dann zeigt Apple in den 27 EU-Ländern
-   **Anschrift** (oder Postfach), **Telefonnummer** und **E-Mail** öffentlich auf der App-Store-Seite. Ohne geprüfte Angaben nimmt
-   Apple die App in der EU nicht an. App Store Connect → Geschäftliches → Vereinbarungen → Compliance.
+   **Anschrift** (oder Postfach), **Telefonnummer** und **E-Mail** öffentlich auf der App-Store-Seite. Als E-Mail die
+   Support-Adresse aus dem Impressum der App nehmen, nicht die eigene. Ohne geprüfte Angaben nimmt Apple die App in der EU
+   nicht an. App Store Connect → Geschäftliches → Vereinbarungen → Compliance.
 2. **Gewerbe und Steuern.** Wer dauerhaft und mit Gewinnabsicht verkauft, muss in der Regel ein **Gewerbe anmelden** und
    die Einnahmen beim Finanzamt angeben. Frag vorher bei Gewerbeamt oder Steuerberatung nach, auch zur
    Kleinunternehmerregelung und zu Leistungen an Apple in Irland.
@@ -532,9 +536,11 @@ Anzeigename und Beschreibung je Sprache (Zahl anpassen):
 Für die Prüfung verlangt Apple zu jedem Paket ein Bildschirmfoto der Kasse (aus dem Test in Xcode). Die ersten Pakete
 reichst du zusammen mit einer neuen App-Version ein: auf der Seite der Version unter „In-App-Käufe“ auswählen.
 
-**Einschalten:** in einem Schritt zusammen mit Nutzungsbedingungen, Datenschutzerklärung, Impressum und den Texten für den
-App Store, die bis dahin sagen, dass es nichts zu kaufen gibt. Das liegt fertig in einem eigenen Pull Request („Taler-Kasse
-einschalten“).
+**Impressum:** Bekommst du vom Finanzamt eine Umsatzsteuer-Identifikationsnummer oder eine
+Wirtschafts-Identifikationsnummer, gehört sie in `impressum.html` (acht Sprachen).
+
+**Wieder ausschalten:** in `index.html` bei `KASSE_LIVE` aus `!0` ein `!1` machen und die Texte in `nutzung.html`,
+`impressum.html`, `datenschutz.html`, `hilfe.html` und hier in Abschnitt 7 zurücknehmen. Gekaufte Taler bleiben.
 
 ## 9. Danach: deine Pflichten
 
