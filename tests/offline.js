@@ -78,7 +78,7 @@ const text = (p) => p.evaluate(() => document.body.innerText);
       check(`${ui}: in its language`, (await text(p)).includes(learn), learn);
       await p.evaluate(() => window.__anaGo({ name: "phys" }));
       await p.waitForTimeout(900);
-      check(`${ui}: the exam questions are there`, /200/.test(await text(p)), (await text(p)).slice(0, 200));
+      check(`${ui}: the exam questions are there`, /160/.test(await text(p)), (await text(p)).slice(0, 200));
       await p.evaluate(() => window.__anaGo({ name: "learn", lessonId: "oberarmmuskeln" }));
       await p.waitForTimeout(500);
       check(`${ui}: a card is there`, /M\. biceps brachii/.test(await text(p)));
@@ -90,7 +90,10 @@ const text = (p) => p.evaluate(() => document.body.innerText);
     }
     await p.end();
   });
-  if (process.env.OLD)
+  if (process.env.OLD) {
+    // a picture that both versions have, and one that is no longer in the app
+    const list = fs.readFileSync(path.join(HERE, "sw.js"), "utf8"),
+      PICS = [fs.readdirSync(process.env.OLD).find((f) => /^\d\w+\.jpg$/.test(f) && list.includes(`"./${f}"`)), "no-longer-there.jpg"];
     await pool(LANGS, 2, async (ui) => {
       // the language as the phone has it (none chosen)
       const S = await serve();
@@ -100,6 +103,10 @@ const text = (p) => p.evaluate(() => document.body.innerText);
         await p.at();
         const was = await p.evaluate(() => [window.ANA_V, UI_LANG, JSON.parse(localStorage.getItem("ana:anatomia-v1")).xp]);
         const c0 = await ready(p, []);
+        await p.evaluate(async (F) => {
+          const c = await caches.open((await caches.keys())[0]);
+          for (const f of F) await c.put("./" + f, new Response("x", { headers: { "x-was": "1" } }));
+        }, PICS);
         S.root = HERE;
         await p.at();
         await p.waitForTimeout(400);
@@ -119,6 +126,11 @@ const text = (p) => p.evaluate(() => document.body.innerText);
         });
         const c = await p.evaluate(async () => (await caches.keys())[0]);
         check(`${ui}: the new files are kept`, c === is[0] || c.endsWith(String(is[0]).replace(/^\D+/, "")), [c, is[0]]);
+        const pics = await p.evaluate(async (F) => {
+          const c = await caches.open((await caches.keys())[0]);
+          return Promise.all(F.map(async (f) => ((await c.match("./" + f)) || new Response()).headers.get("x-was")));
+        }, PICS);
+        check(`${ui}: its pictures are carried over, one that is gone is not`, pics[0] === "1" && !pics[1], [PICS, pics]);
         S.off = !0;
         await p.waitForTimeout(1500);
         await p.at();
@@ -129,5 +141,6 @@ const text = (p) => p.evaluate(() => document.body.innerText);
       }
       await p.end();
     });
+  }
   await end(b);
 })();

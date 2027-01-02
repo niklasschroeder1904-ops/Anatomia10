@@ -2,7 +2,7 @@
 """The translation files without a browser: every text of the page is there in every language, with the same places for
 numbers and names; the names and the exam questions are complete; the legal pages have every language.
 python3 tests/texts.py"""
-import json, os, re, sys
+import html, json, os, re, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ["en", "es", "fr", "it", "pl", "sv", "nb"]
@@ -64,12 +64,19 @@ for l in LANGS:
         check("fr: a space that does not break before : ; ! ? and in « »", [[k, v] for d in (t, f, n) for k, v in d.items() if re.search(r"[^\d] [:;!?»]|« |[^\s:;!?.…\d}/][:;!?»](?=\s|$)|«\S", v)])
     q, de = P[l], P["de"]
     check(f"{l}: the exam questions", [a[0] for a, b in zip(q, de) if a[0] != b[0] or a[3:4] + a[5:] != b[3:4] + b[5:] or len(a[2]) != 5 or len(set(a[2])) != 5 or not a[1].strip() or not a[4].strip()] + (["number"] if len(q) != len(de) else []))
+MAIL = "support@anatomin.app"
 for f in ["impressum.html", "datenschutz.html", "nutzung.html", "lizenzen.html", "hilfe.html"]:
     if not os.path.exists(os.path.join(HERE, f)):
         check(f"{f} is there", ["missing"])
         continue
     s = read(f)
     check(f"{f}: every language", [l for l in ["de"] + LANGS if not re.search(r'<section[^>]*\b(?:lang|id)="' + l + '"', s)])
+    # whom to write to: one address, in every language, the link and what it shows (it stands there as numbers, so that collectors of addresses
+    # do not find it. What is reported in the app goes another way: supabase/functions/report)
+    s, n = html.unescape(s), {"impressum.html": 2, "datenschutz.html": 2, "nutzung.html": 1, "hilfe.html": 1}.get(f, 0) * (1 + len(LANGS))
+    a = re.findall(r'<a href="mailto:([^"]*)">([^<]*)</a>', s)
+    x = [list(y) for y in a if set(y) != {MAIL}] + ([y for y in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]*\w", s) if y != MAIL] if n else [])
+    check(f"{f}: the address to write to", x + ([f"{len(a)} instead of {n} links"] if len(a) != n else []))
 # the iPhone app: its few texts of its own, in the words of the page
 def strings(f):
     p = os.path.join(HERE, "ios", f)
